@@ -111,14 +111,14 @@ function planZoom(f){ VIEW.r=Math.max(4,Math.min(44,VIEW.r*f)); }
 applyLighting();
 
 /* ---------------- coffee ordering ---------------- */
-let myDrink=-1, brewing=null, myDoors={};
+let myDrink=-1, brewing=null, myDoors={}; const DRINKS_BASE=DRINKS.length;   // drinks added later (the 過廳 taps) are not on the coffee machine's list
 const steamMat=new THREE.SpriteMaterial({map:textCanvas(64,64,(g,w,h)=>{ const r=g.createRadialGradient(32,32,0,32,32,32); r.addColorStop(0,'rgba(255,255,255,.7)'); r.addColorStop(1,'rgba(255,255,255,0)'); g.fillStyle=r; g.fillRect(0,0,w,h); }),transparent:true,depthWrite:false});
 const steam=[]; for(let i=0;i<14;i++){ const sp=new THREE.Sprite(steamMatBase.clone()); sp.visible=false; sp.scale.set(.12,.12,1); scene.add(sp); steam.push({sp,t:Math.random()}); }
 coffeeMachine.updateMatrixWorld(true);
 const steamOrigin=coffeeMachine.localToWorld(new THREE.Vector3(0,1.12,.12));
 function hiss(sec){ try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); actx.resume(); const n=actx.sampleRate*sec, buf=actx.createBuffer(1,n,actx.sampleRate), d=buf.getChannelData(0); for(let i=0;i<n;i++) d[i]=(Math.random()*2-1)*Math.min(1,i/4000)*Math.min(1,(n-i)/9000);
   const src=actx.createBufferSource(); src.buffer=buf; const f=actx.createBiquadFilter(); f.type='bandpass'; f.frequency.value=3200; f.Q.value=.7; const g=actx.createGain(); g.gain.value=.05; src.connect(f).connect(g).connect(actx.destination); src.start(); }catch{} }
-function showCoffee(){ const body=openPanel('咖啡',`<p class="meta">點一杯，咖啡做好後會送到你的座位；沒坐下的話就拿在手上。在齋的人也看得到你在喝什麼。</p><div class="vol">豆子：<b>${esc(BEANS[myBean][0])}</b>　<span class="ba">${esc(BEANS[myBean][1])}</span>　<button class="btn" id="cbean" style="margin:0 0 0 auto">換豆子</button></div><ul class="list menu">${DRINKS.map(([zh,en,d],i)=>`<li data-d="${i}"><div><div class="bt">${zh}　<span class="ba">${en}</span></div><div class="ba">${d}</div></div><span class="ba">${i===myDrink?'手上這杯':'點這杯'}</span></li>`).join('')}</ul>`);
+function showCoffee(){ const body=openPanel('咖啡',`<p class="meta">點一杯，咖啡做好後會送到你的座位；沒坐下的話就拿在手上。在齋的人也看得到你在喝什麼。</p><div class="vol">豆子：<b>${esc(BEANS[myBean][0])}</b>　<span class="ba">${esc(BEANS[myBean][1])}</span>　<button class="btn" id="cbean" style="margin:0 0 0 auto">換豆子</button></div><ul class="list menu">${DRINKS.slice(0,DRINKS_BASE).map(([zh,en,d],i)=>`<li data-d="${i}"><div><div class="bt">${zh}　<span class="ba">${en}</span></div><div class="ba">${d}</div></div><span class="ba">${i===myDrink?'手上這杯':'點這杯'}</span></li>`).join('')}</ul>`);
   body.querySelector('#cbean').onclick=()=>showBeans(showCoffee);
   body.querySelector('.list').onclick=e=>{ const li=e.target.closest('li[data-d]'); if(!li) return; if(brewing){ toast('咖啡機正在做上一杯。'); return; } const i=+li.dataset.d; closePanel();
     brewing={i,t0:performance.now(),dur:9000}; grind(1.6); setTimeout(()=>hiss(5.5),1700); toast(`磨${BEANS[myBean][0]}，做${DRINKS[i][0]}……`,9000); }; }
@@ -423,7 +423,7 @@ canvas.addEventListener('pointercancel',()=>{ drag=null; isRightMouseDown=false;
 const ray=new THREE.Raycaster(); const ndc=new THREE.Vector2();
 function pickAt(cx,cy){ ndc.set(cx/innerWidth*2-1,-(cy/innerHeight)*2+1); ray.setFromCamera(ndc,camera); ray.far=40; const h=ray.intersectObjects(pickables,false)[0]; return h||null; }
 const aimAction=document.getElementById('aim-action');
-const aimLabels={npc:'交談',seat:'入座',door:'操作門扇',shoji:'開關障子',shelf:'看書',case:'看書',post:'閱讀文章',irori:'使用囲炉裏',gongfu:'泡工夫茶',modern:'使用茶席',coffee:'點咖啡',record:'操作唱片機',vivlamp:'調整雨林燈管亮度'};
+const aimLabels={kissa:'使用',npc:'交談',seat:'入座',door:'操作門扇',shoji:'開關障子',shelf:'看書',case:'看書',post:'閱讀文章',irori:'使用囲炉裏',gongfu:'泡工夫茶',modern:'使用茶席',coffee:'點咖啡',record:'操作唱片機',vivlamp:'調整雨林燈管亮度'};
 let nextAimCheck=0;
 function updateAimHint(){
   if(!locked()||VIEW.mode!=='walk'||renderer.xr.isPresenting||utility.open||panel.classList.contains('open')||!document.getElementById('reader').classList.contains('hide')){
@@ -451,7 +451,7 @@ canvas.addEventListener('wheel',e=>{
     else if(e.deltaY>0&&targetFov<baseFov) targetFov=Math.min(baseFov,targetFov+step);
   }
 },{passive:false});
-const ACTION_TYPES=new Set(['cave','phone','ledger','abacus','dbell','mango','cooler','popcorn','lddrop','ldbundle','gramo','snackdish','blind','alarm','sampan','jetty','cinescreen','cinefridge','cineswitch','npc','seat','door','shoji','modern','gongfu','gffan','irori','tin','fire','floorlamp','vivlamp','shelf','case','post','cab','dtable','dmenu','kgas','ktap','kpantry','kfire','knood','kbasin','wcdoor','wcseat','wcspout','wcslide','wcuri','bathlatch','bathshower','bathwash','bathdoor','bathsdoor','clsboard','clslaptop','clsproj','clsscreen']);
+const ACTION_TYPES=new Set(['kissa','cave','phone','ledger','abacus','dbell','mango','cooler','popcorn','lddrop','ldbundle','gramo','snackdish','blind','alarm','sampan','jetty','cinescreen','cinefridge','cineswitch','npc','seat','door','shoji','modern','gongfu','gffan','irori','tin','fire','floorlamp','vivlamp','shelf','case','post','cab','dtable','dmenu','kgas','ktap','kpantry','kfire','knood','kbasin','wcdoor','wcseat','wcspout','wcslide','wcuri','bathlatch','bathshower','bathwash','bathdoor','bathsdoor','clsboard','clslaptop','clsproj','clsscreen']);
 function act(h){ const u=h.object.userData; if(!ACTION_TYPES.has(u.type)&&VRT[u.type]&&String(VRT[u.type].body||'').trim()){ showText(VRT[u.type].title||'',vrParas(VRT[u.type].body)); return; } switch(u.type){
   case 'floor': break;
   case 'npc': npcTalk(u.id); break;
@@ -470,6 +470,7 @@ function act(h){ const u=h.object.userData; if(!ACTION_TYPES.has(u.type)&&VRT[u.
   case 'cave': window.__caveAct?.(u); break;
   case 'snackdish': window.__snackAct?.(u); break;
   case 'gramo': window.__gramoAct?.(u); break;
+  case 'kissa': window.__kissaAct?.(u,h); break;
   case 'jetty': toast(NT('boat.jetty'),5000); break;
   case 'alarm': toast(String(NT('alarm.msg')).replace('{now}',hhmm(taipeiNow().min)).replace('{wake}',hhmm(DAY.wake)),4000); break;
   case 'cinescreen': case 'cinefridge': case 'cineswitch': if(window.__cineAct) window.__cineAct(u); break;

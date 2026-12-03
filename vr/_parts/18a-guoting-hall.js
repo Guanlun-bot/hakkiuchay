@@ -312,7 +312,7 @@ const KISSA={};
     for(let i=0;i<2;i++){ const x=.42, z=-.07+i*.12, y=1.195; Lt([[0,0],[.03,0],[.026,.05],[.018,.055],[0,.056]],mat(0xf0c860,.35),x,y,z,g,16); Cy(.018,.018,.004,mat(0x6a3410,.3),x,y+.057,z,g,12); }
     OB(26.93,28.0,14.28,14.92); }
   // 阿春's serving trolley, parked beside the showcase: two walnut decks in brass, a folded cloth and a stack of trays
-  { const g=G(28.34,0,14.67); KISSA.trolleyHome={x:28.34,z:14.67};
+  { const g=G(28.34,0,14.67); KISSA.trolleyHome={x:28.34,z:14.67}; KISSA.trolley=g; ZL_DYN.push(g);
     for(const y of [.32,.74]){ rbox(.62,.025,.38,.006,WAL.H,0,y,0,g); for(const s of [-1,1]) B(.62,.04,.008,brass,0,y+.03,s*.19,g); }
     for(const sx of [-1,1]) for(const sz of [-1,1]) Cy(.012,.012,.8,brass,sx*.29,.4,sz*.17,g,8); tube([[.29,.8,-.17],[.35,.86,0],[.29,.8,.17]],.012,brass,g,12,6);
     const tyre=mat(0x1a1a1a,.6); for(const sx of [-1,1]) for(const sz of [-1,1]){ const w=new THREE.Mesh(new THREE.TorusGeometry(.04,.014,6,14),tyre); w.position.set(sx*.29,.05,sz*.17); g.add(w); }
@@ -448,22 +448,7 @@ const KISSA={};
     const light=mat(0xd8b884,.4), dark=mat(0x4a2a16,.4), sq=.055, top=.744;
     for(let f=0;f<8;f++) for(let r=0;r<8;r++) B(sq,.004,sq,(f+r)%2?light:dark,.1925-f*sq,top,-.1925+r*sq,g);
     for(const [w,d,x,z] of [[8*sq+.02,.006,0,4*sq+.007],[8*sq+.02,.006,0,-4*sq-.007],[.006,8*sq+.02,4*sq+.007,0],[.006,8*sq+.02,-4*sq-.007,0]]) B(w,.003,d,brass,x,top,z,g);
-    const prof={p:[[0,0],[.017,0],[.017,.004],[.012,.008],[.008,.012],[.005,.024],[.01,.027],[.005,.029],[0,.03]],
-      r:[[0,0],[.019,0],[.019,.005],[.014,.01],[.012,.038],[.016,.041],[.016,.052],[0,.052]],
-      n:[[0,0],[.019,0],[.019,.005],[.014,.01],[.011,.022],[.015,.025],[0,.025]],
-      b:[[0,0],[.018,0],[.018,.005],[.012,.01],[.007,.032],[.012,.035],[.007,.038],[.011,.048],[.008,.056],[.003,.062],[0,.064]],
-      q:[[0,0],[.02,0],[.02,.005],[.014,.01],[.008,.042],[.014,.046],[.009,.05],[.014,.064],[.01,.066],[0,.068]],
-      k:[[0,0],[.02,0],[.02,.005],[.014,.01],[.008,.046],[.014,.05],[.009,.054],[.013,.068],[0,.07]]};
-    const piece=(t,f,r,black)=>{ const x=.1925-f*sq, z=-.1925+r*sq, y=top+.002, m=black?ebony:ivory; Lt(prof[t],m,x,y,z,g,14);
-      if(t==='p') Sp(.009,m,x,y+.036,z,g,10,8);
-      if(t==='r') for(let i=0;i<4;i++){ const a=i/4*Math.PI*2; B(.007,.008,.007,m,x+Math.cos(a)*.011,y+.056,z+Math.sin(a)*.011,g); }
-      if(t==='n'){ const fw=black?-1:1; B(.014,.032,.02,m,x,y+.04,z+fw*.002,g).rotation.x=fw*.25; B(.013,.013,.026,m,x,y+.055,z+fw*.009,g).rotation.x=fw*.35; for(const s of [-1,1]) B(.004,.01,.006,m,x+s*.004,y+.064,z-fw*.002,g); }
-      if(t==='b') Sp(.004,m,x,y+.066,z,g,6,5);
-      if(t==='q'){ for(let i=0;i<6;i++){ const a=i/6*Math.PI*2; Sp(.003,m,x+Math.cos(a)*.011,y+.069,z+Math.sin(a)*.011,g,5,4); } Sp(.005,m,x,y+.072,z,g,6,5); }
-      if(t==='k'){ B(.004,.018,.004,m,x,y+.078,z,g); B(.012,.004,.004,m,x,y+.081,z,g); } };
-    const back=['r','n','b','q','k','b','n','r'];
-    for(let f=0;f<8;f++){ if(f!==6) piece(back[f],f,0,0); piece(back[f],f,7,1); piece('p',f,f===4?3:1,0); piece('p',f,f===4?4:6,1); }
-    piece('n',5,2,0);
+    KISSA.board={cx,cz,top,sq,ivory,ebony};   // the pieces are set out and moved in 18b-guoting-play.js
     OB(cx-.34,cx+.34,cz-.34,cz+.34); pendant(cx,cz,1.62,.18,1,5.5); }
   // two Thonet chairs with cane seats, either side of the board
   function thonet(x,z,ry,si){ const g=G(x,0,z,ry);

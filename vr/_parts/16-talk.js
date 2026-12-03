@@ -47,7 +47,7 @@ function talkMenu(id){ const n=NPC[id], boss=isBoss(), back=[NT('ui.back'),()=>t
   if(boss&&(id==='shui'||id==='cai')) care.push([NT('ui.sup'),()=>sayK(id,'sup.'+id)]);
   const top=[[NT('ui.chat'),()=>npcChoices(id,chat.concat([back]))],[NT('ui.ask'),()=>npcChoices(id,ask.concat([back]))],[NT('ui.care'),()=>npcChoices(id,care.concat([back]))]];
   if(id==='xu') top.unshift([NT('ui.lead'),()=>openButler('lead')],[NT('h.title',1),()=>openButler()]);
-  if(id==='chun') top.unshift([NT('snack.order'),()=>window.__food&&window.__food.snackMenu('chun')]);
+  if(id==='chun'){ top.unshift([NT('snack.order'),()=>window.__food&&window.__food.snackMenu('chun')]); const ko=window.__kissaOpt&&window.__kissaOpt(); if(ko) top.unshift(ko); }
   if(id==='he') top.unshift(['逗她',()=>npcChoices('he',[1,2,3,4,5].map(k=>[NT('he.t'+k,1),()=>tease(k)]).concat([back]))]);
   if(boss&&ORDERS[id]) top.push([NT('ui.order'),()=>npcChoices(id,ORDERS[id]().concat([back]))]);
   npcChoices(id,top); }

@@ -174,7 +174,7 @@ const TASKS={
   摺衣:{spots:[{x:30.25,z:21.0},{x:30.25,z:21.7}],act:'prep',dur:60000,face:{x:32,z:21.3}},
   縫補:{spots:[{x:30.35,z:18.3}],act:'mend2',dur:60000,face:{x:32,z:18.3}},
   補毛巾:{spots:[P(42.9,22.4),P(43.2,18.2)],act:'load',dur:25000},
-  幫忙茶具:{spots:[P(26.5,12.5)],act:'prep',dur:60000,face:P(25.95,12.5)},  // moved to 過廳新吧檯（備茶處已清空）
+  幫忙茶具:{spots:[P(26.4,12.0)],act:'prep',dur:60000,face:P(25.6,12.0)},   // behind the bar in the 過廳
   聊天:{dine:true},
   掃地:{spots:[P(36.2,5.3),P(43.6,5.3),P(43.6,14.25),P(36.2,14.25),P(39.2,9.8)],act:'sweep',dur:40000},
   擦拭:{spots:[P(22,5.3),P(17,5.3),P(22,14.25),P(20,9.8)],act:'prep',dur:40000},
@@ -196,7 +196,7 @@ const TASKS={
   巡宅:{spots:[P(39.2,9.8),P(20,9.8),P(0,5.6),P(-3,19.9),P(10.6,21.4)],act:'idle',dur:9000},
   對菜單:{spots:[P(44.2,-1.6)],act:'book',dur:60000,face:()=>NPC.huo},
   考背書:{spots:[P(1.6,2.0)],act:'book',dur:60000,face:P(0,2.8)},
-  揀茶:{spots:[P(10.4,-2.2)],act:'prep',dur:60000,face:P(10.4,-4.5),hold:'sieve'},
+  揀茶:{spots:[P(11.4,22.75)],act:'prep',dur:60000,face:P(11.4,23.4),hold:'sieve'},
   教寫字:{dine:true}, 學寫字:{dine:true},
   插花:{spots:[()=>NP.garden,P(-4.5,21.5)],act:'prune',dur:20000},
   餵魚:{spots:[P(-4.5,21.5)],act:'prep',dur:30000},

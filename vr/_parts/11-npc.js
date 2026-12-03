@@ -63,7 +63,7 @@ const NPC_TXT={
   'chun.tray':['讓我先把盤子放下，兩手都占著呢。','借一借，我把這盞送到裡頭。'],
   'chun.steaming':['火師還在顧籠，得等一會兒。','您先吃茶。灶腳那邊還沒喊我。'],
   'chun.cake':['甜粿來了，切時還有些黏。','這碟剛端來，您趁溫的吃。'],
-  'chun.writing':['我在練記帳。方才用掉幾盞茶，正好拿來練。','許總管教我把數目寫齊，我收完茶盤再寫一遍。'],
+  'chun.writing':['我在練記帳。方才出了幾杯咖啡，正好拿來練。','許總管教我把數目寫齊，我收完茶盤再寫一遍。'],
   'shui.water':['等我把這株澆完。您看，水要沿根下。','這畦乾得快，我清早就得走一趟。'],
   'shui.bud':['這株搬過兩回，今年才又長花苞。','您看葉子底下，那粒白的快開了。'],
   'shui.bloom':['花開了，您靠近些聞。','今早開了兩朵，香在這邊。'],
@@ -102,6 +102,7 @@ const NPC_TXT={
 /*HTXT*/Object.assign(NPC_TXT,{"who.zhan": ["林天賜", "站長"], "bio.zhan": ["四十六歲・渡船頭站站長", "出身：新竹人，十六歲進鐵道部當驛夫，從掃月台、搖號誌做起，做了三十年才升上站長。\n外表：深藍制服、金扣子，戴一頂有帽簷的制帽，口袋裡一只懷錶。\n個性：一板一眼，最在意列車準點；話不多，但會把時刻表背給你聽。\n工作：售票、剪票、發車前吹哨揮旗，閒時掃月台、看看路線。"], "zhan.hi": ["{稱呼}，要搭車嗎？售票口在裡頭。", "渡船頭站，每五分鐘一班，請在月台上候車。"], "zhan.desk": ["我在對時刻表，有事請說。", "{稱呼}稍等，我把這班的帳記好。"], "stn.name": ["渡船頭", ""], "stn.board": ["列車時刻", "每 5 分鐘一班\n早上 6 點到晚上 10 點\n（列車準備中）"], "stn.window": ["售票口", ""], "stn.tunnel": ["別有天地", ""], "stnb.label": ["候車", ""], "stnb.hello": ["在候車室的長椅坐下。", ""], "stnb.hello2": ["在站長的椅子坐下。", ""], "stnb.status": ["在渡船頭站候車", ""]});
 /*HTXT*/Object.assign(NPC_TXT,{"rw.yu":["哎呀，頭家太客氣了，這是我本分。", "紅包我收下了，給孫子買件新衣。"],"rw.xu":["不敢當，都是大家同心。", "謝頭家。這個月的帳我會記清楚。"],"rw.chun":["謝謝頭家，我會更用心泡茶。", "頭家給的紅包，我要存起來。"],"rw.shui":["哪裡，花自己會開，我只是澆水。", "多謝頭家，我買些新花苗來種。"],"rw.huo":["嘿，頭家吃得滿意就好！", "謝頭家！今晚多加一道菜。"],"rw.cai":["嘿嘿，頭家看得到就好。", "多謝頭家！我拿去跟水生叔買一盆蘭花。"],"rw.li":["Terima kasih，頭家，我會繼續努力。", "謝謝頭家，我寄回家給媽媽。"],"rw.he":["真的嗎？謝謝頭家！我會更認真。", "紅包！謝謝頭家，我要買新衣服！"],"rw.fu":["謝謝頭家！我以後字寫得更好。", "謝謝頭家！我要買一本新書。"],"rw.lai":["嘿嘿，謝謝頭家！", "哇，紅包！謝謝頭家！我要存起來買糖。"],"h.rw.title":["表揚與紅包", ""],"h.rw.note":["許總管當眾說，本人回話；次數記在這台裝置。", ""],"h.rw.p":["表揚", ""],"h.rw.r":["紅包", ""],"h.rw.count":["表揚 {表揚}・紅包 {紅包}", ""],"h.rw.praise":["{名}這陣子做事用心，頭家表揚。", "頭家要表揚{名}，大家學著點。"],"h.rw.red":["頭家賞{名}一個紅包。", "{名}，頭家給的紅包，收好。"],"h.cal":["民國 {民國} 年・昭和 {昭和} 年・農曆{干支}年{農曆}", ""],"fest.solar":["01-01 元旦\n02-28 和平紀念日\n04-04 兒童節\n05-01 勞動節\n09-28 教師節（孔子誕辰）\n10-10 國慶日\n12-25 行憲紀念日", ""],"fest.lunar":["1-1 春節\n1-9 天公生\n1-15 元宵\n2-19 觀音誕\n4-8 浴佛節\n5-5 端午\n6-19 觀音成道\n7-7 七夕\n7-15 中元・盂蘭盆\n8-15 中秋\n9-9 重陽\n9-19 觀音出家\n12-8 臘八\n12-16 尾牙\n12-24 送神", ""],"fest.eve":["除夕", ""],"h.fest.today":["今天是{節}。", ""],"h.fest.soon":["{天} 天後是{節}", ""],"h.fest.greet":["{稱呼}，今天是{節}。", ""],"h.posts":["網站新文章", ""],"h.newpost":["{稱呼}，網站上有新文章《{題}》，報告裡可以點開看。", ""]});
 /*HTXT*/Object.assign(NPC_TXT,{"gramo.title":["留聲機", ""],"gramo.now":["正在放：{曲}", ""],"gramo.idle":["挑一張放上去，宅裡的人都聽得到。", ""],"gramo.stop":["把唱針抬起來", ""],"gramo.put":["放上〈{曲}〉。", ""],"gramo.none":["還沒有唱片。請在後台「過廳留聲機的唱片」加入（音樂檔放在 R2，只放公有領域或有權使用的錄音）。", ""],"gramo.tap":["過廳的留聲機在放音樂，點一下畫面就聽得到。", ""]});
+/*HTXT*/Object.assign(NPC_TXT,{"kissa.sign":["珈琲",""],"kissa.menu":["黑咖啡,咖啡歐蕾,維也納咖啡,冰咖啡,咖啡凍,牛奶咖啡,美式咖啡,炭燒咖啡,曼特寧咖啡,藍山咖啡",""],"kissa.seat":["過廳吧檯","過廳沙發"],"kissa.seat2":["過廳躺椅","過廳棋桌"],"kissa.seat3":["過廳壁爐邊",""],"kissa.label":["小坐","喫茶"],"kissa.label2":["躺一下","對弈"],"kissa.hello":["在過廳坐下，這一角是和客人談事情的地方。","在吧檯前的高腳凳坐下。"],"kissa.hello2":["在躺椅上靠著，壁爐就在面前。","在棋桌前坐下，棋局才剛開始。"],"kissa.status":["在過廳坐著","在過廳吧檯"],"kissa.status2":["在過廳躺椅上","在過廳下棋"],"zone.gt":["過廳","第一進和第二進中間，吧檯在西北角"]});
 /*HTXT*/Object.assign(NPC_TXT,{"pl.gramo":["留聲機", "過廳西北角的留聲機，點一下可以挑唱片，宅裡的人聽到的是同一張。"]});
 // 全鄉地圖、飛行、傳送門與地名（21-tmap-fly、18z-township）
 Object.assign(NPC_TXT,{
@@ -152,12 +153,12 @@ const CAI={dock:{x:93.0,z:8.2}, road:{x:83.0,z:9.8}, tree:{x:83.0,z:15.9}, stump
 const NP={
   gate:{x:51.9,z:12.6}, gateSweep:[{x:51.4,z:12.9},{x:50.2,z:14.2},{x:49.2,z:12.6},{x:50.6,z:6.8},{x:51.8,z:7.4}], stool:{x:52.5,z:13.3}, jar:{x:52.6,z:7.6},
   porch:[{x:36.2,z:14.25},{x:43.6,z:14.25}], teaDoor:{x:-1.5,z:19.9}, tea:{x:-6.3,z:20.7},
-  prep:{x:10.4,z:-2.7}, garden:{x:16.6,z:12.85}, gardenB:{x:15.2,z:12.85},
+  prep:{x:26.4,z:12.45}, garden:{x:16.6,z:12.85}, gardenB:{x:15.2,z:12.85},
   stove:{x:44.99,z:-2.55}, woodDrop:{x:45.25,z:-2.6}, kitchenIn:{x:43.0,z:-1.2}, woodpile:{x:45.9,z:5.6}, outGate:{x:52.6,z:9.8},
   store:{x:10.6,z:22.0},
 };
 const NZONES=[['gate',46.84,53.3,-4.3,23.9],['kitchen',41.85,46.84,-4.3,4.3],['well',41.5,46.84,4.3,8.6],['porch',33.7,46.84,12.4,15.3],
-  ['garden',14.1,19.2,11.6,15.3],['prep',7.64,11.96,-4.3,4.49],['store',7.64,11.96,15.11,23.9],['tearoom',-7.64,-2.65,15.3,23.9]];
+  ['garden',14.1,19.2,11.6,15.3],['prep',7.64,11.96,-4.3,4.49],['store',7.64,11.96,15.11,23.9],['tearoom',-7.64,-2.65,15.3,23.9],['gt',25.25,33.55,4.58,15.02]];
 const npcZone=p=>{ for(const [k,x0,x1,z0,z1] of NZONES) if(p.x>x0&&p.x<x1&&p.z>z0&&p.z<z1) return k; return null; };
 
 // ---- props: kitchen stove and steamer, the woodpile, the flower bed, the gatekeeper's things
@@ -198,9 +199,6 @@ const NPCP={};
     const bags=new THREE.Group(); for(const dx of [0,.22]){ const b=box(.18,.22,.14,paper,dx,.11,0,bags); } bags.position.set(S.x-.05,0,S.z+.32); scene.add(bags); NPCP.teaGate=bags; NPC_DYN.push(bags);
     const bags2=bags.clone(); bags2.position.set(NP.store.x+.8,.82,NP.store.z+1.4); scene.add(bags2); NPCP.teaStore=bags2; NPC_DYN.push(bags2);
     box(.9,.8,.4,wood,NP.store.x+.8,.4,NP.store.z+1.4); }   // a low chest in the store to set them on
-  // the tea station in the east 過水: a narrow table with a tray and the ledger
-  { const P=NP.prep; box(1.1,.05,.45,wood,P.x+.2,.78,-3.85); for(const dx of [-.45,.45]) for(const dz of [-.17,.17]) box(.04,.78,.04,wood,P.x+.2+dx,.39,-3.85+dz);
-    box(.32,.02,.22,paper,P.x+.45,.81,-3.82); cyl(.07,.06,.12,clay,P.x-.1,.87,-3.85); }
 }
 // ---- the people: built from simple shapes like the visitors, with jointed arms and legs so they can walk and work
 const NPC_SKIN=new THREE.MeshStandardMaterial({color:0xc99a78,roughness:.7}), NPC_SKIN_D=new THREE.MeshStandardMaterial({color:0xa8724f,roughness:.7});
@@ -400,7 +398,7 @@ function npcPlan(n){
     return caiRound(n); }
   if(n.id==='huo'&&typeof millTime==='function'&&millTime()>=0) return npcGo(n,MILL.at,m=>{ npcFace(m,MILL.c); m.act='mill'; m.busyUntil=Date.now()+15000; });
   if(n.id==='huo'){ if(Math.hypot(n.x-NP.stove.x,n.z-NP.stove.z)>.4){ n.carry=null; return npcGo(n,NP.stove,m=>{ m.yaw=0; m.act='cook'; m.busyUntil=Date.now()+1500; }); } npcPlace(n,NP.stove,0); n.act=c===2?'steam':c===1?'fire':'cook'; n.busyUntil=now+4000; return; }
-  if(n.id==='chun'){ if(c===3) return chunFetch(n); n.act=n.writeUntil>now?'write':'prep'; npcGo(n,NP.prep,m=>{ npcFace(m,{x:m.x,z:-4.5}); m.act=m.writeUntil>Date.now()?'write':'prep'; m.busyUntil=Date.now()+8000; }); return; }
+  if(n.id==='chun'){ if(c===3) return chunFetch(n); n.act=n.writeUntil>now?'write':'prep'; npcGo(n,NP.prep,m=>{ npcFace(m,{x:25.6,z:m.z}); m.act=m.writeUntil>Date.now()?'write':'prep'; m.busyUntil=Date.now()+8000; }); return; }
   if(n.id==='shui'){ const water=(n.round=(n.round||0)+1)%2===1; npcGo(n,water?NP.garden:NP.gardenB,m=>{ npcFace(m,{x:m.x,z:14.4}); m.act=water?'water':'prune'; m.busyUntil=Date.now()+14000; }); return; }
   if(n.id==='yu'){ const spots=NP.gateSweep; n.si=((n.si||0)+1)%(spots.length+1);
     if(n.si===spots.length) return npcGo(n,{x:NP.stool.x-.1,z:NP.stool.z-.45},m=>{ npcFace(m,{x:47,z:m.z}); m.act='sit'; m.busyUntil=Date.now()+12000; });

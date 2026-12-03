@@ -24,6 +24,7 @@
 {% include_relative _parts/18-snacks-gramophone.js %}
 {% include_relative _parts/18a-guoting-hall.js %}
 {% include_relative _parts/18b-guoting-play.js %}
+{% include_relative _parts/18c-guoting-poker.js %}
 {% include_relative _parts/18y-roads-baked.js %}
 {% include_relative _parts/18z-township.js %}
 {% include_relative _parts/19-land.js %}

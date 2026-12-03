@@ -224,7 +224,7 @@ const GRAMO={x:33.0,z:5.14,yaw:Math.atan2(-(31.6-33.0),-(6.6-5.14))};   // the é
 const RECS=(Array.isArray(VRD.records)?VRD.records:[]).filter(r=>r&&String(r.url||'').trim()).map(r=>({t:String(r.title||'').trim()||String(r.url).split('/').pop(),a:String(r.artist||'').trim(),u:String(r.url).trim()}));
 { const g=new THREE.Group(); g.position.set(GRAMO.x,0,GRAMO.z); g.rotation.y=GRAMO.yaw; scene.add(g); GRAMO.g=g;
   const wood=new THREE.MeshStandardMaterial({map:T.wood,color:0x8a5a34,roughness:.55}), dark=new THREE.MeshStandardMaterial({color:0x2a1c14,roughness:.5}),
-    brass=new THREE.MeshStandardMaterial({color:0xc9a050,metalness:.85,roughness:.32,side:THREE.DoubleSide}), felt=new THREE.MeshStandardMaterial({color:0x5a1e1e,roughness:.95}), blk=new THREE.MeshStandardMaterial({color:0x111111,roughness:.35});
+    brass=new THREE.MeshStandardMaterial({color:0xc9a050,metalness:.85,roughness:.32,side:THREE.DoubleSide}), felt=new THREE.MeshStandardMaterial({color:0x5a1e1e,roughness:.95}), gold=new THREE.MeshStandardMaterial({color:0xe6bf52,metalness:1,roughness:.16,side:THREE.DoubleSide}), blk=new THREE.MeshStandardMaterial({color:0x111111,roughness:.35});
   const add=(geo,m,x,y,z)=>{ const o=new THREE.Mesh(geo,m); o.position.set(x,y,z); g.add(o); o.userData={type:'gramo'}; pickables.push(o); return o; };
   // the cabinet: legs, a body with two doors, a lid
   for(const [x,z] of [[-.24,-.2],[.24,-.2],[-.24,.2],[.24,.2]]) add(new THREE.BoxGeometry(.05,.3,.05),dark,x,.15,z);
@@ -236,10 +236,10 @@ const RECS=(Array.isArray(VRD.records)?VRD.records:[]).filter(r=>r&&String(r.url
   add(new THREE.CylinderGeometry(.04,.04,.008,16),new THREE.MeshStandardMaterial({color:0xb03a2a,roughness:.6}),-.05,.839,0);
   add(new THREE.CylinderGeometry(.018,.022,.06,10),brass,.2,.84,.16); const arm=add(new THREE.CylinderGeometry(.008,.008,.24,8),brass,.1,.87,.08); arm.rotation.z=Math.PI/2; arm.rotation.y=.7;
   const ck=add(new THREE.CylinderGeometry(.008,.008,.16,8),brass,.3,.6,.0); ck.rotation.z=Math.PI/2;
-  // the horn: a brass tulip rising from behind and opening forward
+  // the horn: a polished gold tulip rising from behind and opening forward
   const pts=[]; for(let i=0;i<=24;i++){ const t=i/24; pts.push(new THREE.Vector2(.018+.29*Math.pow(t,2.6),t*.62)); }
-  const horn=add(new THREE.LatheGeometry(pts,28),brass,0,0,0); horn.position.set(.2,.86,.16); horn.rotation.set(-Math.PI/2+.55,0,0); horn.translateY(0);
-  const neck=add(new THREE.TorusGeometry(.06,.012,8,16,Math.PI),brass,.2,.9,.16); neck.rotation.y=Math.PI/2;
+  const horn=add(new THREE.LatheGeometry(pts,28),gold,0,0,0); horn.position.set(.2,.86,.16); horn.rotation.set(-Math.PI/2+.55,0,0); horn.translateY(0);
+  const neck=add(new THREE.TorusGeometry(.06,.012,8,16,Math.PI),gold,.2,.9,.16); neck.rotation.y=Math.PI/2;
   OB(GRAMO.x-.36,GRAMO.x+.36,GRAMO.z-.36,GRAMO.z+.36); ZL_DYN.push(rec); }
 const AU=new Audio(); AU.preload='auto'; let auWant=false, auBlocked=false, auSrc='';
 function gramoState(){ const G=HOUSE.gramo; if(!G||!RECS[G.i]) return null; return G; }

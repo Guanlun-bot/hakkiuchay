@@ -137,7 +137,7 @@ SEAT_KIND.cine2={eye:1.02+CIN.rh,pitch:.06,front:true,sink:-.44+CIN.rh,get label
 
 // ---- European panel doors for the cinema and the classroom (into the 明間 between them): walnut, two raised panels a
 //      side, brass levers, no bar; anyone may open or close them, from either side; the state is shared like every door
-function addEuroDoor(key,x,z,rot,half,h,wallT){ const g=new THREE.Group(); g.position.set(x,0,z); g.rotation.y=rot; scene.add(g);
+function addEuroDoor(key,x,z,rot,half,h,wallT,opt={}){ const g=new THREE.Group(); g.position.set(x,0,z); g.rotation.y=rot; scene.add(g);
   const pick={type:'door',key}, zi=-(wallT/2+.03), lw=half-.008, lh=h-.06, leaves=[], wood=WD_WAL.V, woodH=WD_WAL.H, dk=WD_WALD.V,
     brassM=new THREE.MeshStandardMaterial({color:0xb5945b,metalness:.8,roughness:.32});
   for(const side of [-1,1]){ const pv=new THREE.Group(); pv.position.set(side*half,0,zi); g.add(pv); const cx=-side*lw/2, t=.045;
@@ -150,8 +150,8 @@ function addEuroDoor(key,x,z,rot,half,h,wallT){ const g=new THREE.Group(); g.pos
       const lev=new THREE.Mesh(new THREE.BoxGeometry(.12,.016,.016),brassM); lev.position.set(hx+side*.055,1.02,hz+fz*.022); pv.add(lev);
       const neck=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,.025,10),brassM); neck.rotation.x=Math.PI/2; neck.position.set(hx,1.02,hz+fz*.012); pv.add(neck); }
     leaves.push({pv,side}); }
-  DOORS[key]={leaves,bar:null,open:true,k:1,barK:0,euro:true,pose(d){ d.barK=0; for(const {pv,side} of d.leaves) pv.rotation.y=-side*(Math.PI/2-.08)*d.k; }};
-  DOORS[key].pose(DOORS[key]); DOOR_BLOCKS.push({key,x0:x-.15,x1:x+.15,z0:z-half,z1:z+half}); }
+  DOORS[key]=Object.assign({leaves,bar:null,open:true,k:1,barK:0,euro:true,pose(d){ d.barK=0; for(const {pv,side} of d.leaves) pv.rotation.y=-side*(Math.PI/2-.08)*d.k; }},opt);
+  DOORS[key].pose(DOORS[key]); const alongZ=Math.abs(Math.sin(rot))>.5; DOOR_BLOCKS.push(alongZ?{key,x0:x-.15,x1:x+.15,z0:z-half,z1:z+half}:{key,x0:x-half,x1:x+half,z0:z-.15,z1:z+.15}); }
 addEuroDoor('dcine',19.6-ZR.wallX,(ZR.door.z0+ZR.door.z1)/2,-Math.PI/2,(ZR.door.z1-ZR.door.z0)/2,ZR.door.h,ZR.wallT);
 // ---- the glazed wooden doors (classroom, the household's rooms, the laundry): dark walnut-brown, six panes of reeded amber
 //      glass over a single raised panel, a black lever, flat casings; one leaf for a narrow opening, two for a wide one;
@@ -181,8 +181,8 @@ function addGlassDoor(key,x,z,rot,width,H,wallT,opt={}){ const g=new THREE.Group
   addGlassDoor('dtea',-ZR.wallX,zc,-Math.PI/2,w,ZR.door.h,ZR.wallT);                                          // the tea room (知了間 北間)
   addGlassDoor('d26',4*courtAxis-ZR.wallX,zc,-Math.PI/2,w,ZR.door.h,ZR.wallT,{room:[31.56,36.62,15.3,23.9]});  // 26: the women's room
   addGlassDoor('d22',4*courtAxis-ZR.wallX,2*courtAxis-zc,-Math.PI/2,w,ZR.door.h,ZR.wallT,{room:[31.56,36.62,-4.3,4.3]});   // 22: the men's room
-  addGlassDoor('dkids',29.4,4.584,0,1.3,2.75,.3,{room:[27.24,31.56,-4.3,4.49]});                             // the pages' room (east 前過水)
-  addGlassDoor('dlaund',29.4,2*courtAxis-4.584,Math.PI,1.3,2.75,.3);                                         // the laundry (west 前過水)
+  addEuroDoor('dkids',29.4,4.584,0,.65,2.75,.3,{room:[27.24,31.56,-4.3,4.49]});                               // the pages' room (east 前過水): the cinema's panel doors, as the 過廳 asks
+  addEuroDoor('dlaund',29.4,2*courtAxis-4.584,Math.PI,.65,2.75,.3);                                         // the laundry (west 前過水)
   addGlassDoor('dlaundB',(LDRY.door.x0+LDRY.door.x1)/2,LDRY.door.z,0,LDRY.door.x1-LDRY.door.x0,LDRY.door.h,.3);   // and its back door
   addGlassDoor('dprep',courtAxis,4.584,0,1.3,2.75,.3,{room:[7.64,11.96,-4.3,4.49]});                            // 備茶處 (南廳's south 過水)
   addGlassDoor('dstore',courtAxis,2*courtAxis-4.584,Math.PI,1.3,2.75,.3,{room:[7.64,11.96,15.11,23.9]}); }      // 庫房 (南廳's north 過水)

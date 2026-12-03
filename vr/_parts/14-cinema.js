@@ -178,6 +178,7 @@ function addGlassDoor(key,x,z,rot,width,H,wallT,opt={}){ const g=new THREE.Group
   DOORS[key].pose(DOORS[key]); const alongZ=Math.abs(Math.sin(rot))>.5; DOOR_BLOCKS.push(alongZ?{key,x0:x-.15,x1:x+.15,z0:z-width/2,z1:z+width/2}:{key,x0:x-width/2,x1:x+width/2,z0:z-.15,z1:z+.15}); }
 { const zc=(ZR.door.z0+ZR.door.z1)/2, w=ZR.door.z1-ZR.door.z0;
   addGlassDoor('dcls',19.6+ZR.wallX,zc,Math.PI/2,w,ZR.door.h,ZR.wallT);                                       // the classroom
+  addGlassDoor('dtea',-ZR.wallX,zc,-Math.PI/2,w,ZR.door.h,ZR.wallT);                                          // the tea room (知了間 北間)
   addGlassDoor('d26',4*courtAxis-ZR.wallX,zc,-Math.PI/2,w,ZR.door.h,ZR.wallT,{room:[31.56,36.62,15.3,23.9]});  // 26: the women's room
   addGlassDoor('d22',4*courtAxis-ZR.wallX,2*courtAxis-zc,-Math.PI/2,w,ZR.door.h,ZR.wallT,{room:[31.56,36.62,-4.3,4.3]});   // 22: the men's room
   addGlassDoor('dkids',29.4,4.584,0,1.3,2.75,.3,{room:[27.24,31.56,-4.3,4.49]});                             // the pages' room (east 前過水)

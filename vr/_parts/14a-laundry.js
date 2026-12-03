@@ -136,27 +136,6 @@ window.__laundAct=u=>{ const k=u.type, ord=laundOrder(), now=Date.now();
   return false; };
 // asleep in a room: its door stays shut and will not open
 const doorSleeper=d=>{ if(!d||!d.room) return false; const [x0,x1,z0,z1]=d.room; for(const id in NPC){ const n=NPC[id]; if(n.lie&&n.x>x0&&n.x<x1&&n.z>z0&&n.z<z1){ let walking=false; for(const jd in NPC){ const m=NPC[jd]; if(m.act==='walk'&&m.goal&&m.goal.x>x0&&m.goal.x<x1&&m.goal.z>z0&&m.goal.z<z1) walking=true; } return !walking; } } return false; };
-// the tea room (知了間 北間): a pair of ornate dark-wood carved doors, Peranakan style — a gold floral medallion at the
-// top, slender fretwork slats in the middle, and a carved deer-and-vase panel at the base; still sliding along the wall
-{ const D=ZR.door, w=(D.z1-D.z0)/2+.02, h=D.h, x=-ZR.wallX-ZR.wallT/2-.025, g=new THREE.Group(); scene.add(g); const pick={type:'door',key:'dtea'}, leaves=[];
-  const stileWood=new THREE.MeshStandardMaterial({color:0x2e2015,roughness:.6}), gold=new THREE.MeshStandardMaterial({color:0xb8863f,metalness:.3,roughness:.45}),
-    floral=new THREE.MeshStandardMaterial({map:textCanvas(96,56,(c,cw,ch)=>{ c.fillStyle='#3c2a1e'; c.fillRect(0,0,cw,ch); c.fillStyle='#c79a4b'; c.strokeStyle='#c79a4b'; c.lineWidth=2;
-      const cx=cw/2,cy=ch/2,r=ch*.34; c.beginPath(); c.arc(cx,cy,r,0,Math.PI*2); c.stroke();
-      for(let i=0;i<8;i++){ const a=i/8*Math.PI*2; c.save(); c.translate(cx+Math.cos(a)*r,cy+Math.sin(a)*r); c.rotate(a); c.beginPath(); c.ellipse(0,0,ch*.17,ch*.08,0,0,Math.PI*2); c.fill(); c.restore(); }
-      c.beginPath(); c.arc(cx,cy,ch*.12,0,Math.PI*2); c.fill(); }),roughness:.5}),
-    carved=new THREE.MeshStandardMaterial({map:textCanvas(96,56,(c,cw,ch)=>{ c.fillStyle='#3c2a1e'; c.fillRect(0,0,cw,ch); c.fillStyle='#c79a4b';
-      c.save(); c.translate(cw*.28,ch*.58); c.beginPath(); c.ellipse(0,0,cw*.1,ch*.26,0,0,Math.PI*2); c.fill(); c.fillRect(-cw*.025,-ch*.46,cw*.05,ch*.2); c.restore();
-      c.save(); c.translate(cw*.66,ch*.54); c.beginPath(); c.ellipse(0,ch*.1,cw*.15,ch*.17,0,0,Math.PI*2); c.fill(); c.beginPath(); c.ellipse(cw*.16,-ch*.1,cw*.075,ch*.09,0,0,Math.PI*2); c.fill();
-      c.strokeStyle='#c79a4b'; c.lineWidth=2; for(const s of [-1,1]){ c.beginPath(); c.moveTo(cw*.18,-ch*.17); c.lineTo(cw*.18+s*cw*.06,-ch*.3); c.stroke(); } c.restore(); }),roughness:.5});
-  for(let i=0;i<2;i++){ const L=new THREE.Group(); g.add(L); L.position.set(x-i*.035,0,0);
-    const by0=.06, by1=h*.27, my1=h*.73, ty1=h-.06;
-    for(const zz of [-w/2+.03,w/2-.03]) box(.045,h,.06,stileWood,0,h/2,zz,L,pick);                          // stiles
-    for(const y of [.03,h-.03,by1+.02,my1+.02]) box(.045,.03,w,gold,0,y,0,L,pick);                            // gold rails
-    box(.04,by1-by0,w-.16,carved,0,(by0+by1)/2,0,L,pick);                                                     // carved relief: deer and vase
-    box(.04,ty1-my1-.04,w-.16,floral,0,(my1+.04+ty1)/2,0,L,pick);                                             // gold floral medallion
-    { const n=Math.max(4,Math.round((w-.2)/.1)); for(let k=0;k<n;k++){ const zp=-w/2+.1+k*(w-.2)/(n-1); box(.03,my1-by1-.04,.02,stileWood,0,(by1+.04+my1)/2,zp,L,pick); } }   // fretwork slats
-    leaves.push({L,i}); }
-  DOORS.dtea={leaves,bar:null,open:true,k:1,barK:0,euro:true,slide:true,pose(d){ for(const {L,i} of d.leaves){ const shut=i?D.z1-w/2:D.z0+w/2, open=i?D.z1+w/2-.06:D.z0-w/2+.06; L.position.z=shut+(open-shut)*d.k; } }};
-  DOORS.dtea.pose(DOORS.dtea); DOOR_BLOCKS.push({key:'dtea',x0:-ZR.wallX-.15,x1:-ZR.wallX+.15,z0:D.z0,z1:D.z1}); }
+// the tea room (知了間 北間) door: a plain push door, same style as the classroom's — see addGlassDoor('dtea',...) in 14-cinema.js
 
 // {% endraw %}

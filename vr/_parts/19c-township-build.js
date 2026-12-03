@@ -86,9 +86,17 @@
     lineMeshes.push(bank(S,R.w/2+.4,0x6f6a52));
     const hw=R.w/2, cls=R.cls||'v', SURF={p:0x4c4c4f,c:0x545456,i:0x8f8b84,v:0x7d7a72,st:0x75716a,path:0x8b7b5c}[cls];
     lineMeshes.push(ribbon(S,[[-hw-.4,-.15],[-hw,.06],[hw,.06],[hw+.4,-.15]],SURF,.12));
-    // paint: a yellow centre line on the 省道 and 縣道, white edge lines on the 省道
-    if(cls==='p'||cls==='c') lineMeshes.push(ribbon(S,[[-.09,.075],[.09,.075]],0xd6b33c,0));
+    // paint: a double yellow centre line on the 省道、縣道 and the two 聚落老街 (民權街、中正路), white edge lines on the 省道,
+    // plus a lane direction arrow every ~30m (no 禁行機車 lane text — rural township, not a city arterial)
+    const centerline=cls==='p'||cls==='c'||R.id==='old'||R.id==='new';
+    if(centerline) for(const o of [-.1,.1]) lineMeshes.push(ribbon(S,[[o-.045,.075],[o+.045,.075]],0xd6b33c,0));
     if(cls==='p') for(const o of [-hw+.35,hw-.35]) lineMeshes.push(ribbon(S,[[o-.07,.075],[o+.07,.075]],0xe8e6e0,0));
+    if(centerline){ const al=1.4, aw=.42, ag=new THREE.BufferGeometry();
+      ag.setAttribute('position',new THREE.BufferAttribute(new Float32Array([0,0,al/2, -aw/2,0,-al/2, aw/2,0,-al/2]),3)); ag.computeVertexNormals();
+      let acc=0; S.forEach((s,i)=>{ if(i===0) return; acc+=Math.hypot(s.x-S[i-1].x,s.z-S[i-1].z); if(acc<30||s.bridge) return; acc=0;
+        const nx=-s.tz, nz=s.tx, yaw=Math.atan2(s.tx,s.tz);
+        put(ag.clone(),0xe8e6e0,s.x+nx*hw*.5,s.y+.08,s.z+nz*hw*.5,yaw);
+        put(ag.clone(),0xe8e6e0,s.x-nx*hw*.5,s.y+.08,s.z-nz*hw*.5,yaw+Math.PI); }); }
     // guardrails where the ground falls away beside the road, concrete gutters where it rises (the uphill side drains)
     if(cls!=='st') S.forEach((s,i)=>{ if(s.bridge||i%2) return; const yaw=Math.atan2(-s.tz,s.tx), nx=-s.tz, nz=s.tx;
       for(const sd of [-1,1]){ const gx=s.x+nx*sd*(hw+3), gz=s.z+nz*sd*(hw+3), gy=TWP.heightAt(gx,gz)-TWP.E0;

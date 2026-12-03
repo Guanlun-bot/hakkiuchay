@@ -77,7 +77,10 @@ var TWP=(()=>{
     return [pad,tea]; };
   function elevM(mx,my){
     let sw=0, se=0; for(const [ax,ay,ae] of ANCHORS){ const d2=(mx-ax)**2+(my-ay)**2+60, w=1/(d2*d2); sw+=w; se+=w*ae; } let e=se/sw;
-    e+=4*(fbm(mx*.03,my*.03,3)-.5);
+    // how much of this point is planted terrace (梯田／茶園): damp the fine jitter here so the steps cut in below read
+    // as clean shelves instead of a noisy ramp broken into the wrong places
+    const [terrPad,terrTea]=agri(mx,my), terrPlant=Math.min(1,(terrPad+terrTea)*1.6);
+    e+=4*(fbm(mx*.03,my*.03,3)-.5)*(1-.85*terrPlant);
     // the 湖濱下階 (30 m) along the terrace's south-east foot, a 12 m low cliff down to the pool's lowland
     const sd=sdPoly(mx,my,TERR);
     if(mx>590&&mx<745&&my>335&&my<400&&sd<0&&sd>-18) e=e+(30+1.2*(fbm(mx*.2,my*.2,2)-.5)-e)*sm(sd,-13.6,-12.3);
@@ -146,6 +149,18 @@ var TWP=(()=>{
         const w=sm(t,0,.12)*sm(mx,-40,160);
         e=mx<165?Math.max(e,h*w+e*(1-w)):e+(h-e)*w; } }
     { const s=-40-my; if(s>0) e+=240*(1-Math.exp(-s/380))*(.5+.8*r)*(1-sm(mx,820,900))*(1-sm(165-mx,0,200)); }
+    // real terraced shelves (west of 吳厝, up toward 芎寮): quantise the finished slope into flat steps along its own
+    // elevation contours — a shelf is just a band where height is pinned near a multiple of the step, with a short
+    // smoothed riser up to the next one — so paddies step narrower (每 2.3 m 一階) and tea gardens step wider (每 3.6 m)
+    if(terrPlant>.002){ const period=terrPad>=terrTea?5.5:8.5, riser=.14, shelfFrac=1-riser,
+        t=e/period, n=Math.floor(t), f=t-n;
+      let y; if(f<shelfFrac) y=n*period; else { const u=(f-shelfFrac)/riser, s2=u*u*(3-2*u); y=(n+s2)*period; }
+      e=e+(y-e)*terrPlant; }
+    // close-range ruggedness: small crags, outcrops and gully shadows on the mountainsides above the farmland, so
+    // slopes read as broken ground rather than smooth lawn (kept off the terraces above and the villages' flat pads)
+    { const flatK=westFlat(mx,my), hiK=sm(e,260,420);
+      if(hiK>0){ const crag=ridged(mx*.28+9,my*.28-5,3)-.5, fine=ridged(mx*.9+2,my*.9+7,2)-.5;
+        e+=(crag*9+fine*2.6)*hiK*(1-flatK)*(1-terrPlant)*(.55+.9*r); } }
     // the sea
     { const dc=coastX(my)-mx; if(dc<5) e=Math.min(e,dc>0?(dc<2.6?1.4+dc*.2:1.4+.52+(dc-2.6)*60):1.4+dc*.5); }   // a narrow shore (beach, or rock platform under the cliffs), then the sea
     if(mx>900&&my>240&&my<370){ let d=1e9; for(let i=0;i<SPIT.length-1;i++){ const q=segD(mx,my,SPIT[i][0],SPIT[i][1],SPIT[i+1][0],SPIT[i+1][1])[0]; if(q<d) d=q; } if(d<2) e=Math.max(e,2.6*(1-(d/2)**2)); }

@@ -473,17 +473,19 @@ const PEAKS=[];
       // every third of a metre; they fade out where they would be finer than a pixel
       // the terrace cliffs: beds of gravel, sand and red earth, a metre or two each
       if(vAg.z>.01){ float bz=vHW.y/1.6+.4*vnoiseH(vHW.xz*.05), lay=hashH(vec2(floor(bz),3.7));
-        vec3 bed=lay<.4?vec3(.56,.46,.33):lay<.7?vec3(.66,.58,.44):vec3(.58,.36,.24);
-        diffuseColor.rgb=mix(diffuseColor.rgb,bed*(.85+.2*grain),vAg.z*(1.-smoothstep(.3,.8,fwidth(bz)))*.9); }
+        vec3 bed=lay<.4?vec3(.62,.42,.26):lay<.7?vec3(.70,.52,.32):vec3(.64,.30,.16);
+        diffuseColor.rgb=mix(diffuseColor.rgb,bed*(.85+.2*grain),vAg.z*(1.-smoothstep(.3,.8,fwidth(bz)))*.95); }
       if(vAg.x+vAg.y>.01){
         float hy=vHW.y/2.4, fw=fwidth(hy), t=fract(hy), crisp=1.-smoothstep(.12,.35,fw);
         float lot=hashH(vec2(floor(hy),floor((vHW.x+vHW.z)/38.)));
-        vec3 pad=mix(vec3(.24,.38,.13),vec3(.40,.50,.26),lot);
-        pad=mix(pad,vec3(.44,.38,.25),(1.-smoothstep(.0,.07,t))*crisp*.9);       // the bank's top
-        pad*=1.-.35*smoothstep(.82,1.,t)*crisp;                                  // the riser's shadow under the next bank
+        // flooded rice green, vivid against the hillside (臺灣水田特有的亮綠)
+        vec3 pad=mix(vec3(.16,.46,.14),vec3(.34,.62,.22),lot);
+        pad=mix(pad,vec3(.50,.42,.26),(1.-smoothstep(.0,.07,t))*crisp*.95);       // the bank's top, sun-baked earth
+        pad*=1.-.4*smoothstep(.82,1.,t)*crisp;                                   // the riser's shadow under the next bank
         float ry=vHW.y/.33, rw=fwidth(ry), rc=1.-smoothstep(.1,.28,rw), gap=smoothstep(.36,.47,abs(fract(ry)-.5))*rc, bush=mix(.64,sin(fract(ry)*3.1416),rc);
-        vec3 tea=mix(vec3(.09,.20,.08),vec3(.20,.34,.14),bush*(.6+.4*vnoiseH(vHW.xz*.6)));
-        tea=mix(tea,vec3(.28,.22,.15),gap);
+        // tea: near-black-green rows, deliberately darker than anything else on the hillside (臺灣茶園特有的暗綠)
+        vec3 tea=mix(vec3(.035,.11,.045),vec3(.11,.22,.09),bush*(.6+.4*vnoiseH(vHW.xz*.6)));
+        tea=mix(tea,vec3(.30,.24,.16),gap);
         diffuseColor.rgb=mix(diffuseColor.rgb,pad*(.9+.15*grain),vAg.x); diffuseColor.rgb=mix(diffuseColor.rgb,tea*(.9+.15*grain),vAg.y); }`).replace('#include <fog_fragment>',`
       float hz=smoothstep(400.,9000.,length(cameraPosition-vHW));
       gl_FragColor.rgb=mix(gl_FragColor.rgb,uSkyH*vec3(.62,.78,.86)*(.55+.45*uLandDay),hz*.5);
@@ -493,11 +495,11 @@ const PEAKS=[];
       void main() {`); };
   // the villages, for the grey round them
   const VILL=TWP.PLACES.filter(p=>p.n).map(p=>({x:p.x,z:p.z,r:(p.r||5)*TWP.S}));
-  const C={paddy:new THREE.Color(.30,.43,.16),ripe:new THREE.Color(.55,.50,.22),fallow:new THREE.Color(.44,.38,.24),cane:new THREE.Color(.36,.47,.20),
-    wood:new THREE.Color(.15,.27,.12),wood2:new THREE.Color(.21,.33,.15),high:new THREE.Color(.40,.43,.27),rock:new THREE.Color(.45,.42,.36),sand:new THREE.Color(.74,.68,.52),black:new THREE.Color(.27,.26,.25),
+  const C={paddy:new THREE.Color(.22,.47,.15),ripe:new THREE.Color(.58,.52,.20),fallow:new THREE.Color(.46,.37,.22),cane:new THREE.Color(.30,.46,.17),
+    wood:new THREE.Color(.09,.22,.08),wood2:new THREE.Color(.16,.30,.11),high:new THREE.Color(.33,.38,.19),rock:new THREE.Color(.46,.42,.35),sand:new THREE.Color(.74,.68,.52),black:new THREE.Color(.27,.26,.25),
     vill:new THREE.Color(.47,.45,.40),bank:new THREE.Color(.40,.45,.24),wet:new THREE.Color(.25,.23,.18),
-    conif:new THREE.Color(.11,.21,.13),grass:new THREE.Color(.50,.51,.27),slate:new THREE.Color(.31,.33,.35),andes:new THREE.Color(.40,.36,.32),
-    lime:new THREE.Color(.70,.68,.61),gravel:new THREE.Color(.55,.44,.31),slide:new THREE.Color(.52,.47,.38),stones:new THREE.Color(.50,.50,.38)};
+    conif:new THREE.Color(.08,.17,.10),grass:new THREE.Color(.48,.50,.24),slate:new THREE.Color(.33,.35,.37),andes:new THREE.Color(.42,.37,.33),
+    lime:new THREE.Color(.72,.70,.62),gravel:new THREE.Color(.58,.43,.28),slide:new THREE.Color(.56,.42,.30),stones:new THREE.Color(.52,.50,.37)};
   const c=new THREE.Color();
   const colour=(x,e,z,ny)=>{ const f=TWP.fbm(x*.0035+3.3,z*.0035-1.1,3), plot=TWP.h2(Math.floor((x+z)/80),Math.floor((x-z)/60)), slopeK=1-ss(ny,.8,.95);
     const w=TWP.water(x,z);
@@ -513,9 +515,9 @@ const PEAKS=[];
     { const [mx,my]=TWP.l2m(x,z); let rk=C.rock; if(mx<170) rk=C.slate; else if(mx>820&&my>280&&my<800) rk=TWP.fbm(x*.02,z*.02,2)>.62?C.lime:C.andes;
       else if(mx>500&&mx<750&&my>180&&my<410&&e<80) rk=C.gravel;
       if(mx>655&&mx<700&&my>362&&my<412&&e<45) rk=C.lime;
-      c.lerp(rk,(1-ss(ny,.42,.62))*.7);
-      // landslides: raw scars here and there on the steep mountainsides
-      if(mx<175&&e>300&&ny<.85){ const sl=TWP.fbm(x*.006+11,z*.006-4,3); if(sl>.7) c.lerp(C.slide,ss(sl,.7,.76)*(1-ss(ny,.85,.95))*.85); }
+      c.lerp(rk,(1-ss(ny,.56,.76))*.78);
+      // landslides and raw outcrop: scars and bare crag here and there on any steep mountainside, not just the far west
+      if(e>260&&ny<.9){ const sl=TWP.fbm(x*.006+11,z*.006-4,3); if(sl>.62) c.lerp(C.slide,ss(sl,.62,.7)*(1-ss(ny,.88,.97))*.85); }
       // 扇面辮狀河床: on the fan 大陂溪 runs in threads over a broad bed of grey stones and bars
       if(mx>185&&mx<485&&my>350&&my<475){ const R=TWP.RIVERS.find(r=>r.id==='up'), d=TWP.riverAt(x,z,R)[0], bw=R.hw+22+60*ss(mx,190,300)*(1-ss(mx,400,480));
         if(d<bw){ const br=TWP.fbm(x*.03,z*.03,2); c.lerp(new THREE.Color(.62,.60,.54).multiplyScalar(.9+.2*br),(1-ss(d,bw*.75,bw))*.9); } }
@@ -545,22 +547,66 @@ const PEAKS=[];
     const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(pos,3)); g.setIndex(idx); g.computeVertexNormals(); upward(g); paint(g);
     const m=new THREE.Mesh(g,hm); scene.add(m); reflect(m); }
   cliffShadows.value.forEach(s=>s.set(1e5,1e5,1,1));
-  // woods: up the slopes, over 磺水嶺 and 和尚崙, on the range's foot; a few trees round the villages
+  // woods: up the slopes, over 磺水嶺 and 和尚崙, on the range's foot; a few trees round the villages. Two low-poly
+  // crowns (icosahedron for broadleaf, cone for conifer) stood in for the canopy before; they're kept, but scaled
+  // unevenly on x/z (not just height) so a cluster of them breaks up into a lumpier, less uniform skyline, and there
+  // are more of them per km² so slopes read as covered rather than freckled.
   const LEAN=new THREE.Quaternion(), ZAX=new THREE.Vector3(0,0,1);
   const crown=new THREE.IcosahedronGeometry(1,0), cone=new THREE.ConeGeometry(.75,2.8,6); cone.translate(0,.4,0);
   const broad=[], fir=[], R0={E0:TWP.G2.E0,E1:G.E0+G.nE*G.st,N0:G.N0,N1:G.N0+G.nN*G.st};
-  for(let k=0;k<400000&&broad.length+fir.length<16000;k++){ const E=R0.E0+RAND()*(R0.E1-R0.E0), N=R0.N0+RAND()*(R0.N1-R0.N0), [x,z]=TWP.toL(E,N);
+  for(let k=0;k<900000&&broad.length+fir.length<30000;k++){ const E=R0.E0+RAND()*(R0.E1-R0.E0), N=R0.N0+RAND()*(R0.N1-R0.N0), [x,z]=TWP.toL(E,N);
     if(TWP.fieldOut(x,z)<30) continue; const e=TWP.heightAt(x,z); if(e<3||TWP.water(x,z)) continue;
     { const [amx,amy]=TWP.l2m(x,z), ag=TWP.agri(amx,amy); if(ag[0]+ag[1]>.3) continue; }
     const sl=HILLS.slope(x,z), f=TWP.fbm(x*.0035+3.3,z*.0035-1.1,3), farm=e<220&&sl>.95&&f<.6;
-    if(farm&&RAND()>.03) continue; if(!farm&&RAND()>.6) continue;
+    if(farm&&RAND()>.04) continue; if(!farm&&RAND()>.74) continue;
     (e>600&&RAND()<.5?fir:broad).push([x,e-E0,z]); }
-  const place=(geo,list,scale,base,var2)=>{ const im=new THREE.InstancedMesh(geo,new THREE.MeshLambertMaterial({color:0xffffff}),Math.max(1,list.length)), m=new THREE.Matrix4(), q=new THREE.Quaternion(), s=new THREE.Vector3(), v=new THREE.Vector3(), cc=new THREE.Color(), up=new THREE.Vector3(0,1,0);
+  const place=(geo,list,scale,base,var2,lumpy)=>{ const im=new THREE.InstancedMesh(geo,new THREE.MeshLambertMaterial({color:0xffffff}),Math.max(1,list.length)), m=new THREE.Matrix4(), q=new THREE.Quaternion(), s=new THREE.Vector3(), v=new THREE.Vector3(), cc=new THREE.Color(), up=new THREE.Vector3(0,1,0);
     list.forEach(([x,y,z],i)=>{ const sz=scale[0]+hash2(x,z)*scale[1]; q.setFromAxisAngle(up,hash2(z,x)*6.28);
-      { const [mx,my]=TWP.l2m(x,z), dc=TWP.coastX(my)-mx, lean=.3*(1-ss(dc,14,110)); if(lean>.01) q.premultiply(LEAN.setFromAxisAngle(ZAX,lean*(.7+.5*hash2(x*3,z)))); }   /* the sea wind bends them south-west */ s.set(sz,sz*(.8+hash2(x*2,z)*.5),sz); v.set(x,y+sz*base,z); m.compose(v,q,s); im.setMatrixAt(i,m);
+      { const [mx,my]=TWP.l2m(x,z), dc=TWP.coastX(my)-mx, lean=.3*(1-ss(dc,14,110)); if(lean>.01) q.premultiply(LEAN.setFromAxisAngle(ZAX,lean*(.7+.5*hash2(x*3,z)))); }   /* the sea wind bends them south-west */
+      const jx=lumpy?.82+.36*hash2(x+4.1,z-2.7):1, jz=lumpy?.82+.36*hash2(x-3.3,z+5.9):1;
+      s.set(sz*jx,sz*(.8+hash2(x*2,z)*.5),sz*jz); v.set(x,y+sz*base,z); m.compose(v,q,s); im.setMatrixAt(i,m);
       im.setColorAt(i,cc.setHex(var2[0]).lerp(new THREE.Color(var2[1]),hash2(x*.7,z*1.3)).multiplyScalar(.82+.3*hash2(y,x))); });
     im.castShadow=false; im.frustumCulled=false; scene.add(im); reflect(im); return im; };   // spread over the whole township: never cull the lot by one sphere
-  place(crown,broad,[3.2,3.4],.6,[0x2f4d22,0x4a6a2c]); place(cone,fir,[3.5,2.5],.6,[0x24391c,0x33502a]);
+  place(crown,broad,[3.2,3.4],.6,[0x1c3517,0x4a6a2c],true); place(cone,fir,[3.5,2.5],.6,[0x1a2c17,0x33502a],true);
+  // 竹林 (bamboo): tall thin canes in loose clumps along the riverbanks and the terrace risers/河階崖 foot — a different
+  // silhouette and a paler yellow-green nothing else on the hillside has, so a gully or a bank reads as bamboo at a
+  // glance instead of just more of the same canopy
+  { const caneGeo=new THREE.CylinderGeometry(.045,.075,1,5); caneGeo.translate(0,.5,0);
+    const clumpSeeds=[];
+    for(let k=0;k<80000&&clumpSeeds.length<300;k++){ const E=R0.E0+RAND()*(R0.E1-R0.E0), N=R0.N0+RAND()*(R0.N1-R0.N0), [x,z]=TWP.toL(E,N);
+      if(TWP.fieldOut(x,z)<30) continue; const e=TWP.heightAt(x,z); if(e<4||e>520||TWP.water(x,z)) continue;
+      const [amx,amy]=TWP.l2m(x,z), ag=TWP.agri(amx,amy); if(ag[0]+ag[1]>.2) continue;
+      const nearWater=TWP.RIVERS.some(r=>TWP.riverAt(x,z,r)[0]<24), sl=HILLS.slope(x,z);
+      if(!nearWater&&!(sl>.55&&sl<.96)) continue;   // a riverbank, or a middling slope (a terrace riser, a gully lip)
+      if(RAND()>.5) continue; clumpSeeds.push([x,e-E0,z]); }
+    const canes=[];
+    clumpSeeds.forEach(([cx,cy,cz])=>{ const n=5+Math.floor(RAND()*7); for(let i=0;i<n;i++){ const a=RAND()*6.28, r=RAND()*2.5, x=cx+Math.cos(a)*r, z=cz+Math.sin(a)*r;
+      if(TWP.water(x,z)) continue; canes.push([x,TWP.heightAt(x,z)-E0,z]); } });
+    const im=new THREE.InstancedMesh(caneGeo,new THREE.MeshLambertMaterial({color:0xffffff}),Math.max(1,canes.length)), m=new THREE.Matrix4(), q=new THREE.Quaternion(), s=new THREE.Vector3(), v=new THREE.Vector3(), cc=new THREE.Color(), up=new THREE.Vector3(0,1,0);
+    canes.forEach(([x,y,z],i)=>{ const h=2.3+hash2(x,z)*2.8; q.setFromAxisAngle(up,hash2(z,x)*6.28); q.premultiply(LEAN.setFromAxisAngle(ZAX,.12*(hash2(x*1.7,z*2.3)-.5)));
+      s.set(1,h,1); v.set(x,y,z); m.compose(v,q,s); im.setMatrixAt(i,m);
+      im.setColorAt(i,cc.setHex(0x9fbf4a).lerp(new THREE.Color(0x5f8a3a),hash2(x*.7,z*1.3)).multiplyScalar(.85+.3*hash2(y,x))); });
+    im.castShadow=false; im.frustumCulled=false; scene.add(im); reflect(im); }
+  // 檳榔 (betel palm): a bare trunk and a tuft, in rows along the valley-floor fields' edges near the villages — low
+  // elevation only, and never inside the rice/tea zone itself
+  { const trunkGeo=new THREE.CylinderGeometry(.075,.12,1,6); trunkGeo.translate(0,.5,0);
+    const crownGeo=new THREE.ConeGeometry(.85,1,6,1,true); crownGeo.rotateX(Math.PI); crownGeo.translate(0,.5,0);
+    const seeds=[];
+    for(const v of VILL){ const rows=2+Math.floor(hash2(v.x,v.z)*3);
+      for(let r=0;r<rows;r++){ const ang=hash2(v.x+r*7.1,v.z-r*3.3)*6.28, dx=Math.sin(ang), dz=-Math.cos(ang), rad=v.r*1.25+r*3.4;
+        for(let i=-6;i<=6;i++){ const x=v.x+Math.cos(ang)*rad+dx*i*3.6, z=v.z+Math.sin(ang)*rad+dz*i*3.6, e=TWP.heightAt(x,z);
+          if(e<4||e>170||TWP.water(x,z)) continue; if(TWP.fieldOut(x,z)<30) continue;
+          const [amx,amy]=TWP.l2m(x,z), ag=TWP.agri(amx,amy); if(ag[0]+ag[1]>.08) continue;
+          if(RAND()>.82) continue; seeds.push([x,e-E0,z]); } } }
+    const trunks=new THREE.InstancedMesh(trunkGeo,new THREE.MeshLambertMaterial({color:0x8a7a5c}),Math.max(1,seeds.length));
+    const crowns=new THREE.InstancedMesh(crownGeo,new THREE.MeshLambertMaterial({color:0xffffff}),Math.max(1,seeds.length));
+    const m=new THREE.Matrix4(), q=new THREE.Quaternion(), s=new THREE.Vector3(), v=new THREE.Vector3(), cc=new THREE.Color(), up=new THREE.Vector3(0,1,0);
+    seeds.forEach(([x,y,z],i)=>{ const h=5+hash2(x,z)*4, ql=LEAN.setFromAxisAngle(ZAX,.07*(hash2(x*2.1,z)-.5)); q.setFromAxisAngle(up,hash2(z,x)*6.28);
+      s.set(1,h,1); v.set(x,y,z); m.compose(v,q.clone().premultiply(ql),s); trunks.setMatrixAt(i,m);
+      s.set(1.1+hash2(x,z+1)*.5,1,1.1+hash2(x+1,z)*.5); v.set(x,y+h,z); m.compose(v,q.clone().premultiply(ql),s); crowns.setMatrixAt(i,m);
+      crowns.setColorAt(i,cc.setHex(0x4e7a2c).lerp(new THREE.Color(0x7fae3f),hash2(x*.7,z*1.3)).multiplyScalar(.85+.25*hash2(y,x))); });
+    trunks.castShadow=false; trunks.frustumCulled=false; crowns.castShadow=false; crowns.frustumCulled=false;
+    scene.add(trunks); scene.add(crowns); reflect(trunks); reflect(crowns); }
   // the windbreak: two rows of 木麻黃 behind the dunes along the north coast
   { const belt=[]; for(let my=-330;my<290;my+=1.15) for(const off of [17.5,20.5]){ const mx=TWP.coastX(my)-off+1.2*(hash2(my,off)-.5), [x,z]=TWP.m2l(mx,my), e=TWP.heightAt(x,z); if(e<1.5||TWP.water(x,z)) continue; belt.push([x,e-E0,z]); }
     place(cone,belt,[3.2,1.6],.6,[0x34503a,0x4a6648]); }

@@ -38,22 +38,45 @@
       if(i<S.length-1&&!S[i].skip&&!S[i+1].skip){ const n=cols.length, a=i*n; for(let j=0;j<n-1;j++) idx.push(a+j,a+j+n,a+j+1,a+j+1,a+j+n,a+j+n+1); } });
     const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(col,3)); g.setIndex(idx); g.computeVertexNormals(); return g; };
   const lineMeshes=[];
-  const bridgeBits=(S,deckW,deckHex,pierHex,every)=>{ let last=-1e9; S.forEach((s,i)=>{ if(!s.bridge||s.skip) return;
+  const bridgeBits=(S,deckW,deckHex,pierHex,every,viaductHex)=>{ let last=-1e9; S.forEach((s,i)=>{ if(!s.bridge||s.skip) return;
       const yaw=Math.atan2(-s.tz,s.tx); put(new THREE.BoxGeometry(4.2,.8,deckW),deckHex,s.x,s.y-.45,s.z,yaw);
-      if(i*1>last+every&&s.dy>2&&(s.wet||s.dy>6)){ last=i; const h=s.dy+3; put(new THREE.CylinderGeometry(.7,.9,h,8),pierHex,s.x,s.y-.8-h/2,s.z,0); } }); };
+      if(viaductHex&&s.dy>10) return;   // tall: the arcade below carries the deck instead of a single pier
+      if(i*1>last+every&&s.dy>2&&(s.wet||s.dy>6)){ last=i; const h=s.dy+3; put(new THREE.CylinderGeometry(.7,.9,h,8),pierHex,s.x,s.y-.8-h/2,s.z,0); } });
+    // a Nine-Arches-style stone viaduct wherever the line runs high above the ground for a stretch (羌仔窩溝, the spiral's self-crossing, ...)
+    if(viaductHex){ let i=0;
+      while(i<S.length){ if(S[i].bridge&&!S[i].skip&&S[i].dy>10){ let j=i; while(j<S.length-1&&S[j+1].bridge&&!S[j+1].skip&&S[j+1].dy>10) j++;
+          const pierTop=s=>s.g+Math.max(2.5,s.dy-1.5), step=k=>{ const s=S[k], yaw=Math.atan2(-s.tz,s.tx), h=pierTop(s)-s.g;
+            put(new THREE.BoxGeometry(3,h,7),viaductHex,s.x,s.g+h/2,s.z,yaw); };
+          let last=i; step(i);
+          for(let k=i+1;k<=j;k++){ if((k-last)*4>=16||k===j){ step(k);
+              const a=S[last], b=S[k], mx=(a.x+b.x)/2, mz=(a.z+b.z)/2, yaw=Math.atan2(-b.tz,b.tx), bayR=Math.max(2.4,Math.hypot(b.x-a.x,b.z-a.z)/2), springY=Math.min(pierTop(a),pierTop(b));
+              put(new THREE.TorusGeometry(bayR-1.3,1.15,6,20,Math.PI),viaductHex,mx,springY,mz,yaw); last=k; } }
+          i=j+1; } else i++; } } };
   // ---- the branch line and the 縱貫線
   { const own=TWP.RAIL_OWN, isOwn=(x,z)=>Math.abs(x-own[0])<3&&z>own[1]&&z<own[3];
-    const TUN=TWP.RAIL_TUNNEL, S=profile(sample(TWP.RAIL,4),15,2,.025,4,s=>TUN.includes(s.seg));
-    // the tunnel: straight and nearly level between its portals
-    const ti=S.map((s,i)=>TUN.includes(s.seg)?i:-1).filter(i=>i>=0);
-    if(ti.length){ const a=ti[0], b=ti[ti.length-1], ya=S[a].y, yb=S[b].y; for(const i of ti){ S[i].y=ya+(yb-ya)*(i-a)/(b-a||1); S[i].skip=i>a+2&&i<b-2; S[i].bridge=false; }
+    // each [start,end] of RAIL_TUNNEL is one tunnel's own span — tested separately, never pooled into one ramp
+    const TUN=TWP.RAIL_TUNNEL, inTun=seg=>TUN.some(([a,b])=>seg>=a&&seg<=b);
+    const S=profile(sample(TWP.RAIL,4),15,2,.025,4,s=>inTun(s.seg));
+    // a few light relaxation passes: the ground-hugging profile above only ramps up to a water crossing within a short
+    // reach, so a narrow deep gorge the mountain line now crosses (not just wide rivers) can still leave a short, too-steep
+    // step; this settles any such step into a gentler one, without touching the tunnels (interpolated exactly, below)
+    for(let pass=0;pass<60;pass++){ const ny=S.map(s=>s.y); for(let i=1;i<S.length-1;i++){ if(inTun(S[i].seg)) continue; ny[i]=S[i].y*.4+(S[i-1].y+S[i+1].y)*.3; } for(let i=1;i<S.length-1;i++) S[i].y=ny[i]; }
+    for(const s of S){ s.dy=s.y-s.g; s.bridge=s.wet||s.dy>6; }
+    // each tunnel: straight and nearly level between its own two portals
+    for(const [ta,tb] of TUN){ const ti=S.map((s,i)=>(s.seg>=ta&&s.seg<=tb)?i:-1).filter(i=>i>=0);
+      if(!ti.length) continue; const a=ti[0], b=ti[ti.length-1], ya=S[a].y, yb=S[b].y; for(const i of ti){ S[i].y=ya+(yb-ya)*(i-a)/(b-a||1); S[i].skip=i>a+2&&i<b-2; S[i].bridge=false; S[i].dy=S[i].y-S[i].g; }
       for(const i of [a,b]){ const s=S[i], yaw=Math.atan2(-s.tz,s.tx); put(new THREE.BoxGeometry(1.2,9,14),0x8f8a80,s.x,s.y+3.6,s.z,yaw); put(new THREE.BoxGeometry(1.4,.6,15),0x7e7a72,s.x,s.y+8.3,s.z,yaw); } }
+    // 三分水螺旋: the loop returns to its own entry point, so bow it up into a bridge across the middle of the circle
+    // (zero added at both ends — it stays flush with the ground-following grade either side) and back down again,
+    // so one arc of the loop rides a stone bridge over the hillside while the rest of it hugs the slope as usual
+    if(TWP.RAIL_LOOP){ const [la,lb,climb]=TWP.RAIL_LOOP, li=S.map((s,i)=>s.seg>=la&&s.seg<=lb?i:-1).filter(i=>i>=0);
+      if(li.length){ const a=li[0], b=li[li.length-1]; for(const i of li){ const t=(i-a)/((b-a)||1), bump=climb*Math.sin(Math.PI*t); S[i].y+=bump; S[i].dy=S[i].y-S[i].g; S[i].bridge=S[i].bridge||S[i].dy>6; } } }
     for(const s of S) if(isOwn(s.x,s.z)) s.skip=true;
     for(const s of S) if(TWP.fieldOut(s.x,s.z)<1&&!s.bridge&&s.dy<.5){ s.y=Math.min(s.y,-.02); }
     for(const s of S) if(TWP.fieldOut(s.x,s.z)>=1) s.y+=.25;
     lineMeshes.push(bank(S,2,0x6f6a52)); lineMeshes.push(ribbon(S,[[-1.9,0],[-1.3,.2],[1.3,.2],[1.9,0]],0x7a7468,0));
     for(const o of [-.57,.57]) lineMeshes.push(ribbon(S,[[o-.04,.37],[o+.04,.37]],0x8e8f8c,0));
-    bridgeBits(S,4.6,0x5a5048,0x9a948a,6);
+    bridgeBits(S,4.6,0x5a5048,0x9a948a,6,0xa39a86);
     TWP.railS=S;
     const T=profile(sample(TWP.TRUNK,6),12,4,.02,6); for(const s of T) s.y+=.25; lineMeshes.push(bank(T,2.3,0x6f6a52)); lineMeshes.push(ribbon(T,[[-2.2,0],[-1.5,.25],[1.5,.25],[2.2,0]],0x6e695f,0)); for(const o of [-.57,.57]) lineMeshes.push(ribbon(T,[[o-.04,.42],[o+.04,.42]],0x8e8f8c,0)); bridgeBits(T,5,0x5a5048,0x9a948a,4); TWP.trunkS=T; }
   // ---- roads, streets and their bridges (walkable: TWP.roadAt)

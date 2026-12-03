@@ -75,6 +75,12 @@ var TWP=(()=>{
   const agri=(mx,my)=>{ if(mx<80||mx>275||my<230||my>500) return [0,0]; const band=sm(my,235,265)*(1-sm(my,470,495)), patch=sm(fbm(mx*.045+7,my*.045,3),.3,.42);
     if(band*patch<=0) return [0,0]; const v=1-westFlat(mx,my), tea=(sm(mx,85,105)*(1-sm(mx,178,196)))*band*patch*v, pad=(sm(mx,172,190)*(1-sm(mx,250,270)))*band*patch*v;
     return [pad,tea]; };
+  // keep the terrace steps and the crag noise below off the roads: 18y-roads-baked.js (loaded before this file) holds
+  // each road's actual routed line, hairpins included, from tools/bake-roads.mjs — the straight hand-drawn control
+  // points in ROADS2 below aren't where a switchback really runs, so this checks the baked line itself, not those
+  const roadFade=(mx,my)=>{ if(typeof ROADS_BAKED==='undefined') return 0; let d=1e9;
+    for(const id in ROADS_BAKED){ const m=ROADS_BAKED[id].m; for(let i=0;i<m.length-1;i++){ const q=segD(mx,my,m[i][0],m[i][1],m[i+1][0],m[i+1][1])[0]; if(q<d){ d=q; if(d<1.1) return 1; } } }
+    return 1-sm(d,1.1,3.2); };
   function elevM(mx,my){
     let sw=0, se=0; for(const [ax,ay,ae] of ANCHORS){ const d2=(mx-ax)**2+(my-ay)**2+60, w=1/(d2*d2); sw+=w; se+=w*ae; } let e=se/sw;
     // how much of this point is planted terrace (梯田／茶園): damp the fine jitter here so the steps cut in below read
@@ -152,15 +158,16 @@ var TWP=(()=>{
     // real terraced shelves (west of 吳厝, up toward 芎寮): quantise the finished slope into flat steps along its own
     // elevation contours — a shelf is just a band where height is pinned near a multiple of the step, with a short
     // smoothed riser up to the next one — so paddies step narrower (每 2.3 m 一階) and tea gardens step wider (每 3.6 m)
-    if(terrPlant>.002){ const period=terrPad>=terrTea?5.5:8.5, riser=.14, shelfFrac=1-riser,
+    if(terrPlant>.002){ const rf=roadFade(mx,my), period=terrPad>=terrTea?5.5:8.5, riser=.14, shelfFrac=1-riser,
         t=e/period, n=Math.floor(t), f=t-n;
       let y; if(f<shelfFrac) y=n*period; else { const u=(f-shelfFrac)/riser, s2=u*u*(3-2*u); y=(n+s2)*period; }
-      e=e+(y-e)*terrPlant; }
+      e=e+(y-e)*terrPlant*(1-rf); }
     // close-range ruggedness: small crags, outcrops and gully shadows on the mountainsides above the farmland, so
-    // slopes read as broken ground rather than smooth lawn (kept off the terraces above and the villages' flat pads)
+    // slopes read as broken ground rather than smooth lawn (kept off the terraces above, the villages' flat pads, and
+    // a buffer either side of every road and track so the baked routes still meet their own grade limit)
     { const flatK=westFlat(mx,my), hiK=sm(e,260,420);
-      if(hiK>0){ const crag=ridged(mx*.28+9,my*.28-5,3)-.5, fine=ridged(mx*.9+2,my*.9+7,2)-.5;
-        e+=(crag*9+fine*2.6)*hiK*(1-flatK)*(1-terrPlant)*(.55+.9*r); } }
+      if(hiK>0){ const crag=ridged(mx*.28+9,my*.28-5,3)-.5, fine=ridged(mx*.9+2,my*.9+7,2)-.5, rf=roadFade(mx,my);
+        e+=(crag*9+fine*2.6)*hiK*(1-flatK)*(1-terrPlant)*(1-rf)*(.55+.9*r); } }
     // the sea
     { const dc=coastX(my)-mx; if(dc<5) e=Math.min(e,dc>0?(dc<2.6?1.4+dc*.2:1.4+.52+(dc-2.6)*60):1.4+dc*.5); }   // a narrow shore (beach, or rock platform under the cliffs), then the sea
     if(mx>900&&my>240&&my<370){ let d=1e9; for(let i=0;i<SPIT.length-1;i++){ const q=segD(mx,my,SPIT[i][0],SPIT[i][1],SPIT[i+1][0],SPIT[i+1][1])[0]; if(q<d) d=q; } if(d<2) e=Math.max(e,2.6*(1-(d/2)**2)); }

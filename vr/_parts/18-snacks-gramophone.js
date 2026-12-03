@@ -220,7 +220,7 @@ window.__food={SNK,KST,orderSnack,snackMenu,snMesh,RUN,oTimes};
    A horn gramophone on a small cabinet in the 過廳's north-west corner. Click it for the records (back office: records,
    title and the R2 address of each file); what is on and from when is shared by everyone in the house (relay {k:'house'},
    state gramo) and handed to whoever comes in; the sound is loud by it and fades across the hall and the courts. */
-const GRAMO={x:26.0,z:14.35,yaw:Math.atan2(-(29.4-26.0),-(9.8-14.35))};
+const GRAMO={x:33.0,z:5.14,yaw:Math.atan2(-(31.6-33.0),-(6.6-5.14))};   // the 過廳's south-east corner, by the sofa
 const RECS=(Array.isArray(VRD.records)?VRD.records:[]).filter(r=>r&&String(r.url||'').trim()).map(r=>({t:String(r.title||'').trim()||String(r.url).split('/').pop(),a:String(r.artist||'').trim(),u:String(r.url).trim()}));
 { const g=new THREE.Group(); g.position.set(GRAMO.x,0,GRAMO.z); g.rotation.y=GRAMO.yaw; scene.add(g); GRAMO.g=g;
   const wood=new THREE.MeshStandardMaterial({map:T.wood,color:0x8a5a34,roughness:.55}), dark=new THREE.MeshStandardMaterial({color:0x2a1c14,roughness:.5}),

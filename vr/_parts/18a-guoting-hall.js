@@ -6,13 +6,13 @@
    (z ≈ 9.8 door to door, x ≈ 29.4 side door to side door) is kept clear; the four corners:
      西北 (low x, high z): the bar — an L counter at sill height (1.0 m), its short side turning to the wall under the window
        by the west door; behind it 阿春's aisle and the back-bar wrapping the corner (cup wall, siphons, roaster, scale, the
-       upright brass espresso machine on the north run); the cake showcase and 阿春's trolley along the north wall.
+       upright brass espresso machine on the north run), a tap tower on the counter; the cake showcase and 阿春's trolley along the north wall.
      西南: the fireplace between the windows on the west wall (it can be lit: 18b-guoting-play.js); a buttoned leather chaise,
        a velvet wingback reading chair in the corner with its lamp, a round table.
      東北: two vitrines and a long-case clock on the end wall, the chess table (playable: 18b) with a third chair to watch.
      東南: the camelback sofa on the end wall facing the room, two carved-frame armchairs, the coffee table, the gramophone
-       (GRAMO, 18-snacks-gramophone.js) in the corner by the sofa. Two palms either side of the door from court 1.
-   The red brick floor with a carpet of majolica tiles (花磚) under the dome lamp; a dark wainscot all round.
+       (GRAMO, 18-snacks-gramophone.js) in the corner by the sofa. Two 觀音棕竹 either side of the door from court 1.
+   The red brick floor with a round carpet of majolica tiles (花磚) under the dome lamp; a dark wainscot all round.
    House rules: no marble anywhere (wood and brass); the bar serves coffee, fruit, cake and sundaes — no alcohol, no tea. */
 SEAT_KIND.kissa={eye:1.1,pitch:-.1,front:true,sink:-.45,get label(){ return NT('kissa.label',0); },get hello(){ return NT('kissa.hello',0); },status:()=>NT('kissa.status',0)};
 SEAT_KIND.kissabar={eye:1.36,pitch:-.2,front:true,sink:-.22,get label(){ return NT('kissa.label',1); },get hello(){ return NT('kissa.hello',1); },status:()=>NT('kissa.status',1)};
@@ -72,21 +72,30 @@ const KISSA={};
   const bulb=mat(0xfff0d0,.3,{emissive:0xffd9a0,emissiveIntensity:1.2});
   const ivory=mat(0xece2cc,.3), ebony=mat(0x1a1411,.25), cream=mat(0xf6efdc,.6), sponge=mat(0xe7c27a,.85), choco=mat(0x4a2a1a,.6), straw=mat(0xc8202c,.45), coffee=mat(0x2a160c,.2);
 
-  /* ---------- floor: the red brick as it was, with a carpet of majolica tiles (花磚) under the dome lamp ---------- */
-  // 15 cm tiles, four to a flower: a red eight-petalled flower with green leaves on cream, ochre stars where four flowers
-  // meet; 2.7 m square, framed by a row of plain green tiles with an ochre line
-  { const flower=tex(256,256,(c,w,h)=>{ c.fillStyle='#ece0c2'; c.fillRect(0,0,w,h); const cx=w/2, cy=h/2;
-      c.fillStyle='#2f5a40'; for(let i=0;i<8;i++){ const a=i/8*Math.PI*2+Math.PI/8; c.save(); c.translate(cx+Math.cos(a)*64,cy+Math.sin(a)*64); c.rotate(a); c.beginPath(); c.ellipse(0,0,30,11,0,0,7); c.fill(); c.restore(); }
-      c.fillStyle='#9a2e30'; for(let i=0;i<8;i++){ const a=i/8*Math.PI*2; c.save(); c.translate(cx+Math.cos(a)*42,cy+Math.sin(a)*42); c.rotate(a); c.beginPath(); c.ellipse(0,0,34,17,0,0,7); c.fill(); c.restore(); }
-      c.fillStyle='#c9922e'; c.beginPath(); c.arc(cx,cy,22,0,7); c.fill(); c.fillStyle='#9a2e30'; c.beginPath(); c.arc(cx,cy,9,0,7); c.fill();
-      c.strokeStyle='#2f5a40'; c.lineWidth=5; c.beginPath(); c.arc(cx,cy,104,0,7); c.stroke();
-      for(const [x,y] of [[0,0],[w,0],[0,h],[w,h]]){ c.fillStyle='#c9922e'; c.beginPath(); for(let i=0;i<8;i++){ const a=i/8*Math.PI*2, r=i%2?14:30; c.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r); } c.closePath(); c.fill(); c.fillStyle='#2f5a40'; c.beginPath(); c.arc(x,y,8,0,7); c.fill(); }
-      c.strokeStyle='rgba(120,100,70,.55)'; c.lineWidth=2; for(const v of [1,128,255]){ c.beginPath(); c.moveTo(v,0); c.lineTo(v,h); c.stroke(); c.beginPath(); c.moveTo(0,v); c.lineTo(w,v); c.stroke(); } },9,9);
-    const S=2.7, bw=.15, cx=29.4, cz=9.8;
-    const f=new THREE.Mesh(new THREE.PlaneGeometry(S,S),new THREE.MeshStandardMaterial({map:flower,roughness:.35})); f.rotation.x=-Math.PI/2; f.position.set(cx,.007,cz); f.receiveShadow=true; f.userData={type:'floor'}; scene.add(f); pickables.push(f);
-    const edge=new THREE.MeshStandardMaterial({roughness:.35,map:tex(64,64,(c,w,h)=>{ c.fillStyle='#2f4f3e'; c.fillRect(0,0,w,h); c.fillStyle='#c9922e'; c.fillRect(0,h*.78,w,4); c.strokeStyle='rgba(20,30,24,.6)'; c.lineWidth=2; c.strokeRect(1,1,w-2,h-2); },18,1)});
-    for(const [w,d,x,z,ry] of [[S+2*bw,bw,cx,cz-S/2-bw/2,0],[S+2*bw,bw,cx,cz+S/2+bw/2,Math.PI],[S,bw,cx-S/2-bw/2,cz,Math.PI/2],[S,bw,cx+S/2+bw/2,cz,-Math.PI/2]]){
-      const b=new THREE.Mesh(new THREE.PlaneGeometry(w,d),edge); b.rotation.set(-Math.PI/2,0,ry); b.position.set(x,.007,z); b.receiveShadow=true; b.userData={type:'floor'}; scene.add(b); pickables.push(b); } }
+  /* ---------- floor: the red brick as it was, with a round carpet of majolica tiles (花磚) under the dome lamp ---------- */
+  // a large circle of flower tiles (15 cm, four to a flower) holding a small circle: a single eight-pointed rosette,
+  // each circle edged with a band of plain green tile and an ochre line; the tiles are cut along the circles
+  { const cx=29.4, cz=9.8, R1=1.45, R0=.68, y=.007;
+    const flower=tex(256,256,(c,w,h)=>{ c.fillStyle='#ece0c2'; c.fillRect(0,0,w,h); const x0=w/2, y0=h/2;
+      c.fillStyle='#2f5a40'; for(let i=0;i<8;i++){ const a=i/8*Math.PI*2+Math.PI/8; c.save(); c.translate(x0+Math.cos(a)*64,y0+Math.sin(a)*64); c.rotate(a); c.beginPath(); c.ellipse(0,0,30,11,0,0,7); c.fill(); c.restore(); }
+      c.fillStyle='#9a2e30'; for(let i=0;i<8;i++){ const a=i/8*Math.PI*2; c.save(); c.translate(x0+Math.cos(a)*42,y0+Math.sin(a)*42); c.rotate(a); c.beginPath(); c.ellipse(0,0,34,17,0,0,7); c.fill(); c.restore(); }
+      c.fillStyle='#c9922e'; c.beginPath(); c.arc(x0,y0,22,0,7); c.fill(); c.fillStyle='#9a2e30'; c.beginPath(); c.arc(x0,y0,9,0,7); c.fill();
+      c.strokeStyle='#2f5a40'; c.lineWidth=5; c.beginPath(); c.arc(x0,y0,104,0,7); c.stroke();
+      for(const [x,yy] of [[0,0],[w,0],[0,h],[w,h]]){ c.fillStyle='#c9922e'; c.beginPath(); for(let i=0;i<8;i++){ const a=i/8*Math.PI*2, r=i%2?14:30; c.lineTo(x+Math.cos(a)*r,yy+Math.sin(a)*r); } c.closePath(); c.fill(); c.fillStyle='#2f5a40'; c.beginPath(); c.arc(x,yy,8,0,7); c.fill(); }
+      c.strokeStyle='rgba(120,100,70,.55)'; c.lineWidth=2; for(const v of [1,128,255]){ c.beginPath(); c.moveTo(v,0); c.lineTo(v,h); c.stroke(); c.beginPath(); c.moveTo(0,v); c.lineTo(w,v); c.stroke(); } },R1*2/.3,R1*2/.3);
+    const rosette=textCanvas(512,512,(c,w,h)=>{ const x0=w/2, y0=h/2; c.fillStyle='#ece0c2'; c.fillRect(0,0,w,h);
+      for(const [r,col] of [[250,'#2f4f3e'],[236,'#ece0c2'],[226,'#9a2e30'],[214,'#ece0c2']]){ c.fillStyle=col; c.beginPath(); c.arc(x0,y0,r,0,7); c.fill(); }
+      const star=(n,r1,r2,col,rot=0)=>{ c.fillStyle=col; c.beginPath(); for(let i=0;i<n*2;i++){ const a=i/(n*2)*Math.PI*2+rot, r=i%2?r2:r1; c.lineTo(x0+Math.cos(a)*r,y0+Math.sin(a)*r); } c.closePath(); c.fill(); };
+      star(8,205,92,'#2f5a40',Math.PI/8); star(8,190,80,'#c9922e'); star(8,150,70,'#9a2e30',Math.PI/8);
+      c.fillStyle='#ece0c2'; c.beginPath(); c.arc(x0,y0,64,0,7); c.fill(); c.fillStyle='#2f5a40'; for(let i=0;i<8;i++){ const a=i/8*Math.PI*2; c.save(); c.translate(x0+Math.cos(a)*36,y0+Math.sin(a)*36); c.rotate(a); c.beginPath(); c.ellipse(0,0,22,9,0,0,7); c.fill(); c.restore(); }
+      c.fillStyle='#c9922e'; c.beginPath(); c.arc(x0,y0,16,0,7); c.fill();
+      c.strokeStyle='rgba(120,100,70,.45)'; c.lineWidth=2; for(let v=0;v<=w;v+=w/4){ c.beginPath(); c.moveTo(v,0); c.lineTo(v,h); c.stroke(); c.beginPath(); c.moveTo(0,v); c.lineTo(w,v); c.stroke(); } });
+    const green=mat(0x2f4f3e,.35), ochre=mat(0xc9922e,.35), red=mat(0x8e2c2c,.35);
+    const disc=(geo,m,yy)=>{ const o=new THREE.Mesh(geo,m); o.rotation.x=-Math.PI/2; o.position.set(cx,yy,cz); o.receiveShadow=true; o.userData={type:'floor'}; scene.add(o); pickables.push(o); };
+    disc(new THREE.RingGeometry(R0+.08,R1-.1,96,1),new THREE.MeshStandardMaterial({map:flower,roughness:.35}),y);
+    disc(new THREE.RingGeometry(R1-.1,R1,96,1),green,y); disc(new THREE.RingGeometry(R1-.085,R1-.065,96,1),ochre,y+.0005);
+    disc(new THREE.RingGeometry(R0,R0+.08,64,1),red,y); disc(new THREE.RingGeometry(R0+.025,R0+.04,64,1),ochre,y+.0005);
+    disc(new THREE.CircleGeometry(R0,64),new THREE.MeshStandardMaterial({map:rosette,roughness:.35}),y); }
 
   /* ---------- wainscot: walnut panels to 0.86 m, skirting and a cap rail, all round except the door openings ---------- */
   function dado(axis,at,nrm,u0,u1){ const L=u1-u0, H=.84, g=axis==='x'?G(at,0,(u0+u1)/2,nrm>0?Math.PI/2:-Math.PI/2):G((u0+u1)/2,0,at,nrm>0?0:Math.PI);
@@ -243,15 +252,17 @@ const KISSA={};
     for(const zz of [-.12,.1]){ B(.02,.02,.2,WALD.H,-1.1,.9,zz,g); B(.006,.36,.19,news,-1.102,.72,zz,g); }   // on the north end, toward the passage
     OB(26.84,27.59,10.94,13.14); }
   counterRun(26.15,11.25,Math.PI,1.4,2,false); OB(25.43,26.86,10.81,11.56);
-  // the gantry over the long side: two posts, a corniced frame, two rails of upside-down goblets, three small lamps
-  { const x0=26.95, zA=11.32, zB=12.98, y1=TOP+1.2, cx=27.17;
-    for(const z of [zA,zB]) Lt([[.035,0],[.045,.04],[.03,.08],[.028,.9],[.04,.95],[.03,1.0],[.03,1.16],[.045,1.2]],WALD.V,x0,TOP,z,scene,14);
-    rbox(.56,.08,zB-zA+.2,.015,WALD.H,cx,y1+.04,(zA+zB)/2); rbox(.62,.04,zB-zA+.28,.01,WAL.H,cx,y1+.1,(zA+zB)/2);
-    const gob=[[.032,0],[.03,.004],[.006,.01],[.005,.06],[.012,.075],[.035,.12],[.042,.16],[.04,.162]];
-    for(const x of [27.03,27.31]){ B(.01,.012,zB-zA-.1,brass,x,y1-.006,(zA+zB)/2); for(let z=zA+.14;z<zB-.08;z+=.17){ const o=Lt(gob,glass,x,y1-.012,z,scene,14); o.rotation.x=Math.PI; } }
-    [11.6,12.15,12.7].forEach((z,i)=>{ const g=G(cx,y1-.5,z), r=.12, h=.13; Lt([[r,0],[r*.96,.03],[r*.7,.08],[r*.3,.12],[0,h]],glassLamp(2,8,i+3),0,0,0,g,24);
-      Sp(.028,bulb,0,.05,0,g); Cy(.003,.003,.5-h,brassD,0,(.5+h)/2,0,g,5); });
-    softLight(cx,y1-.55,12.15,7,5.5); }
+  // the tap tower on the counter, like a beer font: polished brass with two porcelain-handled taps toward the guests;
+  // what comes out is nitro cold brew and chocolate (18b-guoting-play.js pours them; names: back office kissa.taps)
+  { const g=G(27.18,TOP,11.82,Math.PI/2); KISSA.taps=[];
+    Cy(.06,.07,.02,brass,0,.01,0,g,24); Lt([[.035,0],[.03,.05],[.026,.3],[.032,.32],[.03,.34],[0,.35]],brass,0,.02,0,g,20);
+    const bar=Cy(.028,.028,.3,brass,0,.34,0,g,20); bar.rotation.z=Math.PI/2; for(const s of [-1,1]) Sp(.03,brass,s*.15,.34,0,g,14,10);
+    B(.36,.012,.14,brass,0,.004,.13,g); for(let i=-5;i<=5;i++) B(.003,.004,.12,brassD,i*.03,.012,.13,g);
+    const names=String(NT('kissa.taps')||'').split(/[,，、]/).map(s=>s.trim());
+    [-1,1].forEach((s,i)=>{ const x=s*.1; Cy(.012,.012,.05,brass,x,.31,.03,g,10).rotation.x=Math.PI/2; Lt([[0,0],[.012,0],[.01,.05],[.007,.07],[0,.07]],brass,x,.24,.05,g,12).rotation.x=Math.PI;
+      const pv=G(x,.36,.05,0,g); Lt([[0,0],[.012,0],[.016,.04],[.02,.1],[.016,.13],[0,.135]],mat(i?0x5a2a18:0x1a1410,.25),0,0,0,pv,16);
+      const lab=new THREE.Mesh(new THREE.PlaneGeometry(.034,.06),new THREE.MeshStandardMaterial({roughness:.6,map:textCanvas(64,128,(c,w,h)=>{ c.fillStyle='#efe4c8'; c.fillRect(0,0,w,h); c.strokeStyle='#b8923e'; c.lineWidth=4; c.strokeRect(3,3,w-6,h-6); c.fillStyle='#2a1a0e'; c.font=F('bold',22); vtext(c,names[i]||'',w/2,10,22,h-6,1.02); })}));
+      lab.position.set(0,.07,.021); pv.add(lab); pv.traverse(o=>{ if(o.isMesh){ o.userData={type:'kissa',k:'tap',i}; pickables.push(o); } }); ZL_DYN.push(pv); KISSA.taps.push({pv,x:27.18+.05,z:11.82-x}); }); }
   // on the counter: a cake under a cloche at the turn by the door, a two-tier fruit stand, roses, cups at two places,
   // a parfait, the brass register at the far end
   { const T=TOP;
@@ -527,21 +538,27 @@ const KISSA={};
   floorLamp(30.36,5.05,0xd8b0a0); floorLamp(33.12,7.04,0xd8b0a0);
   painting(33.355,1.72,6.835,-Math.PI/2,.62,.48,1);
 
-  /* ================= 東門：兩盆椰子；門閂靠牆立 ================= */
-  function palm(x,z,seed){ const g=G(x,0,z,seed);
-    const pot=new THREE.MeshStandardMaterial({roughness:.2,map:textCanvas(256,64,(c,w,h)=>{ c.fillStyle='#eef0f2'; c.fillRect(0,0,w,h); c.strokeStyle='#2a4a8a'; c.fillStyle='#2a4a8a'; c.lineWidth=3; c.fillRect(0,4,w,4); c.fillRect(0,h-8,w,4);
-      for(let x2=16;x2<w;x2+=42){ c.beginPath(); c.arc(x2,h/2,11,0,7); c.stroke(); for(let i=0;i<6;i++){ const a=i/6*Math.PI*2; c.beginPath(); c.ellipse(x2+Math.cos(a)*7,h/2+Math.sin(a)*7,4,2,a,0,7); c.fill(); } } })});
-    Lt([[0,.04],[.15,.04],[.19,.1],[.22,.26],[.2,.4],[.215,.42],[0,.42]],pot,0,0,0,g,28);
-    for(const y of [.05,.415]){ const r=new THREE.Mesh(new THREE.TorusGeometry(y<.1?.155:.212,.01,6,32),brass); r.rotation.x=Math.PI/2; r.position.y=y; g.add(r); }
-    for(let i=0;i<3;i++){ const a=i/3*Math.PI*2; Sp(.035,brass,Math.cos(a)*.13,.035,Math.sin(a)*.13,g,8,6); }
-    Cy(.19,.19,.01,mat(0x3a2818,1),0,.4,0,g,24);
-    const leaf=mat(0x3d6a34,.7,{side:THREE.DoubleSide}), stem=mat(0x5a6a34,.8), lg=new THREE.PlaneGeometry(.028,.24);
-    for(let k=0;k<9;k++){ const a=k/9*Math.PI*2+(k%2)*.3, up=.7+(k%3)*.22, reach=.35+(k%4)*.08, pts=[];
-      for(let i=0;i<=8;i++){ const t=i/8; pts.push([Math.cos(a)*reach*t,.42+up*Math.sin(t*Math.PI*.62)+(t>.6?-(t-.6)*.5:0),Math.sin(a)*reach*t]); }
-      tube(pts,.006,stem,g,16,4); const cur=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p)));
-      for(let i=3;i<=15;i++){ const t=i/16, p=cur.getPoint(t), tg=cur.getTangent(t); for(const sd of [-1,1]){ const l=new THREE.Mesh(lg,leaf); l.position.copy(p); l.lookAt(p.clone().add(tg)); l.rotateY(sd*1.25); l.rotateX(.9); l.translateY(-.1); g.add(l); } } }
-    OB(x-.24,x+.24,z-.24,z+.24); return g; }
-  palm(33.06,11.32,.3); palm(33.06,8.28,1.1);
+  /* ================= 東門：兩盆觀音棕竹；門閂靠牆立 ================= */
+  // 觀音棕竹 in a dark green glazed pot on a brass stand: a clump of slender canes, fans of narrow leaves at the top
+  const potGlaze=new THREE.MeshStandardMaterial({roughness:.18,map:textCanvas(256,128,(c,w,h)=>{ const g=c.createLinearGradient(0,0,0,h); g.addColorStop(0,'#2e4a36'); g.addColorStop(.6,'#1e3628'); g.addColorStop(1,'#16261c'); c.fillStyle=g; c.fillRect(0,0,w,h);
+    for(let i=0;i<40;i++){ const x=R()*w, len=10+R()*50; c.strokeStyle=`rgba(${80+R()*40|0},${120+R()*40|0},${90+R()*30|0},.35)`; c.lineWidth=2+R()*3; c.beginPath(); c.moveTo(x,0); c.lineTo(x+R()*4-2,len); c.stroke(); }
+    c.fillStyle='rgba(200,170,90,.35)'; c.fillRect(0,0,w,3); })});
+  function rhapis(x,z,seed){ const g=G(x,0,z,seed), rnd=(()=>{ let s=Math.floor(seed*1000)+7; return ()=>((s=s*16807%2147483647)/2147483647); })();
+    for(let i=0;i<3;i++){ const a=i/3*Math.PI*2+.5; tube([[Math.cos(a)*.05,.1,Math.sin(a)*.05],[Math.cos(a)*.15,.05,Math.sin(a)*.15],[Math.cos(a)*.19,0,Math.sin(a)*.19]],.012,brass,g,10,6); }
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(.17,.012,6,32),brass); ring.rotation.x=Math.PI/2; ring.position.y=.1; g.add(ring);
+    Lt([[0,.1],[.13,.1],[.15,.13],[.19,.3],[.2,.45],[.21,.47],[.2,.48],[0,.48]],potGlaze,0,0,0,g,32);
+    Cy(.19,.19,.01,mat(0x2a1e14,1),0,.465,0,g,24);
+    const cane=mat(0x4a3a24,.85), node=mat(0x2e2418,.9), leaf=mat(0x2f5a2c,.6,{side:THREE.DoubleSide}), blade=new THREE.PlaneGeometry(.022,.2);
+    for(let k=0;k<13;k++){ const a=rnd()*Math.PI*2, r0=rnd()*.12, h=.85+rnd()*.7, lean=.05+rnd()*.12, top=[Math.cos(a)*(r0+lean),.47+h,Math.sin(a)*(r0+lean)], bot=[Math.cos(a)*r0,.47,Math.sin(a)*r0];
+      tube([bot,[(bot[0]+top[0])/2,.47+h/2,(bot[2]+top[2])/2],top],.006,cane,g,6,5);
+      for(let y=.6;y<.47+h-.05;y+=.13){ const t=(y-.47)/h; const n=new THREE.Mesh(new THREE.TorusGeometry(.0065,.002,4,8),node); n.rotation.x=Math.PI/2; n.position.set(bot[0]+(top[0]-bot[0])*t,y,bot[2]+(top[2]-bot[2])*t); g.add(n); }
+      const fans=2+Math.floor(rnd()*3);
+      for(let f=0;f<fans;f++){ const t=1-f*.16, p=new THREE.Vector3(bot[0]+(top[0]-bot[0])*t,.47+h*t,bot[2]+(top[2]-bot[2])*t), fa=a+(rnd()-.5)*2.4, out=new THREE.Vector3(Math.cos(fa),0,Math.sin(fa));
+        const pe=p.clone().addScaledVector(out,.07).add(new THREE.Vector3(0,.04,0)); tube([p.toArray(),pe.toArray()],.003,cane,g,3,4);
+        const fan=new THREE.Group(); fan.position.copy(pe); fan.rotation.y=-fa+Math.PI/2; g.add(fan);
+        const nb=6+Math.floor(rnd()*3); for(let b=0;b<nb;b++){ const s=(b/(nb-1)-.5)*2.4, m=new THREE.Mesh(blade,leaf); m.rotation.set(-.9-Math.abs(s)*.25,0,s); m.translateY(.1); fan.add(m); } } }
+    OB(x-.22,x+.22,z-.22,z+.22); return g; }
+  rhapis(33.06,11.32,.3); rhapis(33.06,8.28,1.1);
   // both main doors' bars, which used to lie on the floor along the wall, now stand leaning beside the south frame (z ≈ 8.7)
   const leanBar=(key,side)=>{ const d=DOORS[key]; if(!(d&&d.bar&&d.pose)) return; const base=d.pose;
     d.pose=function(dd){ base.call(this,dd); const t=dd.barK, b=dd.bar, Rx=side*1.1, Ry=.75, Rz=-.22; b.position.set(Rx*(1-t),Ry+(1.2-Ry)*t,Rz+(-.27-Rz)*t); b.rotation.z=side*(Math.PI/2-.06)*(1-t); }; d.pose(d); };

@@ -1,5 +1,5 @@
 // {% raw %}
-/* ================= 過廳：生火、點餐、拉桿、立鐘、門鈴 =================
+/* ================= 過廳：生火、點餐、拉桿、立鐘 =================
    What can be done in the 過廳 (furniture in 18a-guoting-hall.js; the poker table in 18c-guoting-poker.js). Shared through
    the house state (17-steward.js: HOUSE.kfire, HOUSE.kq), so everyone in the house sees the same fire and the same orders.
    - The fireplace: click it to light it or put it out. Flames, glowing embers, a flickering light; crackling when near.
@@ -11,8 +11,7 @@
      stools); it stays on the table, under its English name and bean, to be drunk or eaten; she clears it later.
      Closed while she sleeps.
    - The taps on the counter: pull one for a glass of nitro cold brew or chocolate, carried in your hand (English names).
-   - The grinder: click it to hear it. The long-case clock ticks within the hall and strikes the hours; the shop bell over
-     the main doors rings as you come in. */
+   - The grinder: click it to hear it. The long-case clock ticks within the hall and strikes the hours. */
 { const inGT=p=>p.x>25.25&&p.x<33.55&&p.z>4.58&&p.z<15.02;
   const mat=(c,r=.6,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:r},o));
   const Cy=(r1,r2,h,m,x,y,z,par=scene,seg=18)=>{ const o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,seg),m); o.position.set(x,y,z); par.add(o); return o; };
@@ -55,12 +54,12 @@
   // what a served thing is called: coffee by its English name and bean, the rest by the menu's name
   function itemName(it){ const [c,i,b]=it||[]; if(c<COFFEE){ const en=(menuEN()[c]||[])[i]||(menu()[c]||[])[i]||'', bn=beanOf(b); return (en+(bn&&bn[1]?' · '+bn[1]:'')).toUpperCase(); } return (menu()[c]||[])[i]||''; }
   const STOOLS=KISSA.stools;
-  const SPOT={sofa:{c:{x:31.68,y:.452,z:6.38},r:.3,stand:{x:31.68,z:7.08}},fire:{c:{x:27.42,y:.718,z:7.98},r:.17,stand:{x:27.42,z:8.62}},read:{c:{x:26.66,y:.655,z:5.06},r:.13,stand:{x:26.62,z:5.86}}};
+  const SPOT={sofa:{c:{x:31.68,y:.452,z:6.38},r:.3,stand:{x:31.68,z:7.08}},fire:{c:{x:27.85,y:.718,z:7.98},r:.17,stand:{x:27.85,z:8.62}},read:{c:{x:26.66,y:.655,z:5.06},r:.13,stand:{x:26.62,z:5.86}}};
   const spotOf=o=>o.spot==='bar'?{c:{x:27.32,y:1.0,z:STOOLS[Math.min(STOOLS.length-1,o.st|0)]},r:.0,stand:{x:26.42,z:STOOLS[Math.min(STOOLS.length-1,o.st|0)]},bar:true}:SPOT[o.spot]||SPOT.sofa;
   // bells: on the counter and on each table
   { const bell=(x,y,z,spot)=>{ const g=new THREE.Group(); g.position.set(x,y,z); scene.add(g); Cy(.035,.04,.012,mat(0x3a2416,.5),0,.006,0,g); Lt([[0,0],[.03,0],[.031,.005],[.026,.02],[.015,.032],[0,.036]],brass,0,.012,0,g,20); Cy(.003,.003,.012,brass,0,.052,0,g,6); Sp(.006,brass,0,.06,0,g);
       g.traverse(o=>{ if(o.isMesh){ o.userData={type:'kissa',k:'bell',spot}; pickables.push(o); } }); };
-    bell(27.32,1.0,11.08,'bar'); bell(32.18,.452,6.2,'sofa'); bell(27.27,.718,7.86,'fire'); bell(26.78,.655,5.18,'read'); }
+    bell(27.32,1.0,11.08,'bar'); bell(32.18,.452,6.2,'sofa'); bell(27.7,.718,7.86,'fire'); bell(26.78,.655,5.18,'read'); }
   const nearestStool=()=>{ let b=0; STOOLS.forEach((z,i)=>{ if(Math.abs(ME.z-z)<Math.abs(ME.z-STOOLS[b])) b=i; }); return b; };
   const mySpot=()=>{ const s=ME.seat>=0?SEATS[ME.seat]:null; if(s&&s.kind==='kissabar') return {spot:'bar',st:nearestStool()};
     let best='sofa', bd=1e9; for(const k in SPOT){ const d=Math.hypot(ME.x-SPOT[k].c.x,ME.z-SPOT[k].c.z); if(d<bd){ bd=d; best=k; } } if(ME.x<28.4&&ME.z>10.8) return {spot:'bar',st:nearestStool()}; return {spot:best}; };
@@ -183,11 +182,6 @@
     ZL_ANIM.push(()=>{ if(!C||!inGT(ME)) return; const sn=Math.sign(Math.sin(performance.now()/1000*Math.PI)); if(sn!==lastS){ lastS=sn; const d=Math.hypot(ME.x-C.x,ME.z-C.z); if(d<7) try{ noiseBurst(.012,sn>0?3400:2900,9,.022*(1-d/7)); }catch{} } });
     setInterval(()=>{ if(!window.__entered) return; const T=taipeiNow(), h=Math.floor(T.min/60); if(T.min%60!==0){ if(struck===h) struck=-1; return; } if(struck===h||!inGT(ME)) return; struck=h;
       try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); actx.resume(); const n=h%12||12, d=Math.hypot(ME.x-C.x,ME.z-C.z), g0=.09*Math.max(.25,1-d/9); for(let k=0;k<n;k++) gong(k*1.9,196,g0); }catch{} },2000); }
-  /* ---------------- the shop bell over the main doors ---------------- */
-  { let was=inGT(ME); setInterval(()=>{ const now=inGT(ME); if(now&&!was&&Math.abs(ME.z-9.8)<1.6&&(ME.x<26.6||ME.x>32.2)){ try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); actx.resume(); const t=actx.currentTime;
-      for(const [f,dt] of [[2093,0],[2637,.05],[2093,.16],[2637,.21]]){ const o=actx.createOscillator(), g=actx.createGain(); o.type='sine'; o.frequency.value=f; g.gain.setValueAtTime(0,t+dt); g.gain.linearRampToValueAtTime(.035,t+dt+.005); g.gain.exponentialRampToValueAtTime(.0001,t+dt+.9); o.connect(g); g.connect(actx.destination); o.start(t+dt); o.stop(t+dt+1); } }catch{} }
-    was=now; },150); }
-
   /* ---------------- clicks ---------------- */
   window.__kissaAct=(u,h)=>{ if(u.k==='fire') return KISSA.fireToggle();
     if(u.k==='bell'){ try{ noiseBurst(.6,2600,40,.05); noiseBurst(.6,3900,40,.03,.02); }catch{} return orderMenu(u.spot==='bar'?{spot:'bar',st:nearestStool()}:{spot:u.spot}); }

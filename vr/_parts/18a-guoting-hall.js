@@ -14,8 +14,8 @@
      東北: two vitrines and a long-case clock (a swinging pendulum, ticking, striking the hours: 18b) on the end wall, the
        poker table with four chairs (playable: 18c-guoting-poker.js) under a green lamp.
      東南: the camelback sofa on the end wall facing the room, two carved-frame armchairs, the coffee table, the gramophone
-       (GRAMO, 18-snacks-gramophone.js) in the corner by the sofa, a newspaper rack. By the door from court 1: two 觀音棕竹,
-       a coat stand and an umbrella stand.
+       (GRAMO, 18-snacks-gramophone.js) in the corner by the sofa, a newspaper rack. By the door from court 1: a 觀音棕竹,
+       a coat stand with a Panama hat.
    The red brick floor with a round carpet of majolica tiles (花磚) under the chandelier (antique bronze, six frosted tulip
    shades and a bowl); all the lamps are frosted glass, no stained glass; bronze wall lights in pairs; a dark wainscot all
    round; rugs in one family of deep green and wine.
@@ -382,7 +382,7 @@ const KISSA={};
   // the cigar chaise: a buttoned leather seat, the scrolled head, a back rail running two thirds of the way, walnut show-wood,
   // brass nails along the front, turned feet; a wine velvet bolster at the head and a plaid throw at the foot. It sits square
   // to the fire, its length along the hearth.
-  { const cx=27.42, cz=6.72, tilt=0, g=G(cx,0,cz,-Math.PI/2+tilt), L=1.8, D=.72;
+  { const cx=27.85, cz=6.72, tilt=0, g=G(cx,0,cz,-Math.PI/2+tilt), L=1.8, D=.72;
     for(const x of [-.82,0,.82]) for(const z of [-.3,.3]) Lt([[.022,0],[.03,.02],[.024,.06],[.032,.09],[.04,.14]],WALD.V,x,0,z,g,12);
     rbox(L,.14,D,.025,WALD.H,0,.21,0,g); rbox(L-.06,.05,D-.06,.02,leatherPlain,0,.3,0,g);
     rbox(L-.16,.12,D-.1,.05,leather,.04,.37,.02,g);
@@ -395,7 +395,7 @@ const KISSA={};
     { const b=Cy(.085,.085,.46,vWine,-.68,.52,.04,g,18); b.rotation.x=Math.PI/2; for(const s of [-1,1]) Sp(.04,gilt,-.68,.52,.04+s*.23,g,8,6); }
     { const t=new THREE.MeshStandardMaterial({roughness:.95,map:textCanvas(128,128,(c,w,h)=>{ c.fillStyle='#6a2a22'; c.fillRect(0,0,w,h); c.fillStyle='rgba(30,40,60,.6)'; for(let i=0;i<w;i+=32){ c.fillRect(i,0,12,h); c.fillRect(0,i,w,12); } c.fillStyle='rgba(220,190,120,.5)'; for(let i=0;i<w;i+=32){ c.fillRect(i+20,0,2,h); c.fillRect(0,i+20,w,2); } })});
       rbox(.34,.05,.6,.02,t,.66,.45,.02,g); }
-    const si=seatAt(cx-.05,cz-.15,faceYaw(-Math.cos(tilt),Math.sin(tilt)),'chaise',NT('kissa.seat2',0),{x:26.72,z:6.6}); pick(g,si);
+    const si=seatAt(cx-.05,cz-.15,faceYaw(-Math.cos(tilt),Math.sin(tilt)),'chaise',NT('kissa.seat2',0),{x:27.0,z:6.6}); pick(g,si);
     OB(cx-.38,cx+.38,cz-1.0,cz+.95); }
   // a wingback chair, fully upholstered: skirt, seat cushion, tall back, wings and rolled arms
   function wingback(x,z,fx,fz,m,kind,name,ap){ const g=G(x,0,z,Math.atan2(fx,fz));
@@ -406,18 +406,19 @@ const KISSA={};
     pick(g,seatAt(x,z,faceYaw(fx,fz),kind,name,ap)); OB(x-.38,x+.38,z-.38,z+.38); return g; }
   { const x=25.98, z=5.16, n=Math.hypot(.35,1); wingback(x,z,.35/n,1/n,vWine,'kissa',NT('kissa.seat3',0),{x:26.62,z:5.86}); }
   // the round walnut table with a brass ring let into the top, by the chair and the chaise's foot; a lamp over it
-  { const x=27.42, z=7.98, g=G(x,0,z); Cy(.28,.28,.035,WAL.H,0,.7,0,g,36); const ring=new THREE.Mesh(new THREE.TorusGeometry(.24,.004,4,48),brass); ring.rotation.x=Math.PI/2; ring.position.y=.718; g.add(ring);
+  { const x=27.85, z=7.98, g=G(x,0,z); Cy(.28,.28,.035,WAL.H,0,.7,0,g,36); const ring=new THREE.Mesh(new THREE.TorusGeometry(.24,.004,4,48),brass); ring.rotation.x=Math.PI/2; ring.position.y=.718; g.add(ring);
     Cy(.27,.25,.06,WALD.H,0,.65,0,g,36); Lt([[.06,.02],[.05,.1],[.035,.2],[.05,.32],[.03,.45],[.04,.58],[.06,.62]],WALD.V,0,0,0,g,16);
     for(let i=0;i<3;i++){ const a=i/3*Math.PI*2; tube([[0,.12,0],[Math.cos(a)*.12,.08,Math.sin(a)*.12],[Math.cos(a)*.22,.02,Math.sin(a)*.22],[Math.cos(a)*.25,.03,Math.sin(a)*.25]],.02,WALD.H,g,14,6); }
     classicCup(scene,x+.1,.72,z-.08,{scale:1});
     { const b=G(x-.08,.718,z+.06,.4); B(.2,.05,.13,mat(0x6a3a1e,.4),0,.025,0,b); B(.2,.012,.13,new THREE.MeshStandardMaterial({roughness:.5,map:textCanvas(128,96,(c,w,h)=>{ c.fillStyle='#5a2e16'; c.fillRect(0,0,w,h); c.fillStyle='#e8d8a8'; c.fillRect(20,20,w-40,h-40); c.fillStyle='#a82820'; c.fillRect(28,30,w-56,8); c.fillStyle='#2a4a2a'; c.fillRect(28,52,w-56,14); })}),0,.056,0,b); }
     Lt([[0,0],[.06,0],[.065,.02],[.05,.025],[0,.02]],glassTint,x+.1,.718,z+.1,scene,20); { const cg=new THREE.Mesh(new THREE.CylinderGeometry(.007,.007,.11,8),mat(0x5a3418,.8)); cg.rotation.z=Math.PI/2; cg.position.set(x+.12,.745,z+.1); scene.add(cg); }
-    OB(x-.3,x+.3,z-.3,z+.3); pendant(x,z,1.75,.17,4,5.5); }
+    OB(x-.3,x+.3,z-.3,z+.3); }
+  pendant(26.85,6.835,2.0,.17,4,5.5);   // the fire corner's lamp: over the rug, on the fireplace's axis
   // the lamp table beside the reading chair, between it and the chaise's head
   { const x=26.66, z=5.06, g=G(x,0,z); Cy(.2,.2,.03,WAL.H,0,.64,0,g,28); Lt([[.04,0],[.03,.1],[.022,.3],[.03,.48],[.04,.62]],WALD.V,0,0,0,g,14); Cy(.16,.18,.03,WALD.H,0,.015,0,g,24); Cy(.14,.14,.015,WALD.H,0,.24,0,g,24);
     for(let i=0;i<2;i++) B(.16-i*.02,.03,.11,mat([0x6a1e22,0x2a3a5a][i],.6),0,.255+i*.03,0,g);
     tableLamp(x,.655,z,6); OB(x-.21,x+.21,z-.21,z+.21); }
-  rug(27.3,6.85,2.0,2.8,persian('#5a1a22','#1e3a2c','#c8a060'));
+  rug(27.4,6.85,2.2,2.8,persian('#5a1a22','#1e3a2c','#c8a060'));
 
   /* ================= 東北：陳列櫃、落地鐘、棋桌 ================= */
   const lining=velvet(0x4a1820,0xa86070), glow=mat(0xfff0d8,.3,{emissive:0xffe0b0,emissiveIntensity:1.3});
@@ -474,7 +475,7 @@ const KISSA={};
     ZL_DYN.push(hh,mh,pend); KISSA.clock={hh,mh,pend,x:31.76,z:14.6};
     ZL_ANIM.push(()=>{ const T=taipeiNow(); hh.rotation.z=-(T.min%720)/720*Math.PI*2; mh.rotation.z=-(T.min%60)/60*Math.PI*2; pend.rotation.z=Math.sin(performance.now()/1000*Math.PI)*.075; }); }
   // the poker table: round, green baize inside a padded leather rail and a walnut rim, a turned pedestal on four splayed
-  // feet; four Thonet chairs round it; a green-glass lamp hung low over the baize. The cards and chips: 18c-guoting-poker.js
+  // feet; four Thonet chairs round it; a frosted tulip pendant over it, as everywhere else. The cards and chips: 18c-guoting-poker.js
   { const cx=31.76, cz=12.78, g=G(cx,0,cz), top=.752;
     Cy(.62,.62,.04,WALD.H,0,.72,0,g,48); Cy(.6,.58,.05,WALD.H,0,.68,0,g,48);
     const rail=new THREE.Mesh(new THREE.TorusGeometry(.565,.045,10,64),leatherPlain); rail.rotation.x=Math.PI/2; rail.position.y=.765; g.add(rail);
@@ -484,11 +485,7 @@ const KISSA={};
     Lt([[.07,.12],[.08,.16],[.05,.24],[.07,.34],[.05,.46],[.06,.56],[.09,.66]],WALD.V,0,0,0,g,18);
     for(let i=0;i<4;i++){ const a=i/4*Math.PI*2+Math.PI/4, c=Math.cos(a), s2=Math.sin(a); tube([[0,.16,0],[c*.14,.12,s2*.14],[c*.3,.04,s2*.3],[c*.35,.03,s2*.35]],.024,WALD.H,g,14,6); Sp(.022,brass,c*.35,.02,s2*.35,g,8,6); }
     OB(cx-.6,cx+.6,cz-.6,cz+.6);
-    // the lamp: a wide dome of green cased glass, white within, on a bronze rod
-    { const y=1.5, L=G(cx,y,cz); const gm=mat(0x1e5a32,.25,{side:THREE.DoubleSide}), wm=mat(0xf6f0e0,.5,{emissive:0xfff0d0,emissiveIntensity:.6,side:THREE.BackSide});
-      const pts=[[.3,0],[.29,.03],[.24,.1],[.15,.16],[.05,.19],[0,.195]]; Lt(pts,gm,0,0,0,L,40); Lt(pts.map(([r,yy])=>[r*.985,yy-.004]),wm,0,0,0,L,40);
-      const rim=new THREE.Mesh(new THREE.TorusGeometry(.3,.006,6,40),bronze); rim.rotation.x=Math.PI/2; L.add(rim); Lt([[0,.19],[.04,.19],[.03,.24],[0,.25]],bronze,0,0,0,L,16); Sp(.04,bulb,0,.09,0,L,10,8);
-      const t2=ceilAt(cx,cz)-y; Cy(.005,.005,t2-.25,bronzeD,0,(t2+.25)/2,0,L,6); Cy(.045,.055,.03,bronze,0,t2-.015,0,L,16); softLight(cx,y-.1,cz,5,4.5); }
+    pendant(cx,cz,1.62,.18,1,5.5);
     KISSA.pokerT={cx,cz,top,r:.53}; }
   // four Thonet chairs with cane seats, one at each side of the table
   function thonet(x,z,ry,si){ const g=G(x,0,z,ry);
@@ -505,7 +502,7 @@ const KISSA={};
     [[0,-1],[-1,0],[0,1],[1,0]].forEach(([dx,dz],k)=>{ const x=T.cx+dx*Rr, z=T.cz+dz*Rr, si=seatAt(x,z,faceYaw(-dx,-dz),'poker',NT('kissa.seat2',1),AP[k]);
       thonet(x,z,Math.atan2(-dx,-dz),si); KISSA.pokerSeats.push(si); KISSA.pokerPos.push({x,z,dx,dz}); }); }
   rug(31.76,12.78,2.6,2.6,persian('#1e3a2c','#5a1a22','#c8a060'));
-  // the console on the east wall: a frosted-glass lamp, a globe, books and a vase; a painting above; a pair of wall lights
+  // the console on the east wall: a frosted-glass lamp, a globe, books and a vase; a painting above
   { const g=G(33.15,0,12.77,-Math.PI/2), L=1.4;
     rbox(L,.035,.42,.01,WAL.H,0,.8,0,g); B(L-.08,.1,.36,WALD.H,0,.73,-.01,g); B(.3,.06,.01,WAL.H,0,.73,.17,g);
     for(const sx of [-1,1]) for(const sz of [-1,1]) Lt([[.018,0],[.024,.05],[.02,.3],[.028,.55],[.035,.68]],WALD.V,sx*(L/2-.06),0,sz*.15,g,12);
@@ -515,7 +512,7 @@ const KISSA={};
     for(let i=0;i<4;i++) B(.24-i*.02,.035,.17-i*.01,mat([0x6a1e22,0x2a3a5a,0x3a4a2a,0x7a5a2a][i],.6),0,.835+i*.035,0,g).rotation.y=i*.15-.2;
     Lt([[0,0],[.03,0],[.045,.05],[.035,.1],[.015,.14],[.02,.17],[0,.17]],mat(0x9fb8a6,.25),.05,.97,0,g,16);
     tableLamp(33.15,.817,13.22,5); OB(32.92,33.37,12.05,13.49); }
-  painting(33.355,1.78,12.77,-Math.PI/2,1.0,.7,0); sconce(33.365,1.8,11.95,-Math.PI/2); sconce(33.365,1.8,13.59,-Math.PI/2);
+  painting(33.355,1.78,12.77,-Math.PI/2,1.0,.7,0);
 
   /* ================= 東南：沙發談事區 ================= */
   // the camelback sofa against the south wall, facing the room: buttoned green velvet back, a carved walnut rail and crest,
@@ -562,7 +559,8 @@ const KISSA={};
     OB(cx-.55,cx+.55,cz-.28,cz+.28); pendant(cx,cz,1.85,.2,6,5.5); }
   rug(31.68,6.0,2.9,2.5,persian('#1e3a2c','#5a1a22','#c8a060'));
   floorLamp(30.36,5.05,0xd8b0a0);
-  painting(33.355,1.72,6.835,-Math.PI/2,.62,.48,1); sconce(33.365,1.74,6.29,-Math.PI/2); sconce(33.365,1.74,7.38,-Math.PI/2);
+  painting(33.355,1.72,6.835,-Math.PI/2,.62,.48,1);
+  sconce(27.05,2.05,14.918,Math.PI); sconce(27.88,2.05,14.918,Math.PI);   // over the cake showcase
   sconce(30.82,1.78,4.682,0); sconce(32.34,1.78,4.682,0); sconce(26.25,1.82,4.682,0); sconce(27.85,1.82,4.682,0);
   softLight(31.6,1.8,5.3,2.6,4); softLight(27.0,1.8,5.3,2.2,4);
   // a newspaper rack by the sofa's end: a walnut frame with three wooden poles, papers folded over them (just for show)
@@ -570,15 +568,17 @@ const KISSA={};
     for(const x of [-.15,.15]){ B(.025,.72,.025,WALD.V,x,.36,-.06,g); B(.025,.72,.025,WALD.V,x,.36,.06,g); B(.025,.02,.14,WALD.H,x,.04,0,g); }
     for(let i=0;i<3;i++){ const y=.66-i*.06, zz=(i-1)*.035; const pl=Cy(.008,.008,.34,WAL.H,0,y,zz,g,8); pl.rotation.z=Math.PI/2; for(const s2 of [-1,1]){ const p=new THREE.Mesh(new THREE.PlaneGeometry(.26,.3-i*.04),news); p.position.set(0,y-(.15-i*.02),zz+s2*.006); g.add(p); } }
     OB(29.95,30.29,5.6,5.76); }
-  // by the door from court 1: a bentwood coat stand and a brass umbrella stand
-  { const g=G(33.02,0,7.76); Lt([[0,0],[.16,0],[.17,.02],[.05,.04],[0,.05]],WALD.H,0,0,0,g,20); Cy(.018,.022,1.75,WALD.V,0,.9,0,g,10); Sp(.03,WALD.H,0,1.8,0,g,10,8);
+  // by the door from court 1, where the second palm stood: a bentwood coat stand, a Panama hat on one hook
+  { const g=G(33.06,0,8.28); Lt([[0,0],[.16,0],[.17,.02],[.05,.04],[0,.05]],WALD.H,0,0,0,g,20); Cy(.018,.022,1.75,WALD.V,0,.9,0,g,10); Sp(.03,WALD.H,0,1.8,0,g,10,8);
     for(let i=0;i<6;i++){ const a=i/6*Math.PI*2, c=Math.cos(a), s2=Math.sin(a); tube([[c*.02,1.66,s2*.02],[c*.12,1.7,s2*.12],[c*.16,1.78,s2*.16],[c*.13,1.82,s2*.13]],.009,WALD.H,g,10,5); }
     for(let i=0;i<4;i++){ const a=i/4*Math.PI*2+.4; tube([[Math.cos(a)*.02,.4,Math.sin(a)*.02],[Math.cos(a)*.1,.3,Math.sin(a)*.1],[Math.cos(a)*.13,.2,Math.sin(a)*.13]],.008,WALD.H,g,8,5); }
-    tube([[.14,1.78,0],[.15,1.4,.02],[.12,1.2,.0]],.03,mat(0x2a2a30,.9),g,8,8); OB(32.86,33.2,7.6,7.92); }
-  { const g=G(32.62,0,7.98); Lt([[0,0],[.11,0],[.115,.02],[.105,.5],[.115,.52],[.11,.53],[0,.53]],brass,0,0,0,g,24); Cy(.1,.1,.01,mat(0x1a1410,.9),0,.52,0,g,20);
-    tube([[.02,.4,0],[.03,.85,.02],[.02,.9,.0],[-.03,.88,0]],.012,WALD.H,g,10,6); Cy(.035,.01,.42,mat(0x1a2a4a,.85),.02,.62,0,g,10); OB(32.5,32.74,7.86,8.1); }
+    const straw=new THREE.MeshStandardMaterial({roughness:.85,side:THREE.DoubleSide,map:tex(128,64,(c,w,h)=>{ c.fillStyle='#e6d8b0'; c.fillRect(0,0,w,h); for(let y=0;y<h;y+=3){ c.fillStyle=`rgba(150,120,70,${.12+((y*7)%5)*.03})`; c.fillRect(0,y,w,1); } for(let x=0;x<w;x+=4){ c.fillStyle='rgba(255,250,230,.15)'; c.fillRect(x,0,1,h); } },2,1)});
+    { const a=-Math.PI/2, hat=G(Math.cos(a)*.2,1.73,Math.sin(a)*.2,0,g); hat.rotation.set(-.35,0,0);   // tipped on its hook, crown up
+      Lt([[0,0],[.19,0],[.2,.006],[.19,.01],[.07,.012],[0,.012]],straw,0,0,0,hat,32); Lt([[.068,.008],[.07,.06],[.064,.1],[.05,.115],[.02,.12],[0,.118]],straw,0,0,0,hat,28);
+      const band=Cy(.071,.071,.025,mat(0x1a1612,.6),0,.025,0,hat,28); const dent=new THREE.Mesh(new THREE.BoxGeometry(.012,.01,.09),straw); dent.position.set(0,.118,0); hat.add(dent); }
+    OB(32.88,33.24,8.1,8.46); }
 
-  /* ================= 東門：兩盆觀音棕竹；門閂靠牆立 ================= */
+  /* ================= 東門：一盆觀音棕竹；門閂靠牆立 ================= */
   // 觀音棕竹 in a dark green glazed pot on a brass stand: a clump of slender canes, fans of narrow leaves at the top
   const potGlaze=new THREE.MeshStandardMaterial({roughness:.18,map:textCanvas(256,128,(c,w,h)=>{ const g=c.createLinearGradient(0,0,0,h); g.addColorStop(0,'#2e4a36'); g.addColorStop(.6,'#1e3628'); g.addColorStop(1,'#16261c'); c.fillStyle=g; c.fillRect(0,0,w,h);
     for(let i=0;i<40;i++){ const x=R()*w, len=10+R()*50; c.strokeStyle=`rgba(${80+R()*40|0},${120+R()*40|0},${90+R()*30|0},.35)`; c.lineWidth=2+R()*3; c.beginPath(); c.moveTo(x,0); c.lineTo(x+R()*4-2,len); c.stroke(); }
@@ -598,7 +598,7 @@ const KISSA={};
         const fan=new THREE.Group(); fan.position.copy(pe); fan.rotation.y=-fa+Math.PI/2; g.add(fan);
         const nb=6+Math.floor(rnd()*3); for(let b=0;b<nb;b++){ const s=(b/(nb-1)-.5)*2.4, m=new THREE.Mesh(blade,leaf); m.rotation.set(-.9-Math.abs(s)*.25,0,s); m.translateY(.1); fan.add(m); } } }
     OB(x-.22,x+.22,z-.22,z+.22); return g; }
-  rhapis(33.06,11.32,.3); rhapis(33.06,8.28,1.1);
+  rhapis(33.06,11.32,.3);
   // both main doors' bars, which used to lie on the floor along the wall, now stand leaning beside the south frame (z ≈ 8.7)
   const leanBar=(key,side)=>{ const d=DOORS[key]; if(!(d&&d.bar&&d.pose)) return; const base=d.pose;
     d.pose=function(dd){ base.call(this,dd); const t=dd.barK, b=dd.bar, Rx=side*1.1, Ry=.75, Rz=-.22; b.position.set(Rx*(1-t),Ry+(1.2-Ry)*t,Rz+(-.27-Rz)*t); b.rotation.z=side*(Math.PI/2-.06)*(1-t); }; d.pose(d); };
@@ -606,21 +606,17 @@ const KISSA={};
 
   /* ================= 中央：古銅花臂吊燈 ================= */
   // an antique-bronze chandelier: a ceiling rose and chain, a turned stem, a frosted bowl beneath with a leafy collar, six
-  // scrolled arms with acanthus curls carrying frosted tulip shades that open upward, at two heights in turn
+  // identical scrolled arms, evenly round and at one height, carrying frosted tulip shades that open upward
   { const x=29.4, z=9.8, y=2.5, g=G(x,y,z);
     const bowl=[[0,-.17],[.08,-.165],[.16,-.13],[.215,-.07],[.24,-.02],[.245,0]]; Lt(bowl,tulipM,0,0,0,g,40);
     const col=new THREE.Mesh(new THREE.TorusGeometry(.245,.014,8,48),bronze); col.rotation.x=Math.PI/2; g.add(col);
-    for(let i=0;i<16;i++){ const a=i/16*Math.PI*2; const lf=Sp(.03,bronze,Math.cos(a)*.24,.02,Math.sin(a)*.24,g,6,5); lf.scale.set(.6,1.4,.35); lf.rotation.y=-a; }
     Lt([[0,-.17],[.02,-.2],[.012,-.24],[.018,-.27],[0,-.29]],bronze,0,0,0,g,12);
     Lt([[0,0],[.07,0],[.06,.04],[.03,.08],[.035,.16],[.05,.2],[.03,.26],[.022,.4],[.04,.44],[.02,.5],[.025,.56],[0,.58]],bronze,0,0,0,g,20);
-    for(let i=0;i<6;i++){ const a=i/6*Math.PI*2+Math.PI/6, c=Math.cos(a), s2=Math.sin(a), hi=i%2, R2=hi?.44:.5, yt=hi?.24:.13;
-      tube([[c*.04,.26,s2*.04],[c*.16,.2,s2*.16],[c*.28,.06,s2*.28],[c*(R2-.06),yt-.12,s2*(R2-.06)],[c*R2,yt-.06,s2*R2],[c*R2,yt-.02,s2*R2]],.013,bronze,g,30,7);
-      tube([[c*.2,.15,s2*.2],[c*.24,.08,s2*.24],[c*.2,.04,s2*.2],[c*.17,.08,s2*.17]],.008,bronze,g,12,5);
-      const lf=Sp(.04,bronze,c*.33,.04,s2*.33,g,6,5); lf.scale.set(.5,1.2,.25); lf.rotation.set(0,-a,.6);
+    for(let i=0;i<6;i++){ const a=i/6*Math.PI*2, c=Math.cos(a), s2=Math.sin(a), R2=.48, yt=.16, P=(r,yy)=>[c*r,yy,s2*r];
+      tube([P(.03,.3),P(.14,.27),P(.26,.14),P(.36,.06),P(.44,.06),P(R2,.11),P(R2,yt-.02)],.013,bronze,g,40,7);
+      tube([P(.26,.14),P(.27,.05),P(.22,.02),P(.2,.07)],.007,bronze,g,14,5);
       Lt([[0,0],[.035,0],[.04,.015],[.02,.03],[0,.03]],bronze,c*R2,yt-.03,s2*R2,g,14); tulip(g,c*R2,yt,s2*R2,1.05); }
     const top=ceilAt(x,z)-y; for(let yy=.62;yy<top-.04;yy+=.07){ const l=new THREE.Mesh(new THREE.TorusGeometry(.016,.005,5,10),bronzeD); l.scale.y=1.6; l.rotation.y=(Math.round(yy/.07)%2)?Math.PI/2:0; l.position.y=yy; g.add(l); }
     Cy(.1,.13,.05,bronze,0,top-.025,0,g,24); softLight(x,y+.1,z,16,10); }
-  // a little brass shop bell on a spring over each main door, inside (it rings as one comes in: 18b)
-  for(const [bx,bz] of [[25.6,9.0],[33.2,10.6]]){ const g=G(bx,2.42,bz); B(.012,.012,.12,brassD,0,.04,0,g); tube([[0,.04,.06],[0,.0,.08],[0,-.04,.07]],.004,brassD,g,8,5); Lt([[0,0],[.028,0],[.026,.01],[.02,.03],[.01,.045],[0,.05]],brass,0,-.1,.07,g,18); }
 }
 // {% endraw %}

@@ -266,4 +266,7 @@ ZL_ANIM.push(dt=>{ const Z=ZHANG, n=NPC.xu, at=n&&n.sSi===Z.si, T=taipeiNow();
       body.querySelector('#ccPop').onclick=()=>{ const i=SNACKS.findIndex(x=>x[2]==='popcorn'); if(i>=0){ setSnack(i); FOOD.biteK=''; LEDGER.add('pop'); } end('chun.cine.thx'); };
       body.querySelector('#ccNo').onclick=()=>end('chun.cine.no'); }}],m=>{ m.carry=null; }); }); }
 Object.assign(aimLabels,(()=>{ const A=L8('zhang.aim'); return {phone:A[0]||'',ledger:A[1]||'',abacus:A[2]||'',dbell:A[3]||''}; })());
+// the hall's own lamp: the same two-tier bronze chandelier with crystal drops as the study's and 知了間's (x=19.6 matches
+// the door formula a few lines up in 14-cinema.js, the hall's own centre line between the classroom and the cinema)
+{ const ch=chandelier.clone(true); ch.position.set(19.6,2.7,19.6); scene.add(ch); ch.traverse(o=>{ if(o.isMesh) o.userData={type:'chandelier2'}; }); softLight(19.6,2.6,19.6,6,8); }
 // {% endraw %}

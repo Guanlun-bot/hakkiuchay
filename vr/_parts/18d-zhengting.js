@@ -62,11 +62,12 @@ window.__ZT=ZT; window.__inZT=p=>p.x>-13.8&&p.x<-5.8&&p.z>4.68&&p.z<14.92;
      the knee and fading out above the dado, so no feet show). Large and faint: from the reading tables the wall still reads as
      plain; close to the altar the two guardians come out of it. 伽藍 on the left as you face the altar, 韋馱 on the right, both
      turned a little toward the picture. The wall-wash lights fall on them. */
+  const MURAL=[];                                                                    // shown or hidden for everyone by the panel's 壁畫 button (HOUSE.mural); they fade
   { const L=new THREE.TextureLoader();
     for(const [f,k,z,w] of [['mural-qielan.png','ql',ZC+3.0,2.3*691/748],['mural-weituo.png','wt',ZC-3.0,2.3*482/750]]){
       const t=L.load(f); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=MAXANI;
       const m=new THREE.MeshStandardMaterial({map:t,color:0xb3a184,transparent:true,opacity:.85,roughness:.95,depthWrite:false});    // a pale greige, clearly visible but quiet against the plaster
-      const pl=plane(w,2.3,m,X0+.009,1.05+2.3/2,z,Math.PI/2); tag(pl,k); } }
+      const pl=plane(w,2.3,m,X0+.009,1.05+2.3/2,z,Math.PI/2); tag(pl,k); MURAL.push({pl,m}); } }
 
   /* ---------- the picture, framed: the original, 南無地藏王菩薩 at its head; a slim amber frame with a fine gilt fillet ---------- */
   const SC={ph:1.95,bot:1.6,x:X0+.006};
@@ -635,10 +636,10 @@ window.__ZT=ZT; window.__inZT=p=>p.x>-13.8&&p.x<-5.8&&p.z>4.68&&p.z<14.92;
     const local=!!FP.src; P.prev.disabled=!local||FP.busy||FP.page<=1; P.next.disabled=!local||FP.busy||FP.page>=FP.total; P.pn.disabled=!local; P.pn.value=FP.page||''; P.pn.max=FP.total||1;
     P.pt.textContent=FP.total?'/ '+FP.total:''; P.sb.textContent=NT('cls.screen',FP.down?1:0); P.off.disabled=!FP.has; }
 
-  /* ---------- the brass panel on the front wall: 布幕, 投影, 共修 ---------- */
+  /* ---------- the brass panel on the front wall: 布幕, 投影, 共修, 佛號, 壁畫 ---------- */
   { const z=12.2, y=1.3, g=G(X1-.012,y,z,-Math.PI/2); const plate=mat(0xb8955a,.3,{metalness:.8});
-    B(.2,.44,.012,plate,0,-.05,0,g); const labs=String(NT('ft.btn',0)||'布幕,投影,共修,佛號').split(/[,，、]/);
-    ['scr','proj','gx','chant'].forEach((k,i)=>{ const yy=.1-i*.1, bg=new THREE.Group(); g.add(bg); const b=Cy(.022,.024,.014,mat(0x2a2420,.4),-.05,yy,.012,bg,16); b.rotation.x=Math.PI/2;
+    B(.2,.54,.012,plate,0,-.1,0,g); const labs=String(NT('ft.btn',0)||'布幕,投影,共修,佛號,壁畫').split(/[,，、]/);
+    ['scr','proj','gx','chant','mural'].forEach((k,i)=>{ const yy=.1-i*.1, bg=new THREE.Group(); g.add(bg); const b=Cy(.022,.024,.014,mat(0x2a2420,.4),-.05,yy,.012,bg,16); b.rotation.x=Math.PI/2;
       const lab=(labs[i]||'').trim(), lt=textCanvas(128,48,(c,w,h)=>{ c.fillStyle='#b8955a'; c.fillRect(0,0,w,h); c.fillStyle='#2a1e12'; c.font='30px "Noto Serif TC",serif'; c.textBaseline='middle'; c.fillText(lab,4,h/2+2); });
       plane(.09,.034,new THREE.MeshStandardMaterial({map:lt,metalness:.6,roughness:.4}),.045,yy,.0075,0,0,g);
       if(k==='chant') Sp(.006,CHANT.led,-.09,yy,.01,bg,6,5);
@@ -691,6 +692,7 @@ window.__ZT=ZT; window.__inZT=p=>p.x>-13.8&&p.x<-5.8&&p.z>4.68&&p.z<14.92;
       if(INC.smokeK!==K){ INC.smokeK=K; for(const p of INC.smoke) p.sp.material.color.setHex(K.s); } }
     for(const p of INC.smoke){ if(!burn||!near){ p.sp.material.opacity=0; continue; } p.t=(p.t+dt*.16)%1; const h=p.t*.75;
       p.sp.position.set(.012*Math.sin(p.t*9+t*.7)*(1+p.t*4)+.03*p.t*p.t,INC.y+.01+h,ez+.01*Math.cos(p.t*7+t*.5)*(1+p.t*3)); const s=.014+.06*p.t; p.sp.scale.set(s,s*1.8,1); p.sp.material.opacity=.6*(1-p.t)*Math.min(1,p.t*6); }
+    { const want=HOUSE.mural===0?0:1; MURAL.k=MURAL.k==null?want:MURAL.k+Math.sign(want-MURAL.k)*Math.min(Math.abs(want-MURAL.k),dt*1.2); for(const o of MURAL){ o.m.opacity=.85*MURAL.k; o.pl.visible=MURAL.k>.01; } }
     const gxW=HOUSE.gx?1:0; if(gxW!==gxK){ gxK=gxW; for(const c of GX) c.g.position.y=gxK?0:-9; }
     if(ME.seat!==lastSeat){ lastSeat=ME.seat; if(BAI.sis.includes(ME.seat)) bow={t0:t+.8,n:3}; else if(bow){ bow=null; SEAT_KIND.baidian.eye=.95; } }
     if(bow&&BAI.sis.includes(ME.seat)){ const e=t-bow.t0, per=2.6, i=Math.floor(e/per), ph=(e%per)/per;
@@ -727,6 +729,7 @@ window.__ZT=ZT; window.__inZT=p=>p.x>-13.8&&p.x<-5.8&&p.z>4.68&&p.z<14.92;
     case 'chand': toast(NT('ft.chand',0),4000); return;
     case 'scr': setDown(!FP.down); toast(NT('ft.scr',FP.down?0:1),2500); return;
     case 'proj': openProj(); return;
+    case 'mural': { const on=HOUSE.mural===0; hAct({mural:on?1:0}); toast(NT('ft.mural',on?0:1)||(on?'牆上的伽藍、韋馱顯現。':'牆上的伽藍、韋馱隱去。'),3000); return; }
     case 'gx': { const on=!HOUSE.gx; hAct({gx:on?Date.now():0}); toast(NT('ft.gx',on?0:1),3000); return; } } };
   ACTION_TYPES.add('fotang');
   const nearAltar={x:PLAT.x1+.3,z:ZC+.9};

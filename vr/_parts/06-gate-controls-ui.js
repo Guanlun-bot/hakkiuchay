@@ -433,8 +433,8 @@ function updateAimHint(){
   if(now<nextAimCheck) return;
   nextAimCheck=now+100;
   camera.updateWorldMatrix(true,false);
-  const type=pickAt(innerWidth/2,innerHeight/2)?.object.userData.type;
-  const label=type&&(aimLabels[type]||(VRT[type]?.body?'查看說明':''));
+  const ud=pickAt(innerWidth/2,innerHeight/2)?.object.userData, type=ud&&ud.type;
+  const label=type&&((typeof ud.aim==='function'?ud.aim():ud.aim)||aimLabels[type]||(VRT[type]?.body?'查看說明':''));
   aimAction.hidden=!label;
   if(label&&aimAction.textContent!=='按 E '+label) aimAction.textContent='按 E '+label;
 }
@@ -471,6 +471,7 @@ function act(h){ const u=h.object.userData; if(!ACTION_TYPES.has(u.type)&&VRT[u.
   case 'snackdish': window.__snackAct?.(u); break;
   case 'gramo': window.__gramoAct?.(u); break;
   case 'kissa': window.__kissaAct?.(u,h); break;
+  case 'fotang': window.__fotangAct?.(u,h); break;
   case 'jetty': toast(NT('boat.jetty'),5000); break;
   case 'alarm': toast(String(NT('alarm.msg')).replace('{now}',hhmm(taipeiNow().min)).replace('{wake}',hhmm(DAY.wake)),4000); break;
   case 'cinescreen': case 'cinefridge': case 'cineswitch': if(window.__cineAct) window.__cineAct(u); break;

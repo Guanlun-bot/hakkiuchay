@@ -90,6 +90,7 @@ function buildBlinds(){ try{
 
 function optimizeScene(){
   try{
+  applyLighting();   // lights added after 06-gate-controls-ui.js (過廳, 正廳, the rooms' main lights…) take their brightness here
   scene.updateMatrixWorld(true);
   // anything that moves, changes visibility or is picked stays as it is
   const dyn=new Set();

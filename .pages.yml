@@ -206,6 +206,7 @@ content:
           - { name: teapaint, label: "明間中堂畫（直幅，約 1:2）", type: image }
           - { name: beauty, label: "茶室雨林缸上方的畫（橫幅，約 6:5）", type: image }
           - { name: screen, label: "茶室屏風（橫幅，約 2.2:1，會分成六扇）", type: image }
+          - { name: dizang, label: "正廳的地藏菩薩畫（直幅，約 0.72:1）", type: image }
       - name: texts
         label: 點擊物件跳出的說明
         type: object

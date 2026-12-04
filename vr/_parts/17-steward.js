@@ -2,7 +2,7 @@
 /* ================= 許總管：管家面板（X 鍵）、帶路、全宅導覽、集合點名、宅務、作息、待客、電影院、提醒 =================
    X anywhere opens the steward's panel and brings 許總管 to you. The places he can take you to are in PLACES (names and
    one-line introductions in the back office: pl.<id>); guests are only taken to the door of the servants' rooms, and the
-   正廳 and the two 大房 are not offered to them nor on the tour (they are not shut). The roll call, a film put on for a set
+   two 大房 are not offered to them nor on the tour (they are not shut); the 正廳 (the household's 佛堂) is open to all. The roll call, a film put on for a set
    time, today's changed meal and a later or earlier night are shared by everyone in the house (relay {k:'house'}); the
    rest (reminders, the reading timer, notes) are kept in this browser. */
 const HT2=(k,i=0)=>String(NT(k,i)||'');
@@ -14,11 +14,11 @@ const PLACES=[
   ['gt',2,P(29.4,9.8)],['gramo',2,P(32.3,7.15)],['kids',2,P(29.4,-.6),{door:[27.24,31.56,-4.3,4.49],notour:1}],
   ['court2',3,P(20.4,9.8)],['garden',3,P(16.2,12.6)],['cls',3,P(23,19.6)],['cine',3,P(14.56,20.5)],['nt',3,P(9.8,9.8)],['prep',3,P(9.8,-.6)],['store',3,P(10.4,20.4),{notour:1}],
   ['court3',4,P(.4,9.8)],['lib',4,P(0,0)],['mid3',4,P(0,19.6)],['tea',4,P(-5,19.6)],['wa',4,P(5,19.6)],
-  ['zt',4,P(-9.8,9.8),{boss:1,notour:1}],['dfE',4,P(-11,0),{boss:1,notour:1}],['dfW',4,P(-11,19.6),{boss:1,notour:1}],
+  ['zt',4,P(-10.6,9.8)],['dfE',4,P(-11,0),{boss:1,notour:1}],['dfW',4,P(-11,19.6),{boss:1,notour:1}],
   ['road',5,P(70,9.8),{notour:1}],['dock',5,P(89.5,9.8),{notour:1}],
 ].map(([id,g,p,o])=>Object.assign({id,g,x:p.x,z:p.z},o||{}));
 const PL=Object.fromEntries(PLACES.map(p=>[p.id,p]));
-const TOUR=['gate','well','dine','kit','bath','gt','gramo','court2','garden','cls','cine','nt','prep','court3','lib','mid3','tea','wa'];
+const TOUR=['gate','well','dine','kit','bath','gt','gramo','court2','garden','cls','cine','nt','prep','court3','zt','lib','mid3','tea','wa'];
 const plName=id=>HT2('pl.'+id,0)||id, plIntro=id=>HT2('pl.'+id,1);
 // a walkable point near a place
 function plSpot(p){ for(let r=0;r<3;r+=.2) for(let a=0;a<Math.PI*2;a+=Math.PI/8){ const x=p.x+Math.cos(a)*r, z=p.z+Math.sin(a)*r; if(walkable(x,z)) return {x,z}; } return {x:p.x,z:p.z}; }
@@ -32,12 +32,12 @@ function tourStart(){ closePanel(); npcSay('xu',HF('h.tour.start')); setTimeout(
 function tourNext(n){ const T=n.lead&&n.lead.tour; if(!T) return; T.i++; n.lead=null; if(T.i>=TOUR.length){ npcSay('xu',HF('h.tour.end')); n.act='idle'; n.busyUntil=Date.now()+8000; return; } leadTo(TOUR[T.i],T); }
 
 /* ---- the shared part: one state, versioned, handed to whoever comes in ---- */
-const HOUSE={v:0,id:'',show:null,sched:{sl:0,slU:0,wk:0,wkU:0},movr:{},gather:null,orders:[],gmeal:null,gramo:null,kfire:0,kq:[],poker:null};
+const HOUSE={v:0,id:'',show:null,sched:{sl:0,slU:0,wk:0,wkU:0},movr:{},gather:null,orders:[],gmeal:null,gramo:null,kfire:0,kq:[],poker:null,inc:0,gx:0};
 const DAY0={wake:DAY.wake,sleep:DAY.sleep};
 const hSend=(d,to)=>{ try{ return !!(NET.bcast&&NET.bcast(Object.assign({k:'house'},d),to)); }catch{ return false; } };
-const hPack=()=>({o:'st',v:HOUSE.v,id:HOUSE.id,show:HOUSE.show,sched:HOUSE.sched,movr:HOUSE.movr,gather:HOUSE.gather,orders:HOUSE.orders,gmeal:HOUSE.gmeal,gramo:HOUSE.gramo,kfire:HOUSE.kfire,kq:HOUSE.kq,poker:HOUSE.poker});
+const hPack=()=>({o:'st',v:HOUSE.v,id:HOUSE.id,show:HOUSE.show,sched:HOUSE.sched,movr:HOUSE.movr,gather:HOUSE.gather,orders:HOUSE.orders,gmeal:HOUSE.gmeal,gramo:HOUSE.gramo,kfire:HOUSE.kfire,kq:HOUSE.kq,poker:HOUSE.poker,inc:HOUSE.inc,gx:HOUSE.gx});
 function hTake(d){ const prevG=HOUSE.gather&&HOUSE.gather.t0, prevS=HOUSE.show&&HOUSE.show.at;
-  Object.assign(HOUSE,{v:d.v|0,id:d.id||'',show:d.show||null,sched:Object.assign({sl:0,slU:0,wk:0,wkU:0},d.sched||{}),movr:d.movr||{},gather:d.gather||null,orders:Array.isArray(d.orders)?d.orders.slice(0,8):[],gmeal:d.gmeal||null,gramo:d.gramo||null,kfire:+d.kfire||0,kq:Array.isArray(d.kq)?d.kq.slice(0,6):[],poker:d.poker&&Array.isArray(d.poker.seats)&&d.poker.seats.length===4?d.poker:null});
+  Object.assign(HOUSE,{v:d.v|0,id:d.id||'',show:d.show||null,sched:Object.assign({sl:0,slU:0,wk:0,wkU:0},d.sched||{}),movr:d.movr||{},gather:d.gather||null,orders:Array.isArray(d.orders)?d.orders.slice(0,8):[],gmeal:d.gmeal||null,gramo:d.gramo||null,kfire:+d.kfire||0,kq:Array.isArray(d.kq)?d.kq.slice(0,6):[],poker:d.poker&&Array.isArray(d.poker.seats)&&d.poker.seats.length===4?d.poker:null,inc:+d.inc||0,gx:+d.gx||0});
   hApplySched(); if((HOUSE.gather&&HOUSE.gather.t0)!==prevG){ HOUSE.gather?gatherRun(HOUSE.gather):gatherEnd(); } if((HOUSE.show&&HOUSE.show.at)!==prevS&&!HOUSE.show) showEnd(); if(bIsOpen()&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#bpane'))) bRender(); }
 function hAct(ch){ const st=Object.assign(hPack(),ch,{v:HOUSE.v+1,id:MY_PID}); hTake(st); hSend(st); }
 const hRank=()=>{ const ids=[...((NET.peers&&NET.peers.keys&&NET.peers.keys())||[])].concat(MY_PID).sort(); return Math.max(0,ids.indexOf(MY_PID)); };
@@ -187,7 +187,7 @@ PANES.house=(pane)=>{ const say=k=>()=>{ sayK('xu',k); };
     [HT2('h.h.sweepTea'),()=>{ errandSay('he'); doErrand(NPC.he,TASKS.茶室.spots.map(p=>({to:p,act:'sweep',dur:20000}))); }],
     [HT2('h.h.sweepLib'),()=>{ errandSay('fu'); doErrand(NPC.fu,TASKS.撣塵.spots.map(p=>({to:p,act:'sweep',dur:15000}))); }],
     [HT2('h.h.sheet'),()=>{ errandSay('li'); doErrand(NPC.li,TASKS.換床單.spots.map(p=>({to:p,act:'load',dur:9000}))); }],
-    [HT2('h.h.flower'),()=>{ errandSay('shui'); doErrand(NPC.shui,[{to:NP.garden,act:'prune',dur:4000},{to:P(-4.5,21.5),prop:'flowers',act:'unload',drop:true,dur:3000},{to:P(3,1),act:'unload',dur:3000}]); }],
+    [HT2('h.h.flower'),()=>{ errandSay('shui'); doErrand(NPC.shui,[{to:NP.garden,act:'prune',dur:4000},{to:P(-4.5,21.5),prop:'flowers',act:'unload',drop:true,dur:3000},{to:P(3,1),act:'unload',dur:3000},{to:()=>ZT.flower,face:P(-13.275,10.8),act:'prune',dur:4000}]); }],
     [HT2('h.h.fix'),()=>{ errandSay('cai'); doErrand(NPC.cai,[{to:()=>nearMe(1.6),prop:'tools',act:'prep',dur:30000}]); }],
     [HT2('h.h.mail'),()=>{ errandSay('yu'); doErrand(NPC.yu,[{to:P(3,1),prop:'mail',act:'unload',drop:true,dur:3000},{to:NP.gate,dur:1000}]); }],
     [HT2('h.h.patrol0'),()=>{ closePanel(); patrolNow(); }]]); };

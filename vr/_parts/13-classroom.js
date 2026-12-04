@@ -231,6 +231,6 @@ SEAT_KIND.clst={eye:1.27,pitch:-.3,front:false,sink:-.27,get label(){ return NT(
       ops=[{t:'i',id:uid(),u:'',raster:1,x:0,y:0,w:1e4,h:1e4,src:c.toDataURL('image/jpeg',.8)},...ST.ops.filter(o=>o.t==='t').map(o=>({...o,nd:1}))]; }
     send({o:'snap',for:to,ops,pj}); }
   window.__clsAct=u=>{ if(u.type==='clsboard') openBoard(); else if(u.type==='clslaptop'||u.type==='clsproj') openProj(); else if(u.type==='clsscreen'){ setDown(!PJ.down); toast(NT('cls.screened',PJ.down?0:1)); } return true; };
-  window.__cls={ST,PJ,LZ,openBoard,openProj,close,apply,show,boardText};
+  window.__cls={ST,PJ,LZ,openBoard,openProj,close,apply,show,boardText,loadFile,shell,btn,setMode:m=>{ mode=m; }};   // the 正廳 projector (18d) borrows the file reader and the panel
 }
 // {% endraw %}

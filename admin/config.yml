@@ -140,6 +140,7 @@ collections:
               - { name: teapaint, label: "明間中堂畫（直幅，約 1:2）", widget: image, required: false }
               - { name: beauty, label: "茶室雨林缸上方的畫（橫幅，約 6:5）", widget: image, required: false }
               - { name: screen, label: "茶室屏風（橫幅，約 2.2:1，會分成六扇）", widget: image, required: false }
+              - { name: dizang, label: "正廳的地藏菩薩畫（直幅，約 0.72:1）", widget: image, required: false }
           - name: texts
             label: 點擊物件跳出的說明
             widget: list

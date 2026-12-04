@@ -40,7 +40,10 @@ function staffTL(n,dt){ const T=n.tl, r=T.r, e=Date.now()-T.start; if(e>=r.total
 // lying down and getting up
 function goLie(n,now){ const b=bedOf(n); if(!b) return; const lie=()=>{ npcStand(n,null); n.lie=true; n.atBed=true; n.yaw=b.yaw; const lz=b.L/2-.1-1.7*(n.hh||1); n.x=b.x+Math.sin(b.yaw)*lz; n.z=b.z+Math.cos(b.yaw)*lz; n.path=[]; n.act='lie'; n.busyUntil=Date.now()+30000; };
   if(now) return lie(); npcGo(n,bedAp(b),()=>lie()); }
-function bedSit(n,until,pose='bedsit'){ const b=bedOf(n); npcGo(n,bedAp(b),m=>{ const s=bedIn(b); npcPlace(m,{x:b.x+s*(b.W/2-.14),z:b.z},-s*Math.PI/2); m.pose=pose; m.atBed=true; m.carry=null; m.act='staff'; m.busyUntil=until; }); }
+function bedSit(n,until,pose='bedsit'){ const b=bedOf(n);
+  // prayer is on the floor by the bed, facing Mecca (west-north-west of Taiwan: towards -z, a little +x)
+  if(pose==='pray') return npcGo(n,bedAp(b),m=>{ npcFace(m,{x:m.x+.45,z:m.z-1}); m.pose='pray'; m.atBed=true; m.carry=null; m.act='staff'; m.busyUntil=until; });
+  npcGo(n,bedAp(b),m=>{ const s=bedIn(b); npcPlace(m,{x:b.x+s*(b.W/2-.14),z:b.z},-s*Math.PI/2); m.pose=pose; m.atBed=true; m.carry=null; m.act='staff'; m.busyUntil=until; }); }
 // sitting in one of the bath's places: a stool, the tub, the sauna
 const freeSeat=list=>list.find(si=>si!==ME.seat&&!occupied(si));
 function bathSeat(n,list,pose,until,then){ const si=freeSeat(list); if(si==null){ n.act='idle'; n.st=-1; n.busyUntil=Date.now()+8000; return; } const s=SEATS[si];
@@ -85,19 +88,25 @@ window.__seatNpc0=window.__seatNpc; window.__seatNpc=si=>{ if(window.__seatNpc0&
 // poses for the evening: on a stool, in the water, on the sauna bench, on the bed's edge, lying under the quilt
 function staffPose(n,P,dt,w){ const g=n.g; g.rotation.order='YXZ';
   const sh=!n.lie; if(P.shoes[0].visible!==sh) P.shoes.forEach(o=>o.visible=sh);
-  if(n.lie){ g.position.y=.62; g.rotation.x=Math.PI/2; P.F.position.y=0; P.legs[0].rotation.x=P.legs[1].rotation.x=0; P.arms[0].rotation.x=P.arms[1].rotation.x=0; P.head.rotation.x=0; return; }
+  if(n.lie){ g.position.y=.7; g.rotation.x=Math.PI/2; P.F.position.y=0; P.legs[0].rotation.x=P.legs[1].rotation.x=0; P.arms[0].rotation.x=P.arms[1].rotation.x=0; P.head.rotation.x=0; return; }
   g.rotation.x=0; if(n.tl&&n.act==='blind'){ P.arms[0].rotation.x=2.3; P.arms[1].rotation.x=2.1+Math.sin(w*3)*.15; P.head.rotation.x=-.25; return; }
-  const legs=a=>{ P.legs[0].rotation.x=P.legs[1].rotation.x=a; };
+  const legs=a=>{ P.legs[0].rotation.x=P.legs[1].rotation.x=a; }, el=(l,r)=>{ n._pe=[l,r]; };
   switch(n.pose){
-    case 'wash': P.F.position.y=-.6; legs(1.05); P.arms[0].rotation.x=.9+Math.sin(w*3)*.25; P.arms[1].rotation.x=1.1-Math.sin(w*3)*.25; P.head.rotation.x=.25; break;
-    case 'soak': P.F.position.y=-.87; legs(1.25); P.arms[0].rotation.x=P.arms[1].rotation.x=.25; P.head.rotation.x=-.12; break;
-    case 'ssit': { const s=SEATS[n.sSi], hi=s&&s.kind==='sauna2'; P.F.position.y=hi?.08:-.37; legs(1.35); P.arms[0].rotation.x=P.arms[1].rotation.x=.55; P.head.rotation.x=.18; break; }
-    case 'bedsit': case 'dsit': P.F.position.y=-.33; legs(1.3); P.arms[0].rotation.x=P.arms[1].rotation.x=.5; P.head.rotation.x=.15; break;
-    case 'mend': P.F.position.y=-.33; legs(1.3); P.arms[0].rotation.x=.95; P.arms[1].rotation.x=.9+Math.sin(w*4)*.15; P.head.rotation.x=.45; break;
-    case 'class': P.F.position.y=-.42*(n.hh||1); legs(1.45); P.arms[0].rotation.x=1.0; P.arms[1].rotation.x=1.05+Math.sin(w*5)*.06; P.head.rotation.x=.35; break;
-    case 'pray': { const ph=(w*.25)%1, bow=ph>.55&&ph<.8; P.F.position.y=-.5*(n.hh||1); legs(1.55); P.arms[0].rotation.x=P.arms[1].rotation.x=bow?.9:.35; P.head.rotation.x=bow?.7:.25; break; } }
-  if(n.act==='undress'&&!n.pose){ P.arms[0].rotation.x=1.2+Math.sin(w*2)*.3; P.arms[1].rotation.x=1.0-Math.sin(w*2)*.3; P.head.rotation.x=.3; }
-  if((n.carry==='basin'||n.propK)&&!n.pose){ P.arms[0].rotation.x=P.arms[1].rotation.x=.9; } }
+    case 'wash': P.F.position.y=-.6; legs(1.2); P.arms[0].rotation.x=.6+Math.sin(w*3)*.25; P.arms[1].rotation.x=.7-Math.sin(w*3)*.25; el(1.1,1.0); P.head.rotation.x=.25; break;
+    case 'soak': P.F.position.y=-.87; legs(1.35); P.arms[0].rotation.x=P.arms[1].rotation.x=.25; el(.3,.3); P.head.rotation.x=-.12; break;
+    case 'ssit': { const s=SEATS[n.sSi], hi=s&&s.kind==='sauna2'; P.F.position.y=hi?.08:-.37; legs(1.5); P.arms[0].rotation.x=P.arms[1].rotation.x=.3; el(.8,.8); P.head.rotation.x=.18; break; }
+    case 'bedsit': case 'dsit': P.F.position.y=-.33; legs(1.5); P.arms[0].rotation.x=P.arms[1].rotation.x=.3; el(.75,.75); P.head.rotation.x=.15; break;
+    case 'tea': { P.F.position.y=-.33; legs(1.5); const ph=w*.45+(n.walkPh||0), up=Math.sin(ph)>.75; P.arms[0].rotation.x=.4; P.arms[1].rotation.x=up?.55:.35; el(1.1,up?2.05:1.15); P.head.rotation.x=up?-.05:.12; break; }
+    case 'mend': P.F.position.y=-.33; legs(1.5); P.arms[0].rotation.x=.5; P.arms[1].rotation.x=.5+Math.sin(w*4)*.1; el(1.3,1.25+Math.sin(w*4)*.1); P.head.rotation.x=.45; break;
+    case 'class': P.F.position.y=-.42*(n.hh||1); legs(1.5); P.arms[0].rotation.x=.55; P.arms[1].rotation.x=.6+Math.sin(w*5)*.04; el(1.0,1.0); P.head.rotation.x=.35; break;
+    // the salat on a mat beside the bed: standing, bowing, down on the knees with the forehead low, sitting back
+    case 'pray': { const ph=(w/22+(n.ioff||0))%1;
+      if(ph<.35){ P.arms[0].rotation.x=P.arms[1].rotation.x=.35; el(1.5,1.5); P.head.rotation.x=.3; }
+      else if(ph<.5){ P.F.position.y=-.05; P.arms[0].rotation.x=P.arms[1].rotation.x=.55; el(.1,.1); P.head.rotation.x=.9; }
+      else { n._kneel=true; P.F.position.y=(-.44+.05/(n.hh||1))*(n.hh||1); legs(ph<.8?.35:0); const low=ph<.8; P.arms[0].rotation.x=P.arms[1].rotation.x=low?1.0:.15; el(low?.6:.5,low?.6:.5); P.head.rotation.x=low?1.0:.3; }
+      break; } }
+  if(n.act==='undress'&&!n.pose){ P.arms[0].rotation.x=.9+Math.sin(w*2)*.3; P.arms[1].rotation.x=.7-Math.sin(w*2)*.3; el(1.0,1.1); P.head.rotation.x=.3; }
+  if((n.carry==='basin'||n.propK)&&!n.pose){ P.arms[0].rotation.x=P.arms[1].rotation.x=-.05; el(1.45,1.45); } }
 // the basin they carry: a small hinoki tub with soap and a folded cloth
 for(const id in NPC){ const n=NPC[id], P=n.g.userData.parts, b=new THREE.Group(); b.position.set(0,.95,-.3); P.F.add(b); b.visible=false; n.basin=b;
   const wd=new THREE.MeshStandardMaterial({color:0xd8b88a,roughness:.6}); const c=new THREE.Mesh(new THREE.CylinderGeometry(.15,.12,.1,16,1,true),wd); c.material.side=THREE.DoubleSide; b.add(c); const bt=new THREE.Mesh(new THREE.CircleGeometry(.12,16),wd); bt.rotation.x=-Math.PI/2; bt.position.y=-.045; b.add(bt);

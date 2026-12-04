@@ -111,8 +111,9 @@ const BEDS=[], STANDS=[], NPC_DYN_PRE=[];
     box(W-.06,.26,.035,frame,0,.47,-(L/2-.03),g);                              // foot board
     box(W-.12,.14,L-.14,cloth,0,.46,0,g);                                       // mattress
     box(Math.min(.62,W-.3),.1,.34,cloth,0,.58,L/2-.28,g);     // pillow
-    const fq=box(W-.1,.07,.6,quilt[qi%4],0,.565,-(L/2-.5),g);                          // folded quilt at the foot
-    const sq=box(W-.14,.3,L-.3,quilt[qi%4],0,.68,-.12,g); sq.visible=false; BEDS.push({x,z,yaw,fq,sq,W,L,cx}); NPC_DYN_PRE.push(fq,sq);
+    // folded quilt at the foot; spread out over a sleeper up to the shoulders, the head left on the pillow
+    const fq=box(W-.1,.07,.6,quilt[qi%4],0,.565,-(L/2-.5),g);
+    const sq=box(W-.14,.32,L-.66,quilt[qi%4],0,.72,-.2,g); box(W-.12,.05,.16,cloth,0,.165,(L-.66)/2-.06,sq); sq.visible=false; BEDS.push({x,z,yaw,fq,sq,W,L,cx}); NPC_DYN_PRE.push(fq,sq);
     OB(x-(Math.abs(Math.sin(yaw))>.5?L:W)/2,x+(Math.abs(Math.sin(yaw))>.5?L:W)/2,z-(Math.abs(Math.sin(yaw))>.5?W:L)/2,z+(Math.abs(Math.sin(yaw))>.5?W:L)/2); }
   // a bedside cabinet with framed panels: top with a moulded edge, a drawer and a door each in a raised frame, brass pulls, short tapered legs
   function stand(x,z,yaw,W2=.46){ const g=new THREE.Group(); g.position.set(x,0,z); g.rotation.y=yaw; scene.add(g);

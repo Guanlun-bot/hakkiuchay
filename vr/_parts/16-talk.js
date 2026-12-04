@@ -6,8 +6,13 @@
 const slotOf=m=>m>=300&&m<480?'dawn':m>=480&&m<660?'morn':m>=660&&m<840?'noon':m>=840&&m<1020?'aft':m>=1020&&m<1200?'dusk':'night';
 const wxOf=()=>{ try{ if(raining()) return 'rain'; }catch{} const t=WX&&WX.temp; return t>=30?'hot':t!=null&&t<=15?'cold':null; };
 const sayK=(id,key)=>{ const t=npcLine(key,titleFill()); if(t) npcSay(id,t); return !!t; };
-const STORY=(()=>{ try{ return JSON.parse(localStorage.getItem('npcStory')||'{}'); }catch{ return {}; } })();
-function tellStory(id){ const k=(STORY[id]||0)+1, t=NT('s.'+id+'.'+k,0); if(t){ STORY[id]=k; try{ localStorage.setItem('npcStory',JSON.stringify(STORY)); }catch{} npcSay(id,String(t).replace(/\{稱呼\}/g,titleFill().稱呼)); } else sayK(id,'s.'+id+'.end'); }
+// life stories: s.<id>.1, .2 … told one per chat. Guests hear only the first GUEST_STORY parts, then s.<id>.guest;
+// the later parts speak to the master of the house. Progress is kept per device (key npcStory2, reset when the stories were rewritten).
+const GUEST_STORY=4;
+const STORY=(()=>{ try{ return JSON.parse(localStorage.getItem('npcStory2')||'{}'); }catch{ return {}; } })();
+function tellStory(id){ const k=(STORY[id]||0)+1, t=(isBoss()||k<=GUEST_STORY)?NT('s.'+id+'.'+k,0):'';
+  if(t){ STORY[id]=k; try{ localStorage.setItem('npcStory2',JSON.stringify(STORY)); }catch{} npcSay(id,String(t).replace(/\{稱呼\}/g,titleFill().稱呼)); }
+  else sayK(id,isBoss()?'s.'+id+'.end':'s.'+id+'.guest'); }
 function greet(id){ const m=taipeiNow().min, w=wxOf(), r=Math.random();
   if(isBoss()&&r<.3) return sayK(id,'b.'+id); if(w&&r<.55) return sayK(id,'w.'+id+'.'+w); return sayK(id,'g.'+id+'.'+slotOf(m)); }
 const MEALN={b:'早飯',l:'午飯',d:'晚飯',n:'宵夜'};

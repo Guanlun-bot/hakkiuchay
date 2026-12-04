@@ -212,7 +212,9 @@ function npcFigure(o){ const g=new THREE.Group(), F=new THREE.Group(); g.add(F);
   const B=(w,h,d,mt,x,y,z,p=F)=>{ const k=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mt); k.position.set(x,y,z); k.castShadow=true; p.add(k); return k; };
   const sh=(o.wide?.22:o.fem?.16:.18), waist=o.fem?.15:.17;
   // legs (hip pivots) and trousers
-  const legs=[], shoes=[]; for(const sx of [-1,1]){ const p=new THREE.Group(); p.position.set(sx*.08,.88,0); F.add(p); C(.07,.062,.84,low,0,-.42,0,p); shoes.push(B(.085,.05,.17,shoe,0,-.86,-.03,p)); legs.push(p); }
+  // hip and knee pivots: thigh .44, shin .42 (the knee bends back: a negative rotation.x)
+  const legs=[], knees=[], shoes=[]; for(const sx of [-1,1]){ const p=new THREE.Group(); p.position.set(sx*.08,.88,0); F.add(p); C(.07,.066,.46,low,0,-.22,0,p);
+    const k=new THREE.Group(); k.position.y=-.44; p.add(k); C(.065,.06,.44,low,0,-.21,0,k); shoes.push(B(.085,.05,.17,shoe,0,-.42,-.03,k)); legs.push(p); knees.push(k); }
   // the long top 衫 with the side-fastening front 大襟, a darker hem band
   const body=C(sh,waist+.02,.62,top,0,1.1,0), extra=[]; extra.push(C(waist+.025,waist+.03,.06,m(new THREE.Color(o.top).multiplyScalar(.75)),0,.81,0));
   const lap=B(.02,.3,.01,m(new THREE.Color(o.top).multiplyScalar(.6)),.045,1.27,-(sh-.01)); lap.rotation.z=.55; extra.push(lap);
@@ -245,9 +247,12 @@ function npcFigure(o){ const g=new THREE.Group(), F=new THREE.Group(); g.add(F);
   // a single long plait down the back
   if(o.braid){ const br=C(.024,.016,.5,hair,0,-.34,.16,head,8); br.rotation.x=.18; }
   // arms (shoulder pivots), sleeves to the wrist
-  const arms=[]; for(const sx of [-1,1]){ const p=new THREE.Group(); p.position.set(sx*(sh+.035),1.37,0); F.add(p); C(.046,.05,.48,top,0,-.24,0,p); S(.036,skin,0,-.5,0,p); arms.push(p); }
+  // shoulder and elbow pivots: upper arm .25, forearm and hand below the elbow (it bends forward: a positive rotation.x);
+  // what is held in the hand hangs on the forearm group (hands[i]), 0.25 below the elbow
+  const arms=[], elbows=[]; for(const sx of [-1,1]){ const p=new THREE.Group(); p.position.set(sx*(sh+.035),1.37,0); F.add(p); C(.05,.048,.27,top,0,-.125,0,p);
+    const e=new THREE.Group(); e.position.y=-.25; p.add(e); C(.047,.044,.24,top,0,-.11,0,e); S(.036,skin,0,-.25,0,e); arms.push(p); elbows.push(e); }
   const Wd=o.w||1; F.scale.set((o.thin?.92:o.wide?1.08:1)*Wd,H,(o.thin?.92:1)*Wd);
-  g.userData.parts={F,legs,shoes,arms,head,body,extra,towel,htow,mats:{top,low,shoe},cols:{top:top.color.clone(),low:low.color.clone(),shoe:shoe.color.clone()},skin}; return g; }
+  g.userData.parts={F,legs,knees,shoes,arms,elbows,head,body,extra,towel,htow,mats:{top,low,shoe},cols:{top:top.color.clone(),low:low.color.clone(),shoe:shoe.color.clone()},skin}; return g; }
 // the bath look: clothes off (skin where the 衫 and trousers were, bare feet), the towel on; 'soak' moves it to the head
 function npcBathLook(n,mode){ const P=n.g.userData.parts; if(n.look===mode) return; n.look=mode; const bare=!!mode;
   for(const k of ['top','low','shoe']) P.mats[k].color.copy(bare?P.skin.color:P.cols[k]);
@@ -293,20 +298,20 @@ for(const d of NPCS){ const g=npcFigure(d.look); scene.add(g); NPC_DYN.push(g);
   // a generous invisible body to click on
   const hit=new THREE.Mesh(new THREE.CylinderGeometry(.32,.32,1.75,8),new THREE.MeshBasicMaterial({visible:false})); hit.position.y=.88; hit.userData={type:'npc',id:d.id}; g.add(hit); pickables.push(hit);
   const P=g.userData.parts;
-  if(d.tool==='duster'){ n.toolG=npcTool('duster'); n.toolG.position.set(0,-.5,-.05); n.toolG.rotation.x=.5; P.arms[1].add(n.toolG); }
-  if(d.id==='lai'){ n.lantern=npcTool('lantern'); n.lantern.position.set(0,-.48,-.08); P.arms[0].add(n.lantern); n.lantern.visible=false; }
+  if(d.tool==='duster'){ n.toolG=npcTool('duster'); n.toolG.position.set(0,-.25,-.05); n.toolG.rotation.x=.5; P.elbows[1].add(n.toolG); }
+  if(d.id==='lai'){ n.lantern=npcTool('lantern'); n.lantern.position.set(0,-.23,-.08); P.elbows[0].add(n.lantern); n.lantern.visible=false; }
   n.kid=!!d.look.kid; n.hh=d.look.h||1;
   n.toolKind=d.tool||null;
-  if(d.tool==='broom'){ n.toolG=npcTool('broom'); n.toolG.position.set(.0,-.55,-.06); n.toolG.rotation.x=.35; P.arms[1].add(n.toolG); }
-  if(d.tool==='book'){ n.toolG=npcTool('book'); n.toolG.position.set(.02,-.5,-.08); n.toolG.rotation.x=-1.2; P.arms[0].add(n.toolG); }
+  if(d.tool==='broom'){ n.toolG=npcTool('broom'); n.toolG.position.set(.0,-.3,-.06); n.toolG.rotation.x=.35; P.elbows[1].add(n.toolG); }
+  if(d.tool==='book'){ n.toolG=npcTool('book'); n.toolG.position.set(.02,-.25,-.08); n.toolG.rotation.x=-1.2; P.elbows[0].add(n.toolG); }
   if(d.tool==='tray'){ n.toolG=npcTool('tray'); P.F.add(n.toolG); n.toolG.position.set(0,1.02,-.36); n.toolG.visible=false; }
-  if(d.tool==='can'){ n.toolG=npcTool('can'); n.toolG.position.set(0,-.55,-.04); P.arms[1].add(n.toolG); n.shears=npcTool('shears'); n.shears.position.set(0,-.55,-.03); P.arms[0].add(n.shears); }
+  if(d.tool==='can'){ n.toolG=npcTool('can'); n.toolG.position.set(0,-.3,-.04); P.elbows[1].add(n.toolG); n.shears=npcTool('shears'); n.shears.position.set(0,-.3,-.03); P.elbows[0].add(n.shears); }
   if(d.tool==='pole'){ n.toolG=npcTool('pole'); n.toolG.position.set(.0,1.45,.0); n.toolG.rotation.y=Math.PI/2; P.F.add(n.toolG); n.toolG.visible=false;
     // an axe in the right hand, shown only while splitting wood
     const ax=new THREE.Group(), hw=new THREE.MeshStandardMaterial({map:T.wood,color:0x9a7a52}), ir=new THREE.MeshStandardMaterial({color:0x5a5a58,metalness:.6,roughness:.45});
     const hd=new THREE.Mesh(new THREE.CylinderGeometry(.018,.022,.72,7),hw); hd.rotation.x=Math.PI/2; hd.position.set(0,0,-.3); ax.add(hd);
     const bl=new THREE.Mesh(new THREE.BoxGeometry(.03,.16,.12),ir); bl.position.set(0,-.06,-.62); ax.add(bl);
-    ax.position.set(0,-.53,0); ax.visible=false; P.arms[1].add(ax); n.axe=ax; }
+    ax.position.set(0,-.28,0); ax.visible=false; P.elbows[1].add(ax); n.axe=ax; }
   NPC[d.id]=n; }
 const npcName=id=>NT('who.'+id,1), npcFull=id=>NT('who.'+id,0);
 function npcPlace(n,p,yaw){ n.x=p.x; n.z=p.z; if(yaw!=null) n.yaw=yaw; n.path=[]; }
@@ -497,6 +502,19 @@ function npcProximity(n,dist,now){ if(n.lie||n.look||n.pose||n.tl||n.gather||n.l
   if(n.id==='cai'&&(n.carry==='wood'||n.carry==='both')){ k='cai.stopped'; n.wait=Math.max(n.wait,now+1800); } else if(n.id==='cai'&&n.carry==='water') k='cai.water';
   if(k){ n.lastAuto=now; npcSay(n.id,npcLine(k)); } }
 function tickNPC(dt){ if(!window.__entered) return; NPC_WALK=true; try{ tickNPC1(dt); } finally{ NPC_WALK=false; } }
+// knees and elbows, after the pose has set the hips, shoulders and how low the body sits: seated, the shin goes down to
+// the floor if it can reach (a child's feet hang); walking, the swinging knee bends; lying, kneeling and the bath have their
+// own (n._kneel, n.lie). Elbows come from the work (n._e) or a pose (n._pe).
+function npcJoints(n,P,dt){ const K=P.knees, E=P.elbows; if(!K) return; const H=n.hh||1, k=Math.min(1,dt*10);
+  let kn;
+  if(n.lie) kn=[-.12,-.12];
+  else if(n._kneel) kn=[-1.6,-1.6];
+  else if(n._k) kn=n._k;
+  else { kn=[0,1].map(i=>{ const hip=P.legs[i].rotation.x; if(hip<.5) return -Math.max(0,hip*.2);
+    const hipY=P.F.position.y+.88*H, kneeY=hipY-.44*H*Math.cos(hip), r=(kneeY-.03)/(.44*H), a=r>=1?0:r<=0?Math.PI/2:Math.acos(r);
+    return Math.min(0,Math.max(-2.4,a-hip)); }); }
+  K[0].rotation.x+=(kn[0]-K[0].rotation.x)*k; K[1].rotation.x+=(kn[1]-K[1].rotation.x)*k;
+  const e=n._pe||n._e||[.12,.12]; E[0].rotation.x+=(e[0]-E[0].rotation.x)*k; E[1].rotation.x+=(e[1]-E[1].rotation.x)*k; n._pe=null; n._kneel=false; }
 function tickNPC1(dt){ const now=performance.now(), nowMs=Date.now();
   tickSub();
   if(NS.cake.st===2&&nowMs-NS.cake.t>CAKE_STEAM*1000) cakeSet(3);
@@ -521,7 +539,7 @@ function tickNPC1(dt){ const now=performance.now(), nowMs=Date.now();
       // someone in the way, close and ahead: stop and let them by
       const ahead=!n.follow&&dist<.9&&((ME.x-n.x)*dx+(ME.z-n.z)*dz)>0;
       if(ahead&&(n.blockT=(n.blockT||0)+.7)<2.2){ n.wait=now+700; }
-      else { if(!ahead) n.blockT=0; const sp=(n.follow||n.errand?1.75:n.speed)*(n.carry?.85:1)*dt; const want=Math.atan2(-dx,-dz); let dy=want-n.yaw; dy=Math.atan2(Math.sin(dy),Math.cos(dy)); n.yaw+=dy*Math.min(1,dt*6);
+      else { if(!ahead) n.blockT=0; const sp=(n.follow||n.errand?1.75:n.speed)*(n.carry?.85:1)*dt; n.curSp=sp/Math.max(dt,1e-3); const want=Math.atan2(-dx,-dz); let dy=want-n.yaw; dy=Math.atan2(Math.sin(dy),Math.cos(dy)); n.yaw+=dy*Math.min(1,dt*6);
         if(d<=sp){ n.x=t.x; n.z=t.z; n.path.shift(); if(!n.path.length) npcArrived(n); }
         else { const ux=dx/d, uz=dz/d; let nx=n.x+ux*sp, nz=n.z+uz*sp;
           const av=n.follow?null:npcAvoid(n,ux,uz);
@@ -533,46 +551,70 @@ function tickNPC1(dt){ const now=performance.now(), nowMs=Date.now();
             else { n.stuck=(n.stuck||0)+dt; if(n.stuck>1.2) npcUnstick(n); } } } } }
     else if(n.act!=='walk'&&!n.lead&&nowMs>(n.busyUntil||0)){ const f=n.next; n.next=null; if(f) f(); else npcPlan(n); }
     // animate: walking legs and arms, work motions, a breath when still
-    n.g.position.set(n.x,n.ext?floorY(n.x,n.z):0,n.z); n.g.rotation.y=n.yaw;
-    const moving=n.act==='walk'&&!talking&&now>n.wait; n.walkPh+=dt*(moving?7:1.2); const s=Math.sin(n.walkPh);
-    P.legs[0].rotation.x=moving?s*.45:0; P.legs[1].rotation.x=moving?-s*.45:0; P.F.position.y=moving?Math.abs(Math.cos(n.walkPh))*.025:Math.sin(n.walkPh)*.004;
-    let aL=moving?-s*.3:0, aR=moving?s*.3:0, zL=0, zR=0, headX=0;
+    // stand on the floor that is there (the 知了間 tatami, the classroom dais, a step, the ground outside the walls) while
+    // walking or standing; seated and lying poses keep their own heights
+    const posed=n.pose||n.lie||n.seated||n.sSi>=0||n.atBed;
+    n.g.position.set(n.x,(n.ext||!posed)?(floorY(n.x,n.z)||0):0,n.z); n.g.rotation.y=n.yaw;
+    // walking: the stride follows the real speed (a step about .62 m, shorter for the children), knees bend on the swing
+    const moving=n.act==='walk'&&!talking&&now>n.wait;
+    n.walkPh+=dt*(moving?Math.max(3,(n.curSp||n.speed)/(.62*(n.hh||1))*Math.PI):1.2); const s=Math.sin(n.walkPh), c=Math.cos(n.walkPh);
+    P.legs[0].rotation.x=moving?s*.42:0; P.legs[1].rotation.x=moving?-s*.42:0; n._k=moving?[-.75*Math.max(0,c)-.05,-.75*Math.max(0,-c)-.05]:null;
+    P.F.position.y=moving?-Math.abs(s)*.018:Math.sin(n.walkPh)*.004;
+    let aL=moving?-s*.32:0, aR=moving?s*.32:0, zL=0, zR=0, headX=0, eL=moving?.3:.12, eR=moving?.3:.12, headY=0;
     const w=now/1000;
     if(!moving&&!talking){ switch(n.act){
-      case 'sweep': aL=.75; aR=.55+Math.sin(w*3)*.25; zR=Math.sin(w*3)*.25; n.toolG&&(n.toolG.rotation.z=Math.sin(w*3)*.4); break;
-      case 'book': aL=1.25; aR=.95+Math.sin(w*.7)*.08; headX=.35; break;
-      case 'write': aL=.9; aR=.95+Math.sin(w*6)*.05; headX=.5; break;
-      case 'prep': aL=.6+Math.sin(w*1.3)*.15; aR=.7; headX=.3; break;
-      case 'water': aR=1.0+Math.sin(w*1.4)*.12; aL=.2; headX=.4; break;
-      case 'prune': aL=.95; aR=.95+Math.sin(w*5)*.1; headX=.35; break;
-      case 'steam': case 'cook': aR=Math.sin(w*.8)>.6?1.6:.6; aL=.5; if(Math.sin(w*.8)>.6) n.act='steam'; headX=.2; break;
-      case 'fire': aL=.9; aR=.9; P.F.position.y=-.25; headX=.5; break;
-      case 'load': case 'unload': case 'draw': aL=1.1+Math.sin(w*3)*.2; aR=1.1+Math.sin(w*3)*.2; P.F.position.y=-.12; headX=.4; break;
-      case 'iron': aR=.85+Math.sin(w*2.2)*.12; zR=-.15; aL=.7; headX=.45; break;
-      case 'mend2': aL=.8+Math.sin(w*5)*.05; aR=.85+Math.sin(w*5+1)*.05; headX=.5; break;
-      case 'mill': aR=1.05+Math.sin(w*2.2)*.3; zR=-.25+Math.cos(w*2.2)*.2; aL=.75+Math.max(0,Math.sin(w*.7))*.5; headX=.4; break;
-      case 'chop': { const k=Math.sin(w*3.2); aL=aR=1.7+k*1.05; P.F.position.y=-.06; headX=.45; break; }
-      case 'tie': aL=.9+Math.sin(w*4)*.15; aR=.9-Math.sin(w*4)*.15; P.F.position.y=-.3; headX=.5; break;
-      case 'sit': P.F.position.y=-.32; P.legs[0].rotation.x=P.legs[1].rotation.x=1.3; aL=aR=.5; break;
-      case 'eat': { const ph=w*1.3+(n.walkPh||0); P.F.position.y=-.33; P.legs[0].rotation.x=P.legs[1].rotation.x=1.35; aL=1.05; aR=Math.sin(ph)>.55?1.5:1.0; headX=Math.sin(ph)>.55?.05:.3; break; }
-      case 'wash': aL=.75+Math.sin(w*4)*.12; aR=.75-Math.sin(w*4)*.12; headX=.45; break;
-      case 'noodle': aR=1.05+Math.sin(w*5)*.22; aL=.6; headX=.35; break;
-      case 'stir': aR=.95+Math.sin(w*6)*.2; aL=.7+Math.sin(w*3)*.1; headX=.3; break; } }
-    if(n.id==='huo'){ n.act=n.act==='steam'&&NS.cake.st!==2?'cook':n.act; NPCP.lid.position.y=1.37+(NS.cake.st===2&&aR>1.4?.12:0); }
-    // carrying: the tray, the pole with wood, water or tea
-    if(n.id==='chun'){ const tray=n.toolG; tray.visible=n.carry==='cake'; if(tray.visible){ aL=aR=1.25; if(!tray.userData.cake){ const c=NPCP.cake.clone(); c.position.set(0,.02,0); c.visible=true; tray.add(c); tray.userData.cake=c; } } }
-    { const hid=!!(n.seated||n.look||n.lie||n.pose||n.tl||n.meal);   // tools come out for the work they are for, and stay out between two spots of the same work
+      case 'sweep': aL=.45; eL=1.0; aR=.35+Math.sin(w*3)*.2; eR=.9; zR=Math.sin(w*3)*.2; n.toolG&&(n.toolG.rotation.z=Math.sin(w*3)*.4); headX=.3; break;
+      case 'book': aL=.35; eL=1.4; aR=.3+Math.sin(w*.7)*.05; eR=1.3; headX=.4; break;
+      case 'write': aL=.5; eL=1.0; aR=.55; eR=1.0+Math.sin(w*6)*.06; headX=.5; break;
+      case 'prep': aL=.45+Math.sin(w*1.3)*.12; eL=.9; aR=.5; eR=.9+Math.sin(w*1.7)*.15; headX=.35; break;
+      case 'water': aR=.75+Math.sin(w*1.4)*.1; eR=.5; aL=.15; eL=.4; headX=.45; break;
+      case 'prune': aL=.6; eL=1.0; aR=.6; eR=1.0+Math.sin(w*5)*.12; headX=.4; break;
+      case 'steam': case 'cook': { const up=Math.sin(w*.8)>.6; aR=up?1.2:.45; eR=up?.5:1.0; aL=.4; eL=.9; if(up) n.act='steam'; headX=.25; break; }
+      case 'fire': aL=.7; eL=.6; aR=.7; eR=.6; P.F.position.y=-.25; headX=.5; break;
+      case 'load': case 'unload': case 'draw': aL=.8+Math.sin(w*3)*.2; eL=.5; aR=.8+Math.sin(w*3)*.2; eR=.5; P.F.position.y=-.1; headX=.45; break;
+      case 'iron': aR=.5+Math.sin(w*2.2)*.12; eR=.9; zR=-.12; aL=.45; eL=.9; headX=.45; break;
+      case 'mend2': aL=.55; eL=1.2+Math.sin(w*5)*.05; aR=.55; eR=1.2+Math.sin(w*5+1)*.05; headX=.5; break;
+      case 'mill': aR=.75+Math.sin(w*2.2)*.3; eR=.7; zR=-.2+Math.cos(w*2.2)*.15; aL=.5+Math.max(0,Math.sin(w*.7))*.4; eL=.8; headX=.4; break;
+      case 'chop': { const k=Math.sin(w*3.2); aL=aR=1.7+k*1.05; eL=eR=.25-k*.15; P.F.position.y=-.06; headX=.45; break; }
+      case 'tie': aL=.6+Math.sin(w*4)*.15; eL=1.0; aR=.6-Math.sin(w*4)*.15; eR=1.0; P.F.position.y=-.3; headX=.5; break;
+      case 'sit': P.F.position.y=-.4*(n.hh||1); P.legs[0].rotation.x=P.legs[1].rotation.x=1.5; aL=aR=.35; eL=eR=.7; headX=.1; break;
+      case 'eat': { const ph=w*1.3+(n.walkPh||0), up=Math.sin(ph)>.55; P.F.position.y=-.33; P.legs[0].rotation.x=P.legs[1].rotation.x=1.5; aL=.55; eL=1.0; aR=up?.75:.5; eR=up?1.9:1.1; headX=up?.05:.3; break; }
+      case 'tea': { const ph=w*.45+(n.walkPh||0), up=Math.sin(ph)>.75; aL=.45; eL=1.15; aR=up?.6:.4; eR=up?2.0:1.2; headX=up?-.05:.15; break; }
+      case 'chat': { const ph=w*1.1+(n.walkPh||0); aR=.35+Math.max(0,Math.sin(ph))*.35; eR=.9+Math.sin(ph*1.7)*.25; aL=.15; eL=.5; headY=Math.sin(ph*.4)*.25; break; }
+      case 'wash': aL=.5+Math.sin(w*4)*.1; eL=.9; aR=.5-Math.sin(w*4)*.1; eR=.9; headX=.45; break;
+      case 'noodle': aR=.7+Math.sin(w*5)*.2; eR=.9; aL=.45; eL=.9; headX=.35; break;
+      case 'stir': aR=.6+Math.sin(w*6)*.15; eR=1.0; aL=.45; eL=.9+Math.sin(w*3)*.1; headX=.3; break;
+      case 'idle': case 'blind': case 'staff': break; } }
+    // small things people do when there is nothing in their hands: look round, stretch, put their hands behind their back
+    if(!moving&&!talking&&n.act==='idle'&&!posed){ const o=n.ioff??(n.ioff=Math.random()*54), k=Math.floor((w+o)/9)%6, f=((w+o)%9)/9;
+      if(k===1){ headY=Math.sin(f*Math.PI*2)*.6; }
+      else if(k===3&&f<.45){ const u=Math.sin(f/.45*Math.PI); aL=aR=u*2.9; eL=eR=.15; headX=-u*.3; }
+      else if(k===4||(n.id==='xu'&&k!==3)){ aL=aR=-.35; eL=eR=1.2; zL=-.15; zR=.15; } }
+    if(n.id==='huo'){ n.act=n.act==='steam'&&NS.cake.st!==2?'cook':n.act; NPCP.lid.position.y=1.37+(NS.cake.st===2&&aR>1.1?.12:0); }
+    // carrying in both hands (the tray, a dish, the basin): forearms level under it
+    const hold=()=>{ aL=aR=-.05; eL=eR=1.45; };
+    if(n.id==='chun'){ const tray=n.toolG; tray.visible=n.carry==='cake'; if(tray.visible){ hold(); if(!tray.userData.cake){ const c=NPCP.cake.clone(); c.position.set(0,.02,0); c.visible=true; tray.add(c); tray.userData.cake=c; } } }
+    // tools come out only for the work they are for: the broom while sweeping (and the few steps between two spots of the
+    // same sweeping), the can and shears in the garden, the duster while dusting, the book while reading or writing; never at
+    // meals, in the bath, in bed or when called together
+    { const hid=!!(n.seated||n.look||n.lie||n.pose||n.tl||n.meal||n.gather);
       if(n.act==='sweep'||n.act==='water'||n.act==='prune') { n.toolAct=n.act; n.toolT=now; }
-      const recent=n.act==='walk'&&n.toolT&&now-n.toolT<25000;
-      if(n.toolKind==='broom'&&n.toolG) n.toolG.visible=!hid&&(n.act==='sweep'||(recent&&n.toolAct==='sweep'));
+      const recent=n.act==='walk'&&n.toolT&&now-n.toolT<9000&&!n.meal&&!n.gather&&!n.errand;
+      if((n.toolKind==='broom'||n.toolKind==='duster')&&n.toolG) n.toolG.visible=!hid&&(n.act==='sweep'||(recent&&n.toolAct==='sweep'));
+      if(n.toolKind==='book'&&n.toolG) n.toolG.visible=!n.look&&!n.lie&&(n.act==='book'||n.act==='write');
       if(n.toolKind==='can'){ if(n.toolG) n.toolG.visible=!hid&&(n.act==='water'||(recent&&n.toolAct==='water')); if(n.shears) n.shears.visible=!hid&&(n.act==='prune'||(recent&&n.toolAct==='prune')); } }
-    if(n.id==='huo'&&n.tray){ n.tray.visible=n.carry==='dish'; if(n.tray.visible){ aL=aR=1.25; } }
+    if(n.id==='huo'&&n.tray){ n.tray.visible=n.carry==='dish'; if(n.tray.visible) hold(); }
     if(n.id==='huo'&&MILL.run){ const on=n.act==='mill'&&!talking&&Math.hypot(n.x-MILL.at.x,n.z-MILL.at.z)<.6; if(on) MILL.run.rotation.y-=dt*2.2; const f=millTime(); MILL.stream.visible=on; MILL.milk.position.y=.02+.22*(f>=0?f:0); MILL.milk.visible=f>=0||on; }
     if(n.id==='cai'&&n.axe){ n.axe.visible=n.act==='chop'&&!talking; CAI.set.visible=n.act==='chop'; }
-    if(n.id==='cai'){ const pole=n.toolG, cc=n.carry&&n.carry!=='basin'?n.carry:null; pole.visible=!!cc; if(cc&&pole.userData.what!==cc){ pole.userData.what=cc; npcLoad(pole,cc); } if(cc){ aR=2.6; aL=moving?-s*.3:.2; P.F.position.y-=.02; } }
-    P.arms[0].rotation.x+=((aL)-P.arms[0].rotation.x)*Math.min(1,dt*8); P.arms[1].rotation.x+=((aR)-P.arms[1].rotation.x)*Math.min(1,dt*8);
+    if(n.id==='cai'){ const pole=n.toolG, cc=n.carry&&n.carry!=='basin'?n.carry:null; pole.visible=!!cc; if(cc&&pole.userData.what!==cc){ pole.userData.what=cc; npcLoad(pole,cc); } if(cc){ aR=2.3; eR=1.5; aL=moving?-s*.3:.1; P.F.position.y-=.02; } }
+    if(talking&&!posed){ aR=Math.max(aR,.25); eR=Math.max(eR,.8+Math.sin(w*2.3)*.2); }
+    const kk=Math.min(1,dt*8);
+    P.arms[0].rotation.x+=((aL)-P.arms[0].rotation.x)*kk; P.arms[1].rotation.x+=((aR)-P.arms[1].rotation.x)*kk;
     P.arms[0].rotation.z=zL; P.arms[1].rotation.z=zR; P.head.rotation.x+=(headX*(talking?0:1)-P.head.rotation.x)*Math.min(1,dt*5);
+    P.head.rotation.y+=(headY-P.head.rotation.y)*Math.min(1,dt*3);
+    n._e=[eL,eR];
     if(window.__staffPose) window.__staffPose(n,P,dt,w); else n.g.position.y=0;
+    npcJoints(n,P,dt);
     // the guest is close and looking at this person: offer to talk
     if(n.g.visible&&dist<2.6&&renderer.xr&&!renderer.xr.isPresenting){ const dot=((n.x-ME.x)*fx+(n.z-ME.z)*fz)/Math.max(.01,dist); if(dot>.8&&dist<bestD){ best=id; bestD=dist; } }
     npcProximity(n,dist,now); }

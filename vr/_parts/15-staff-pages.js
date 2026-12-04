@@ -238,6 +238,11 @@ function runTask(n,key,m){ const T=TASKS[key]||TASKS.休息, now=Date.now(); if(
   if(T.bed){ if(n.pose===T.pose&&n.atBed){ n.busyUntil=now+30000; return true; } leaveSpot(n); bedSit(n,now+30000,T.pose); return true; }
   if(T.dine){ const si=DINE_SEAT[n.id]; if(n.sSi===si){ n.busyUntil=now+30000; return true; } leaveSpot(n); seatAt(n,si,'dsit',now+30000); return true; }
   if(T.cls){ if(n.sSi>=0&&SEATS[n.sSi].kind==='cls'){ n.busyUntil=now+30000; return true; } leaveSpot(n); const si=seatsOf('cls').reverse().find(i=>i!==ME.seat&&!occupied(i)); if(si==null){ n.busyUntil=now+15000; return true; } seatAt(n,si,'class',now+30000); return true; }
+  if(T.zaoke){ const Z=window.__ZT, si=Z&&Z.READ&&Z.ZK_SEAT&&Z.READ.seats[Z.ZK_SEAT[n.id]];                  // 早課: one's own seat at the reading tables
+    if(si==null){ leaveSpot(n); npcGo(n,P(-9.9,9.8),k=>{ npcFace(k,P(-13.8,9.8)); k.act='idle'; k.busyUntil=Date.now()+30000; }); return true; }
+    if(n.sSi===si){ n.busyUntil=now+30000; return true; }
+    if(si===ME.seat||occupied(si)){ leaveSpot(n); npcGo(n,{x:SEATS[si].x+.7,z:SEATS[si].z},k=>{ npcFace(k,P(-13.8,9.8)); k.act='idle'; k.busyUntil=Date.now()+30000; }); return true; }
+    leaveSpot(n); seatAt(n,si,'dsit',now+30000); return true; }
   if(T.errand) return errand(n);
   leaveSpot(n); const sp=T.by?T.by[n.id]:T.spots[n.ti++%T.spots.length], p=typeof sp==='function'?sp():sp;
   npcGo(n,p,k=>{ if(T.face) npcFace(k,typeof T.face==='function'?T.face():T.face); k.act=T.act; k.busyUntil=Date.now()+T.dur*(.8+Math.random()*.4); if(T.hum&&near(k,8)&&Math.random()<.5) npcSay(k.id,NT('he.hum')); });
@@ -249,7 +254,10 @@ function errand(n){ const xu=NPC.xu, to=[NP.gate,NP.store,NP.kitchenIn,NP.tea][M
   return true; }
 window.__dayPlan=(n,m)=>{ const M=mealState(); if(M.phase==='eat'){ leaveSpot(n); n.task=null; return false; }
   if(n.seated&&typeof mealStand==='function') mealStand(n);
-  return runTask(n,planNow(n.id,m),m); };
+  let key=planNow(n.id,m); if(key==='早課'&&n.id==='he'&&!heZK()) key='掃地';
+  return runTask(n,key,m); };
+// 阿荷 comes to 早課 some days (about every other day, the same all day for everyone)
+function heZK(){ const d=taipeiNow().day; let h=7; for(const c of d) h=(h*31+c.charCodeAt(0))%1000; return h%2===0; }
 window.__kidPlan=(n,m)=>{ if(kidAsleep(m)){ if(n.task!=='sleep'){ leaveSpot(n); n.task='sleep'; } if(!n.lie){ const late=minsSince(m,KIDS.sleep)>20&&m>KIDS.sleep-1||m<KIDS.wake; goLie(n,late||Math.hypot(ME.x-n.x,ME.z-n.z)>30); } else { n.act='lie'; n.busyUntil=Date.now()+30000; } return true; }
   if(n.task==='sleep'){ n.task=null; leaveSpot(n); }
   return window.__dayPlan(n,m); };

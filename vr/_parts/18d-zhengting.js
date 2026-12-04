@@ -5,7 +5,7 @@
    description, kept current, is the 正廳 entry in vr/_parts/線上書齋說明.md. In order below: the back wall; the picture and
    the couplets; the cabinet altar, the small tables (花几, 八仙桌); the 拜墊; the altar's lamps, water, fruit; the orchids;
    the 唸佛機 (hidden; the panel's 佛號 button); 大磬 and 木魚; the 經櫃 (大正藏); the reading tables; the front half (太師椅,
-   羅漢松, shoe bench, wash stand); the chandelier, the picture lights, the screen and projector; the panel; 早課; per frame;
+   羅漢松, shoe racks outside the door); the chandelier, the picture lights, the screen and projector; the panel; 早課; per frame;
    clicks; the staff tasks. */
 SEAT_KIND.baidian={eye:.95,pitch:.28,front:true,sink:-.75,fz:.04,get label(){ return NT('ft.seat',0); },get hello(){ return NT('ft.hello',0); },status:()=>NT('ft.status',0)};
 const ZT={X0:-13.8,X1:-5.8,Z0:4.68,Z1:14.92,ZC:9.8};
@@ -486,7 +486,7 @@ window.__ZT=ZT; window.__inZT=p=>p.x>-13.8&&p.x<-5.8&&p.z>4.68&&p.z<14.92;
   ZT.READ=READ;
 
   /* ---------- the front half: a 太師椅 pair and 茶几 on each side wall, facing across; 羅漢松 at the window corners;
-     by the door a shoe bench and slipper rack, and a wash stand ---------- */
+     shoe racks outside the door ---------- */
   function taishi(x,z,rot){ const g=G(x,0,z,rot), SH=.5;
     B(.62,.04,.5,ky,0,SH,0,g).castShadow=true;
     for(const [sx,sz] of [[-1,1],[1,1],[-1,-1],[1,-1]]) B(.045,SH,.045,kyV,sx*.29,SH/2,sz*.225,g);
@@ -517,9 +517,7 @@ window.__ZT=ZT; window.__inZT=p=>p.x>-13.8&&p.x<-5.8&&p.z>4.68&&p.z<14.92;
       pads.forEach(([y,dx,dz],i)=>{ const s0=.26-i*.022, pg=G(dx,y+.22,sg*dz,0,g); tube([[0,-.02,0],[-dx*.7,-.06,-sg*dz*.7]],.014,bark,pg,6,6,.01);
         for(let k=0;k<11;k++){ const a=R()*6.28, r=R()*s0*.75, b=Sp(s0*(.32+R()*.22),k%3?needles:needlesL,Math.cos(a)*r,(R()-.3)*.05,Math.sin(a)*r,pg,10,7); b.scale.y=.42; } });
       tag(g,'pine'); OBST.push({x0:X1-.8,x1:X1-.3,z0:z-.25,z1:z+.25}); } }
-  // outside the door, one under each window: a low two-tier shoe rack in 櫸木, the shoes left there in pairs; inside, by the
-  // door, a wash stand after the old six-legged 面盆架: a brass basin in a ring on six legs, the two back legs rising to a
-  // crest rail with upturned ends, a towel over it
+  // outside the door, one under each window: a low two-tier shoe rack in 櫸木, the shoes left there in pairs
   { const OUT=X1+.3+.2;                                                                                          // the court side of the front wall
     const shoeM=[mat(0x2a2420,.7),mat(0x5a4632,.75),mat(0x1e2430,.7)], soleM=mat(0xd8d0c0,.8);
     for(const sz of [-1,1]){ const z=ZC+sz*1.485, rk=G(OUT,0,z,-Math.PI/2);
@@ -528,19 +526,7 @@ window.__ZT=ZT; window.__inZT=p=>p.x>-13.8&&p.x<-5.8&&p.z>4.68&&p.z<14.92;
       const pairs=sz<0?[[0,.065,0],[1,.065,1],[2,.275,2]]:[[0,.065,1],[1,.275,0],[2,.275,1]];
       for(const [i,y,c] of pairs) for(const ox of [-.045,.045]){ const x=-.28+i*.28+ox, sh=G(x,y,0,0,rk); B(.07,.012,.24,soleM,0,.006,0,sh); const up=B(.072,.05,.2,shoeM[c],0,.035,-.015,sh); }
       tag(rk,'shoe'); OBST.push({x0:OUT-.16,x1:OUT+.16,z0:z-.46,z1:z+.46}); }
-    const wx=X1-.3, wz=ZC-1.4, ws=G(wx,0,wz,-Math.PI/2), hgt=.72;                                                  // local −z toward the wall
-    for(let i=0;i<6;i++){ const a=i*Math.PI/3+Math.PI/6, lx=Math.cos(a)*.2, lz=Math.sin(a)*.2, back=lz<-.05, Hh=back?1.62:hgt+.05;
-      const l=Cy(.016,.014,Hh,kyV,lx,Hh/2,lz,ws,10); l.castShadow=true; if(!back) Sp(.022,ky,lx,hgt+.06,lz,ws,10,8); }
-    const ring=new THREE.Mesh(new THREE.TorusGeometry(.2,.014,8,6),ky); ring.rotation.x=Math.PI/2; ring.rotation.z=Math.PI/6; ring.position.y=hgt; ws.add(ring);
-    for(const y of [.18,.42]){ const r=new THREE.Mesh(new THREE.TorusGeometry(.2,.01,6,6),kyV); r.rotation.x=Math.PI/2; r.rotation.z=Math.PI/6; r.position.y=y; ws.add(r); }
-    Lt([[0,0],[.1,0],[.16,.02],[.2,.06],[.215,.075],[.21,.08],[.195,.068],[.15,.03],[.1,.012],[0,.012]],brass,0,hgt-.03,0,ws,48);
-    const wtr=new THREE.Mesh(new THREE.CircleGeometry(.17,32),water); wtr.rotation.x=-Math.PI/2; wtr.position.y=hgt+.035; ws.add(wtr);
-    const bz=-Math.sin(Math.PI/3)*.2;                                                                            // the back legs' line
-    B(.17,.36,.016,ky,0,1.25,bz,ws);                                                                             // a plain panel between the tall legs
-    const crest=shp(q=>{ q.moveTo(-.3,0); q.lineTo(.3,0); q.quadraticCurveTo(.34,.0,.36,.05); q.quadraticCurveTo(.33,.04,.3,.035); q.lineTo(-.3,.035); q.quadraticCurveTo(-.33,.04,-.36,.05); q.quadraticCurveTo(-.34,0,-.3,0); q.closePath(); });
-    const cr=ext(crest,.035,ky,ws,.004); cr.position.set(0,1.62,bz-.0175);
-    const tw=G(0,1.6,bz+.02,0,ws), towM=mat(0xf2eee4,.95); B(.3,.012,.03,towM,0,.03,0,tw); B(.3,.34,.008,towM,0,-.14,.02,tw); B(.3,.3,.008,towM,0,-.14,-.03,tw);
-    tag(ws,'wash'); OBST.push({x0:wx-.25,x1:wx+.25,z0:wz-.25,z1:wz+.25}); }
+  }
 
   /* ---------- the chandelier: the 過廳's pattern (antique bronze, a frosted bowl with a collar, six scrolled arms, frosted tulip
      shades opening upward, a chain to a ceiling rose), on the axis over the aisle between the reading tables ---------- */
@@ -719,7 +705,6 @@ window.__ZT=ZT; window.__inZT=p=>p.x>-13.8&&p.x<-5.8&&p.z>4.68&&p.z<14.92;
     case 'tea': toast(NT('ft.tea',0)||'茶几上一把青白瓷壺、兩個杯子。',3500); return;
     case 'pine': toast(NT('ft.pine',0)||'羅漢松，白瓷盆。水生每週修剪。',3500); return;
     case 'shoe': toast(NT('ft.shoe',0)||'鞋子脫在門外的鞋架上，再進正廳。',3500); return;
-    case 'wash': toast(NT('ft.wash',0)||'淨手台：拜佛、翻經之前先洗手。',3500); return;
     case 'muyu': toast(NT('ft.muyu',0)||'木魚，早課唸誦時定拍子。',4000); muyuSound(); return;
     case 'chant': { const L=chantList(); if(!L.length) return toast(NT('ft.chantNone',0)||'唸佛機裡還沒有佛號。',4000);
       if(HOUSE.chant){ hAct({chant:null}); return toast(NT('ft.chant',1)||'唸佛機關了。',2500); }

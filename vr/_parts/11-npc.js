@@ -312,7 +312,13 @@ const npcName=id=>NT('who.'+id,1), npcFull=id=>NT('who.'+id,0);
 function npcPlace(n,p,yaw){ n.x=p.x; n.z=p.z; if(yaw!=null) n.yaw=yaw; n.path=[]; }
 function npcFace(n,p){ n.yaw=Math.atan2(-(p.x-n.x),-(p.z-n.z)); }
 // walking: along the house's own route finder; if the way is shut (a closed door) try again, and in the end go round
-function npcGo(n,p,then,again){ p=npcSpotFor(n,p); n.goal={x:p.x,z:p.z}; n.then=then||null; n.stuck=0; if(!again) n.unstuck=0; const r=route({x:n.x,z:n.z},p); n.path=(r&&r.length?r.map(q=>({x:q.x,z:q.z})):[{x:p.x,z:p.z}]); n.act='walk'; }
+// before anyone sets off, whatever they were doing is put down: up off the bed or the seat (onto its step-off point),
+// out of a pose, so nobody slides across the house still lying, sitting or kneeling
+function npcRise(n){ if(n.lie||n.atBed){ const b=typeof bedOf==='function'&&bedOf(n); if(b&&typeof bedAp==='function') npcPlace(n,bedAp(b)); }
+  else if(n.sSi>=0&&SEATS[n.sSi]&&SEATS[n.sSi].ap) npcPlace(n,SEATS[n.sSi].ap);
+  else if(n.seated&&typeof DINE_SEAT!=='undefined'&&DINE_SEAT[n.id]!=null&&SEATS[DINE_SEAT[n.id]]) npcPlace(n,SEATS[DINE_SEAT[n.id]].ap);
+  n.pose=null; n.lie=false; n.atBed=false; n.sSi=-1; n.seated=false; n.inSauna=false; if(n.g){ n.g.rotation.x=0; n.g.position.y=0; } }
+function npcGo(n,p,then,again){ if(n.lie||n.atBed||n.pose||n.seated||n.sSi>=0) npcRise(n); p=npcSpotFor(n,p); n.goal={x:p.x,z:p.z}; n.then=then||null; n.stuck=0; if(!again) n.unstuck=0; const r=route({x:n.x,z:n.z},p); n.path=(r&&r.length?r.map(q=>({x:q.x,z:q.z})):[{x:p.x,z:p.z}]); n.act='walk'; }
 // ---- getting about without sticking or going through things
 // the nearest open floor to a point (with a body's width of room when there is any)
 function npcNearFree(x,z,R=2){ for(let r=0;r<=R;r+=.15) for(let a=0;a<6.28;a+=r?.35:7){ const xx=x+Math.cos(a)*r, zz=z+Math.sin(a)*r; if(walkable(xx,zz)&&walkable(xx+.18,zz)&&walkable(xx-.18,zz)&&walkable(xx,zz+.18)&&walkable(xx,zz-.18)) return {x:xx,z:zz}; }

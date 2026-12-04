@@ -239,6 +239,13 @@ content:
           - name: file
             label: 音檔（上傳 mp3；舊的幾首是 vr/music 裡的檔名）
             type: file
+      - name: chants
+        label: 正廳唸佛機的佛號（可拖曳排序）
+        type: object
+        list: true
+        fields:
+          - { name: title, label: 名稱（例：南無地藏王菩薩）, type: string }
+          - { name: file, label: 音檔（上傳 mp3）, type: file }
       - name: films
         label: 電影院片單（12 號房；影片放在 Cloudflare R2，可拖曳排序）
         type: object

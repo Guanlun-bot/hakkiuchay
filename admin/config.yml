@@ -171,6 +171,13 @@ collections:
               - { name: title, label: 曲名, widget: string }
               - { name: artist, label: 演出者, widget: string, required: false }
               - { name: file, label: 音檔（mp3）, widget: file }
+          - name: chants
+            label: 正廳唸佛機的佛號
+            widget: list
+            summary: "{{fields.title}}"
+            fields:
+              - { name: title, label: 名稱, widget: string }
+              - { name: file, label: 音檔（mp3）, widget: file }
           - name: films
             label: 電影院片單（12 號房；影片放在 Cloudflare R2）
             widget: list

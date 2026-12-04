@@ -60,15 +60,20 @@ window.__ZT=ZT; window.__inZT=p=>p.x>-13.8&&p.x<-5.8&&p.z>4.68&&p.z<14.92;
     const fl=plane(X1-X0,Z1-Z0,new THREE.MeshStandardMaterial(Object.assign({map:t,roughness:.55},OFF)),(X0+X1)/2,.002,(Z0+Z1)/2,0,-Math.PI/2); fl.receiveShadow=true; fl.userData={type:'floor'}; pickables.push(fl); }
 
   /* ---------- the back wall: warm lime plaster (淡米黃) above the brick dado, a thin wooden cap between ---------- */
-  const PLASTER=0xecdcbc;
-  { const H0=.926, H=roof(X0+.05)-.02-H0, L=Z1-Z0, t=textCanvas(1536,420,(c,w,h)=>{ c.fillStyle='#f2deb6'; c.fillRect(0,0,w,h);
+  const PLASTER=0xebe3d3;
+  { const H0=.926, H=roof(X0+.05)-.02-H0, L=Z1-Z0, t=textCanvas(1536,420,(c,w,h)=>{ c.fillStyle='#efe7d7'; c.fillRect(0,0,w,h);
       for(let i=0;i<240;i++){ const x=R()*w, y=R()*h, Lr=90+R()*200, a=(R()-.5)*.9; c.save(); c.translate(x,y); c.rotate(a); c.fillStyle=R()<.5?'rgba(255,248,230,.035)':'rgba(170,130,80,.025)'; c.beginPath(); c.ellipse(0,0,Lr,10+R()*22,0,0,7); c.fill(); c.restore(); }
-      speck(c,w,h,4000,['#d6c4a0','#fff8ea'],.15); });
+      speck(c,w,h,4000,['#d8cfbd','#fbf7ee'],.15); });
     plane(L,H,new THREE.MeshStandardMaterial(Object.assign({map:t,roughness:.95},OFF)),X0+.004,H0+H/2,(Z0+Z1)/2,Math.PI/2);
-    B(.03,.026,L,ky,X0+.015,.913,(Z0+Z1)/2); }
+    B(.03,.026,L,ky,X0+.015,.913,(Z0+Z1)/2);
+    // the dado: dark grey 洗石子 (washed terrazzo), small white, black and rust chips, a fine joint every 1.2 m
+    const tz=tex(512,256,(c,w,h)=>{ c.fillStyle='#64625d'; c.fillRect(0,0,w,h);
+      for(let i=0;i<3600;i++){ const r=.5+R()*1.8, q=R(); c.fillStyle=q<.35?'#b8b3a8':q<.75?'#3a3936':q<.85?'#7a5646':'#8f8b82'; c.beginPath(); c.ellipse(R()*w,R()*h,r,r*(.6+R()*.4),R()*3,0,7); c.fill(); }
+      c.fillStyle='rgba(30,28,26,.55)'; c.fillRect(0,0,2,h); },L/1.2,1);
+    plane(L,H0-.02,new THREE.MeshStandardMaterial(Object.assign({map:tz,roughness:.82},OFF)),X0+.006,(H0-.02)/2,(Z0+Z1)/2,Math.PI/2); }
 
   /* ---------- the picture, framed: the original, 南無地藏王菩薩 at its head; a slim amber frame with a fine gilt fillet ---------- */
-  const SC={ph:1.7,bot:1.4,x:X0+.006};
+  const SC={ph:1.7,bot:1.6,x:X0+.006};
   { SC.pw=SC.ph*1013/1600; const ptex=vrTex('dizang','painting-dizang.jpg',1013/1600); ptex.colorSpace=THREE.SRGBColorSpace; ptex.anisotropy=MAXANI;
     const pm=new THREE.MeshStandardMaterial({map:ptex,emissiveMap:ptex,emissive:0xffffff,emissiveIntensity:.05,roughness:.8}); ZL_LIVE.push(pm); SC.pm=pm;
     const fw=.055, fd=.045, cy=SC.bot+SC.ph/2, g=G(SC.x,cy,ZC,Math.PI/2);
@@ -78,15 +83,80 @@ window.__ZT=ZT; window.__inZT=p=>p.x>-13.8&&p.x<-5.8&&p.z>4.68&&p.z<14.92;
     for(const s2 of [-1,1]){ B(SC.pw+2*fw,fw,fd,ky,0,s2*(SC.ph/2+fw/2),fd/2,g); B(fw,SC.ph,fd,ky,s2*(SC.pw/2+fw/2),0,fd/2,g);
       B(SC.pw+.012,.006,.008,gilt,0,s2*(SC.ph/2+.003),.014,g); B(.006,SC.ph+.012,.008,gilt,s2*(SC.pw/2+.003),0,.014,g); }
     SC.top=SC.bot+SC.ph+fw; tag(g,'paint'); }
-  // above it, a valance in the wall's own colour: the screen rolls down out of it, the picture light hides in it
-  const VAL={top:3.58,bot:3.42,d:.2,w:2.1};
-  { const g=G(X0,0,ZC,Math.PI/2), pr=shp(q=>{ const d=VAL.d, h=VAL.top-VAL.bot; q.moveTo(0,0); q.lineTo(d-.03,0); q.lineTo(d-.03,.03); q.lineTo(d,.05); q.lineTo(d,h-.05); q.quadraticCurveTo(d+.02,h-.03,d+.025,h); q.lineTo(0,h); q.closePath(); });
-    const o=new THREE.Mesh(new THREE.ExtrudeGeometry(pr,{depth:VAL.w,bevelEnabled:false}),ky); o.geometry.translate(0,0,-VAL.w/2); o.rotation.y=-Math.PI/2; o.position.set(0,VAL.bot,0); g.add(o);
-    B(.004,.008,1.9,brassD,X0+VAL.d-.045,VAL.bot+.003,ZC); }
+  // above it, the 楣板: a pierced board (法輪 and two deer; carved in a later step), its lower lip hiding the wash light;
+  // the screen rolls down from behind it
+  const VAL={top:3.78,bot:3.42,d:.14,w:2.5};
+  { const g=G(X0+VAL.d/2,(VAL.top+VAL.bot)/2,ZC), H=VAL.top-VAL.bot, W=VAL.w;
+    // the body behind the carving (dark, so the piercing reads), the moulded lip below that hides the wash light, a cap above
+    B(VAL.d,H,W,mat(0x24170e,.8),-.01,0,0,g); B(VAL.d+.05,.04,W+.06,ky,.025,-H/2-.02,0,g); B(VAL.d+.03,.03,W+.04,ky,.015,H/2+.015,0,g);
+    // the carving, drawn once on a canvas: a frame; in the middle a wheel of the law with eight spokes on an upturned lotus,
+    // a ring of flame round it; a deer kneeling each side, its head turned up to the wheel (鹿野苑); scrolling acanthus out to
+    // the ends. Wood where carved, gold leaf on the wheel and the deer, open between. One canvas gives the colour (alpha for
+    // the piercing), another the gilt (metalness) and a blurred copy the relief (bump).
+    const CW=2048, CH2=Math.round(CW*H/W), cx=CW/2, cy=CH2*.47, sc=CH2/300;
+    const draw=(c,mode)=>{ // mode: 'col' colour, 'gilt' white where gilt, 'h' height
+      const wood=mode==='col'?'#8a5632':mode==='gilt'?'#000':'#9a9a9a', gold=mode==='col'?'#c9a24a':mode==='gilt'?'#fff':'#e0e0e0';
+      c.clearRect(0,0,CW,CH2); if(mode!=='col'){ c.fillStyle='#000'; c.fillRect(0,0,CW,CH2); }
+      c.lineCap='round'; c.lineJoin='round';
+      // frame
+      c.strokeStyle=wood; c.lineWidth=14*sc; c.strokeRect(7*sc,7*sc,CW-14*sc,CH2-14*sc); c.lineWidth=4*sc; c.strokeRect(24*sc,24*sc,CW-48*sc,CH2-48*sc);
+      // acanthus scrolls from each deer out to the ends
+      c.strokeStyle=wood; for(const sx of [-1,1]){ const x0=cx+sx*430*sc; c.lineWidth=11*sc; c.beginPath(); c.moveTo(x0,cy+60*sc);
+        for(let i=0;i<5;i++){ const xa=x0+sx*(70+i*95)*sc, up=i%2?-1:1; c.quadraticCurveTo(xa-sx*25*sc,cy+up*95*sc,xa+sx*30*sc,cy+up*30*sc); }
+        c.stroke();
+        for(let i=0;i<5;i++){ const xa=x0+sx*(95+i*95)*sc, up=i%2?-1:1, r=26*sc; c.lineWidth=8*sc; c.beginPath(); c.arc(xa,cy-up*38*sc,r,0,Math.PI*1.6*(sx>0?1:-1),sx<0); c.stroke();
+          c.lineWidth=6*sc; c.beginPath(); c.ellipse(xa+sx*20*sc,cy+up*70*sc,22*sc,9*sc,sx*up*.7,0,7); c.stroke(); } }
+      // the wheel: flame ring, rim, eight spokes, hub
+      c.fillStyle=gold; c.strokeStyle=gold;
+      for(let i=0;i<16;i++){ const a=i*Math.PI/8; c.beginPath(); const r0=112*sc, r1=140*sc; c.moveTo(cx+Math.cos(a-.15)*r0,cy+Math.sin(a-.15)*r0); c.quadraticCurveTo(cx+Math.cos(a)*r1*1.05,cy+Math.sin(a)*r1*1.05,cx+Math.cos(a+.17)*r0,cy+Math.sin(a+.17)*r0); c.fill(); }
+      if(mode==='col'){ c.fillStyle='rgba(0,0,0,0)'; }
+      c.lineWidth=16*sc; c.beginPath(); c.arc(cx,cy,92*sc,0,7); c.stroke(); c.lineWidth=5*sc; c.beginPath(); c.arc(cx,cy,74*sc,0,7); c.stroke();
+      c.lineWidth=9*sc; for(let i=0;i<8;i++){ const a=i*Math.PI/4+Math.PI/8; c.beginPath(); c.moveTo(cx+Math.cos(a)*24*sc,cy+Math.sin(a)*24*sc); c.lineTo(cx+Math.cos(a)*84*sc,cy+Math.sin(a)*84*sc); c.stroke(); }
+      c.fillStyle=gold; c.beginPath(); c.arc(cx,cy,26*sc,0,7); c.fill();
+      // the lotus it stands on
+      c.fillStyle=wood; for(let i=-3;i<=3;i++){ c.beginPath(); const px=cx+i*34*sc, py=cy+150*sc; c.moveTo(px-20*sc,py+28*sc); c.quadraticCurveTo(px-22*sc,py-6*sc,px,py-22*sc); c.quadraticCurveTo(px+22*sc,py-6*sc,px+20*sc,py+28*sc); c.fill(); }
+      c.fillRect(cx-150*sc,cy+172*sc,300*sc,14*sc);
+      // two deer, kneeling, facing in, heads up
+      c.fillStyle=gold; for(const sx of [-1,1]){ c.save(); c.translate(cx+sx*310*sc,cy+62*sc); c.scale(-sx*sc*1.25,sc*1.25);
+        c.beginPath(); c.ellipse(0,0,78,34,0,0,7); c.fill();                                   // body
+        c.beginPath(); c.moveTo(-60,-6); c.quadraticCurveTo(-82,-60,-74,-112); c.lineTo(-52,-108); c.quadraticCurveTo(-52,-50,-30,-14); c.fill();   // neck
+        c.beginPath(); c.ellipse(-80,-120,26,15,-.5,0,7); c.fill(); c.beginPath(); c.ellipse(-100,-104,14,8,-.3,0,7); c.fill();   // head, muzzle
+        c.beginPath(); c.ellipse(-62,-142,6,16,.5,0,7); c.fill();                              // ear
+        c.lineWidth=5; c.strokeStyle=gold; c.beginPath(); c.moveTo(-74,-134); c.quadraticCurveTo(-70,-175,-50,-188); c.moveTo(-71,-160); c.lineTo(-88,-178); c.moveTo(-60,-180); c.lineTo(-44,-200); c.stroke();   // antler
+        c.beginPath(); c.moveTo(-40,26); c.lineTo(-74,30); c.lineTo(-74,38); c.lineTo(-20,34); c.fill(); c.beginPath(); c.moveTo(40,28); c.lineTo(84,34); c.lineTo(84,40); c.lineTo(30,38); c.fill();   // folded legs
+        c.beginPath(); c.ellipse(76,-14,10,7,.6,0,7); c.fill();                                   // tail
+        if(mode==='col'){ c.fillStyle='rgba(120,80,20,.5)'; for(const [x,y] of [[-20,-6],[10,4],[30,-10],[-5,14]]){ c.beginPath(); c.arc(x,y,5,0,7); c.fill(); } c.fillStyle=gold; }   // spots
+        c.restore(); } };
+    const mk=mode=>{ const cv=document.createElement('canvas'); cv.width=CW; cv.height=CH2; const c=cv.getContext('2d'); draw(c,mode);
+      if(mode==='h'){ const b=document.createElement('canvas'); b.width=CW; b.height=CH2; const bc=b.getContext('2d'); bc.filter='blur(3px)'; bc.drawImage(cv,0,0); return b; } return cv; };
+    const colC=mk('col'), gt=new THREE.CanvasTexture(mk('gilt')), ht=new THREE.CanvasTexture(mk('h')), ct=new THREE.CanvasTexture(colC); ct.colorSpace=THREE.SRGBColorSpace; ct.anisotropy=MAXANI;
+    // wood grain under the carving's colour, so the carved wood is not flat paint
+    { const c=colC.getContext('2d'); c.globalCompositeOperation='source-atop'; const Rr=(()=>{ let s=77; return ()=>((s=s*16807%2147483647)/2147483647); })();
+      for(let i=0;i<260;i++){ const y=Rr()*CH2; c.strokeStyle=Rr()<.5?'rgba(60,30,10,.18)':'rgba(190,130,80,.12)'; c.lineWidth=1+Rr()*2; c.beginPath(); c.moveTo(0,y); for(let x=0;x<=CW;x+=64) c.lineTo(x,y+Math.sin(x/180+i)*4); c.stroke(); }
+      c.globalCompositeOperation='source-over'; ct.needsUpdate=true; }
+    const carve=new THREE.MeshStandardMaterial({map:ct,metalnessMap:gt,metalness:1,roughness:.42,bumpMap:ht,bumpScale:6,alphaTest:.5,side:THREE.DoubleSide});
+    plane(W-.01,H-.01,carve,VAL.d/2-.004,0,0,Math.PI/2,0,g); VAL.g=g; }
+  // the couplet: 上聯 on the picture's right as you face it (−z), 下聯 on its left (+z); black lacquer, lettered in a later step
+  const DUI={w:.26,h:1.56,bot:1.72,dz:SC.ph*1013/1600/2+.055+.26+.12};
+  // 上聯 on the picture's right as you face it (−z), 下聯 on its left (+z), mounted as the 學鳩齋's are: gold-flecked paper,
+  // black 隸書 (the house's 青柳隷書), a grey-green silk mount, dark wooden rods above and below
+  const duiTex=txt=>{ const c=document.createElement('canvas'); c.width=220; c.height=Math.round(220*DUI.h/DUI.w); const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=MAXANI;
+    const draw=()=>{ const g=c.getContext('2d'), W=c.width, Hh=c.height; g.fillStyle='#ece2c8'; g.fillRect(0,0,W,Hh);
+      const Rr=(()=>{ let s0=txt.length*7+3; return ()=>((s0=s0*16807%2147483647)/2147483647); })(); for(let i=0;i<180;i++){ g.fillStyle=`rgba(196,160,72,${.25+Rr()*.45})`; const sz=1+Rr()*3.5; g.fillRect(Rr()*W,Rr()*Hh,sz,sz*.7); }
+      g.fillStyle='#1f1a17'; g.textAlign='center'; g.textBaseline='middle'; const n=[...txt].length, step=Hh/(n+.3), fs=Math.min(W*.8,step*.92);
+      g.font=`${fs}px Reisho,ReishoFull,"Noto Serif TC",serif`; [...txt].forEach((ch,k)=>g.fillText(ch,W/2,step*.65+k*step)); t.needsUpdate=true; };
+    draw(); if(document.fonts&&document.fonts.load) document.fonts.load('40px Reisho,ReishoFull',txt).then(draw).catch(()=>{}); return t; };
+  const DUIT=String(NT('ft.dui',0)||'三世如來同贊歎').trim(), DUIB=String(NT('ft.dui',1)||'十方菩薩共皈依').trim();
+  for(const [s2,txt] of [[-1,DUIT],[1,DUIB]]){ const g=G(X0+.012,DUI.bot+DUI.h/2,ZC+s2*DUI.dz,Math.PI/2);
+    plane(DUI.w+.1,DUI.h+.36,new THREE.MeshStandardMaterial({color:0x8a8067,roughness:.96}),0,.02,0,0,0,g);
+    plane(DUI.w,DUI.h,new THREE.MeshStandardMaterial({map:duiTex(txt),roughness:.95}),0,.05,.006,0,0,g);
+    for(const y of [-DUI.h/2-.14,DUI.h/2+.2]){ const r=Cy(.022,.022,DUI.w+.16,mat(0x3a2414,.5),0,y,.02,g,12); r.rotation.z=Math.PI/2; }
+    tag(g,'dui'); }
 
   /* ---------- 頂桌: a cabinet altar (1.2 m): upturned ends, three drawers, two doors, a recessed plinth ---------- */
-  const DT={L:2.4,D:.55,H:1.2,x:X0+.03+.275}, TOP=DT.H, TX=DT.x+.04;
-  { const {L,D,H}=DT, g=G(DT.x,0,ZC,Math.PI/2), Th=.05, bodyL=L-.16, dr=.17, pl=.09, ring=mat(0xc4a05a,.28,{metalness:.85});
+  const PH=0;    // (no raised platform: the altar, the 花几 and the 八仙桌 stand on the floor)
+  const DT={L:2.4,D:.55,H:1.1,x:X0+.03+.275}, TOP=DT.H+PH, TX=DT.x+.04;
+  { const {L,D,H}=DT, g=G(DT.x,PH,ZC,Math.PI/2), Th=.05, bodyL=L-.16, dr=.17, pl=.09, ring=mat(0xc4a05a,.28,{metalness:.85});
     { const s=shp(s=>{ s.moveTo(-L/2,-Th/2); s.lineTo(L/2,-Th/2); s.lineTo(L/2,Th/2); s.lineTo(-L/2,Th/2); s.closePath(); }); const o=ext(s,D,ky,g,.008); o.position.y=H-Th/2; o.castShadow=true; }
     for(const sx of [-1,1]){ const s=shp(s=>{ s.moveTo(0,0); s.lineTo(.15,0); s.quadraticCurveTo(.185,.028,.19,.07); s.quadraticCurveTo(.11,.025,0,.018); s.closePath(); });
       const o=ext(s,D-.02,ky,g,.003); o.position.set(sx*(L/2-.15),H-.002,0); if(sx<0) o.scale.x=-1; }
@@ -112,7 +182,7 @@ window.__ZT=ZT; window.__inZT=p=>p.x>-13.8&&p.x<-5.8&&p.z>4.68&&p.z<14.92;
     OBST.push({x0:DT.x-D/2,x1:DT.x+D/2,z0:ZC-L/2,z1:ZC+L/2}); }
 
   /* ---------- small tables after one pattern: a waisted top, square legs ending in an inward hoof, cloud-head aprons ---------- */
-  function waisted(T,{shelf=false}={}){ const {L,D,H}=T, g=G(T.x,0,T.z,Math.PI/2), Th=.04, leg=T.leg||.055, wa=.03, ins=.02;
+  function waisted(T,{shelf=false}={}){ const {L,D,H}=T, g=G(T.x,T.y||0,T.z,Math.PI/2), Th=.04, leg=T.leg||.055, wa=.03, ins=.02;
     B(L,Th,D,ky,0,H-Th/2,0,g).castShadow=true;
     B(L-.05,wa,D-.05,mat(0x3a2414,.55),0,H-Th-wa/2,0,g);                                                // 束腰
     B(L-.02,.012,D-.02,ky,0,H-Th-wa-.006,0,g);
@@ -129,8 +199,10 @@ window.__ZT=ZT; window.__inZT=p=>p.x>-13.8&&p.x<-5.8&&p.z>4.68&&p.z<14.92;
     if(shelf) B(L-2*ins-leg,.016,D-2*ins-leg,ky,0,sy+.02,0,g);
     OBST.push({x0:T.x-D/2,x1:T.x+D/2,z0:T.z-L/2,z1:T.z+L/2}); return g; }
   // 八仙桌 before the altar, and a 花几 each side of it, as high as the altar
-  const GZ={L:.95,D:.95,H:1.05,leg:.065,x:DT.x+DT.D/2+.15+.475,z:ZC}; waisted(GZ);
-  const HJ=[-1,1].map(s=>({L:.36,D:.36,H:DT.H,leg:.045,x:DT.x,z:ZC+s*(DT.L/2+.1+.18)})); for(const h of HJ) waisted(h,{shelf:true});
+  const GZ={L:.95,D:.95,H:.85,leg:.065,x:DT.x+DT.D/2+.15+.475,z:ZC,y:PH}; waisted(GZ);
+  const HJ=[-1,1].map(s=>({L:.36,D:.36,H:DT.H,leg:.045,x:DT.x,z:ZC+s*(DT.L/2+.12+.18),y:PH})); for(const h of HJ) waisted(h,{shelf:true});
+  const PLAT={x0:X0,x1:GZ.x+GZ.D/2,z0:HJ[0].z-.36,z1:HJ[1].z+.36};
+
 
   /* ---------- 拜墊 (one; eight more for 共修) ---------- */
   const BAI={x:GZ.x+GZ.D/2+.6,z:ZC,sis:[]};
@@ -148,16 +220,32 @@ window.__ZT=ZT; window.__inZT=p=>p.x>-13.8&&p.x<-5.8&&p.z>4.68&&p.z<14.92;
   /* ---------- on the 頂桌: 伽藍, a brass oil lamp, the long 臥香爐, a brass oil lamp, 韋馱 ---------- */
   const CANDLE={on:0,k:0,lights:[],flames:[]};
   const glassM=new THREE.MeshPhysicalMaterial({color:0xf4f1ea,transparent:true,opacity:.28,roughness:.05,metalness:0,depthWrite:false,side:THREE.DoubleSide});
-  for(const dz of [-.5,.5]){ const z=ZC+dz, g=G(TX,TOP,z);
-    Lt([[0,0],[.058,0],[.06,.008],[.05,.016],[.026,.026],[.016,.05],[.022,.06],[.016,.07],[.03,.075],[.05,.088],[.054,.1],[.046,.112],[.022,.118],[.026,.126],[.03,.13],[0,.13]],brass,0,0,0,g,32);   // foot, stem, the oil font, the collar
-    Lt([[.024,.13],[.03,.15],[.038,.18],[.036,.21],[.024,.245],[.02,.27],[.021,.28]],glassM,0,0,0,g,24);                                                               // the glass chimney
-    Cy(.0025,.0025,.016,mat(0xefe6d4,.9),0,.14,0,g,6);
-    const fl=Sp(.0075,flameM,0,.158,0,g,8,6); fl.scale.y=2.2; ZL_DYN.push(fl); CANDLE.flames.push(fl);
+  // a pair of 佛前燈 (altar lanterns), the candle inside lit with the lamps' hours or by hand
+  const bz=new THREE.MeshStandardMaterial({color:0x2a2420,roughness:.38,metalness:.55}), gld=new THREE.MeshStandardMaterial({color:0xc9a24a,roughness:.3,metalness:.85});
+  const latT=textCanvas(128,192,(c,w,h)=>{ c.fillStyle='#e8a040'; c.fillRect(0,0,w,h); c.strokeStyle='#3a1c10'; c.lineWidth=6; for(let k=-h;k<w+h;k+=22){ c.beginPath(); c.moveTo(k,0); c.lineTo(k+h,h); c.stroke(); c.beginPath(); c.moveTo(k,h); c.lineTo(k+h,0); c.stroke(); }
+    c.strokeStyle='#3a1c10'; c.lineWidth=10; c.strokeRect(0,0,w,h); });
+  const amber=new THREE.MeshStandardMaterial({map:latT,emissiveMap:latT,emissive:0xffffff,emissiveIntensity:0,roughness:.5,side:THREE.DoubleSide}); ZL_LIVE.push(amber); CANDLE.silk=amber;
+  for(const dz of [-.42,.42]){ const z=ZC+dz, g=G(TX,TOP,z,Math.PI/2);
+    Lt([[0,0],[.1,0],[.1,.025],[.092,.03],[.094,.045],[.082,.05],[.088,.07],[.07,.085],[.06,.09],[.075,.1],[.06,.115],[.04,.12],[.03,.13],[0,.13]],bz,0,0,0,g,32);   // base with lotus tiers
+    Cy(.074,.074,.005,gld,0,.072,0,g,32);
+    Lt([[0,0],[.024,0],[.02,.02],[.038,.06],[.04,.08],[.03,.11],[.02,.12],[.03,.13],[0,.13]],bz,0,.13,0,g,24);                                                  // the baluster
+    Cy(.085,.075,.025,bz,0,.272,0,g,6); Cy(.088,.088,.018,amber,0,.29,0,g,6);                                                                          // lower band (amber)
+    const hb=.3, ht=.16; Cy(.075,.075,ht,amber,0,hb+ht/2,0,g,6);                                                                                   // lattice body
+    for(let i=0;i<6;i++){ const a=i*Math.PI/3+Math.PI/6; Cy(.007,.007,ht+.01,bz,Math.cos(a)*.075,hb+ht/2,Math.sin(a)*.075,g,6); }
+    { const e=new THREE.Mesh(new THREE.PlaneGeometry(.04,.05),gld); e.rotation.z=Math.PI/4; e.scale.set(.7,1,1); e.position.set(0,hb+ht/2,.066); g.add(e); e.rotation.order='ZXY'; }
+    Cy(.09,.08,.016,bz,0,hb+ht+.008,0,g,6);
+    // the roof: a low six-sided hip, the corners curling up, a bell from each, a flame on top
+    const ry=hb+ht+.016; Lt([[.0,.0],[.12,0],[.11,.012],[.07,.04],[.03,.07],[.018,.09],[0,.09]],bz,0,ry,0,g,6);
+    for(let i=0;i<6;i++){ const a=i*Math.PI/3+Math.PI/6, cx=Math.cos(a), sz=Math.sin(a); tube([[cx*.1,ry+.006,sz*.1],[cx*.13,ry+.004,sz*.13],[cx*.15,ry+.03,sz*.15],[cx*.14,ry+.05,sz*.14]],.006,bz,g,10,5,.003);
+      Cy(.0015,.0015,.03,gld,cx*.135,ry-.015,sz*.135,g,4); Lt([[0,0],[.012,0],[.011,.006],[.007,.018],[0,.02]],gld,cx*.135,ry-.05,sz*.135,g,12); }
+    const fin=Lt([[0,0],[.016,0],[.02,.02],[.014,.04],[.006,.06],[0,.075]],gld,0,ry+.09,0,g,10);
+    Cy(.012,.012,.05,ivory,0,hb+.03,0,g,8);
+    const fl=Sp(.009,flameM,0,hb+.075,0,g,8,6); fl.scale.y=2.2; ZL_DYN.push(fl); CANDLE.flames.push(fl);
     tag(g,'lamp');
-    const L=new THREE.PointLight(0xffc98c,0,3.2,1.7); L.position.set(TX+.05,TOP+.2,z); scene.add(L); L.userData.lbl='油燈'; CANDLE.lights.push(L); }
+    const L=new THREE.PointLight(0xffb870,0,3.4,1.7); L.position.set(TX+.08,TOP+.4,z); scene.add(L); L.userData.lbl='佛前燈'; CANDLE.lights.push(L); }
   // the 臥香爐: long and low, bronze, on four feet, a pierced lid; a long stick lies in the ash, burning from the far end
-  const INC={len:.45};
-  { const g=G(TX,TOP,ZC), L=.5, D=.12, H=.075;
+  const INC={len:.55};
+  { const g=G(GZ.x+.05,GZ.H+PH,ZC), L=.6, D=.12, H=.05;
     B(D+.04,.012,L+.04,KY.H,0,.006,0,g); for(const sx of [-1,1]) for(const sz of [-1,1]) B(.018,.01,.018,KY.H,sx*(D/2),-.003,sz*(L/2),g);
     for(const sx of [-1,1]) for(const sz of [-1,1]) Cy(.008,.012,.02,bronze,sx*(D/2-.02),.022,sz*(L/2-.03),g,8);
     B(D,H,L,bronze,0,.032+H/2,0,g).castShadow=true;
@@ -171,69 +259,85 @@ window.__ZT=ZT; window.__inZT=p=>p.x>-13.8&&p.x<-5.8&&p.z>4.68&&p.z<14.92;
     INC.y=.032+H+.01;
     INC.glowM=new THREE.MeshBasicMaterial({color:0xff7a2a,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}); ZL_LIVE.push(INC.glowM);
     INC.glow=new THREE.Mesh(new THREE.CircleGeometry(.012,12),INC.glowM); INC.glow.rotation.x=-Math.PI/2; INC.glow.position.y=INC.y+.001; g.add(INC.glow); ZL_DYN.push(INC.glow);
+    INC.stickM=mat(0x8a5a3a,.8); INC.stick=Cy(.0028,.0028,1,INC.stickM,0,INC.y,0,g,6); INC.stick.rotation.x=Math.PI/2; INC.stick.visible=false; ZL_DYN.push(INC.stick);
     INC.smoke=[]; for(let i=0;i<16;i++){ const sp=new THREE.Sprite(steamMatBase.clone()); sp.material.color.setHex(0xc9ced6); sp.material.opacity=0; g.add(sp); INC.smoke.push({sp,t:i/16}); ZL_DYN.push(sp); } }
-  // the two guardians, gilt wood, on small plinths: 伽藍 on the left as you face the picture (+z), 韋馱 on the right (−z)
-  { const gilt=new THREE.MeshStandardMaterial({color:0xc89a4a,metalness:.62,roughness:.34,emissive:0x2a1a06,emissiveIntensity:.35}), giltD=mat(0x8a6428,.42,{metalness:.6}); ZL_LIVE.push(gilt);
-    const figure=(z,kind)=>{ const g=G(TX+.02,TOP,z,Math.PI/2); g.scale.setScalar(1.2);                                         // local +z faces the room
-      B(.15,.05,.12,ky,0,.025,0,g); B(.16,.008,.13,giltD,0,.05,0,g);
-      const b=.054, robe=kind==='q'?.064:.056;
-      Lt([[0,0],[robe,0],[robe-.004,.02],[.05,.09],[.044,.16],[.042,.17],[0,.17]],gilt,0,b,0,g,24);   // the robe
-      Lt([[0,0],[.043,0],[.046,.05],[.054,.09],[.05,.105],[.026,.115],[.014,.12],[0,.12]],gilt,0,b+.17,0,g,24);   // the body to the neck
-      const hd=Sp(.027,gilt,0,b+.315,.004,g,16,12); hd.scale.set(.95,1.08,.95);
-      for(const sx of [-1,1]) tube([[sx*.05,b+.25,0],[sx*.058,b+.2,.016],[sx*.03,b+.17,.042],[sx*.008,b+.18,.05]],.012,gilt,g,12,8,.009);   // arms to the joined hands
-      Sp(.014,gilt,0,b+.185,.052,g,10,8);
-      const belt=new THREE.Mesh(new THREE.TorusGeometry(.046,.005,6,24),giltD); belt.rotation.x=Math.PI/2; belt.position.y=b+.17; g.add(belt);
-      if(kind==='w'){   // 韋馱: armour bands, a phoenix-wing helmet, the 杵 held across the arms, a flowing scarf
-        for(const y of [.21,.24]){ const r=new THREE.Mesh(new THREE.TorusGeometry(.05,.004,6,24),giltD); r.rotation.x=Math.PI/2; r.position.y=b+y; g.add(r); }
-        Lt([[0,0],[.031,0],[.03,.02],[.018,.036],[.006,.046],[0,.05]],gilt,0,b+.322,0,g,16); Sp(.006,gilt,0,b+.376,0,g,8,6);
-        for(const sx of [-1,1]){ const w=shp(q=>{ q.moveTo(0,0); q.quadraticCurveTo(.014,.006,.022,.022); q.quadraticCurveTo(.012,.018,0,.012); q.closePath(); }); const o=new THREE.Mesh(new THREE.ShapeGeometry(w,6),new THREE.MeshStandardMaterial({color:0xc89a4a,metalness:.6,roughness:.35,side:THREE.DoubleSide})); o.position.set(sx*.026,b+.33,0); if(sx<0) o.scale.x=-1; g.add(o); }
-        const pz=Cy(.005,.005,.15,giltD,0,b+.196,.062,g,8); pz.rotation.z=Math.PI/2; for(const sx of [-1,1]) Sp(.01,gilt,sx*.078,b+.196,.062,g,8,6);
-        }
-      else {   // 伽藍: a soft cap with a back flap, the long beard, a broad sash
-        const cap=Sp(.031,gilt,0,b+.322,-.002,g,16,10,); cap.scale.set(1,.75,1.05); B(.05,.04,.008,gilt,0,b+.3,-.03,g);
-        const bd=Cy(.016,.002,.075,giltD,0,b+.27,.024,g,10); bd.rotation.x=.18;
-        const sash=new THREE.Mesh(new THREE.TorusGeometry(.05,.008,6,24),giltD); sash.rotation.x=Math.PI/2+.25; sash.position.set(0,b+.22,.002); g.add(sash); }
-      tag(g,kind==='w'?'wt':'ql'); };
-    figure(ZC+.98,'q'); figure(ZC-.98,'w'); }
+  CANDLE.wall=[];
+  // a pair of 高腳果盤 at the altar's ends: dark red lacquer, the fruit of the month heaped in three tiers
+  const FRUIT=[[0xe8862a,'椪柑'],[0xe8862a,'椪柑'],[0xb8323a,'蓮霧'],[0xe8a83a,'枇杷'],[0xf0b8a0,'桃'],[0xd8a030,'鳳梨'],[0xa07a48,'龍眼'],[0xa07a48,'龍眼'],[0xe8d870,'柚'],[0xe07020,'柿'],[0xe8862a,'椪柑'],[0xe8862a,'椪柑']];
+  { const lac=mat(0x8e2f25,.35), mo=+taipeiNow().day.slice(5,7)-1, [col]=FRUIT[mo], fm=mat(col,.45);
+    for(const dz of [-.88,.88]){ const g=G(TX,TOP,ZC+dz);
+      Lt([[0,0],[.09,0],[.09,.012],[.04,.03],[.03,.12],[.05,.15],[.2,.16],[.2,.172],[0,.172]],lac,0,0,0,g,32);
+      const r=.05; let y=.172+r; const tiers=[[5,.11],[3,.06],[1,0]];
+      for(const [n,rad] of tiers){ for(let i=0;i<n;i++){ const a=i*Math.PI*2/n; Sp(r,fm,Math.cos(a)*rad,y,Math.sin(a)*rad,g,12,9); } y+=r*1.5; }
+      tag(g,'fruit'); } }
 
   /* ---------- on each 花几: a pale celadon vase, flowers after the season, the two alike ---------- */
+  const at=(pts,t)=>new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p))).getPointAt(t);
   const SEASON=(()=>{ const m=+taipeiNow().day.slice(5,7); return m===12||m<=2?0:m<=5?1:m<=8?2:3; })();
   { const cel=new THREE.MeshPhysicalMaterial({color:0x9fbea8,roughness:.2,clearcoat:.7,clearcoatRoughness:.15}), green=mat(0x3f5a2c,.7), leafG=mat(0x2f4a24,.45,{side:THREE.DoubleSide});
     const at=(pts,t)=>new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p))).getPointAt(t);
     const petals=(par,p,r,col,n,cen,cup=.45)=>{ const f=new THREE.Group(); f.position.set(...p); par.add(f); const pm=mat(col,.6,{side:THREE.DoubleSide});
       for(let i=0;i<n;i++){ const a=i*Math.PI*2/n, pt=new THREE.Mesh(new THREE.CircleGeometry(r,8),pm); pt.scale.set(.45,1,1); pt.position.set(Math.cos(a)*r*.8,0,Math.sin(a)*r*.8); pt.rotation.order='YXZ'; pt.rotation.y=-a+Math.PI/2; pt.rotation.x=-Math.PI/2+cup; f.add(pt); }
       Sp(r*.3,mat(cen,.6),0,.003,0,f,8,6); return f; };
-    for(const h of HJ){ const g=G(h.x,h.H,h.z);
-      Lt([[0,0],[.045,0],[.05,.012],[.07,.05],[.082,.1],[.078,.14],[.058,.18],[.034,.215],[.028,.25],[.03,.28],[.038,.3],[.034,.302],[.024,.284],[0,.284]],cel,0,0,0,g,40);
-      const top=.3, R0=[0,top,0];
-      if(SEASON===0){   // 冬: 白菊 and a sprig of pine
-        for(const [dx,dz,hh] of [[0,0,.42],[.07,.04,.34],[-.07,.04,.34],[.04,-.06,.3],[-.04,-.06,.3]]){ const tip=[dx,top+hh,dz]; tube([R0,[dx*.4,top+hh*.5,dz*.4],tip],.003,green,g,10,5); petals(g,tip,.034,0xf6f2e8,16,0xe8c860,.25); petals(g,[tip[0],tip[1]+.006,tip[2]],.022,0xfbf8f0,12,0xe8c860,.6); petals(g,[tip[0],tip[1]+.01,tip[2]],.012,0xfffcf4,8,0xe8c860,.9); }
-        for(const sx of [-1,1]){ const pts=[R0,[sx*.06,top+.12,.02],[sx*.14,top+.2,.04]]; tube(pts,.004,mat(0x4a3424,.8),g,10,5);
-          for(let i=0;i<14;i++){ const p=at(pts,.35+i*.045); const n=Cy(.0006,.004,.05,mat(0x2c4a2a,.6),p.x,p.y,p.z,g,4); n.rotation.set((R()-.5)*1.6,R()*6,(R()-.5)*1.6); } } }
-      else if(SEASON===1){   // 春: 桃花
-        for(const sx of [-1,0,1]){ const pts=[R0,[sx*.05,top+.18,.02],[sx*.12,top+.36-Math.abs(sx)*.06,.03]]; tube(pts,.005,mat(0x4a3424,.8),g,14,5,.002);
-          for(let i=0;i<8;i++){ const p=at(pts,.35+i*.08); petals(g,[p.x+(R()-.5)*.02,p.y,p.z+(R()-.5)*.02],.011,0xf2b4c2,5,0xe0a050); } } }
-      else if(SEASON===2){   // 夏: 蓮
-        const st=[R0,[0,top+.25,.01],[0,top+.46,.02]]; tube(st,.005,green,g,12,6); const lo=new THREE.Group(); lo.position.set(0,top+.47,.02); g.add(lo);
-        const pk=mat(0xf6e2e2,.6,{side:THREE.DoubleSide}); for(let ring=0;ring<2;ring++) for(let i=0;i<7;i++){ const a=i*Math.PI*2/7+ring*.45, s=shp(s=>{ s.moveTo(0,0); s.quadraticCurveTo(.026,.04,0,.072-ring*.012); s.quadraticCurveTo(-.026,.04,0,0); }); const pt=new THREE.Mesh(new THREE.ShapeGeometry(s,8),pk); pt.rotation.order='YXZ'; pt.rotation.y=a; pt.rotation.x=-(.25+ring*.3); lo.add(pt); }
-        for(const sx of [-1,1]){ tube([R0,[sx*.06,top+.15,0],[sx*.1,top+.26,0]],.004,green,g,10,5); const lf=new THREE.Mesh(new THREE.CircleGeometry(.07,20),mat(0x3d6a34,.55,{side:THREE.DoubleSide})); lf.position.set(sx*.1,top+.27,0); lf.rotation.set(-Math.PI/2+.4,0,sx*.5); g.add(lf); } }
-      else {   // 秋: 桔梗 and 小菊
-        for(const [dx,dz,hh] of [[0,0,.4],[.08,.03,.32],[-.08,.03,.32]]){ const tip=[dx,top+hh,dz]; tube([R0,[dx*.4,top+hh*.5,dz*.4],tip],.003,green,g,10,5); petals(g,tip,.024,0x5b4aa0,5,0xe8e0f0,.5); }
-        for(const [dx,dz] of [[.05,-.06],[-.05,-.06],[0,.07]]){ const tip=[dx,top+.22,dz]; tube([R0,tip],.0025,green,g,6,4); petals(g,tip,.013,0xf0c840,12,0xb07a20,.3); } }
-      for(let i=0;i<6;i++){ const a=i*1.05; const lf=new THREE.Mesh(new THREE.ShapeGeometry(shp(s=>{ s.moveTo(0,0); s.quadraticCurveTo(.014,.025,0,.06); s.quadraticCurveTo(-.014,.025,0,0); }),6),leafG); lf.position.set(Math.cos(a)*.02,top+.01,Math.sin(a)*.02); lf.rotation.order='YXZ'; lf.rotation.y=-a+Math.PI/2; lf.rotation.x=-.9; g.add(lf); }
+    // 小原流 瓶花 in a black lacquer vase on a black board (敷板): the two mirror each other, the 主枝 leaning out to its own
+    // side, the 副枝 back toward the picture, the 客枝 low and forward; the materials differ side to side, the heights match
+    const lacq=new THREE.MeshPhysicalMaterial({color:0x1a1614,roughness:.22,clearcoat:.9,clearcoatRoughness:.12});
+    const twig=mat(0x4a3424,.8), pineN=mat(0x2c4a2a,.6);
+    const pine=(g,pts)=>{ tube(pts,.006,twig,g,16,5,.003); for(let i=0;i<34;i++){ const p=at(pts,.3+i*.02); for(let k=0;k<3;k++){ const n=Cy(.0006,.003,.045,pineN,p.x+(R()-.5)*.02,p.y+(R()-.5)*.02,p.z+(R()-.5)*.02,g,4); n.rotation.set((R()-.5)*2.4,R()*6,(R()-.5)*2.4); } } };
+    const leaf=(g,p,rx,ry,sz=1)=>{ const lf=new THREE.Mesh(new THREE.ShapeGeometry(shp(q=>{ q.moveTo(0,0); q.quadraticCurveTo(.022*sz,.04*sz,0,.09*sz); q.quadraticCurveTo(-.022*sz,.04*sz,0,0); }),6),leafG); lf.position.set(...p); lf.rotation.set(rx,ry,0); g.add(lf); };
+    const berries=(g,p,col=0xb3261e)=>{ const m2=mat(col,.35); for(let i=0;i<9;i++) Sp(.0075,m2,p[0]+(R()-.5)*.04,p[1]-R()*.05,p[2]+(R()-.5)*.04,g,8,6); };
+    for(const h of HJ){ const out=Math.sign(h.z-ZC), g=G(h.x,h.H+PH,h.z);
+      B(.3,.014,.22,lacq,0,.007,0,g);                                                                    // 敷板
+      Lt([[0,0],[.045,0],[.05,.01],[.062,.05],[.058,.09],[.036,.13],[.026,.17],[.03,.22],[.048,.27],[.058,.29],[.052,.292],[.024,.28],[0,.28]],lacq,0,.014,0,g,40);
+      const top=.3, R0=[0,top,0], o=out;   // o: toward the hall's side wall
+      const main=[R0,[0,top+.18,o*.05],[.01,top+.4,o*.15],[.02,top+.58,o*.24]];             // 主枝, outward
+      const sub=[R0,[-.01,top+.14,-o*.03],[-.03,top+.3,-o*.09]];                              // 副枝, back in
+      const guest=[R0,[.04,top+.07,o*.04],[.09,top+.12,o*.08]];                                // 客枝, forward and low
+      if(SEASON===0){   // 冬: pine for the 主枝 on one side, 南天竹 on the other; white 菊 low, a few leaves
+        if(o>0){ pine(g,main); tube(sub,.004,twig,g,12,5); berries(g,sub[2]); berries(g,at(sub,.6).toArray()); }
+        else { tube(main,.004,twig,g,14,5); for(const t of [.55,.75,1]) berries(g,at(main,t).toArray()); pine(g,sub); }
+        for(const [pts,r] of [[guest,.034],[[R0,[.03,top+.05,-o*.03],[.06,top+.08,-o*.05]],.028]]){ tube(pts,.003,green,g,8,5); const tip=pts[pts.length-1]; petals(g,tip,r,0xf6f2e8,16,0xe8c860,.25); petals(g,[tip[0],tip[1]+.006,tip[2]],r*.65,0xfaf6ec,12,0xe8c860,.6); } }
+      else if(SEASON===1){   // 春: a branch of 桃, 菜の花 low
+        tube(main,.005,twig,g,14,5,.002); for(let i=0;i<9;i++){ const p=at(main,.3+i*.08); petals(g,[p.x+(R()-.5)*.02,p.y,p.z+(R()-.5)*.02],.011,0xf2b4c2,5,0xe0a050); }
+        tube(sub,.004,twig,g,12,5); for(let i=0;i<5;i++){ const p=at(sub,.4+i*.12); petals(g,[p.x,p.y,p.z],.01,0xf2b4c2,5,0xe0a050); }
+        tube(guest,.003,green,g,8,5); for(let i=0;i<6;i++) Sp(.009,mat(0xf0d040,.6),guest[2][0]+(R()-.5)*.03,guest[2][1]+R()*.02,guest[2][2]+(R()-.5)*.03,g,6,5); }
+      else if(SEASON===2){   // 夏: one lotus with a bud and a leaf
+        tube([R0,[0,top+.3,o*.04],[.01,top+.52,o*.1]],.005,green,g,12,6); const lo=new THREE.Group(); lo.position.set(.01,top+.53,o*.1); g.add(lo);
+        const pk=mat(0xf6e2e2,.6,{side:THREE.DoubleSide}); for(let ring=0;ring<2;ring++) for(let i=0;i<7;i++){ const a=i*Math.PI*2/7+ring*.45, s2=shp(q=>{ q.moveTo(0,0); q.quadraticCurveTo(.026,.04,0,.072-ring*.012); q.quadraticCurveTo(-.026,.04,0,0); }); const pt=new THREE.Mesh(new THREE.ShapeGeometry(s2,8),pk); pt.rotation.order='YXZ'; pt.rotation.y=-a; pt.rotation.x=-.45-ring*.3; lo.add(pt); }
+        tube(sub,.004,green,g,10,5); const bd=Sp(.022,mat(0xf0c8c8,.6),sub[2][0],sub[2][1]+.02,sub[2][2],g,10,8); bd.scale.y=1.6;
+        tube(guest,.004,green,g,8,5); const lf=new THREE.Mesh(new THREE.CircleGeometry(.08,22),mat(0x3d6a34,.55,{side:THREE.DoubleSide})); lf.position.set(guest[2][0],guest[2][1],guest[2][2]); lf.rotation.set(-1.2,0,o*.3); g.add(lf); }
+      else {   // 秋: 桔梗 tall, 小菊 low, 薄 (grass) arching out
+        const grass=[R0,[0,top+.25,o*.08],[.01,top+.45,o*.2],[.01,top+.5,o*.3]]; tube(grass,.0025,mat(0x8a8a50,.7),g,14,4,.001);
+        tube(main,.003,green,g,12,5); petals(g,main[3],.024,0x5b4aa0,5,0xe8e0f0,.5); petals(g,at(main,.8).toArray(),.02,0x5b4aa0,5,0xe8e0f0,.5);
+        tube(sub,.003,green,g,10,5); petals(g,sub[2],.022,0x5b4aa0,5,0xe8e0f0,.5);
+        tube(guest,.0025,green,g,6,4); petals(g,guest[2],.016,0xf0c840,12,0xb07a20,.3); }
+      for(let i=0;i<5;i++){ const a=i*1.25; leaf(g,[Math.cos(a)*.02,top+.01,Math.sin(a)*.02],-1.1+R()*.4,a); }
       tag(g,'hua'); } }
 
   /* ---------- on the 八仙桌: a low stand with three cups of water ---------- */
-  { const Tp=GZ.H, g=G(GZ.x-.05,Tp,ZC);
-    const sh=shp(q=>{ const L=.27; q.moveTo(-L,0); q.lineTo(-L+.03,0); q.quadraticCurveTo(-L+.05,.04,-L+.09,.04); q.lineTo(L-.09,.04); q.quadraticCurveTo(L-.05,.04,L-.03,0); q.lineTo(L,0); q.lineTo(L,.07); q.lineTo(-L,.07); q.closePath(); });
+  { const Tp=TOP, g=G(TX+.06,Tp,ZC);
+    const sh=shp(q=>{ const L=.19; q.moveTo(-L,0); q.lineTo(-L+.03,0); q.quadraticCurveTo(-L+.05,.04,-L+.09,.04); q.lineTo(L-.09,.04); q.quadraticCurveTo(L-.05,.04,L-.03,0); q.lineTo(L,0); q.lineTo(L,.07); q.lineTo(-L,.07); q.closePath(); });
     const st=ext(sh,.12,ky,g,.003); st.rotation.y=Math.PI/2;
-    for(const dz of [-.16,0,.16]){ const c=G(0,.07,dz,0,g);
-      const cup=Lt([[0,0],[.018,0],[.02,.004],[.032,.03],[.035,.045],[.032,.045],[.02,.008],[0,.008]],porcelain,0,0,0,c,24); cup.material.side=THREE.DoubleSide;
+    for(const dz of [-.11,0,.11]){ const c=G(0,.07,dz,0,g);
+      const qb=new THREE.MeshPhysicalMaterial({color:0xdce3d6,roughness:.15,clearcoat:.8,clearcoatRoughness:.1,side:THREE.DoubleSide});
+      Lt([[0,0],[.016,0],[.018,.006],[.012,.008],[.03,.03],[.036,.046],[.033,.047],[.012,.012],[0,.012]],qb,0,0,0,c,24);
+      Lt([[.038,.046],[.034,.05],[.02,.062],[.008,.064],[.01,.072],[.006,.076],[0,.076]],qb,0,0,0,c,24);   // the lid
       const w=new THREE.Mesh(new THREE.CircleGeometry(.03,20),water); w.rotation.x=-Math.PI/2; w.position.y=.038; c.add(w); }
     tag(g,'water'); }
 
+  /* ---------- a 唸佛機 on the 八仙桌: a small wooden box with a brass grille; plays the chants in the back office, for everyone in the room ---------- */
+  const CHANT={a:null,cur:null};
+  { const g=G(GZ.x+.32,GZ.H+PH,ZC+.34,Math.PI/2); B(.11,.075,.06,ky,0,.0375,0,g); const gr=textCanvas(64,48,(c,w,h)=>{ c.fillStyle='#8f7038'; c.fillRect(0,0,w,h); c.fillStyle='#3a2a14'; for(let y=6;y<h-4;y+=6) for(let x=6;x<w-4;x+=6){ c.beginPath(); c.arc(x,y,1.6,0,7); c.fill(); } });
+    plane(.08,.05,new THREE.MeshStandardMaterial({map:gr,metalness:.6,roughness:.4}),0,.04,.0305,0,0,g); CHANT.led=new THREE.MeshBasicMaterial({color:0x331a0a}); ZL_LIVE.push(CHANT.led); Sp(.004,CHANT.led,.045,.064,.03,g,6,5); tag(g,'chant'); CHANT.g=g; }
+  const chantList=()=>Array.isArray(VRD.chants)?VRD.chants.filter(c=>c&&c.file):[];
+  function chantSync(){ const C=HOUSE.chant, L=chantList(), want=C&&L[C.i]?L[C.i].file:null;
+    if(want!==CHANT.cur){ if(CHANT.a){ CHANT.a.pause(); CHANT.a=null; } CHANT.cur=want; if(want){ const a=new Audio(want.startsWith('/music/')?want:(/^(\/|https?:)/.test(want)?encodeURI(want):'music/'+encodeURIComponent(want))); a.loop=true; a.volume=0; CHANT.a=a; a.play().catch(()=>{}); } }
+    CHANT.led.color.setHex(want?0xff9a3a:0x331a0a); }
+  ZL_ANIM.push(()=>{ if((HOUSE.chant&&HOUSE.chant.i)!==CHANT.lastI||!!HOUSE.chant!==CHANT.lastOn){ CHANT.lastI=HOUSE.chant&&HOUSE.chant.i; CHANT.lastOn=!!HOUSE.chant; chantSync(); }
+    if(CHANT.a){ const inside=window.__inZT(ME), d=Math.hypot(ME.x-(GZ.x+.3),ME.z-ZC); CHANT.a.volume=inside?Math.max(.12,Math.min(.8,1.2-d*.12)):Math.max(0,.15-Math.max(0,d-6)*.02); } });
+
   /* ---------- the chandelier: antique bronze, eight candle arms, on the axis toward the door ---------- */
-  const CH={x:-8.1,y:2.7,z:ZC};
+  const CH={x:(X0+X1)/2,y:2.75,z:ZC};
   { const g=G(CH.x,CH.y,CH.z), top=roof(CH.x)-.02;
     Lt([[0,-.42],[.012,-.4],[.03,-.34],[.018,-.28],[.05,-.2],[.1,-.1],[.11,-.04],[.08,0],[.04,.04],[.05,.12],[.03,.2],[.045,.3],[.02,.38],[0,.4]],bronze,0,0,0,g,24);
     Sp(.02,bronze,0,-.44,0,g,10,8);
@@ -253,13 +357,16 @@ window.__ZT=ZT; window.__inZT=p=>p.x>-13.8&&p.x<-5.8&&p.z>4.68&&p.z<14.92;
     CH.L=new THREE.PointLight(0xffd8a6,0,11,1.65); CH.L.position.set(CH.x,CH.y,CH.z); CH.L.userData.lbl='吊燈'; scene.add(CH.L); }
 
   /* ---------- hidden in the lintel: the light on the picture ---------- */
-  const PL=new THREE.PointLight(0xffe0b8,0,2.8,1.5); PL.position.set(X0+.45,VAL.bot-.06,ZC); PL.userData.lbl='畫燈'; scene.add(PL);
+  const PL=new THREE.SpotLight(0xffe4c4,0,3.4,.95,.9,1.3); PL.position.set(X0+.12,VAL.bot-.05,ZC); PL.target.position.set(X0,1.2,ZC); PL.userData.lbl='洗牆燈'; scene.add(PL,PL.target);
+  // two small spots under the roof timbers 1.3 m out from the wall, crossing onto the picture at about 30° to the wall
+  const SPOT=[-1,1].map(s2=>{ const x=X0+1.3, y=roof(x)-.12, l=new THREE.SpotLight(0xfff0dc,0,6,.2,.55,1.2); l.position.set(x,y,ZC+s2*.55); l.target.position.set(X0,SC.bot+SC.ph*.55,ZC-s2*.08); scene.add(l,l.target);
+    const g=G(x,y+.06,ZC+s2*.55); Cy(.035,.03,.1,mat(0x2a2420,.4,{metalness:.5}),0,0,0,g,14).rotation.z=-.9; return l; });
   // the hall's main light, hidden under the ridge over the altar: with the chandelier's, a third more per square metre than 學鳩齋
   const MAIN=new THREE.PointLight(0xffe2bc,0,11,1.65); MAIN.position.set(-11.6,3.3,ZC); MAIN.userData.lbl='主燈'; scene.add(MAIN); ZT.MAIN=MAIN;
 
   /* ---------- the projection screen (from the valance) and the projector (in a wooden box under the ridge) ---------- */
   const FP={down:false,k:0,has:false,page:0,total:0,src:null,busy:false,img:null};
-  const SCR={w:1.84,top:VAL.bot-.02,bot:1.45,x:X0+.15};
+  const SCR={w:3.0,top:VAL.bot-.03,x:X0+.18}; SCR.bot=SCR.top-SCR.w*9/16-.06;
   { const H=SCR.top-SCR.bot, g=G(SCR.x,SCR.top,ZC,Math.PI/2); SCR.g=g; ZL_DYN.push(g);
     const imgH=SCR.w*9/16, blk=H-imgH-.04;
     const cloth=mat(0xe9e6de,.9,{side:THREE.DoubleSide}), black=mat(0x151515,.9,{side:THREE.DoubleSide});
@@ -270,10 +377,10 @@ window.__ZT=ZT; window.__inZT=p=>p.x>-13.8&&p.x<-5.8&&p.z>4.68&&p.z<14.92;
     const im=new THREE.PlaneGeometry(SCR.w-.04,imgH); im.translate(0,-blk-.02-imgH/2,0); SCR.im=new THREE.Mesh(im,new THREE.MeshBasicMaterial({map:SCR.tex,toneMapped:false})); SCR.im.position.z=.002; g.add(SCR.im);
     SCR.bar=B(.03,.03,SCR.w+.06,mat(0x2a2a2a,.5,{metalness:.4}),SCR.x,SCR.top,ZC); ZL_DYN.push(SCR.bar);
     SCR.H=H; g.scale.y=.001; g.visible=false; SCR.bar.visible=false;
-    const px=-10.5, py=3.75, pg=G(px,0,ZC); ZL_DYN.push(pg);
-    B(.36,.16,.46,ky,0,py,0,pg); Cy(.006,.006,roof(px)-py-.08,brassD,0,(roof(px)+py)/2,0,pg,6);
+    const px=-12.2, py=roof(-12.2)-.25, pg=G(px,0,ZC); SCR.py=py; ZL_DYN.push(pg);
+    B(.26,.12,.32,ky,0,py,0,pg); Cy(.006,.006,roof(px)-py-.08,brassD,0,(roof(px)+py)/2,0,pg,6);
     const body=G(0,py,0,0,pg); SCR.pjBody=body; ZL_DYN.push(body);
-    B(.3,.1,.36,mat(0xd8d6d0,.45),0,-.05,0,body); const lens=Cy(.035,.035,.03,mat(0x111418,.15,{metalness:.5}),-.17,-.05,0,body,16); lens.rotation.z=Math.PI/2;
+    B(.2,.07,.26,mat(0xd8d6d0,.45),0,-.04,0,body); const lens=Cy(.022,.022,.02,mat(0x111418,.15,{metalness:.5}),-.17,-.05,0,body,16); lens.rotation.z=Math.PI/2;
     tag(pg,'proj'); }
   function fit(src,sw,sh){ const c=SCR.px; c.fillStyle='#111'; c.fillRect(0,0,1920,1080); const k=Math.min(1920/sw,1080/sh), w=sw*k, h=sh*k; c.drawImage(src,(1920-w)/2,(1080-h)/2,w,h); SCR.tex.needsUpdate=true; }
   const send=(d,to)=>{ try{ return !!(NET.bcast&&NET.bcast(Object.assign({k:'ftp'},d),to)); }catch{ return false; } };
@@ -331,22 +438,27 @@ window.__ZT=ZT; window.__inZT=p=>p.x>-13.8&&p.x<-5.8&&p.z>4.68&&p.z<14.92;
 
   /* ---------- per frame ---------- */
   let lampCheck=0, bow=null, lastSeat=-1, gxK=0;
+  // the kinds of incense (back office ft.incKinds: names, comma-separated, in this order): the stick's colour and the smoke's
+  const INCK=[{c:0x3a2a1e,s:0xc4ccd8},{c:0x8a5a3a,s:0xd6d6d8},{c:0x6a3a2a,s:0xd0d4d0},{c:0xb8a888,s:0xdde2e6},{c:0x5a5030,s:0xd2d8cc},{c:0x6a7040,s:0xd4d6c8}];
+  const incNames=()=>(Array.isArray(VRD.incense)&&VRD.incense.length?VRD.incense.map(t=>t&&t.name).filter(Boolean):['沉香','檀香','降真香','龍腦','柏子香','艾草']);   // the same list as the 學鳩齋 censer (back office incense)
   const incDur=()=>Math.max(60,(+String(NT('ft.incMin',0)).trim()||25)*60);
   ZL_ANIM.push(dt=>{ dt=Math.min(dt||.016,.1); const t=performance.now()/1000, near=Math.hypot(ME.x-(-10),ME.z-ZC)<16||VIEW.mode==='plan', k=lv(), night=1-SKY_DAY;
-    if(t>lampCheck){ lampCheck=t+5; CANDLE.on=(ZT.forceLamp!=null?ZT.forceLamp:lampsLit())?1:0; }
+    if(t>lampCheck){ lampCheck=t+5; const man=HOUSE.zlamp&&Date.now()-HOUSE.zlamp.at<3*3600e3?HOUSE.zlamp.v:null; CANDLE.on=(ZT.forceLamp!=null?ZT.forceLamp:man!=null?man:lampsLit())?1:0; }
     CANDLE.k+=(CANDLE.on-CANDLE.k)*Math.min(1,dt*.8);
     const fl=.92+.05*Math.sin(t*7.3)+.04*Math.sin(t*12.1+1)+.02*Math.sin(t*23);
     flameM.opacity=CANDLE.k; for(const f of CANDLE.flames){ f.scale.set(1,2.2*(.9+.12*Math.sin(t*9+f.id)),1); f.position.x=.001*Math.sin(t*5+f.id); }
-    for(const L of CANDLE.lights) L.intensity=1.1*CANDLE.k*fl*k;
+    for(const L of CANDLE.lights) L.intensity=1.1*CANDLE.k*fl*k; 
     // the screen rolls down from the lintel; the projector comes down out of its box; the room dims a little for it
     FP.k+=Math.sign((FP.down?1:0)-FP.k)*Math.min(Math.abs((FP.down?1:0)-FP.k),dt*.5);
     const sk=FP.k; SCR.g.visible=sk>.004; SCR.g.scale.y=Math.max(.001,sk); SCR.bar.position.y=SCR.top-SCR.H*sk-.015; SCR.bar.visible=sk>.004;
-    SCR.im.visible=sk>.995&&FP.has; SCR.pjBody.position.y=3.75-.35*sk;
+    SCR.im.visible=sk>.995&&FP.has; SCR.pjBody.position.y=SCR.py-.25*sk;
     CH.L.intensity=38*k*(1-.4*sk); MAIN.intensity=36*k*(1-.6*sk); CH.bulb.emissiveIntensity=(.42+.2*night)*(1-.4*sk)*(window.__roomMul?window.__roomMul('H-zt'):1);
-    PL.intensity=(1.3+.9*night)*k*(1-sk); SC.pm.emissiveIntensity=.04+.05*night;
+    PL.intensity=(3.2+1.6*night)*k*(1-.7*sk)*(window.__roomMul?window.__roomMul('H-zt'):1); for(const l of SPOT) l.intensity=(5+3*night)*k*(1-sk)*(1-.3*CANDLE.k)*(window.__roomMul?window.__roomMul('H-zt'):1); if(CANDLE.silk) CANDLE.silk.emissiveIntensity=.85*CANDLE.k*fl; SC.pm.emissiveIntensity=.04+.05*night;
     // the incense: a stick laid in the ash, burning from the far end toward the near one
     const lit=HOUSE.inc||0, el=(Date.now()-lit)/1000, dur=incDur(), burn=lit&&el>=0&&el<dur;
     INC.glow.visible=!!burn; let ez=0; if(burn){ ez=INC.len/2-INC.len*(el/dur); INC.glow.position.z=ez; INC.glowM.opacity=.55+.25*Math.sin(t*3); }
+    { const K=INCK[(HOUSE.incK|0)%INCK.length]; INC.stick.visible=!!burn; if(burn){ const left=ez+INC.len/2; INC.stick.scale.y=Math.max(.001,left); INC.stick.position.z=-INC.len/2+left/2; INC.stickM.color.setHex(K.c); }
+      if(INC.smokeK!==K){ INC.smokeK=K; for(const p of INC.smoke) p.sp.material.color.setHex(K.s); } }
     for(const p of INC.smoke){ if(!burn||!near){ p.sp.material.opacity=0; continue; } p.t=(p.t+dt*.16)%1; const h=p.t*.75;
       p.sp.position.set(.012*Math.sin(p.t*9+t*.7)*(1+p.t*4)+.03*p.t*p.t,INC.y+.01+h,ez+.01*Math.cos(p.t*7+t*.5)*(1+p.t*3)); const s=.014+.06*p.t; p.sp.scale.set(s,s*1.8,1); p.sp.material.opacity=.6*(1-p.t)*Math.min(1,p.t*6); }
     const gxW=HOUSE.gx?1:0; if(gxW!==gxK){ gxK=gxW; for(const c of GX) c.g.position.y=gxK?0:-9; }
@@ -358,22 +470,31 @@ window.__ZT=ZT; window.__inZT=p=>p.x>-13.8&&p.x<-5.8&&p.z>4.68&&p.z<14.92;
 
   /* ---------- clicks ---------- */
   window.__fotangAct=(u)=>{ switch(u.k){
-    case 'inc': { const lit=HOUSE.inc||0; if(lit&&Date.now()-lit<incDur()*1000) return toast(NT('ft.inc',1),3000); hAct({inc:Date.now()}); toast(NT('ft.inc',0),3000); try{ noiseBurst(.25,2400,3,.03); }catch{} return; }
+    case 'inc': { const lit=HOUSE.inc||0; if(lit&&Date.now()-lit<incDur()*1000) return toast(String(NT('ft.inc',1)).replace('{香}',incNames()[HOUSE.incK|0]||''),3000);
+      const names=incNames(), body=openPanel(NT('ft.incPick',0)||'上香',`<p class="meta">${esc(NT('ft.incPick',1)||'')}</p><p>${names.map((n,i)=>`<button type="button" data-k="${i}" style="margin:.2em .4em .2em 0">${esc(n)}</button>`).join('')}</p>`);
+      body.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{ const k=+b.dataset.k; closePanel(); hAct({inc:Date.now(),incK:k}); toast(String(NT('ft.inc',0)).replace('{香}',names[k]||''),3000); try{ noiseBurst(.25,2400,3,.03); }catch{} }); return; }
     case 'paint': { if(BAI.sis.includes(ME.seat)) return BAI.bow(); const v=VRT.ftpaint; if(v) showText(v.title||'',vrParas(v.body)); return; }
     case 'hua': { toast(String(NT('ft.hua.t',0)).replace('{花}',NT('ft.vase.'+SEASON,0))+'　'+NT('ft.vase.'+SEASON,1),6000); return; }
     case 'water': toast(NT('ft.water',0),4000); return;
-    case 'lamp': toast(NT('ft.lamp',CANDLE.on?0:1),4000); return;
+    case 'lamp': { const on=!CANDLE.on; hAct({zlamp:{v:on?1:0,at:Date.now()}}); CANDLE.on=on?1:0; lampCheck=0; toast(NT('ft.lampSw',on?0:1)||(on?'點上宮燈。':'熄了宮燈。'),3000); return; }
     case 'wt': case 'ql': { const v=VRT[u.k==='wt'?'ftweituo':'ftqielan']; if(v) showText(v.title||'',vrParas(v.body)); return; }
     case 'cab': toast(NT('ft.cab',0),4000); return;
+    case 'chant': { const L=chantList(); if(!L.length) return toast(NT('ft.chantNone',0)||'唸佛機裡還沒有佛號。',4000);
+      if(HOUSE.chant){ hAct({chant:null}); return toast(NT('ft.chant',1)||'唸佛機關了。',2500); }
+      if(L.length===1){ hAct({chant:{i:0,at:Date.now()}}); chantSync(); return toast(String(NT('ft.chant',0)||'播放：{名}').replace('{名}',L[0].title||''),3000); }
+      const body=openPanel(NT('ft.chantPick',0)||'唸佛機',`<p>${L.map((c,i)=>`<button type="button" data-i="${i}" style="margin:.2em .4em .2em 0">${esc(c.title||('#'+(i+1)))}</button>`).join('')}</p>`);
+      body.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{ const i=+b.dataset.i; closePanel(); hAct({chant:{i,at:Date.now()}}); chantSync(); toast(String(NT('ft.chant',0)||'播放：{名}').replace('{名}',L[i].title||''),3000); }); return; }
+    case 'dui': toast(NT('ft.duiNote',0)||(DUIT+'　'+DUIB),5000); return;
+    case 'fruit': toast(String(NT('ft.fruit',0)||'供果：{果}').replace('{果}',FRUIT[+taipeiNow().day.slice(5,7)-1][1]),4000); return;
     case 'chand': toast(NT('ft.chand',0),4000); return;
     case 'scr': setDown(!FP.down); toast(NT('ft.scr',FP.down?0:1),2500); return;
     case 'proj': openProj(); return;
     case 'gx': { const on=!HOUSE.gx; hAct({gx:on?Date.now():0}); toast(NT('ft.gx',on?0:1),3000); return; } } };
   ACTION_TYPES.add('fotang');
-  const nearAltar={x:DT.x+DT.D/2+.28,z:ZC+.9};
-  TASKS.供水={spots:[{x:GZ.x,z:ZC+GZ.L/2+.3}],act:'prep',dur:60000,face:{x:GZ.x,z:ZC}};
+  const nearAltar={x:PLAT.x1+.3,z:ZC+.9};
+  TASKS.供水={spots:[{x:PLAT.x1+.3,z:ZC-.9}],act:'prep',dur:60000,face:{x:DT.x,z:ZC}};
   TASKS.點佛燈={spots:[nearAltar],act:'prep',dur:60000,face:{x:DT.x,z:ZC+.5}};
   TASKS.收佛燈=TASKS.點佛燈;
-  TASKS.供花={spots:[{x:DT.x+DT.D/2+.28,z:HJ[1].z}],act:'prune',dur:60000,face:{x:HJ[1].x,z:HJ[1].z}};
-  ZT.BAI=BAI; ZT.GZ=GZ; ZT.DT=DT; ZT.FP=FP; ZT.setDown=setDown; ZT.fit=fit; ZT.flower={x:DT.x+DT.D/2+.28,z:HJ[1].z}; }
+  TASKS.供花={spots:[{x:PLAT.x1+.3,z:HJ[1].z}],act:'prune',dur:60000,face:{x:HJ[1].x,z:HJ[1].z}};
+  ZT.BAI=BAI; ZT.GZ=GZ; ZT.DT=DT; ZT.FP=FP; ZT.setDown=setDown; ZT.fit=fit; ZT.flower={x:PLAT.x1+.3,z:HJ[1].z}; }
 // {% endraw %}

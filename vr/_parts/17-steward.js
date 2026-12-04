@@ -32,12 +32,13 @@ function tourStart(){ closePanel(); npcSay('xu',HF('h.tour.start')); setTimeout(
 function tourNext(n){ const T=n.lead&&n.lead.tour; if(!T) return; T.i++; n.lead=null; if(T.i>=TOUR.length){ npcSay('xu',HF('h.tour.end')); n.act='idle'; n.busyUntil=Date.now()+8000; return; } leadTo(TOUR[T.i],T); }
 
 /* ---- the shared part: one state, versioned, handed to whoever comes in ---- */
-const HOUSE={v:0,id:'',show:null,sched:{sl:0,slU:0,wk:0,wkU:0},movr:{},gather:null,orders:[],gmeal:null,gramo:null,kfire:0,kq:[],poker:null,inc:0,gx:0};
+const HOUSE={v:0,id:'',show:null,sched:{sl:0,slU:0,wk:0,wkU:0},movr:{},gather:null,orders:[],gmeal:null,gramo:null,kfire:0,kq:[],poker:null,inc:0,gx:0,lset:null};
 const DAY0={wake:DAY.wake,sleep:DAY.sleep};
 const hSend=(d,to)=>{ try{ return !!(NET.bcast&&NET.bcast(Object.assign({k:'house'},d),to)); }catch{ return false; } };
-const hPack=()=>({o:'st',v:HOUSE.v,id:HOUSE.id,show:HOUSE.show,sched:HOUSE.sched,movr:HOUSE.movr,gather:HOUSE.gather,orders:HOUSE.orders,gmeal:HOUSE.gmeal,gramo:HOUSE.gramo,kfire:HOUSE.kfire,kq:HOUSE.kq,poker:HOUSE.poker,inc:HOUSE.inc,gx:HOUSE.gx});
+const hPack=()=>({o:'st',v:HOUSE.v,id:HOUSE.id,show:HOUSE.show,sched:HOUSE.sched,movr:HOUSE.movr,gather:HOUSE.gather,orders:HOUSE.orders,gmeal:HOUSE.gmeal,gramo:HOUSE.gramo,kfire:HOUSE.kfire,kq:HOUSE.kq,poker:HOUSE.poker,inc:HOUSE.inc,gx:HOUSE.gx,lset:HOUSE.lset});
 function hTake(d){ const prevG=HOUSE.gather&&HOUSE.gather.t0, prevS=HOUSE.show&&HOUSE.show.at;
-  Object.assign(HOUSE,{v:d.v|0,id:d.id||'',show:d.show||null,sched:Object.assign({sl:0,slU:0,wk:0,wkU:0},d.sched||{}),movr:d.movr||{},gather:d.gather||null,orders:Array.isArray(d.orders)?d.orders.slice(0,8):[],gmeal:d.gmeal||null,gramo:d.gramo||null,kfire:+d.kfire||0,kq:Array.isArray(d.kq)?d.kq.slice(0,6):[],poker:d.poker&&Array.isArray(d.poker.seats)&&d.poker.seats.length===4?d.poker:null,inc:+d.inc||0,gx:+d.gx||0});
+  Object.assign(HOUSE,{v:d.v|0,id:d.id||'',show:d.show||null,sched:Object.assign({sl:0,slU:0,wk:0,wkU:0},d.sched||{}),movr:d.movr||{},gather:d.gather||null,orders:Array.isArray(d.orders)?d.orders.slice(0,8):[],gmeal:d.gmeal||null,gramo:d.gramo||null,kfire:+d.kfire||0,kq:Array.isArray(d.kq)?d.kq.slice(0,6):[],poker:d.poker&&Array.isArray(d.poker.seats)&&d.poker.seats.length===4?d.poker:null,inc:+d.inc||0,gx:+d.gx||0,lset:d.lset&&typeof d.lset==='object'?d.lset:null});
+  if(window.__lsetTake) window.__lsetTake(HOUSE.lset);
   hApplySched(); if((HOUSE.gather&&HOUSE.gather.t0)!==prevG){ HOUSE.gather?gatherRun(HOUSE.gather):gatherEnd(); } if((HOUSE.show&&HOUSE.show.at)!==prevS&&!HOUSE.show) showEnd(); if(bIsOpen()&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#bpane'))) bRender(); }
 function hAct(ch){ const st=Object.assign(hPack(),ch,{v:HOUSE.v+1,id:MY_PID}); hTake(st); hSend(st); }
 const hRank=()=>{ const ids=[...((NET.peers&&NET.peers.keys&&NET.peers.keys())||[])].concat(MY_PID).sort(); return Math.max(0,ids.indexOf(MY_PID)); };

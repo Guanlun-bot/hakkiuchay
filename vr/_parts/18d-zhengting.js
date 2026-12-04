@@ -154,7 +154,7 @@ window.__ZT=ZT; window.__inZT=p=>p.x>-13.8&&p.x<-5.8&&p.z>4.68&&p.z<14.92;
     Cy(.0025,.0025,.016,mat(0xefe6d4,.9),0,.14,0,g,6);
     const fl=Sp(.0075,flameM,0,.158,0,g,8,6); fl.scale.y=2.2; ZL_DYN.push(fl); CANDLE.flames.push(fl);
     tag(g,'lamp');
-    const L=new THREE.PointLight(0xffc98c,0,3.2,1.7); L.position.set(TX+.05,TOP+.2,z); scene.add(L); CANDLE.lights.push(L); }
+    const L=new THREE.PointLight(0xffc98c,0,3.2,1.7); L.position.set(TX+.05,TOP+.2,z); scene.add(L); L.userData.lbl='油燈'; CANDLE.lights.push(L); }
   // the 臥香爐: long and low, bronze, on four feet, a pierced lid; a long stick lies in the ash, burning from the far end
   const INC={len:.45};
   { const g=G(TX,TOP,ZC), L=.5, D=.12, H=.075;
@@ -250,12 +250,12 @@ window.__ZT=ZT; window.__inZT=p=>p.x>-13.8&&p.x<-5.8&&p.z>4.68&&p.z<14.92;
       Cy(.014,.014,.09,ivory,Rr*cx,.02,Rr*cz,g,12);
       const b=Sp(.014,bulb,Rr*cx,.08,Rr*cz,g,10,8); b.scale.y=1.6; }
     tag(g,'chand');
-    CH.L=new THREE.PointLight(0xffd8a6,0,11,1.65); CH.L.position.set(CH.x,CH.y,CH.z); scene.add(CH.L); }
+    CH.L=new THREE.PointLight(0xffd8a6,0,11,1.65); CH.L.position.set(CH.x,CH.y,CH.z); CH.L.userData.lbl='吊燈'; scene.add(CH.L); }
 
   /* ---------- hidden in the lintel: the light on the picture ---------- */
-  const PL=new THREE.PointLight(0xffe0b8,0,2.8,1.5); PL.position.set(X0+.45,VAL.bot-.06,ZC); scene.add(PL);
+  const PL=new THREE.PointLight(0xffe0b8,0,2.8,1.5); PL.position.set(X0+.45,VAL.bot-.06,ZC); PL.userData.lbl='畫燈'; scene.add(PL);
   // the hall's main light, hidden under the ridge over the altar: with the chandelier's, a third more per square metre than 學鳩齋
-  const MAIN=new THREE.PointLight(0xffe2bc,0,11,1.65); MAIN.position.set(-11.6,3.3,ZC); scene.add(MAIN); ZT.MAIN=MAIN;
+  const MAIN=new THREE.PointLight(0xffe2bc,0,11,1.65); MAIN.position.set(-11.6,3.3,ZC); MAIN.userData.lbl='主燈'; scene.add(MAIN); ZT.MAIN=MAIN;
 
   /* ---------- the projection screen (from the valance) and the projector (in a wooden box under the ridge) ---------- */
   const FP={down:false,k:0,has:false,page:0,total:0,src:null,busy:false,img:null};
@@ -342,7 +342,7 @@ window.__ZT=ZT; window.__inZT=p=>p.x>-13.8&&p.x<-5.8&&p.z>4.68&&p.z<14.92;
     FP.k+=Math.sign((FP.down?1:0)-FP.k)*Math.min(Math.abs((FP.down?1:0)-FP.k),dt*.5);
     const sk=FP.k; SCR.g.visible=sk>.004; SCR.g.scale.y=Math.max(.001,sk); SCR.bar.position.y=SCR.top-SCR.H*sk-.015; SCR.bar.visible=sk>.004;
     SCR.im.visible=sk>.995&&FP.has; SCR.pjBody.position.y=3.75-.35*sk;
-    CH.L.intensity=50*k*(1-.4*sk); MAIN.intensity=50*k*(1-.6*sk); CH.bulb.emissiveIntensity=(.8+.4*night)*(1-.4*sk);
+    CH.L.intensity=38*k*(1-.4*sk); MAIN.intensity=36*k*(1-.6*sk); CH.bulb.emissiveIntensity=(.42+.2*night)*(1-.4*sk)*(window.__roomMul?window.__roomMul('H-zt'):1);
     PL.intensity=(1.3+.9*night)*k*(1-sk); SC.pm.emissiveIntensity=.04+.05*night;
     // the incense: a stick laid in the ash, burning from the far end toward the near one
     const lit=HOUSE.inc||0, el=(Date.now()-lit)/1000, dur=incDur(), burn=lit&&el>=0&&el<dur;

@@ -128,7 +128,8 @@ Object.assign(NPC_TXT,{
   'twp.c_kl':['卡拉洛安天主堂',''],'twp.c_zx':['中興教會',''],'twp.c_dou':['斗安長老教會',''],
   'twp.s_ly':['羅灣站','山海支線東端。'],'twp.s_hs':['磺水嶺站','山腳的溫泉街口。'],'twp.s_dt':['渡頭站','許宅南邊的車站。'],'twp.s_dou':['斗安站','與縱貫線交會。'],
   'twp.s_fw':['福尾站',''],'twp.s_sfs':['三分水站',''],'twp.s_wc':['吳厝站',''],'twp.s_ql':['芎寮站','山海支線的終點。']});
-for(const e of (Array.isArray(VRD.npc)?VRD.npc:[])) if(e&&e.key&&NPC_TXT[e.key]){ const d=NPC_TXT[e.key]; NPC_TXT[e.key]=[String(e.a||'').trim()||d[0],String(e.b||'').trim()||d[1]]; }
+// every entry in the back office counts, also ones with no default here (the later parts of a life story, s.<id>.5 …, lt.*)
+for(const e of (Array.isArray(VRD.npc)?VRD.npc:[])) if(e&&e.key){ const d=NPC_TXT[e.key]||['','']; NPC_TXT[e.key]=[String(e.a||'').trim()||d[0],String(e.b||'').trim()||d[1]]; }
 const NT=(k,i=0)=>(NPC_TXT[k]||['',''])[i]||''; NTX=NT;
 // weather and wind by hand, in the menu under the lights: follow Taipei, or set it yourself (kept in this browser)
 { const row=document.createElement('div'); row.id='wxRow'; row.style.cssText='display:flex;align-items:center;gap:6px;font-size:12px;margin-top:7px;pointer-events:auto;flex-wrap:wrap';
@@ -584,6 +585,7 @@ function tickNPC1(dt){ const now=performance.now(), nowMs=Date.now();
       case 'wash': aL=.5+Math.sin(w*4)*.1; eL=.9; aR=.5-Math.sin(w*4)*.1; eR=.9; headX=.45; break;
       case 'noodle': aR=.7+Math.sin(w*5)*.2; eR=.9; aL=.45; eL=.9; headX=.35; break;
       case 'stir': aR=.6+Math.sin(w*6)*.15; eR=1.0; aL=.45; eL=.9+Math.sin(w*3)*.1; headX=.3; break;
+      case 'bai': { const bow=((w/7+(n.ioff||0))%1)>.8; aL=aR=.45; eL=eR=1.7; zL=.32; zR=-.32; headX=bow?.65:.15; break; }
       case 'idle': case 'blind': case 'staff': break; } }
     // small things people do when there is nothing in their hands: look round, stretch, put their hands behind their back
     if(!moving&&!talking&&n.act==='idle'&&!posed){ const o=n.ioff??(n.ioff=Math.random()*54), k=Math.floor((w+o)/9)%6, f=((w+o)%9)/9;

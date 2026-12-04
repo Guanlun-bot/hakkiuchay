@@ -27,6 +27,7 @@
 {% include_relative _parts/18c-guoting-poker.js %}
 {% include_relative _parts/18d-zhengting.js %}
 {% include_relative _parts/18e-house-lights.js %}
+{% include_relative _parts/18f-light-panel.js %}
 {% include_relative _parts/18y-roads-baked.js %}
 {% include_relative _parts/18z-township.js %}
 {% include_relative _parts/19-land.js %}

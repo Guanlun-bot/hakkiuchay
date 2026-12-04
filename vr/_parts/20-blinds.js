@@ -129,7 +129,7 @@ function tickLights(dt){ if(!LIGHT_POOL.length) return; lightT+=dt;
   LIGHT_POOL.forEach(p=>{ const u=p.userData; if(u.k===undefined){ u.k=0; u.src=null; }
     if(u.src&&!want.has(u.src)){ u.k=Math.max(0,u.k-dt*3); if(u.k===0) u.src=null; } else if(u.src) u.k=Math.min(1,u.k+dt*3);
     if(!u.src&&queue.length){ u.src=queue.shift(); u.k=0; }
-    const v=u.src; if(!v){ p.intensity=0; return; } p.position.copy(v.userData.wp); p.color.copy(v.color); p.intensity=v.intensity*u.k; p.distance=v.distance; p.decay=v.decay; }); }
+    const v=u.src; if(!v){ p.intensity=0; return; } const A=window.__lightAdj?window.__lightAdj(v):null; p.position.copy(v.userData.wp); if(A){ p.position.add(A.off); p.color.copy(A.col||v.color); } else p.color.copy(v.color); p.intensity=v.intensity*u.k*(A?A.m:1); p.distance=v.distance; p.decay=v.decay; }); }
 window.__enterHouse=enterHouse; window.__houseReady=true; { const b=document.getElementById('genter'); if(b&&!window.__wantEnter){ b.disabled=false; } } if(window.__wantEnter) enterHouse();
 if(VRT.gate&&String(VRT.gate.body||'').trim()){ const s=document.getElementById('gsub'); if(s) s.textContent=String(VRT.gate.body).trim(); }
 renderer.setAnimationLoop(()=>{ const dt=Math.min(0.05,clock.getDelta()); step(dt); updateAimHint(); tickPeople(dt); tickNPC(dt); tickSips(); tickFPS(dt); reflectOutdoors(); GATE_LAMP_MATERIAL.emissiveIntensity=.08+(1-THREE.MathUtils.smoothstep(SKY_DAY,.2,.55))*1.7; renderer.render(scene,camera); });

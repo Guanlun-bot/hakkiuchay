@@ -205,6 +205,12 @@ const TASKS={
   巡宅:{spots:[P(39.2,9.8),P(20,9.8),P(0,5.6),P(-3,19.9),P(10.6,21.4)],act:'idle',dur:9000},
   對菜單:{spots:[P(44.2,-1.6)],act:'book',dur:60000,face:()=>NPC.huo},
   考背書:{spots:[P(1.6,2.0)],act:'book',dur:60000,face:P(0,2.8)},
+  // free time: out of the gate along the road to the jetty and the banyan and back; round the courts and the garden; tea in
+  // the 過廳 (a sofa if one is free, standing at the bar if not); a prayer in the 正廳; the children's bath (inside, out of sight)
+  散步:{spots:[P(52.6,9.8),P(70,9.8),P(83,9.8),P(91.5,9.0),P(83,15.4),P(70,11.2)],act:'idle',dur:22000},
+  散步園子:{spots:[P(20.4,9.8),P(16.2,12.6),P(10,9.8),P(.4,9.8),P(-4.5,21.5),P(20,13.9)],act:'idle',dur:18000},
+  下午茶:{tea:true}, 洗澡:{bath:true},
+  唸經:{spots:[P(-11.0,9.8)],act:'bai',dur:60000,face:P(-13.8,9.8)},
   揀茶:{spots:[P(11.4,22.75)],act:'prep',dur:60000,face:P(11.4,23.4),hold:'sieve'},
   教寫字:{dine:true}, 學寫字:{dine:true},
   插花:{spots:[()=>NP.garden,P(-4.5,21.5)],act:'prune',dur:20000},
@@ -221,8 +227,13 @@ const OPLAN={}; for(const id of ['yu','xu','chun','shui','huo','cai']){ OPLAN[id
 window.__oplan=(n,m)=>{ const L=OPLAN[n.id]; if(!L) return false; const e=L.find(e=>m>=e.a&&m<e.b); if(e){ if(mealState().phase==='eat') return false; return runTask(n,e.k,m); } if(n.task&&TASKS[n.task]&&!n.errand){ leaveSpot(n); n.task=null; } return false; };
 const DINE_SEAT2={li:3,he:5,fu:8,lai:11};
 function seatAt(n,si,pose,until,then){ n.sSi=si; const s=SEATS[si]; npcGo(n,s.ap,m=>{ npcPlace(m,{x:s.x,z:s.z},s.yaw); m.pose=pose; m.act='staff'; m.busyUntil=until; if(then) then(m); }); }
-function leaveSpot(n){ if(n.lie||n.pose||n.sSi>=0||n.atBed){ const p=n.sSi>=0?SEATS[n.sSi].ap:n.atBed||n.lie?bedAp(bedOf(n)):null; npcStand(n,p); } }
-function runTask(n,key,m){ const T=TASKS[key]||TASKS.休息, now=Date.now(); if(n.task!==key){ leaveSpot(n); n.task=key; n.ti=0; }
+function leaveSpot(n){ if(n.away){ n.away=false; if(n.g) n.g.visible=true; } if(n.lie||n.pose||n.sSi>=0||n.atBed){ const p=n.sSi>=0?SEATS[n.sSi].ap:n.atBed||n.lie?bedAp(bedOf(n)):null; npcStand(n,p); } }
+function runTask(n,key,m){ const T=TASKS[key]||TASKS.休息, now=Date.now(); if(n.task!==key){ leaveSpot(n); if(n.away){ n.away=false; n.g.visible=true; n.carry=null; } n.task=key; n.ti=0; }
+  if(T.bath){ if(n.away){ n.busyUntil=now+30000; return true; } n.carry='basin'; npcGo(n,P(43.2,18.2),k=>{ k.carry=null; k.away=true; k.g.visible=false; k.act='away'; k.busyUntil=Date.now()+30000; }); return true; }
+  if(T.tea){ const mine=n.sSi>=0&&SEATS[n.sSi]&&SEATS[n.sSi].kind==='kissa'; if(mine&&n.pose==='tea'){ n.busyUntil=now+30000; return true; }
+    leaveSpot(n); const si=seatsOf('kissa').find(i=>i!==ME.seat&&!occupied(i)&&!Object.values(NPC).some(o=>o!==n&&o.sSi===i));
+    if(si==null){ npcGo(n,P(29.4,10.6+Math.random()),k=>{ npcFace(k,P(28,12.2)); k.act='chat'; k.busyUntil=Date.now()+40000; }); return true; }
+    seatAt(n,si,'tea',now+30000); return true; }
   if(T.nap){ if(!n.lie) goLie(n,false); else { n.act='lie'; n.busyUntil=now+30000; } return true; }
   if(T.bed){ if(n.pose===T.pose&&n.atBed){ n.busyUntil=now+30000; return true; } leaveSpot(n); bedSit(n,now+30000,T.pose); return true; }
   if(T.dine){ const si=DINE_SEAT[n.id]; if(n.sSi===si){ n.busyUntil=now+30000; return true; } leaveSpot(n); seatAt(n,si,'dsit',now+30000); return true; }
@@ -242,6 +253,13 @@ window.__dayPlan=(n,m)=>{ const M=mealState(); if(M.phase==='eat'){ leaveSpot(n)
 window.__kidPlan=(n,m)=>{ if(kidAsleep(m)){ if(n.task!=='sleep'){ leaveSpot(n); n.task='sleep'; } if(!n.lie){ const late=minsSince(m,KIDS.sleep)>20&&m>KIDS.sleep-1||m<KIDS.wake; goLie(n,late||Math.hypot(ME.x-n.x,ME.z-n.z)>30); } else { n.act='lie'; n.busyUntil=Date.now()+30000; } return true; }
   if(n.task==='sleep'){ n.task=null; leaveSpot(n); }
   return window.__dayPlan(n,m); };
+// at tea: two of them sitting together say a pair line now and then (p.<a>_<b>.n, either order), or a line of their own
+{ let at=0; ZL_ANIM.push(()=>{ const now=performance.now(); if(now<at) return; at=now+35000+Math.random()*25000;
+    const T=Object.values(NPC).filter(n=>(n.pose==='tea'||n.act==='chat')&&!n.lie&&n.g.visible); if(T.length<2||!T.some(n=>near(n,12))) return;
+    const a=T[Math.floor(Math.random()*T.length)], b=T.filter(n=>n!==a)[Math.floor(Math.random()*(T.length-1))]; let k=1+Math.floor(Math.random()*3), A=a, B=b;
+    if(!NT('p.'+a.id+'_'+b.id+'.'+k)&&NT('p.'+b.id+'_'+a.id+'.'+k)){ A=b; B=a; }
+    const key='p.'+A.id+'_'+B.id+'.'+k; if(NT(key)){ npcSay(A.id,NT(key,0)); if(NT(key,1)) setTimeout(()=>npcSay(B.id,NT(key,1)),3500); }
+    else { const t=NT('mchat.'+a.id,Math.random()<.5?0:1); if(t) npcSay(a.id,t); } }); }
 // meals: the four sit at the free places of the round table
 { const f0=window.__seatNpc; for(const id in DINE_SEAT2) if(DINE.seats[DINE_SEAT2[id]]) DINE_SEAT[id]=DINE.seats[DINE_SEAT2[id]].si; }
 // ---- calling the pages

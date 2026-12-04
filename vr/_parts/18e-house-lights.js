@@ -26,7 +26,7 @@ const ROOMS=(()=>{ const L=[], add=(id,x0,x1,z0,z1,y=2.85,dens=.9,opt={})=>L.pus
 // the main lights: as dense as 學鳩齋's, one per 9 m of length
 for(const R of ROOMS){ if(R.own||!R.dens) continue; const W=R.x1-R.x0, D=R.z1-R.z0, area=W*D, n=Math.max(1,Math.round(Math.max(W,D)/9)), along=W>=D;
   for(let i=0;i<n;i++){ const t=(i+.5)/n, x=along?R.x0+W*t:(R.x0+R.x1)/2, z=along?(R.z0+R.z1)/2:R.z0+D*t;
-    softLight(x,R.y,z,R.dens*area/n,Math.max(W/n,D/n,W,D)*.95+1.5); if(R.sleep) (R.fx=R.fx||[]).push(fixtures[fixtures.length-1]); } }
+    softLight(x,R.y,z,R.dens*area/n,Math.max(W/n,D/n,W,D)*.95+1.5); fixtures[fixtures.length-1].light.userData.lbl='主燈'; if(R.sleep) (R.fx=R.fx||[]).push(fixtures[fixtures.length-1]); } }
 { let at=0; ZL_ANIM.push(()=>{ const now=performance.now(); if(now<at) return; at=now+5000; const m=taipeiNow().min; let ch=false;
     for(const R of ROOMS){ if(!R.fx) continue; const asleep=R.sleep==='kids'?(typeof kidAsleep==='function'&&kidAsleep(m)):asleepAt(m);
       for(const f of R.fx){ const on=!asleep; if(f.on!==on){ f.on=on; ch=true; } } }

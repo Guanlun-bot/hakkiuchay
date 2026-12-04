@@ -57,6 +57,17 @@ window.__ZT=ZT; window.__inZT=p=>p.x>-13.8&&p.x<-5.8&&p.z>4.68&&p.z<14.92;
     // the dado: red brick, the same as the side walls, so the brick runs round the hall under the plaster
     plane(L,H0-.02,mBrick(L*.78,(H0-.02)*1.05),X0+.006,(H0-.02)/2,(Z0+Z1)/2,Math.PI/2); }
 
+  /* ---------- 伽藍 and 韋馱 drawn on the plaster either side of the picture, in fine lines a shade off the wall's own colour ----------
+     From the owner's public-domain line drawing (vr/mural-qielan.png, vr/mural-weituo.png: lines on transparency, tinted pale greige, cut at
+     the knee and fading out above the dado, so no feet show). Large and faint: from the reading tables the wall still reads as
+     plain; close to the altar the two guardians come out of it. 伽藍 on the left as you face the altar, 韋馱 on the right, both
+     turned a little toward the picture. The wall-wash lights fall on them. */
+  { const L=new THREE.TextureLoader();
+    for(const [f,k,z,w] of [['mural-qielan.png','ql',ZC+3.0,2.3*691/748],['mural-weituo.png','wt',ZC-3.0,2.3*482/750]]){
+      const t=L.load(f); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=MAXANI;
+      const m=new THREE.MeshStandardMaterial({map:t,color:0xb3a184,transparent:true,opacity:.85,roughness:.95,depthWrite:false});    // a pale greige, clearly visible but quiet against the plaster
+      const pl=plane(w,2.3,m,X0+.009,1.05+2.3/2,z,Math.PI/2); tag(pl,k); } }
+
   /* ---------- the picture, framed: the original, 南無地藏王菩薩 at its head; a slim amber frame with a fine gilt fillet ---------- */
   const SC={ph:1.95,bot:1.6,x:X0+.006};
   { SC.pw=SC.ph*1013/1600; const ptex=vrTex('dizang','painting-dizang.jpg',1013/1600); ptex.colorSpace=THREE.SRGBColorSpace; ptex.anisotropy=MAXANI;

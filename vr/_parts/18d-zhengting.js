@@ -58,7 +58,7 @@ window.__ZT=ZT; window.__inZT=p=>p.x>-13.8&&p.x<-5.8&&p.z>4.68&&p.z<14.92;
     plane(L,H0-.02,mBrick(L*.78,(H0-.02)*1.05),X0+.006,(H0-.02)/2,(Z0+Z1)/2,Math.PI/2); }
 
   /* ---------- the picture, framed: the original, 南無地藏王菩薩 at its head; a slim amber frame with a fine gilt fillet ---------- */
-  const SC={ph:1.95,bot:1.85,x:X0+.006};
+  const SC={ph:1.95,bot:1.6,x:X0+.006};
   { SC.pw=SC.ph*1013/1600; const ptex=vrTex('dizang','painting-dizang.jpg',1013/1600); ptex.colorSpace=THREE.SRGBColorSpace; ptex.anisotropy=MAXANI;
     const pm=new THREE.MeshStandardMaterial({map:ptex,emissiveMap:ptex,emissive:0xffffff,emissiveIntensity:.05,roughness:.8}); ZL_LIVE.push(pm); SC.pm=pm;
     const fw=.055, fd=.045, cy=SC.bot+SC.ph/2, g=G(SC.x,cy,ZC,Math.PI/2);
@@ -364,11 +364,11 @@ window.__ZT=ZT; window.__inZT=p=>p.x>-13.8&&p.x<-5.8&&p.z>4.68&&p.z<14.92;
     put(56,61,'續經疏部'); L[62]='續律疏部全'; put(63,69,'續論疏部'); L[70]='續論疏部八・續諸宗部一'; put(71,83,'續諸宗部',2); L[84]='續諸宗部十五・悉曇部全'; L[85]='古逸部全・疑似部全';
     put(86,97,'圖像部'); put(98,100,'昭和法寶總目錄'); return {L,cn}; })();
   ZT.TAISHO=TAI.L;
-  // the rest of the shelves (CBETA's 原書目錄): 卍新纂續藏經 X01–X88 by 部, 嘉興藏 J01–J40, 大藏經補編 B01–B36
+  // the rest of the shelves (CBETA's 原書目錄): 卍新纂續藏經 X01–X88 by 部, 嘉興藏 J01–J40
   const XB=n=>n<=2?'印度撰述':n<=37?'大小乘釋經部':n<=44?'大小乘釋律部':n<=53?'大小乘釋論部':n<=73?'諸宗著述部':n===74?'禮懺部':'史傳部';
   const BOOKS=[...Array.from({length:100},(_,i)=>({s:'大正藏',n:i+1,u:'卷',p:TAI.L[i+1]})),...Array.from({length:88},(_,i)=>({s:'卍續藏',n:i+1,u:'冊',p:XB(i+1)})),
-    ...Array.from({length:40},(_,i)=>({s:'嘉興藏',n:i+1,u:'冊'})),...Array.from({length:36},(_,i)=>({s:'大藏經補編',n:i+1,u:'冊'}))];
-  { const BT=.064, BH=.27, BD=.19, pageM=mat(0xe8e0cc,.9), clothM=mat(0x1e2838,.7);
+    ...Array.from({length:40},(_,i)=>({s:'嘉興藏',n:i+1,u:'冊'}))];
+  { const BT=.06, BH=.27, BD=.19, pageM=mat(0xe8e0cc,.9), clothM=mat(0x1e2838,.7);
     const spines=(vols)=>textCanvas(64*vols.length,280,(c,w,h)=>{ vols.forEach((v,i)=>{ const x=i*64, BG={'大正藏':['#1d2737','#202b3c'],'卍續藏':['#4a1c1a','#521f1c'],'嘉興藏':['#3a2c1c','#40301f'],'大藏經補編':['#1f3328','#22382c']}[v.s]||['#1d2737','#202b3c']; c.fillStyle=BG[i%2]; c.fillRect(x,0,64,h); c.fillStyle='rgba(0,0,0,.35)'; c.fillRect(x,0,2,h); c.fillRect(x+62,0,2,h);
       c.fillStyle='#c9a85a'; for(const y of [8,13,h-13,h-8]) c.fillRect(x+5,y,54,2); c.textAlign='center'; c.textBaseline='middle';
       const col=(t,y0,fs)=>{ c.font=`${fs}px "Noto Serif TC",serif`; [...t].forEach((ch,k)=>c.fillText(ch,x+32,y0+k*fs*1.05)); return y0+[...t].length*fs*1.05; };
@@ -376,7 +376,7 @@ window.__ZT=ZT; window.__inZT=p=>p.x>-13.8&&p.x<-5.8&&p.z>4.68&&p.z<14.92;
     const row=(par,vols,x0,y)=>{ const w=vols.length*BT, t=spines(vols), front=new THREE.MeshStandardMaterial({map:t,roughness:.6});
       const m=new THREE.Mesh(new THREE.BoxGeometry(w,BH,BD),[clothM,clothM,pageM,pageM,front,clothM]); m.position.set(x0+w/2,y+BH/2,0); par.add(m); return x0+w; };
     const glass=new THREE.MeshPhysicalMaterial({color:0xffffff,roughness:.04,transparent:true,opacity:.1,depthWrite:false});
-    const cabinet=(x,z,face,shelves)=>{ const W=1.0, D=.4, H=2.75, g=G(x,0,z,face);         // local +z faces the room
+    const cabinet=(x,z,face,shelves)=>{ const W=1.0, D=.4, H=2.38, g=G(x,0,z,face);         // local +z faces the room
       for(const sx of [-1,1]) B(.025,H,D,ky,sx*(W/2-.0125),H/2,0,g);
       B(W,.03,D,ky,0,H-.015,0,g); B(W+.05,.035,D+.03,ky,0,H+.0175,.015,g); B(W+.08,.02,D+.05,ky,0,H+.045,.025,g);      // top, cornice
       B(W-.05,.012,D-.02,kyV,0,H/2,-D/2+.006,g).rotation.x=Math.PI/2; B(W-.05,H-.1,.012,kyV,0,H/2,-D/2+.006,g);            // back
@@ -384,16 +384,16 @@ window.__ZT=ZT; window.__inZT=p=>p.x>-13.8&&p.x<-5.8&&p.z>4.68&&p.z<14.92;
       // lower doors
       for(const sx of [-1,1]){ const cx=sx*(W/4-.005); B(W/2-.03,.68,.018,ky,cx,.47,D/2-.009,g); B(W/2-.13,.56,.006,kyV,cx,.47,D/2+.003,g); Cy(.006,.006,.05,brass,sx*.035,.5,D/2+.01,g,8); }
       // three shelves and the books
-      const sy=[.865,1.23,1.595,1.96,2.325];
-      for(let i=0;i<5;i++){ B(W-.05,.018,D-.04,ky,0,sy[i],-.01,g); const vols=shelves[i]; if(!vols) continue;
+      const sy=[.865,1.23,1.595,1.96];
+      for(let i=0;i<4;i++){ B(W-.05,.018,D-.04,ky,0,sy[i],-.01,g); const vols=shelves[i]; if(!vols) continue;
         const bg=G(0,0,-.02,0,g); let xx=-(W-.06)/2+.02; if(vols.length) xx=row(bg,vols,xx,sy[i]+.009);
                 B(.012,.2,.12,brassD,xx+.012,sy[i]+.11,-.03,g); }                                                                  // a brass bookend
       // glazed doors
       for(const sx of [-1,1]){ const cx=sx*(W/4-.005), dh=H-.03-.85; B(W/2-.02,.03,.02,ky,cx,.865+dh-.015,D/2-.01,g); B(W/2-.02,.03,.02,ky,cx,.865+.015,D/2-.01,g);
         for(const ex of [-1,1]) B(.03,dh,.02,ky,cx+ex*(W/4-.025),.865+dh/2,D/2-.01,g); plane(W/2-.08,dh-.06,glass,cx,.865+dh/2,D/2-.008,0,0,g); }
       tag(g,'jing'); OBST.push(face===0||Math.abs(face)===Math.PI?{x0:x-W/2,x1:x+W/2,z0:z-D/2,z1:z+D/2}:{x0:x-D/2,x1:x+D/2,z0:z-W/2,z1:z+W/2}); return g; };
-    const shelvesOf=list=>{ const per=[14,13,13,13,13], out=[]; let k=0; for(const n of per){ out.push(list.slice(k,k+n)); k+=n; } return out.reverse(); };
-    const C=[0,1,2,3].map(i=>shelvesOf(BOOKS.slice(i*66,i*66+66)));
+    const shelvesOf=list=>{ const per=[15,14,14,14], out=[]; let k=0; for(const n of per){ out.push(list.slice(k,k+n)); k+=n; } return out.reverse(); };
+    const C=[0,1,2,3].map(i=>shelvesOf(BOOKS.slice(i*57,i*57+57)));
     // right side (−z wall, facing +z): read from the back corner (viewer's left) toward the side door; then the left side
     cabinet(-13.18,Z0+.21,0,C[0]); cabinet(-12.13,Z0+.21,0,C[1]);
     cabinet(-12.13,Z1-.21,Math.PI,C[2]); cabinet(-13.18,Z1-.21,Math.PI,C[3]); }
@@ -404,13 +404,64 @@ window.__ZT=ZT; window.__inZT=p=>p.x>-13.8&&p.x<-5.8&&p.z>4.68&&p.z<14.92;
   SEAT_KIND.ztread={eye:1.12,pitch:-.3,front:true,sink:-.44,get label(){ return NT('ft.read',0); },get hello(){ return NT('ft.read',1); },status:()=>NT('ft.read',0)};
   SEAT_KIND.ztsit={eye:1.12,pitch:-.05,front:true,sink:-.44,get label(){ return NT('ft.tsy',0); },get hello(){ return NT('ft.tsy',1); },status:()=>NT('ft.tsy',0)};
   const READ={rows:[-10.75,-8.95],dz:.95+.6,seats:[]};      // tables 1.2 m, their inner ends 0.95 m from the axis: the door's 1.84 m stays clear
-  const sutraT=textCanvas(512,360,(c,w,h)=>{ c.fillStyle='#f3ead4'; c.fillRect(0,0,w,h); c.fillStyle='rgba(120,90,40,.08)'; for(let i=0;i<400;i++) c.fillRect(R()*w,R()*h,2,2);
-    c.strokeStyle='rgba(150,40,30,.5)'; c.lineWidth=1.5; c.strokeRect(14,14,w/2-24,h-28); c.strokeRect(w/2+10,14,w/2-24,h-28); c.fillStyle='rgba(0,0,0,.08)'; c.fillRect(w/2-3,0,6,h);
-    const txt='地藏菩薩本願經卷上|忉利天宮神通品第一|如是我聞一時佛在忉利天為母說法爾時十方無量世界不可說不可說一切諸佛及大菩薩摩訶薩皆來集會讚歎釋迦牟尼佛能於五濁惡世現不可思議大智慧神通之力調伏剛彊眾生知苦樂法各遣侍者問訊世尊';
-    c.fillStyle='#1f1a17'; c.textAlign='center'; c.textBaseline='middle'; const fs=19, cols=[]; let cur='';
-    for(const part of txt.split('|')){ for(const ch of part){ cur+=ch; if(cur.length===15){ cols.push(cur); cur=''; } } if(cur){ cols.push(cur); cur=''; } }
-    const colX=[]; for(let i=0;i<11;i++) colX.push(w-30-i*22.5-(i>=11?0:0)); cols.slice(0,22).forEach((t,i)=>{ const x=i<11?w-34-i*21:w/2-34-(i-11)*21; c.font=`${i<2?'bold ':''}${fs}px "Noto Serif TC",serif`; [...t].forEach((ch,k)=>c.fillText(ch,x,32+k*20.5)); }); });
-  const sutraM=new THREE.MeshStandardMaterial({map:sutraT,roughness:.85});
+  /* ---------- 地藏菩薩本願經 on the reading stands: the whole sutra, to read page by page ----------
+     The text (vr/dizang-jing.json) is CBETA's T13n0412 (XML TEI P5), kept as it is, punctuation and all, with CBETA's header,
+     as its notice asks; non-commercial use only. Laid out as a printed sutra book: 17 characters to a column, 10 columns to a
+     page, read right to left, two pages open at once. Clicking a stand opens it full-screen; each stand shows the spread its
+     reader last left it at (each visitor reads on their own; the page is remembered in this browser). */
+  const DZ={pages:null,spreads:null,toc:[],stands:[],cur:(()=>{ try{ return JSON.parse(localStorage.getItem('zt.dz')||'{}'); }catch{ return {}; } })()};
+  const DZ_ROWS=17, DZ_COLS=10;
+  function dzLayout(items){ const cols=[], toc=[]; const push=(t,o={})=>cols.push(Object.assign({t},o));
+    const wrap=(t,ind,o)=>{ const ch=[...t]; let first=true; while(ch.length){ const n=DZ_ROWS-(first?ind:0); push(ch.splice(0,n).join(''),Object.assign({ind:first?ind:0},o)); first=false; } };
+    for(const [k,t] of items){
+      if(k==='juan'){ if(cols.length%(DZ_COLS*2)) while(cols.length%(DZ_COLS*2)) push(''); toc.push({t,col:cols.length}); push(t,{b:1}); }
+      else if(k==='by') push(t,{ind:Math.max(0,DZ_ROWS-[...t].length),s:1});
+      else if(k==='head'){ push(''); toc.push({t,col:cols.length}); push(t,{ind:2,b:1}); }
+      else if(k==='p') wrap(t,0,{});
+      else if(k==='lg') for(const l of t) wrap(l,2,{});
+      else if(k==='juanend') push(t,{b:1,ind:0}); }
+    const src=String(NT('ft.dzui',1)||'經文取自CBETA電子佛典T13n0412（XML TEI P5，2026-10-29版）。依CBETA版權聲明，限非營利使用。');
+    if(cols.length%DZ_COLS) while(cols.length%DZ_COLS) push(''); wrap(src,0,{s:1});
+    const pages=[]; for(let i=0;i<cols.length;i+=DZ_COLS) pages.push(cols.slice(i,i+DZ_COLS)); if(pages.length%2) pages.push([]);
+    DZ.pages=pages; DZ.spreads=pages.length/2; DZ.toc=toc.map(e=>({t:e.t,sp:Math.floor(e.col/(DZ_COLS*2))})); }
+  const ROT=new Set([...'「」『』（）—…〈〉《》'] ), SMALL=new Set([...'，。、：；！？']);
+  function dzDraw(c,W,H,sp){ c.fillStyle='#f3ead4'; c.fillRect(0,0,W,H); c.fillStyle='rgba(120,90,40,.06)'; for(let i=0;i<300;i++) c.fillRect((i*137.5)%W,(i*91.7)%H,2,2);
+    c.fillStyle='rgba(0,0,0,.07)'; c.fillRect(W/2-W*.006,0,W*.012,H);
+    const m=W*.04, pw=W/2-2*m, ph=H-2*m, cw=pw/DZ_COLS, chh=ph/DZ_ROWS, fs=Math.min(cw,chh)*.8;
+    c.strokeStyle='rgba(150,40,30,.45)'; c.lineWidth=Math.max(1,W/500); c.strokeRect(W/2+m*.6,m*.6,pw+m*.8,ph+m*.8); c.strokeRect(m*.4,m*.6,pw+m*.8,ph+m*.8);
+    if(!DZ.pages){ return; }
+    c.textAlign='center'; c.textBaseline='middle';
+    [[DZ.pages[sp*2],W/2+m+pw],[DZ.pages[sp*2+1],m+pw]].forEach(([pg,right])=>{ (pg||[]).forEach((col,ci)=>{ const x=right-(ci+.5)*cw;
+      c.fillStyle=col.s?'#5a4a3a':'#1f1a17'; [...col.t].forEach((ch,ri)=>{ const y=m+((col.ind||0)+ri+.5)*chh, f=(col.s?.8:1)*fs;
+        c.font=`${col.b?'bold ':''}${f}px "Noto Serif TC",serif`;
+        if(SMALL.has(ch)){ c.font=`${f*.8}px "Noto Serif TC",serif`; c.fillText(ch,x+cw*.28,y-chh*.28); }
+        else if(ROT.has(ch)){ c.save(); c.translate(x,y); c.rotate(Math.PI/2); c.fillText(ch,0,0); c.restore(); }
+        else c.fillText(ch,x,y); }); }); });
+    c.fillStyle='#8a7a66'; c.font=`${fs*.6}px "Noto Serif TC",serif`; c.fillText(String(sp*2+1),W/2+m+pw/2,H-m*.35); c.fillText(String(sp*2+2),m+pw/2,H-m*.35); }
+  function dzStandPaint(i){ const S=DZ.stands[i]; if(!S) return; const sp=Math.min((DZ.cur[i]|0),(DZ.spreads||1)-1); dzDraw(S.ctx,S.cv.width,S.cv.height,Math.max(0,sp)); S.tex.needsUpdate=true; }
+  fetch('dizang-jing.json').then(r=>r.json()).then(d=>{ dzLayout(d.items); DZ.data=d; const redraw=()=>DZ.stands.forEach((_,i)=>dzStandPaint(i)); redraw(); if(document.fonts&&document.fonts.ready) document.fonts.ready.then(redraw); }).catch(e=>console.warn('dizang',e));
+  // the reader
+  const dzUI=document.createElement('div'); dzUI.id='dzui'; dzUI.style.cssText='position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(24,20,16,.55);font-family:"Noto Serif TC",serif';
+  dzUI.innerHTML='<div style="background:#f4efe4;color:#2b2621;border:1px solid #cfc6b4;padding:8px 10px 10px;max-width:97vw;box-sizing:border-box"><div class="bar" style="display:flex;gap:8px;align-items:center;margin-bottom:6px;font-size:14px"><span class="t" style="flex:1"></span><select class="toc" style="font:inherit;max-width:40vw"></select><button class="nx">◀</button><span class="pg" style="min-width:5em;text-align:center"></span><button class="pv">▶</button><button class="x">✕</button></div><canvas width="2" height="2" style="display:block;width:min(94vw,calc((92vh - 40px)*1.4286));height:auto"></canvas></div>';
+  document.body.appendChild(dzUI);
+  const dzC=dzUI.querySelector('canvas'), dzX=dzC.getContext('2d'); let dzAt=-1;
+  function dzShow(){ const i=dzAt, sp=Math.max(0,Math.min((DZ.cur[i]|0),DZ.spreads-1)); DZ.cur[i]=sp; try{ localStorage.setItem('zt.dz',JSON.stringify(DZ.cur)); }catch{}
+    dzDraw(dzX,dzC.width,dzC.height,sp); dzUI.querySelector('.pg').textContent=(sp+1)+' / '+DZ.spreads;
+    const sel=dzUI.querySelector('.toc'); let k=0; DZ.toc.forEach((e,j)=>{ if(e.sp<=sp) k=j; }); sel.value=String(k); dzStandPaint(i); }
+  function dzOpen(i){ if(!DZ.pages){ toast('經文載入中…',2000); return; } if(document.pointerLockElement) document.exitPointerLock();
+    const L=String(NT('ft.dzui',0)||'地藏菩薩本願經,目錄,下一頁,上一頁,關閉').split(/[,，]/); dzUI.querySelector('.t').textContent=L[0];
+    const sel=dzUI.querySelector('.toc'); sel.innerHTML='<option disabled>'+(L[1]||'目錄')+'</option>'+DZ.toc.map((e,j)=>`<option value="${j}">${e.t}</option>`).join('');
+    dzUI.querySelector('.nx').title=L[2]||'下一頁'; dzUI.querySelector('.pv').title=L[3]||'上一頁'; dzUI.querySelector('.x').title=L[4]||'關閉';
+    if(dzC.width<1400){ dzC.width=1400; dzC.height=980; }                                                     // sized only when first opened
+    dzAt=i; dzUI.style.display='flex'; dzShow(); }
+  const dzClose=()=>{ dzUI.style.display='none'; dzAt=-1; };
+  const dzGo=d=>{ if(dzAt<0) return; DZ.cur[dzAt]=Math.max(0,Math.min(DZ.spreads-1,(DZ.cur[dzAt]|0)+d)); dzShow(); };
+  dzUI.querySelector('.nx').onclick=()=>dzGo(1); dzUI.querySelector('.pv').onclick=()=>dzGo(-1); dzUI.querySelector('.x').onclick=dzClose;
+  dzUI.querySelector('.toc').onchange=e=>{ const t=DZ.toc[+e.target.value]; if(t){ DZ.cur[dzAt]=t.sp; dzShow(); } };
+  dzUI.addEventListener('pointerdown',e=>{ if(e.target===dzUI) dzClose(); });
+  dzC.addEventListener('click',e=>{ const r=dzC.getBoundingClientRect(); dzGo(e.clientX-r.left<r.width/2?1:-1); });     // the left half turns on, the right half back
+  addEventListener('keydown',e=>{ if(dzAt<0) return; if(e.key==='ArrowLeft'){ dzGo(1); } else if(e.key==='ArrowRight'){ dzGo(-1); } else if(e.key==='Escape'){ dzClose(); } else return; e.preventDefault(); e.stopImmediatePropagation(); },true);
+  ZT.dzOpen=dzOpen;
   function quanyi(x,z,rot){ const g=G(x,0,z,rot), r=.019, SH=.47;
     B(.56,.032,.46,ky,0,SH,0,g).castShadow=true; B(.5,.02,.4,mat(0x8a6a44,.85),0,SH+.017,0,g);
     for(const [sx,sz] of [[-1,1],[1,1],[-1,-1],[1,-1]]) Cy(r,r,SH,kyV,sx*.255,SH/2,sz*.205,g,10);
@@ -423,7 +474,10 @@ window.__ZT=ZT; window.__inZT=p=>p.x>-13.8&&p.x<-5.8&&p.z>4.68&&p.z<14.92;
   function readStand(x,z){ const g=G(x,.76,z,Math.PI/2);          // local +z toward the reader (+x)
     for(const sx of [-1,1]){ const l=B(.018,.012,.2,kyV,sx*.1,.005,0,g); }
     const back=G(0,.01,-.06,0,g); back.rotation.x=-.62; B(.29,.2,.01,ky,0,.1,0,back); B(.29,.02,.03,ky,0,.01,.015,back);
-    const pg=plane(.27,.19,sutraM,0,.11,.008,0,0,back); return g; }
+    const cv=document.createElement('canvas'); cv.width=700; cv.height=490; const tex=new THREE.CanvasTexture(cv); tex.colorSpace=THREE.SRGBColorSpace; tex.anisotropy=MAXANI;
+    const i=DZ.stands.length; DZ.stands.push({cv,ctx:cv.getContext('2d'),tex}); dzStandPaint(i);
+    plane(.27,.19,new THREE.MeshStandardMaterial({map:tex,roughness:.85}),0,.11,.008,0,0,back);
+    const u={type:'fotang',k:'sutra',i,aim:()=>NT('ft.aim.sutra',0)||'翻閱地藏經'}; g.traverse(o=>{ if(o.isMesh){ o.userData=u; pickables.push(o); } }); return g; }
   for(const rx of READ.rows) for(const sz of [-1,1]){ const tz=ZC+sz*READ.dz; waisted({L:1.3,D:.55,H:.76,leg:.045,x:rx,z:tz});
     for(const oz of [-.3,.3]){ const cz=tz+oz, cx=rx+.56; const ch=quanyi(cx,cz,-Math.PI/2); readStand(rx+.06,cz); { const kb=G(rx-.1,.76,cz+.17,Math.PI/2+.08); B(.13,.016,.19,mat(0x7a2a1e,.7),0,.008,0,kb); B(.122,.012,.182,mat(0xeee6d2,.9),0,.008,0,kb); }
       const si=addSeat(cx,cz,Math.PI/2,'ztread',NT('ft.read',0)); SEATS[si].ap={x:cx+.45,z:cz}; READ.seats.push(si);
@@ -463,19 +517,30 @@ window.__ZT=ZT; window.__inZT=p=>p.x>-13.8&&p.x<-5.8&&p.z>4.68&&p.z<14.92;
       pads.forEach(([y,dx,dz],i)=>{ const s0=.26-i*.022, pg=G(dx,y+.22,sg*dz,0,g); tube([[0,-.02,0],[-dx*.7,-.06,-sg*dz*.7]],.014,bark,pg,6,6,.01);
         for(let k=0;k<11;k++){ const a=R()*6.28, r=R()*s0*.75, b=Sp(s0*(.32+R()*.22),k%3?needles:needlesL,Math.cos(a)*r,(R()-.3)*.05,Math.sin(a)*r,pg,10,7); b.scale.y=.42; } });
       tag(g,'pine'); OBST.push({x0:X1-.8,x1:X1-.3,z0:z-.25,z1:z+.25}); } }
-  // by the door (front wall, the door on the axis): a shoe bench and a slipper rack to one side, the wash stand to the other
-  { const dg=G(X1-.2,0,ZC+1.25,-Math.PI/2);                                                                         // shoe bench, along the wall
-    B(.8,.03,.3,ky,0,.4,0,dg); for(const sx of [-1,1]) B(.03,.4,.28,kyV,sx*.37,.2,0,dg); B(.74,.02,.24,ky,0,.12,0,dg); tag(dg,'shoe'); OBST.push({x0:X1-.36,x1:X1-.04,z0:ZC+.85,z1:ZC+1.65});
-    const rk=G(X1-.18,0,ZC+3.0,-Math.PI/2), sl=mat(0x6a5a48,.9), sole=mat(0x2a2420,.9);
-    for(const y of [.06,.26]) B(.7,.015,.26,ky,0,y,0,rk); for(const sx of [-1,1]) for(const sz of [-1,1]) B(.02,.34,.02,kyV,sx*.34,.17,sz*.12,rk);
-    for(let i=0;i<4;i++) for(const [y,k] of [[.075,0],[.275,1]]) for(const ox of [-.035,.035]){ if(k&&i>1) continue; const x=-.25+i*.165+ox; B(.06,.012,.22,sole,x,y,0,rk); const u=B(.062,.03,.08,sl,x,y+.02,.05,rk); }
-    tag(rk,'shoe'); OBST.push({x0:X1-.33,x1:X1-.03,z0:ZC+2.62,z1:ZC+3.38});
-    const ws=waisted({L:.48,D:.42,H:.78,leg:.04,x:X1-.26,z:ZC-1.3}), wt=G(X1-.26,.78,ZC-1.3);
-    Lt([[0,0],[.07,0],[.08,.01],[.15,.06],[.17,.085],[.165,.09],[.15,.075],[.075,.02],[0,.02]],porcelain,0,0,0,wt,40);
-    const wtr=new THREE.Mesh(new THREE.CircleGeometry(.12,24),water); wtr.rotation.x=-Math.PI/2; wtr.position.y=.055; wt.add(wtr);
-    const ew=G(0,0,.17,0,wt); Lt([[0,0],[.035,0],[.045,.04],[.04,.09],[.025,.12],[.02,.16],[.03,.175],[0,.175]],brass,0,0,0,ew,24); tube([[.03,.06,0],[.07,.11,0],[.09,.16,0]],.007,brass,ew,10,6,.004); tube([[-.03,.15,0],[-.07,.13,0],[-.06,.05,0],[-.035,.04,0]],.005,brass,ew,10,5);
-    const towel=B(.012,.22,.16,mat(0xf0ece2,.95),-.25,-.13,0,wt); Cy(.006,.006,.22,kyV,-.245,-.02,0,wt,8).rotation.x=Math.PI/2;
-    tag(ws,'wash'); tag(wt,'wash'); }
+  // outside the door, one under each window: a low two-tier shoe rack in 櫸木, the shoes left there in pairs; inside, by the
+  // door, a wash stand after the old six-legged 面盆架: a brass basin in a ring on six legs, the two back legs rising to a
+  // crest rail with upturned ends, a towel over it
+  { const OUT=X1+.3+.2;                                                                                          // the court side of the front wall
+    const shoeM=[mat(0x2a2420,.7),mat(0x5a4632,.75),mat(0x1e2430,.7)], soleM=mat(0xd8d0c0,.8);
+    for(const sz of [-1,1]){ const z=ZC+sz*1.485, rk=G(OUT,0,z,-Math.PI/2);
+      for(const y of [.06,.27]) B(.9,.018,.3,ky,0,y,0,rk); B(.9,.024,.3,ky,0,.45,0,rk);
+      for(const sx of [-1,1]) B(.024,.46,.3,kyV,sx*.438,.23,0,rk);
+      const pairs=sz<0?[[0,.065,0],[1,.065,1],[2,.275,2]]:[[0,.065,1],[1,.275,0],[2,.275,1]];
+      for(const [i,y,c] of pairs) for(const ox of [-.045,.045]){ const x=-.28+i*.28+ox, sh=G(x,y,0,0,rk); B(.07,.012,.24,soleM,0,.006,0,sh); const up=B(.072,.05,.2,shoeM[c],0,.035,-.015,sh); }
+      tag(rk,'shoe'); OBST.push({x0:OUT-.16,x1:OUT+.16,z0:z-.46,z1:z+.46}); }
+    const wx=X1-.3, wz=ZC-1.4, ws=G(wx,0,wz,-Math.PI/2), hgt=.72;                                                  // local −z toward the wall
+    for(let i=0;i<6;i++){ const a=i*Math.PI/3+Math.PI/6, lx=Math.cos(a)*.2, lz=Math.sin(a)*.2, back=lz<-.05, Hh=back?1.62:hgt+.05;
+      const l=Cy(.016,.014,Hh,kyV,lx,Hh/2,lz,ws,10); l.castShadow=true; if(!back) Sp(.022,ky,lx,hgt+.06,lz,ws,10,8); }
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(.2,.014,8,6),ky); ring.rotation.x=Math.PI/2; ring.rotation.z=Math.PI/6; ring.position.y=hgt; ws.add(ring);
+    for(const y of [.18,.42]){ const r=new THREE.Mesh(new THREE.TorusGeometry(.2,.01,6,6),kyV); r.rotation.x=Math.PI/2; r.rotation.z=Math.PI/6; r.position.y=y; ws.add(r); }
+    Lt([[0,0],[.1,0],[.16,.02],[.2,.06],[.215,.075],[.21,.08],[.195,.068],[.15,.03],[.1,.012],[0,.012]],brass,0,hgt-.03,0,ws,48);
+    const wtr=new THREE.Mesh(new THREE.CircleGeometry(.17,32),water); wtr.rotation.x=-Math.PI/2; wtr.position.y=hgt+.035; ws.add(wtr);
+    const bz=-Math.sin(Math.PI/3)*.2;                                                                            // the back legs' line
+    B(.17,.36,.016,ky,0,1.25,bz,ws);                                                                             // a plain panel between the tall legs
+    const crest=shp(q=>{ q.moveTo(-.3,0); q.lineTo(.3,0); q.quadraticCurveTo(.34,.0,.36,.05); q.quadraticCurveTo(.33,.04,.3,.035); q.lineTo(-.3,.035); q.quadraticCurveTo(-.33,.04,-.36,.05); q.quadraticCurveTo(-.34,0,-.3,0); q.closePath(); });
+    const cr=ext(crest,.035,ky,ws,.004); cr.position.set(0,1.62,bz-.0175);
+    const tw=G(0,1.6,bz+.02,0,ws), towM=mat(0xf2eee4,.95); B(.3,.012,.03,towM,0,.03,0,tw); B(.3,.34,.008,towM,0,-.14,.02,tw); B(.3,.3,.008,towM,0,-.14,-.03,tw);
+    tag(ws,'wash'); OBST.push({x0:wx-.25,x1:wx+.25,z0:wz-.25,z1:wz+.25}); }
 
   /* ---------- the chandelier: the 過廳's pattern (antique bronze, a frosted bowl with a collar, six scrolled arms, frosted tulip
      shades opening upward, a chain to a ceiling rose), on the axis over the aisle between the reading tables ---------- */
@@ -507,6 +572,9 @@ window.__ZT=ZT; window.__inZT=p=>p.x>-13.8&&p.x<-5.8&&p.z>4.68&&p.z<14.92;
   // two small spots under the roof timbers 1.3 m out from the wall, crossing onto the picture at about 30° to the wall
   const SPOT=[-1,1].map(s2=>{ const x=X0+1.3, y=roof(x)-.12, l=new THREE.SpotLight(0xfff0dc,0,6,.2,.55,1.2); l.position.set(x,y,ZC+s2*.55); l.target.position.set(X0,SC.bot+.2,ZC-s2*.08); scene.add(l,l.target);
     const g=G(x,y+.06,ZC+s2*.55); Cy(.035,.03,.1,mat(0x2a2420,.4,{metalness:.5}),0,0,0,g,14).rotation.z=-.9; return l; });
+  // the back wall either side of the picture is left bare and washed with light instead: from each side a hidden spot in the
+  // ceiling 1 m out from the wall throws a soft, warm scallop down the plaster, brightest at the top, fading toward the dado
+  const WASH=[-1,1].map(s2=>{ const z=ZC+s2*2.9, x=X0+1.0, l=new THREE.SpotLight(0xffd9a8,0,5.5,.62,1,1.4); l.position.set(x,roof(x)-.06,z); l.target.position.set(X0,1.3,z); l.userData.lbl='牆面洗牆燈'; scene.add(l,l.target); return l; });
   // the hall's main light, hidden under the ridge over the altar: with the chandelier's, a third more per square metre than 學鳩齋
   const MAIN=new THREE.PointLight(0xffe2bc,0,11,1.65); MAIN.position.set(-11.6,3.3,ZC); MAIN.userData.lbl='主燈'; scene.add(MAIN); ZT.MAIN=MAIN;
 
@@ -618,7 +686,7 @@ window.__ZT=ZT; window.__inZT=p=>p.x>-13.8&&p.x<-5.8&&p.z>4.68&&p.z<14.92;
     const sk=FP.k; SCR.g.visible=sk>.004; SCR.g.scale.y=Math.max(.001,sk); SCR.bar.position.y=SCR.top-SCR.H*sk-.015; SCR.bar.visible=sk>.004;
     SCR.im.visible=sk>.995&&FP.has; SCR.pjBody.position.y=SCR.py-.25*sk;
     const zk=prepZK()?.6:1; CH.L.intensity=38*k*(1-.4*sk)*zk; MAIN.intensity=36*k*(1-.6*sk)*(prepZK()?.35:1); CH.bulb.emissiveIntensity=(.5+.2*night)*(1-.4*sk)*zk*(window.__roomMul?window.__roomMul('H-zt'):1);
-    PL.intensity=(3.2+1.6*night)*k*(1-.7*sk)*(window.__roomMul?window.__roomMul('H-zt'):1); for(const l of SPOT) l.intensity=(5+3*night)*k*(1-sk)*(1-.3*CANDLE.k)*(window.__roomMul?window.__roomMul('H-zt'):1); if(CANDLE.silk) CANDLE.silk.emissiveIntensity=.85*CANDLE.k*fl; SC.pm.emissiveIntensity=.04+.05*night;
+    PL.intensity=(3.2+1.6*night)*k*(1-.7*sk)*(window.__roomMul?window.__roomMul('H-zt'):1); for(const l of WASH) l.intensity=(5+3*night)*k*(1-.5*sk)*(window.__roomMul?window.__roomMul('H-zt'):1); for(const l of SPOT) l.intensity=(5+3*night)*k*(1-sk)*(1-.3*CANDLE.k)*(window.__roomMul?window.__roomMul('H-zt'):1); if(CANDLE.silk) CANDLE.silk.emissiveIntensity=.85*CANDLE.k*fl; SC.pm.emissiveIntensity=.04+.05*night;
     // the incense: a stick laid in the ash, burning from the far end toward the near one
     let lit=HOUSE.inc||0, el=(Date.now()-lit)/1000; const dur=incDur(); { const zm=zkMin(); if(!(lit&&el>=0&&el<dur)&&zm>=ZK.prep&&zm<ZK.prep+dur/60){ lit=Date.now()-(zm-ZK.prep)*60000; el=(Date.now()-lit)/1000; } } const burn=lit&&el>=0&&el<dur;
     INC.glow.visible=!!burn; let ez=0; if(burn){ ez=INC.len/2-INC.len*(el/dur); INC.glow.position.z=ez; INC.glowM.opacity=.55+.25*Math.sin(t*3); }
@@ -646,10 +714,11 @@ window.__ZT=ZT; window.__inZT=p=>p.x>-13.8&&p.x<-5.8&&p.z>4.68&&p.z<14.92;
     case 'cab': toast(NT('ft.cab',0),4000); return;
     case 'qing': toast(NT('ft.qing',0)||'大磬。早課開始和結束時，玉姨各打一聲。',4000); qingSound(); return;
     case 'buddha': toast(NT('ft.buddha',0)||'釋迦牟尼佛，鎏金銅像，右手觸地。',4000); return;
+    case 'sutra': dzOpen(u.i|0); return;
     case 'jing': toast(NT('ft.jing',0)||'經櫃：大正新脩大藏經一百冊。右邊第一到五十五冊，左邊第五十六到一百冊和課誦本。',5000); return;
     case 'tea': toast(NT('ft.tea',0)||'茶几上一把青白瓷壺、兩個杯子。',3500); return;
     case 'pine': toast(NT('ft.pine',0)||'羅漢松，白瓷盆。水生每週修剪。',3500); return;
-    case 'shoe': toast(NT('ft.shoe',0)||'進正廳脫鞋，換上室內拖鞋。',3500); return;
+    case 'shoe': toast(NT('ft.shoe',0)||'鞋子脫在門外的鞋架上，再進正廳。',3500); return;
     case 'wash': toast(NT('ft.wash',0)||'淨手台：拜佛、翻經之前先洗手。',3500); return;
     case 'muyu': toast(NT('ft.muyu',0)||'木魚，早課唸誦時定拍子。',4000); muyuSound(); return;
     case 'chant': { const L=chantList(); if(!L.length) return toast(NT('ft.chantNone',0)||'唸佛機裡還沒有佛號。',4000);

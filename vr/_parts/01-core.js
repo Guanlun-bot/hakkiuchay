@@ -175,7 +175,6 @@ const stone = new THREE.MeshStandardMaterial({map:T.granite,bumpMap:T.graniteBum
 const trim = new THREE.MeshStandardMaterial({color:0xb4ad98,roughness:.88});
 const ridgeClay = new THREE.MeshStandardMaterial({color:0xa06148,roughness:.84});
 const timber = new THREE.MeshStandardMaterial({color:0x583f34,roughness:.8});
-const sillBrick = std(T.brick,3,.55);
 const stonePaving = ctex(512,512,(g,w,h)=>{
   g.fillStyle='#77746e'; g.fillRect(0,0,w,h);
   const random=rnd(37);
@@ -370,9 +369,6 @@ for(const side of [-1,1]){
   axialHalls.push({hall,name:side===-1?'前大廳':'後大廳'});
 }
 const gateHall=matchingRange(2*FIRST.cx-hallOffset,courtAxis,-Math.PI/2); gateHall.scale.x=SIDE_SCALE; gateHall.userData.side=true;
-// Recessed corner galleries with low hipped roofs beneath the adjoining eaves.
-const cornerInner=4.56, cornerOuter=7.64;
-const cornerSpan=cornerOuter-cornerInner;
 var PINE=null, LANTERNS=[], EARLY_OBST=[];
 // Outer windows, built per building so each one meets its corner:
 // the long halls are only visible up to where the side halls start; the side halls show their whole front.

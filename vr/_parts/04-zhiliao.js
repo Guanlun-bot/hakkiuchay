@@ -188,8 +188,6 @@ const FACE=[0,Math.PI/2,Math.PI]; const faceYaw=c=>c===-1?-Math.PI/2:FACE[c];
 const TX=px=>ZP.left-(px-115)/390*ZP.tatami, TZ=py=>(ZP.back-ZP.tokoDepth)-(py-285)/390*ZP.tatami;
 const OB=(x0,x1,z0,z1)=>OBST.push({x0:Math.min(x0,x1),x1:Math.max(x0,x1),z0:Math.min(z0,z1),z1:Math.max(z0,z1)});
 /* ---------- materials ---------- */
-const huanghuali=new THREE.MeshStandardMaterial({color:0x7c4b28,roughness:.42});
-const huangDark=new THREE.MeshStandardMaterial({color:0x4a2c1a,roughness:.48});
 const darkWood=new THREE.MeshStandardMaterial({color:0x2e1d14,roughness:.5});
 // solid wood with grain, for the tea room's tables, stools and benches: one texture per wood, laid along the length of
 // tops and rails (H) or up the legs (V)
@@ -213,7 +211,6 @@ const ember=new THREE.MeshStandardMaterial({color:0x1a1210,emissive:0xff5a1a,emi
 const emberGF=ember.clone();
 const pewter=new THREE.MeshStandardMaterial({color:0xa9aaa4,metalness:.75,roughness:.38});
 const plaster=new THREE.MeshStandardMaterial({color:0xc9b28c,roughness:1});
-const greyStone=new THREE.MeshStandardMaterial({color:0xb4b2ad,roughness:.9});
 const bronzeOld=new THREE.MeshStandardMaterial({color:0x6a5236,metalness:.6,roughness:.45});
 ZL_LIVE.push(ember,emberGF);
 const lathe=(pts,mat,seg=28)=>new THREE.Mesh(new THREE.LatheGeometry(pts.map(([r,y])=>new THREE.Vector2(r,y)),seg),mat);
@@ -676,7 +673,6 @@ function pleatFloorLamp(x,z){ const b=new THREE.Mesh(new THREE.SphereGeometry(.1
   const i=FLOOR_LAMPS.length, pick={type:'floorlamp',i}; FLOOR_LAMPS.push({fx,key:'FL'+i});
   const sh=pleatedShade(.09,.26,.3,glow); sh.position.set(x,1.45,z); scene.add(sh); sh.traverse(o=>{ if(o.isMesh){ o.userData=pick; pickables.push(o); } }); OB(x-.2,x+.2,z-.2,z+.2); }
 pleatFloorLamp(-6.62,22.78);
-const FISH=[];
 const fireplace={on:false,light:null,flames:[],glow:null};
 
 // a plain old enamel pendant over the gongfu table: white bell shade, brass cap, cloth cord
@@ -793,7 +789,7 @@ function stdPot(parent,x,y,z,R,mat,ry=0,pick=null){ const g=new THREE.Group(); g
   const ear=new THREE.Mesh(new THREE.TorusGeometry(.3,.075,10,28,Math.PI*1.55),mat); ear.position.set(-1.22,.55,0); ear.rotation.z=Math.PI*.225; g.add(ear);
   if(pick){ for(const m of [body,lid,sp,ear]){ m.userData=pick; pickables.push(m); } }
   return g; }
-const zini=new THREE.MeshStandardMaterial({color:0x5c3527,roughness:.62}), pewterGF=new THREE.MeshStandardMaterial({color:0xa9a69c,metalness:.75,roughness:.32});
+const pewterGF=new THREE.MeshStandardMaterial({color:0xa9a69c,metalness:.75,roughness:.32});
 // on the table (Fujian gongfu): the 朱泥 pot in a small pewter 壺承, four cups on a round pewter 茶船, a folded 茶巾 and the 茶則
 var GF_FAN=null;
 const PINZI=[];

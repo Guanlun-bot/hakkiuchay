@@ -78,8 +78,16 @@ var TWP=(()=>{
   // keep the terrace steps and the crag noise below off the roads: 18y-roads-baked.js (loaded before this file) holds
   // each road's actual routed line, hairpins included, from tools/bake-roads.mjs — the straight hand-drawn control
   // points in ROADS2 below aren't where a switchback really runs, so this checks the baked line itself, not those
-  const roadFade=(mx,my)=>{ if(typeof ROADS_BAKED==='undefined') return 0; let d=1e9;
-    for(const id in ROADS_BAKED){ const m=ROADS_BAKED[id].m; for(let i=0;i<m.length-1;i++){ const q=segD(mx,my,m[i][0],m[i][1],m[i+1][0],m[i+1][1])[0]; if(q<d){ d=q; if(d<1.1) return 1; } } }
+  // only a road closer than 3.2 map units matters (farther gives 0), so the baked segments are filed once into 4-unit
+  // cells, each cell listing every segment that comes within 3.2 of it; a point then checks only its own cell's few
+  // segments instead of every road in the township. Same answer to the last bit, far less work for the height grids.
+  const RF=(()=>{ if(typeof ROADS_BAKED==='undefined') return null; const C=4, R=3.2, cells=new Map(), segs=[];
+    for(const id in ROADS_BAKED){ const m=ROADS_BAKED[id].m; for(let i=0;i<m.length-1;i++){ const s=[m[i][0],m[i][1],m[i+1][0],m[i+1][1]]; segs.push(s);
+      const i0=Math.floor((Math.min(s[0],s[2])-R)/C), i1=Math.floor((Math.max(s[0],s[2])+R)/C), j0=Math.floor((Math.min(s[1],s[3])-R)/C), j1=Math.floor((Math.max(s[1],s[3])+R)/C);
+      for(let a=i0;a<=i1;a++) for(let b=j0;b<=j1;b++){ const k=a*65536+b; let L=cells.get(k); if(!L) cells.set(k,L=[]); L.push(s); } } }
+    return {C,cells}; })();
+  const roadFade=(mx,my)=>{ if(!RF) return 0; const L=RF.cells.get(Math.floor(mx/RF.C)*65536+Math.floor(my/RF.C)); if(!L) return 0; let d=1e9;
+    for(const s of L){ const q=segD(mx,my,s[0],s[1],s[2],s[3])[0]; if(q<d){ d=q; if(d<1.1) return 1; } }
     return 1-sm(d,1.1,3.2); };
   function elevM(mx,my){
     let sw=0, se=0; for(const [ax,ay,ae] of ANCHORS){ const d2=(mx-ax)**2+(my-ay)**2+60, w=1/(d2*d2); sw+=w; se+=w*ae; } let e=se/sw;
@@ -220,11 +228,14 @@ var TWP=(()=>{
     if(inPoly(x,z,POOL_L)){ const d=polyD(x,z,POOL_L); if(!best||d>best.d) best={y:POOL_Y,d,pool:true}; }
     const [mx,my]=l2m(x,z); if(mx>coastX(my)-2&&elevM(mx,my)<0) return {y:0,d:99,sea:true};
     return best; }
+  let POOL_BOX=null;
   function elevL(x,z){
     const [mx,my]=l2m(x,z); let e=elevM(mx,my);
     for(const R of RIVERS){ const B=R.box; if(x<B[0]||x>B[1]||z<B[2]||z>B[3]) continue; const [d,w]=riverAt(x,z,R), hw=R.hw;
       if(d<hw+70){ const bed=R.brook?(d<hw+9?w-.6:w-.6+(d-hw-9)*.35):d<hw?w-R.dep*(1-(d/hw)**2)-.3:w+.4+(d-hw)*.22; if(bed<e) e=bed; } }   // the brooks are narrower than the 20 m grid: a broad wet floor keeps them in sight
-    { const d=polyD(x,z,POOL_L), inside=inPoly(x,z,POOL_L); const bed=inside?POOL_Y-1.4-9.6*sm(d,0,130):POOL_Y+.5+d*.2; if(inside||d<70) e=Math.min(e,bed); }
+    // farther than 70 m outside the pool's box the pool cannot touch this point (and it cannot be inside): skip the 48 edges
+    const PB=POOL_BOX||(POOL_BOX=POOL_L.reduce((b,p)=>[Math.min(b[0],p[0]),Math.max(b[1],p[0]),Math.min(b[2],p[1]),Math.max(b[3],p[1])],[1e9,-1e9,1e9,-1e9]));
+    if(x>PB[0]-70&&x<PB[1]+70&&z>PB[2]-70&&z<PB[3]+70){ const d=polyD(x,z,POOL_L), inside=inPoly(x,z,POOL_L); const bed=inside?POOL_Y-1.4-9.6*sm(d,0,130):POOL_Y+.5+d*.2; if(inside||d<70) e=Math.min(e,bed); }
     // 河口沙洲: a shoal just inside 大陂溪's mouth, near (1560,274) (l coords), may break the surface at low flow
     { const d=Math.hypot(x-1560,z-274); if(d<70) e=Math.max(e,-.3+.9*(1-(d/70)**2)); }
     // the house's fields: flat and just under the paddies' own ground, easing out to the land round them

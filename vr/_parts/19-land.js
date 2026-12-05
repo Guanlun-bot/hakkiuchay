@@ -67,9 +67,6 @@ const RIVER=(()=>{ const D=TWP.RIVERS.find(r=>r.id==='down').P.filter(([x,z])=>x
   const n=64, A=[], B=[]; for(let i=0;i<=n;i++){ const u=.015+.97*i/n, p=c.getPointAt(u), t=c.getTangentAt(u), l=Math.hypot(t.x,t.z)||1; A.push(new THREE.Vector3(p.x-t.z/l*5,0,p.z+t.x/l*5)); B.push(new THREE.Vector3(p.x+t.z/l*5,0,p.z-t.x/l*5)); }
   return new THREE.CatmullRomCurve3([...A,...B.reverse()],true,'catmullrom',.5); })();
 for(let i=0;i<480;i++){ const p=RIVER.getPointAt(i/480); RIVER_BANK.push([p.x,p.z]); }
-const segDist=(px,pz,a,b)=>{ const dx=b[0]-a[0], dz=b[1]-a[1], l=dx*dx+dz*dz||1; let t=((px-a[0])*dx+(pz-a[1])*dz)/l; t=t<0?0:t>1?1:t; return Math.hypot(a[0]+dx*t-px,a[1]+dz*t-pz); };
-const polyDist=(x,z,P,closed)=>{ let d=1e9; const n=P.length; for(let i=0;i<(closed?n:n-1);i++){ const q=segDist(x,z,P[i],P[(i+1)%n]); if(q<d) d=q; } return d; };
-const inPolyXZ=(x,z,P)=>{ let c=false; for(let i=0,j=P.length-1;i<P.length;j=i++){ const xi=P[i][0],zi=P[i][1],xj=P[j][0],zj=P[j][1]; if(((zi>z)!==(zj>z))&&(x<(xj-xi)*(z-zi)/(zj-zi)+xi)) c=!c; } return c; };
 const LAND=(()=>{
   const C={x:19,z:9.8}, BLOCK={x0:-15.6,x1:46.9,z0:-6.6,z1:26.2}, FORE={x0:46.9,x1:53.55,z0:-4.55,z1:24.15};   // the front court with its low walls: the paths outside stop at the wall
   const YARD={x0:BLOCK.x0-1.4,x1:FORE.x1+1.4,z0:BLOCK.z0-1.4,z1:BLOCK.z1+1.4}, FIELD={x0:-195,x1:250,z0:-185,z1:205}, DIKE={dx:16,dz:12,ox:3,oz:3.8,w:.45};
@@ -206,7 +203,6 @@ const HILLS=(()=>{ const E0=TWP.E0, h=(x,z)=>TWP.heightAt(x,z)-E0;
   return {h,raw:h,near:h,far:h,slope,fbm:(x,z,o)=>TWP.fbm(x,z,o),insideLoop:()=>false,riverD:(x,z)=>TWP.water(x,z)?0:99}; })();
 window.__HILLS=HILLS;
 const FOOT=[];   // footprints of the township's buildings you cannot walk through: {x,z,hw,hd,yaw} (19c)
-var FARB=null;   // (the old far bank on foot; gone)
 // ---- water, shared by the river, the ponds and the paddies: ripples from one tileable slope texture drifting in
 // layers; the colour is what you see through the water (bed, darkening and turning green with depth) and what it
 // reflects (the hills and sky, more of it the flatter you look), plus the sun's glitter.
@@ -460,7 +456,6 @@ function mergeGeo(gs){ const pos=[], nor=[], col=[]; let hasCol=false; for(const
 // the sea floor — on a 400 m grid. Coloured by height, slope and what grows there: paddies and fields on the fan and
 // the plains, grey round the villages, woods up the slopes, high grass and rock on the range, sand along the shore;
 // far slopes fade blue into the haze.
-const PEAKS=[];
 { const ss=THREE.MathUtils.smoothstep, E0=TWP.E0, G=TWP.G, W=G.nE+1;
   const upward=g=>{ const N=g.attributes.normal; let s=0; for(let i=0;i<N.count;i+=7) s+=N.getY(i); if(s>=0) return; const I=g.index.array; for(let i=0;i<I.length;i+=3){ const t=I[i+1]; I[i+1]=I[i+2]; I[i+2]=t; } g.index.needsUpdate=true; g.computeVertexNormals(); };
   const hm=new THREE.MeshLambertMaterial({vertexColors:true});

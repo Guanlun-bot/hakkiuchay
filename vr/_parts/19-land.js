@@ -874,12 +874,11 @@ ZL_ANIM.push(dt=>{ const S=SPOON; if(!S.birds.length) return; const t=performanc
     B.wings.forEach(w=>w.visible=false); B.legs.forEach(l=>l.visible=true);
     const wx=C.x+B.ox+Math.sin(t*.05+B.ph)*1.5, wz=C.z+B.oz+Math.cos(t*.04+B.ph)*1.2; B.g.position.set(wx,LAND.GY-.06,wz); B.g.rotation.y=Math.sin(t*.05+B.ph)>0?B.ph:B.ph+Math.PI;
     if(B.sleep){ B.neck.rotation.z=.9; B.head.rotation.z=1.4; B.head.rotation.y=2.6; } else { B.neck.rotation.z=-1.05; B.head.rotation.z=-.5; B.head.rotation.y=Math.sin(t*3+B.ph)*.55; } } });
-// ---- egrets standing in the paddies, a few flying over
+// ---- egrets standing in the paddies
 const EGRETS=[]; { const wm=new THREE.MeshLambertMaterial({color:0xf6f4ee}), bk=new THREE.MeshLambertMaterial({color:0xd9a830});
   const bird=()=>{ const g=new THREE.Group(); const b=new THREE.Mesh(new THREE.SphereGeometry(.13,8,6),wm); b.scale.set(1.7,1,1); b.position.y=.55; g.add(b); const n=new THREE.Mesh(new THREE.CylinderGeometry(.025,.03,.35,5),wm); n.position.set(.16,.75,0); n.rotation.z=-.5; g.add(n); const bl=new THREE.Mesh(new THREE.ConeGeometry(.02,.14,5),bk); bl.position.set(.3,.86,0); bl.rotation.z=-1.6; g.add(bl);
     for(const s of [-1,1]){ const l=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,.45,4),bk); l.position.set(0,.22,s*.04); g.add(l); } const wg=[]; for(const s of [-1,1]){ const w=new THREE.Mesh(new THREE.PlaneGeometry(.5,.18),new THREE.MeshLambertMaterial({color:0xf6f4ee,side:THREE.DoubleSide})); w.position.set(0,.58,s*.25); w.rotation.x=Math.PI/2; g.add(w); w.visible=false; wg.push(w); } g.userData.wings=wg; scene.add(g); ZL_DYN.push(g); return g; };
-  for(let i=0;i<10;i++){ let x,z; do{ x=-160+RAND()*240; z=-150+RAND()*320; }while(!LAND.paddy(x,z)||Math.hypot(x-LAND.C.x,z-LAND.C.z)<45); const g=bird(); g.position.set(x,LAND.GY,z); g.rotation.y=RAND()*6.28; EGRETS.push({g,x,z,fly:false}); }
-  for(let i=0;i<5;i++){ const g=bird(); g.userData.wings.forEach(w=>w.visible=true); g.children.slice(5,7).forEach(l=>l.visible=false); EGRETS.push({g,fly:true,ph:i*.6}); } }
+  for(let i=0;i<10;i++){ let x,z; do{ x=-160+RAND()*240; z=-150+RAND()*320; }while(!LAND.paddy(x,z)||Math.hypot(x-LAND.C.x,z-LAND.C.z)<45); const g=bird(); g.position.set(x,LAND.GY,z); g.rotation.y=RAND()*6.28; EGRETS.push({g,x,z,fly:false}); } }
 // ---- sampans on the river: a fixed timetable everyone shares; forty seconds at the jetty and at the far landing each round
 const BOATS=[]; const BOAT_V=2.4, DWELL=40, RLEN=RIVER.getLength(); const uDock=(()=>{ let best=0,bd=1e9; for(let i=0;i<500;i++){ const p=RIVER.getPointAt(i/500), d=Math.hypot(p.x-(LAND.DOCK.x1+3),p.z-(LAND.DOCK.z0+LAND.DOCK.z1)/2); if(d<bd){ bd=d; best=i/500; } } return best; })();
 // the far landing: a plank pier off the east bank below the bend (磺水嶺's side), out to the boats' round
@@ -1027,8 +1026,8 @@ ZL_ANIM.push(dt=>{ dt=dt||.016; const now=Date.now(), t=performance.now()/1000; 
     if(f.kind==='walk'){ const k=(ph*.4)%120, x=f.base.x+(k<60?k:120-k), z=Math.round((f.base.z-LAND.DIKE.oz)/LAND.DIKE.dz)*LAND.DIKE.dz+LAND.DIKE.oz; f.g.position.set(x,0,z); f.g.rotation.y=k<60?-Math.PI/2:Math.PI/2; const sw=Math.sin(ph*5)*.5; P.legs[0].rotation.x=sw; P.legs[1].rotation.x=-sw; P.arms[0].rotation.x=-sw*.5; P.arms[1].rotation.x=1.2; f.g.visible=!(m<330); }
     if(f.kind==='herd'){ f.g.position.set(BUF.x-1.4*Math.cos(BUF.yaw)+1.1*Math.sin(BUF.yaw),LAND.GY,BUF.z+1.4*Math.sin(BUF.yaw)+1.1*Math.cos(BUF.yaw)); f.g.rotation.y=BUF.yaw; f.g.visible=m>=1020&&m<1110||m>=360&&m<420; const sw=Math.sin(ph*5)*.4; P.legs[0].rotation.x=sw; P.legs[1].rotation.x=-sw; } }
 
-  // egrets: standing birds start up when you come close; a few circle the fields
-  for(const e of EGRETS){ if(e.fly){ const a=t*.08+e.ph, r=60; e.g.position.set(LAND.C.x-40+Math.cos(a)*r,18+Math.sin(t*.5+e.ph)*2,LAND.C.z+Math.sin(a)*r*.7); e.g.rotation.y=-a; e.g.userData.wings.forEach((w,i)=>w.rotation.x=Math.PI/2+Math.sin(t*6+e.ph)*.6*(i?1:-1)); continue; }
+  // egrets: standing birds start up when you come close
+  for(const e of EGRETS){
     const d=Math.hypot(ME.x-e.x,ME.z-e.z); if(d<9&&!e.up){ e.up=t; } if(e.up){ const k=t-e.up; e.g.position.set(e.x+k*2,LAND.GY+Math.min(25,k*3),e.z+k*1.2); e.g.userData.wings.forEach(w=>w.visible=true); if(k>14){ e.up=0; e.g.position.set(e.x,LAND.GY,e.z); e.g.userData.wings.forEach(w=>w.visible=false); } } }
   // fireflies after dark
   const night=SKY_DAY<.3; FLY.m.uniforms.uOn.value=night?1:0; if(night){ const a=FLY.pos; FLY.base.forEach(([x,z,y],i)=>{ a[i*3]=x+Math.sin(t*.3+i)*1.5; a[i*3+1]=y+Math.sin(t*.7+i*1.3)*.3; a[i*3+2]=z+Math.cos(t*.25+i)*1.5; }); FLY.p.geometry.attributes.position.needsUpdate=true; }

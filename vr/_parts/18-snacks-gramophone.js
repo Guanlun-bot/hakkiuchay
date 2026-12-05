@@ -119,7 +119,6 @@ const millTime=()=>{ const T=taipeiNow(), B=MEALS[0].at, r=T.min-B; return r>=-6
     const t=performance.now()/1000; puffs.forEach((p,i)=>{ if(!at){ p.visible=false; return; } const ph=(t*.45+i/puffs.length)%1; p.visible=true; p.position.set(at.x+Math.sin(i*2.3+t)*.05,at.y+ph*.7,at.z+Math.cos(i*1.7)*.05); p.material.opacity=(1-ph)*.3; p.scale.setScalar(.6+ph*1.4); }); }); }
 
 /* ---- the dishes ---- */
-const SNK_DYN=[];
 const snMat=c=>new THREE.MeshStandardMaterial({color:c,roughness:.7});
 function snMesh(s){ const g=new THREE.Group(), [a,b]=s.col, porc=snMat(0xf6f3ec), M=(geo,m,x,y,z)=>{ const o=new THREE.Mesh(geo,m); o.position.set(x,y,z); g.add(o); return o; };
   const plate=r=>M(new THREE.CylinderGeometry(r,r*.8,.015,20),porc,0,.008,0);
@@ -187,7 +186,6 @@ FOOD_EXTRA.push((pane)=>{ const L=(HOUSE.orders||[]).filter(o=>Date.now()<oTimes
   d.querySelector('#bsn').onclick=()=>snackMenu('xu'); pane.append(d); });
 
 /* ---- a meal for guests ---- */
-const GMEAL={on:false};
 window.__guestMealOn=()=>{ const G=HOUSE.gmeal; if(!G) return false; const now=Date.now(); return now>=G.at-60000&&now<G.at+75*60000; };
 const gmTimes=G=>({cook:G.at-Math.min(25,Math.max(6,(G.at-G.t0)/60000))*60000,lay:G.at-60000,end:G.at+75*60000});
 let GM=null;

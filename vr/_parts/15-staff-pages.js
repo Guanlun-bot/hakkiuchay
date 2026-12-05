@@ -169,7 +169,7 @@ for(const id of ['li','he','fu','lai']){ DPLAN[id]=String(NT('plan.'+id)).split(
 const planNow=(id,m)=>{ const L=DPLAN[id]; if(!L||!L.length) return null; let cur=L[L.length-1]; for(const e of L) if(e.at<=m) cur=e; return cur.k; };
 window.__hasPlan=n=>!!DPLAN[n.id];
 // where each kind of work is done
-const R26=()=>bedOf(NPC.li), P=(x,z)=>({x,z});
+const P=(x,z)=>({x,z});
 const TASKS={
   禮拜:{bed:true,pose:'pray'}, 休息:{bed:true,pose:'bedsit'}, 補衣:{bed:true,pose:'mend'}, 梳洗:{bed:true,pose:'bedsit'},
   午睡:{nap:true},

@@ -284,23 +284,6 @@ setInterval(updateSky,30000);
 const fixtures=[];
 const lampPaper=new THREE.MeshStandardMaterial({color:0xe8d6b5,emissive:0xffa75e,roughness:.9});
 const lanternSilk=new THREE.MeshStandardMaterial({color:0x9c3428,emissive:0xff6c32,roughness:.83});
-function hangingLantern(parent,x,y,z,power){
-  const frame=new THREE.Group(); LANTERNS.push(frame);
-  frame.position.set(x,y,z);
-  parent.add(frame);
-  const body=new THREE.Mesh(new THREE.SphereGeometry(.20,20,12),lanternSilk);
-  body.scale.set(1.16,.91,1.16);
-  frame.add(body);
-  for(const dy of [-.205,.205]) cylinder(.084,.084,.036,M.woodDark,0,dy,0,frame);
-  cylinder(.008,.008,.52,M.woodDark,0,.48,0,frame);
-  cylinder(.015,.015,.10,lanternSilk,0,-.27,0,frame);
-  cylinder(.021,.038,.095,lanternSilk,0,-.36,0,frame);
-  if(!power) return;
-  const light=new THREE.PointLight(0xffc58b,0,5,2);
-  light.position.set(0,-.03,.03);
-  frame.add(light);
-  fixtures.push({light,power});
-}
 /* Red lanterns (燈籠) in pairs at every door that opens onto a court or the street: round, ribbed silk between black
    caps, a red cord with a ring above, a short red skirt and a tassel below. Each hangs from its cord as a pendulum the
    wind pushes about (pressure ∝ v², against gravity, with damping). They glow red only after dark; the pairs at
@@ -308,18 +291,6 @@ function hangingLantern(parent,x,y,z,power){
 const LANTERN_RED=new THREE.MeshStandardMaterial({color:0xd02a20,emissive:0xe01810,emissiveIntensity:0,roughness:.55}),
   LANTERN_RIB=new THREE.MeshStandardMaterial({color:0x8a1a14,emissive:0x6a0a06,emissiveIntensity:0,roughness:.6}),
   LANTERN_BLK=new THREE.MeshStandardMaterial({color:0x151313,roughness:.45,metalness:.2}), LANTERN_LIGHTS=[], LANTERN_SIM=[];
-function redLantern(x,y,z,lit,cord=.45){ const piv=new THREE.Group(); piv.position.set(x,y,z); scene.add(piv); LANTERNS.push(piv);
-  const C=(r1,r2,h,m,yy,seg=16)=>{ const k=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,seg),m); k.position.y=yy; k.castShadow=true; piv.add(k); return k; };
-  const ring=new THREE.Mesh(new THREE.TorusGeometry(.04,.009,8,18),LANTERN_RED); ring.position.y=-.1; piv.add(ring);
-  C(.006,.006,.08,LANTERN_RED,-.04,6); C(.006,.006,cord-.14,LANTERN_RED,-.14-(cord-.14)/2,6);
-  const top=-cord; C(.012,.012,.03,LANTERN_BLK,top+.015,10); C(.085,.085,.05,LANTERN_BLK,top-.025);
-  const R=.22, cy=top-.05-R*.88;
-  const body=new THREE.Mesh(new THREE.SphereGeometry(R,28,18),LANTERN_RED); body.scale.set(1,.88,1); body.position.y=cy; piv.add(body);
-  for(let i=0;i<10;i++){ const rib=new THREE.Mesh(new THREE.TorusGeometry(R+.002,.0035,4,36,Math.PI),LANTERN_RIB); rib.scale.set(1,.88,1); rib.rotation.set(0,i*Math.PI/10,Math.PI/2); rib.position.y=cy; piv.add(rib); }
-  const bot=cy-R*.88; C(.085,.085,.05,LANTERN_BLK,bot-.02); C(.062,.062,.07,LANTERN_RED,bot-.08); C(.012,.012,.04,LANTERN_RED,bot-.135,8);
-  const tas=C(.006,.022,.17,LANTERN_RED,bot-.24,10); const knot=new THREE.Mesh(new THREE.SphereGeometry(.016,10,8),LANTERN_RED); knot.position.y=bot-.15; piv.add(knot);
-  if(lit){ const L=new THREE.PointLight(0xff5038,0,6,2); L.position.y=cy; piv.add(L); LANTERN_LIGHTS.push(L); }
-  LANTERN_SIM.push({piv,ax:0,az:0,vx:0,vz:0,ph:Math.random()*6,len:cord+R}); return piv; }
 // a pair at a door: (x,z) the middle of the door at the wall face, (nx,nz) pointing out of the building, half the spacing
 /* Wall lamps (壁燈) instead of lanterns: an antique-bronze lantern on a scrolled arm, a pair at every door that opens
    onto a court, one centred over each of the two windows beside the door, so they sit symmetric about it. The glass

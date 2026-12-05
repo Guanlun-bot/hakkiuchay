@@ -112,7 +112,6 @@ applyLighting();
 
 /* ---------------- coffee ordering ---------------- */
 let myDrink=-1, brewing=null, myDoors={}; const DRINKS_BASE=DRINKS.length;   // drinks added later (the 過廳 taps) are not on the coffee machine's list
-const steamMat=new THREE.SpriteMaterial({map:textCanvas(64,64,(g,w,h)=>{ const r=g.createRadialGradient(32,32,0,32,32,32); r.addColorStop(0,'rgba(255,255,255,.7)'); r.addColorStop(1,'rgba(255,255,255,0)'); g.fillStyle=r; g.fillRect(0,0,w,h); }),transparent:true,depthWrite:false});
 const steam=[]; for(let i=0;i<14;i++){ const sp=new THREE.Sprite(steamMatBase.clone()); sp.visible=false; sp.scale.set(.12,.12,1); scene.add(sp); steam.push({sp,t:Math.random()}); }
 coffeeMachine.updateMatrixWorld(true);
 const steamOrigin=coffeeMachine.localToWorld(new THREE.Vector3(0,1.12,.12));
@@ -265,14 +264,6 @@ function tickExtras(dt){
 function nameTex(name,status,color){ const w=Math.round(512), h=Math.round(150); return textCanvas(w,h,(g)=>{ g.font=F(600,46); const tw=Math.min(w-20,Math.max(g.measureText(name).width, status?(g.font=F(400,34),g.measureText(status).width):0)+60);
   g.fillStyle='rgba(30,26,23,.78)'; const x0=(w-tw)/2; g.beginPath(); g.roundRect?g.roundRect(x0,8,tw,h-16,10):g.rect(x0,8,tw,h-16); g.fill(); g.fillStyle=color; g.fillRect(x0,8,8,h-16);
   g.textAlign='center'; g.fillStyle='#f3ecdc'; g.font=F(600,46); g.textBaseline='middle'; g.fillText(name,w/2,status?52:h/2); if(status){ g.font=F(400,32); g.fillStyle='#d7c9a8'; g.fillText(status,w/2,104);} }); }
-function makeAvatarOld(color){ const g=new THREE.Group(); const body=new THREE.Mesh(new THREE.CylinderGeometry(0.17,0.3,1.15,16),new THREE.MeshStandardMaterial({color,roughness:.85})); body.position.y=0.6; g.add(body);
-  const head=new THREE.Mesh(new THREE.SphereGeometry(0.13,16,12),new THREE.MeshStandardMaterial({color:0xe7cfb4,roughness:.7})); head.position.y=1.32; g.add(head);
-  const hair=new THREE.Mesh(new THREE.SphereGeometry(0.135,16,8,0,Math.PI*2,0,Math.PI/2),new THREE.MeshStandardMaterial({color:0x1d1a18,roughness:.8})); hair.position.y=1.34; g.add(hair);
-  const nose=new THREE.Mesh(new THREE.BoxGeometry(0.03,0.04,0.04),head.material); nose.position.set(0,1.31,-0.13); g.add(nose);
-  const tag=new THREE.Sprite(new THREE.SpriteMaterial({depthTest:false,transparent:true})); tag.scale.set(0.9,0.26,1); tag.position.y=1.72; tag.renderOrder=5; g.add(tag);
-  const cup=classicCup(g,.27,.88,-.14,{saucer:true,scale:1.1}); cup.visible=false;
-  const snack=new THREE.Group(); g.add(snack);
-  scene.add(g); return {g,body,tag,cup,snack,snI:-1,key:''}; }
 
 /* ---------------- navigation ---------------- */
 const ME={x:-4.9,z:courtAxis,yaw:-Math.PI/2,pitch:-0.04,seat:-1,eye:1.6,path:[],faceTo:null,afterArrive:null,av:null};
@@ -307,7 +298,6 @@ function walkable(x,z){ if(window.__caveWalk){ const c=window.__caveWalk(x,z); i
   for(const o of OBST) if(x>o.x0-0.22&&x<o.x1+0.22&&z>o.z0-0.22&&z<o.z1+0.22) return false;
   if(!NPC_WALK) for(const b of DOOR_BLOCKS){ const d=DOORS[b.key]; if(d&&!d.open&&x>b.x0-.12&&x<b.x1+.12&&z>b.z0-.12&&z<b.z1+.12) return false; }
   return true; }
-function segHitsRect(a,b,o,m=0.3){ for(let t=0;t<=1;t+=0.04){ const x=a.x+(b.x-a.x)*t,z=a.z+(b.z-a.z)*t; if(x>o.x0-m&&x<o.x1+m&&z>o.z0-m&&z<o.z1+m) return true;} return false; }
 const ZONE_DIR={S:[0,-1],N:[0,1],W:[-1,0],E:[1,0]};
 function zoneOf(p){ const dx=p.x, dz=p.z-courtAxis, ax=Math.abs(dx), az=Math.abs(dz);
   if(p.x>13.95||(p.x>12.2&&az>5.2)) return 'F';

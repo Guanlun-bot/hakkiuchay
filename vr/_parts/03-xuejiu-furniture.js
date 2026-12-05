@@ -168,34 +168,6 @@ function buildCabinets(){ CAB.forEach((c,ci)=>{ const grp=new THREE.Group(); grp
   const pt=plaque(c.name,1.0,0.3,{font:'serif',bg:'#1f1915',fg:'#e2cfa0',size:.56,frame:c.col}); plaqueMesh(pt,1.0,0.3,0,2.53,.085,0,grp,pick); }); }
 
 /* ---------------- 學鳩齋 plaque, 獺祭魚 plaque, scrolls ---------------- */
-// Three hand-drawn clerical-script characters, positioned in reading order.
-const CLERICAL_STROKES = {
-  '學': [
-    'M10 13 Q19 12 28 8 M12 14 L12 34 L28 34 M13 23 L25 23',
-    'M36 9 L54 20 M54 9 L36 20 M36 22 L54 33 M54 22 L36 33',
-    'M62 11 L78 11 L78 34 L62 34 M65 22 L77 22',
-    'M10 38 Q9 45 5 49 M10 42 L85 42 Q84 46 80 49',
-    'M27 52 L62 52 Q54 58 45 60 L45 77 Q44 81 35 77',
-    'M10 65 Q47 64 80 64 Q85 64 90 61'
-  ],
-  '鳩': [
-    'M4 25 L32 24 L31 58 Q30 65 35 65 L43 65',
-    'M21 13 Q20 47 5 68',
-    'M60 9 L54 17 M48 19 L48 56 L83 56 Q82 73 75 77 L70 76',
-    'M48 19 L78 19 L76 38 L48 38 M49 28 L76 28',
-    'M49 47 Q70 47 83 45',
-    'M47 63 Q46 69 42 72 M56 64 L58 71 M64 64 L67 71 M72 63 L76 69'
-  ],
-  '齋': [
-    'M41 8 Q49 11 50 16 M7 20 Q48 20 82 19 Q87 19 92 16',
-    'M28 23 L16 35 M19 24 L31 32 M64 23 L77 34 M77 23 L63 32',
-    'M38 24 Q45 35 55 38 M56 24 Q50 34 38 40',
-    'M15 43 L15 58 M24 43 L24 55 M73 43 L73 55 M83 42 L83 58',
-    'M12 60 Q30 59 34 58 M63 58 Q74 59 88 58',
-    'M34 49 Q49 48 63 48 M48 50 L48 77',
-    'M39 57 L35 65 L62 65 M30 72 Q53 72 68 70'
-  ]
-};
 function exteriorNameplate(){
   const texture=textCanvas(Math.round(900*S),Math.round(290*S),(g,w,h)=>{
     g.fillStyle='#5a3b2e'; g.fillRect(0,0,w,h);
@@ -319,8 +291,6 @@ function chair(x,z,face){ const g=new THREE.Group(); g.position.set(x,0,z); g.ro
   box(.40,.035,.039,M.woodDark,0,.21,-.19,g,pick);
   const cushion=box(.42,.018,.38,M.rattan,0,.504,-.012,g,pick);
   SEATS.push({x,z,yaw:face,g,cushion,name:null,kind:'desk'}); return si; }
-const lampBrass=new THREE.MeshStandardMaterial({color:0x7e5c30,metalness:.52,roughness:.4});
-const lampShade=new THREE.MeshStandardMaterial({color:0x465044,roughness:.59});
 var LAMPS=[];
 // pleated paper shade: a cone whose rim zig-zags in and out
 function pleatedShade(rTop,rBot,h,mat,pleats=28){
@@ -448,10 +418,6 @@ function woodenTable(x,z,w,d,h,inset,pick=null){
     box(.032,.038,2*legZ,M.wood,x+dx,h*.30,z);
   }
   for(const dz of [-legZ,legZ]) box(2*legX,.071,.033,M.wood,x,h-.113,z+dz);
-}
-function consoleTable(x,z,w,d,h){
-  woodenTable(x,z,w,d,h,.09);
-  OBST.push({x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2});
 }
 /* ---------------- seats by kind ---------------- */
 const SEAT_KIND={

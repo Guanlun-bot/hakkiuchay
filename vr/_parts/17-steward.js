@@ -207,7 +207,7 @@ PANES.day=(pane,boss)=>{ const s=HOUSE.sched, now=Date.now();
     [HT2('h.d.wk'),set({wk:30,wkU:untilMorning()},'h.d.ok')],[HT2('h.d.reset'),set({sl:0,slU:0,wk:0,wkU:0},'h.d.ok')]]); };
 
 /* ---- 待客 ---- */
-let greetAt=0; const greeted=new Set();
+const greeted=new Set();
 setInterval(()=>{ const n=NPC.xu; if(!n||!n.greet) return; if(Date.now()>n.greet){ n.greet=0; n.errand=false; n.busyUntil=0; return; }
   for(const [,o] of (typeof others!=='undefined'?others:[])){ const p=o.av.g.position, nm=str(o.p.n,12)||'訪客'; if(!greeted.has(nm)&&Math.hypot(p.x-n.x,p.z-n.z)<4){ greeted.add(nm); npcFace(n,{x:p.x,z:p.z}); npcSay('xu',HF('h.gu.hi',{名:nm},Math.random()<.5?0:1)); } } },1000);
 PANES.guest=(pane)=>{ const on=[...(typeof others!=='undefined'?others.values():[])].map(o=>str(o.p.n,12)||'訪客');

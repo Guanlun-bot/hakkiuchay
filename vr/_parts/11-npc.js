@@ -145,7 +145,6 @@ const NS=(()=>{ let s=null; try{ s=JSON.parse(localStorage.getItem(NPC_LS)||'nul
   if(!s||s.v!==1) s={v:1,visits:0,first:false,cake:{st:0,t:0},tea:{st:'none',day:''},alt:{},talked:{}};
   if(s.tea.day!==today) s.tea={st:'none',day:today};
   s.visits++; return s; })();
-const NPC_FIRST_VISIT=!NS.first;
 function npcSave(){ try{ localStorage.setItem(NPC_LS,JSON.stringify(NS)); }catch{} }
 npcSave();
 // A and B take turns for each person and situation, carried over between visits
@@ -422,10 +421,6 @@ function npcPlan(n){
     if(si>=0&&n.sSi===si){ n.act=Math.random()<.7?'write':'book'; n.busyUntil=now+20000+Math.random()*20000; return; }
     if(si>=0&&ME.seat!==si&&!occupied(si)){ seatAt(n,si,'dsit',now+30000,m=>{ m.act='write'; if(ZHANG.bellWait){ ZHANG.bellWait=false; npcSay('xu',HF('bell.come')); } }); return; }
     n.pi=((n.pi||0)+1)%2; npcGo(n,NP.porch[n.pi],m=>{ npcFace(m,{x:m.x,z:9.8}); m.act='book'; m.busyUntil=Date.now()+10000; }); return; } }
-function caiWood(n){ npcGo(n,NP.woodpile,m=>{ m.act='load'; m.busyUntil=Date.now()+2500; m.next=()=>{ m.carry='wood'; npcGo(m,NP.woodDrop,k=>{ npcFace(k,{x:k.x,z:-4.5});
-  if(near(k,9)){ npcSay('cai',npcLine('cai.wood')); npcSay('huo',npcLine('huo.wood')); }
-  k.carry=null; cakeSet(1); k.act='unload'; k.busyUntil=Date.now()+2000; NPC.huo.busyUntil=0;
-  setTimeout(()=>{ if(NS.cake.st===1){ cakeSet(2); } },8000); }); }; }); }
 // 阿財's round: out of the gate to the jetty to draw water from the river, along the road and up the dike to the big banyan,
 // buckets down, split wood on the stump under it, then back to the 灶腳 with water at one end of the pole and wood at the
 // other. If 火師 is waiting for wood for the 甜粿, this is the load that starts it.
@@ -437,7 +432,6 @@ function caiRound(n){ const C=CAI;
         if(NS.cake.st===0){ if(near(i,9)){ npcSay('cai',npcLine('cai.wood')); npcSay('huo',npcLine('huo.wood')); } cakeSet(1); NPC.huo.busyUntil=0; setTimeout(()=>{ if(NS.cake.st===1) cakeSet(2); },8000); }
         else if(near(i,9)) npcSay('cai',npcLine('cai.water')); })); }; }); }; }); }
 function caiTea(n){ npcGo(n,{x:NP.stool.x-.3,z:NP.stool.z-.2},m=>{ if(near(m,8)) npcSay('cai',npcLine('cai.tea')); teaSet('carrying'); m.carry='tea'; npcGo(m,NP.store,k=>{ k.carry=null; teaSet('stored'); k.act='unload'; k.busyUntil=Date.now()+2000; }); }); }
-function caiWater(n){ npcGo(n,NP.outGate,m=>{ m.g.visible=false; m.act='away'; m.busyUntil=Date.now()+25000; m.next=()=>{ m.g.visible=true; m.carry='water'; npcGo(m,{x:45.6,z:-3.0},k=>{ k.carry=null; k.act='unload'; k.busyUntil=Date.now()+2500; }); }; }); }
 function chunFetch(n){ npcGo(n,{x:NP.stove.x+.6,z:-2.6},m=>{ npcFace(m,{x:m.x,z:-4}); if(near(m,9)) npcSay('huo',npcLine('huo.handoff'));
   cakeSet(4); m.carry='cake'; NPC.huo.busyUntil=0;
   npcGo(m,NP.tea,k=>{ npcFace(k,{x:ZP.modern.cx,z:ZP.modern.cz}); k.carry=null; cakeSet(5); if(near(k,7)) npcSay('chun',npcLine('chun.cake')); k.act='prep'; k.busyUntil=Date.now()+6000;

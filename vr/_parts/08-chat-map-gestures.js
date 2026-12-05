@@ -52,7 +52,6 @@ function chatLine(name,text,color,{me=false,sys=false,at=null}={}){ const d=docu
     if(at){ const i=document.createElement('i'); i.textContent='['+placeName(at)+']'; d.appendChild(i); d.dataset.j=jinOf(at); } d.appendChild(document.createTextNode('：')); }
   d.appendChild(document.createTextNode(text)); chatUI.log.appendChild(d);
   while(chatUI.log.children.length>60) chatUI.log.firstChild.remove(); filterChat(); chatUI.log.scrollTop=chatUI.log.scrollHeight; chatUI.wake(); }
-function chatSys(text){ chatLine('',text,null,{sys:true}); }
 function sendChat(t){ t=t.replace(/[\u0000-\u001f]/g,'').slice(0,120); myChat=[t,Date.now()]; chatLine(myName,t,myColor,{me:true,at:{x:ME.x,z:ME.z}}); pushPresence(); }
 function bubbleTex(text){ const c=document.createElement('canvas'); c.width=512; c.height=160; const g=c.getContext('2d'); g.font='30px "Noto Serif TC",serif';
   const lines=[]; let cur=''; for(const ch of text){ if(g.measureText(cur+ch).width>460){ lines.push(cur); cur=ch; if(lines.length===2) break; } else cur+=ch; } if(lines.length<3&&cur) lines.push(cur); if(lines.length>3) lines.length=3;
@@ -87,21 +86,6 @@ for(const cx of [0,19.6,39.2]) HPLAN.blds.push([cx-7.64,cx+7.64,-4.3,4.3],[cx-7.
 for(const [a,b] of [[-14.1,-5.5],[5.5,14.1],[25.1,33.7]]) HPLAN.blds.push([a,b,4.3,15.3]);
 for(const [a,b] of [[-14.1,-7.64],[7.64,11.96],[27.24,31.56]]) HPLAN.blds.push([a,b,-4.3,4.49],[a,b,15.11,23.9]);
 HPLAN.labels=[['place.xjz',0,0],['place.zlj',0,19.6],['place.zt',-9.8,9.8],['place.j3',0,9.8],['place.nt',9.8,9.8],['place.j2',19.6,9.8],['place.gt',29.4,9.8],['place.j1',40,9.8],['place.qt',50,9.8]];
-const POIS=[['map.tea',ZP.modern.cx,ZP.modern.cz],['map.books',-2,-2.6]];
-function drawPlan(g,W,H,{cx,cz,scale,round=false,labels=false}){ const S=scale, X=z=>W/2-(z-cz)*S, Y=x=>H/2+(x-cx)*S;
-  const night=document.documentElement.dataset.hud==='night', ink=night?'#f0ece1':'#1f1d1a', soft=night?'rgba(240,236,225,.35)':'rgba(31,29,26,.28)', yard=night?'rgba(240,236,225,.06)':'rgba(120,110,90,.10)';
-  g.clearRect(0,0,W,H);
-  const rect=(r,fill,stroke)=>{ const [x0,x1,z0,z1]=r, a=X(z1), b=X(z0), c=Y(x0), d=Y(x1); if(fill){ g.fillStyle=fill; g.fillRect(a,c,b-a,d-c); } if(stroke){ g.strokeStyle=stroke; g.lineWidth=1; g.strokeRect(a+.5,c+.5,b-a,d-c); } };
-  for(const r of HPLAN.yards) rect(r,yard,null);
-  for(const r of HPLAN.blds) rect(r,night?'rgba(240,236,225,.12)':'rgba(31,29,26,.10)',soft);
-  g.font=`${labels?13:10}px "Noto Serif TC",serif`; g.textAlign='center'; g.textBaseline='middle';
-  if(labels) for(const [k,x,z] of HPLAN.labels){ g.fillStyle=ink; g.fillText(HT(k),X(z),Y(x)); }
-  for(const [k,x,z] of POIS){ g.fillStyle=night?'#d8b56a':'#8a6a2e'; g.beginPath(); g.arc(X(z),Y(x),labels?4:3,0,Math.PI*2); g.fill(); if(labels){ g.fillText(HT(k),X(z),Y(x)-12); } }
-  for(const [,o] of others){ const p=o.av.g.position, c=/^#[0-9a-f]{6}$/i.test(o.p.c)?o.p.c:'#888'; g.fillStyle=c; g.beginPath(); g.arc(X(p.z),Y(p.x),labels?5:4,0,Math.PI*2); g.fill(); g.strokeStyle=ink; g.lineWidth=1; g.stroke(); }
-  // you: a dot and the way you are looking (正廳 up: the screen's up is −x, right is −z)
-  const px=X(ME.z), py=Y(ME.x), fx=Math.cos(ME.yaw), fy=-Math.sin(ME.yaw);   // forward (−sin yaw, −cos yaw) in (x,z) lands on screen as (cos yaw, −sin yaw)
-  const ang=Math.atan2(fy,fx); g.fillStyle=night?'rgba(240,236,225,.22)':'rgba(31,29,26,.18)'; g.beginPath(); g.moveTo(px,py); g.arc(px,py,labels?40:26,ang-.55,ang+.55); g.closePath(); g.fill();
-  g.fillStyle=ink; g.beginPath(); g.arc(px,py,labels?5:4,0,Math.PI*2); g.fill(); }
 // the small map: the house's own plan view (roofs cut away, as in 宅院平面) seen from straight above, a rectangle that
 // follows you, 正廳 up; drawn into a texture a few times a second and copied to a little canvas with the people on top.
 // Click it for the whole compound, click there to go.

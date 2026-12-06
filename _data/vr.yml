@@ -424,7 +424,9 @@ music:
     file: Silent Night - Piano.mp3
 
 # 正廳唸佛機的佛號：曲名與音檔（上傳 mp3）；點唸佛機播放，全廳同步
-chants: []
+chants:
+  - title: 南無地藏王菩薩（聖號，十分鐘）
+    file: 地藏王菩薩聖號.mp3
 
 # 電影院（12 號房）的片單：影片放在 Cloudflare R2，這裡填標題和網址；字幕檔（.srt 或 .vtt）可留空
 films:
@@ -1208,8 +1210,8 @@ npc:
     a: "已經吃飽了。"
     b: ""
   - key: pop.sign
-    when: "爆米花機上的招牌"
-    a: "爆米花"
+    when: "爆米花機上的招牌（英文大寫，廣告體）"
+    a: "POPCORN"
     b: ""
   - key: pop.take
     when: "從爆米花機拿一桶"

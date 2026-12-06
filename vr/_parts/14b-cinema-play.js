@@ -198,8 +198,25 @@ const POPCORN={pops:null,kettle:null};
     box(.64,.04,.52,gold,0,.88,0,g); const glassM=new THREE.MeshStandardMaterial({color:0xfff4e0,transparent:true,opacity:.2,roughness:.05});
     for(const [w,h,d,x,z] of [[.62,.62,.01,0,.25],[.62,.62,.01,0,-.25],[.01,.62,.5,.31,0],[.01,.62,.5,-.31,0]]){ const p=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),glassM); p.position.set(x,1.21,z); p.userData=tag; pickables.push(p); g.add(p); }
     box(.66,.08,.54,red,0,1.56,0,g,tag); box(.5,.12,.02,M2(0xf2e6c8,.5),0,1.56,.28,g);
-    const sign=new THREE.Mesh(new THREE.PlaneGeometry(.46,.1),new THREE.MeshBasicMaterial({map:textCanvas(256,56,(gg,w,h)=>{ gg.fillStyle='#b8282a'; gg.fillRect(0,0,w,h); gg.fillStyle='#f6e7b0'; gg.font=F('700',38); gg.textAlign='center'; gg.textBaseline='middle'; gg.fillText(NT('pop.sign'),w/2,h/2+2); })})); sign.position.set(0,1.56,.292); g.add(sign);
-    const corn=M2(0xf6e7b8,.8); const heap=new THREE.Group(); heap.position.set(0,.92,0); g.add(heap); for(let i=0;i<70;i++){ const c=new THREE.Mesh(new THREE.IcosahedronGeometry(.022,0),corn); const a=Math.random()*6.28, r=Math.random()*.24; c.position.set(Math.cos(a)*r,Math.random()*.08*(1-r*2),Math.sin(a)*r*.8); heap.add(c); }
+    // the sign: POPCORN in fat circus capitals, cream with a dark outline and a drop shadow, on the red header (the word from pop.sign)
+    const sign=new THREE.Mesh(new THREE.PlaneGeometry(.46,.1),new THREE.MeshBasicMaterial({map:textCanvas(512,112,(gg,w,h)=>{ gg.fillStyle='#b8282a'; gg.fillRect(0,0,w,h);
+      gg.strokeStyle='#f6e7b0'; gg.lineWidth=3; gg.strokeRect(7,7,w-14,h-14);
+      const word=String(NT('pop.sign')||'POPCORN').toUpperCase(), ch=[...word]; gg.font='76px Impact,"Haettenschweiler","Arial Black","Franklin Gothic Heavy",sans-serif'; gg.textBaseline='middle';
+      const sp=6, ws=ch.map(c=>gg.measureText(c).width), tot=ws.reduce((a,b)=>a+b,0)+sp*(ch.length-1), k=Math.min(1,(w-44)/tot);
+      gg.save(); gg.translate(w/2,h/2+3); gg.scale(k,1); let x=-tot/2;
+      ch.forEach((c,i)=>{ const y=Math.sin((i+.5)/ch.length*Math.PI)*-4;   // a slight arch, as on a fairground sign
+        gg.fillStyle='#4a0d0e'; gg.fillText(c,x+4,y+4); gg.lineJoin='round'; gg.lineWidth=7; gg.strokeStyle='#3a0a0a'; gg.strokeText(c,x,y);
+        const gr=gg.createLinearGradient(0,y-30,0,y+30); gr.addColorStop(0,'#fff6c8'); gr.addColorStop(1,'#f2c64a'); gg.fillStyle=gr; gg.fillText(c,x,y); x+=ws[i]+sp; });
+      gg.restore(); })})); sign.position.set(0,1.56,.292); g.add(sign);
+    // the popcorn: a full case, a mound of kernels piled up to the kettle, white and butter-yellow, each a lumpy little cloud
+    { const corn=M2(0xffffff,.85), geo=new THREE.IcosahedronGeometry(.016,1); const P=geo.attributes.position;
+      for(let i=0;i<P.count;i++){ const x=P.getX(i), y=P.getY(i), z=P.getZ(i), f=1+.35*Math.sin(x*400)*Math.cos(z*380+y*250); P.setXYZ(i,x*f,y*f*.9,z*f); } geo.computeVertexNormals();
+      const N=1900, im=new THREE.InstancedMesh(geo,corn,N), m=new THREE.Matrix4(), q=new THREE.Quaternion(), e=new THREE.Euler(), sc=new THREE.Vector3(), pos=new THREE.Vector3(), col=new THREE.Color();
+      for(let i=0;i<N;i++){ const x=(Math.random()-.5)*.58, z=(Math.random()-.5)*.46, r=Math.hypot(x/.29,z/.23), top=.06+.26*Math.max(0,1-r*r)*(.8+.2*Math.random());
+        pos.set(x,.91+Math.random()*top,z); e.set(Math.random()*6.3,Math.random()*6.3,Math.random()*6.3); q.setFromEuler(e); const s2=.8+Math.random()*.6; sc.set(s2,s2*(.8+Math.random()*.3),s2);
+        m.compose(pos,q,sc); im.setMatrixAt(i,m); col.setHex(Math.random()<.7?0xfbf3dc:0xf3d98a).multiplyScalar(.92+Math.random()*.1); im.setColorAt(i,col); }
+      im.instanceMatrix.needsUpdate=true; if(im.instanceColor) im.instanceColor.needsUpdate=true; g.add(im); }
+    const corn=M2(0xf6e7b8,.8);
     const kettle=new THREE.Group(); kettle.position.set(0,1.38,0); g.add(kettle); const k=new THREE.Mesh(new THREE.CylinderGeometry(.12,.1,.12,16),M2(0xd0d4d6,.25,{metalness:.8})); kettle.add(k);
     const lamp=new THREE.PointLight(0xffc870,.6,1.6); lamp.position.set(0,1.45,0); g.add(lamp);
     const pops=[]; for(let i=0;i<14;i++){ const c=new THREE.Mesh(new THREE.IcosahedronGeometry(.02,0),corn); c.visible=false; g.add(c); pops.push({c,t:Math.random()*2,vx:0,vy:0,vz:0}); }
@@ -208,7 +225,7 @@ const POPCORN={pops:null,kettle:null};
 ZL_ANIM.push(dt=>{ const P=POPCORN; if(!P.pops) return; dt=dt||.016; const film=window.__cineBusy?window.__cineBusy():false, rate=film?1.6:.7;
   P.kettle.rotation.z=Math.sin(performance.now()/180)*.15;
   for(const q of P.pops){ q.t-=dt*rate; if(q.t<=0&&!q.c.visible){ q.c.visible=true; q.c.position.set(0,1.42,0); q.vx=(Math.random()-.5)*.8; q.vz=(Math.random()-.5)*.6; q.vy=.6+Math.random()*.6; }
-    if(q.c.visible){ q.vy-=3*dt; q.c.position.x+=q.vx*dt; q.c.position.y+=q.vy*dt; q.c.position.z+=q.vz*dt; if(Math.abs(q.c.position.x)>.28) q.vx*=-.5; if(Math.abs(q.c.position.z)>.22) q.vz*=-.5; if(q.c.position.y<.95){ q.c.visible=false; q.t=.3+Math.random()*2; } } } });
+    if(q.c.visible){ q.vy-=3*dt; q.c.position.x+=q.vx*dt; q.c.position.y+=q.vy*dt; q.c.position.z+=q.vz*dt; if(Math.abs(q.c.position.x)>.28) q.vx*=-.5; if(Math.abs(q.c.position.z)>.22) q.vz*=-.5; if(q.c.position.y<1.1){ q.c.visible=false; q.t=.3+Math.random()*2; } } } });
 window.__coolerAct=u=>{ if(u.type==='popcorn'){ const i=SNACKS.findIndex(x=>x[2]==='popcorn'); setSnack(i); FOOD.biteK=''; toast(NT('pop.take'),2400); try{ noiseBurst(.2,2400,6,.05); }catch{} return true; }
   if(u.type==='cooler'&&window.__cineDrink){ const nm=window.__cineDrink.names(); const body=openPanel(NT('cooler.title'),`<p class="meta">${esc(NT('cooler.note'))}</p><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:6px">${CIN.DRINK.map((d,i)=>`<button class="btn" data-d="${i}">${esc(nm[i]||'')}</button>`).join('')}</div>`);
     body.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{ if(mySnack>=0) setSnack(-1); window.__cineDrink.take(+b.dataset.d); FOOD.biteK=''; closePanel(); }); return true; } return false; };

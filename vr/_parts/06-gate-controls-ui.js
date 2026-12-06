@@ -226,8 +226,8 @@ function tickExtras(dt){
   myCup.visible=myDrink>=0&&!!spot; if(myCup.visible){ myCup.position.set(st.x-Math.sin(st.yaw)*spot[0]+Math.cos(st.yaw)*.18,spot[1]-.045,st.z-Math.cos(st.yaw)*spot[0]-Math.sin(st.yaw)*.18); }
   // doors: follow the shared state; leaves swing first, then the bar slides in (reverse when opening)
   for(const key in DOORS){ const d=DOORS[key]; const want=doorState(key); if(want!==d.open) d.open=want;
-    const sp=dt*1.4;
-    if(d.open){ if(d.barK>0) d.barK=Math.max(0,d.barK-sp*1.6); else d.k=Math.min(1,d.k+sp); }
+    const sp=dt*1.4, show=d.open||(!(d.room&&doorSleeper(d))&&npcAtDoor(key));
+    if(show){ if(d.barK>0) d.barK=Math.max(0,d.barK-sp*1.6); else d.k=Math.min(1,d.k+sp); }
     else { if(d.k>0) d.k=Math.max(0,d.k-sp); else d.barK=Math.min(1,d.barK+sp*1.6); }
     doorPose(d); }
   // breeze

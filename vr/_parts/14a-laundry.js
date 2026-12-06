@@ -85,6 +85,34 @@ const LAUND={x0:27.39,x1:31.41,z0:15.27,z1:23.6, wash:[], dry:[], steam:null, ya
     for(let i=0;i<18;i++){ const z=Z1-.02-i*.012, h=HCOL[i%HCOL.length]; put('hook',RAILS[1].x,RAILS[1].y-.005,z,0,0,h); put('hanger',RAILS[1].x,RAILS[1].y-.06,z,0,(i%3-1)*.15,h); }
     for(const k in IM){ IM[k].count=n[k]; IM[k].instanceMatrix.needsUpdate=true; if(IM[k].instanceColor) IM[k].instanceColor.needsUpdate=true; IM[k].userData=T('rail'); pickables.push(IM[k]); g.add(IM[k]); }
     g.children.forEach(o=>{ if(o.isMesh&&!o.isInstancedMesh){ o.userData=T('rail'); } }); }
+  // and over the east wall (the left hand coming in): one more rail hung from the ceiling, above the sewing machine, the
+  // ironing table and the folding table: pressed white shirts and suit jackets, bagged, on wire hangers; hems clear the shelves
+  { const g=new THREE.Group(); scene.add(g); const Z0=17.75, Z1=22.1, R={x:30.95,y:3.16};
+    const rail=new THREE.Mesh(new THREE.CylinderGeometry(.016,.016,Z1-Z0+.2,10),steel); rail.rotation.x=Math.PI/2; rail.position.set(R.x,R.y,(Z0+Z1)/2); g.add(rail);
+    for(const z of [Z0-.05,(Z0+Z1)/2,Z1+.05]){ const rod=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,3.4-R.y,8),steel); rod.position.set(R.x,(3.4+R.y)/2,z); g.add(rod); }
+    // a suit jacket: square shoulders, a deep V where the lapels open, the hem cut away at the front; a white shirt: collar points, a plain hem
+    const jk=new THREE.Shape(); jk.moveTo(-.05,0); jk.lineTo(-.22,-.05); jk.lineTo(-.24,-.74); jk.lineTo(-.06,-.76); jk.lineTo(0,-.7); jk.lineTo(.06,-.76); jk.lineTo(.24,-.74); jk.lineTo(.22,-.05); jk.lineTo(.05,0); jk.lineTo(0,-.36); jk.closePath();
+    const lap=new THREE.Shape(); lap.moveTo(-.05,0); lap.lineTo(0,-.36); lap.lineTo(.05,0); lap.lineTo(.02,0); lap.lineTo(0,-.08); lap.lineTo(-.02,0); lap.closePath();
+    const sh=new THREE.Shape(); sh.moveTo(-.05,0); sh.lineTo(-.2,-.05); sh.lineTo(-.21,-.72); sh.lineTo(.21,-.72); sh.lineTo(.2,-.05); sh.lineTo(.05,0); sh.lineTo(.03,-.06); sh.lineTo(0,-.03); sh.lineTo(-.03,-.06); sh.closePath();
+    const bag=(L)=>{ const b=new THREE.Shape(); b.moveTo(-.03,.02); b.lineTo(-.26,-.07); b.lineTo(-.27,-L); b.lineTo(.27,-L); b.lineTo(.26,-.07); b.lineTo(.03,.02); b.closePath(); return new THREE.ShapeGeometry(b); };
+    const GEO={jk:new THREE.ShapeGeometry(jk),lap:new THREE.ShapeGeometry(lap),sh:new THREE.ShapeGeometry(sh),bag:bag(.84),hanger:new THREE.TorusGeometry(.2,.004,3,3),hook:new THREE.TorusGeometry(.022,.003,4,8,Math.PI*1.5)};
+    GEO.hanger.rotateZ(Math.PI/2); GEO.hanger.scale(1,.32,1); GEO.hanger.translate(0,-.04,0);
+    const cloth=new THREE.MeshStandardMaterial({roughness:.9,side:THREE.DoubleSide}), wire=new THREE.MeshStandardMaterial({color:0xe8e8ee,roughness:.4,metalness:.4}),
+      plastic=new THREE.MeshStandardMaterial({color:0xeef3f6,roughness:.12,metalness:.05,transparent:true,opacity:.28,side:THREE.DoubleSide,depthWrite:false});
+    const SUIT=[0x1c2230,0x23262b,0x2e3544,0x3a3d42,0x1a1b1e,0x4a4f58], WHITE=[0xf7f6f1,0xf2f1ea,0xf9f9f6,0xeef0f2];
+    const items=[]; let seed=29; const rnd=()=>{ seed=(seed*16807)%2147483647; return seed/2147483647; };
+    for(let z=Z0+.04;z<Z1;z+=.06+rnd()*.03){ const jacket=rnd()<.45; items.push({z,jacket,c:jacket?SUIT[Math.floor(rnd()*SUIT.length)]:WHITE[Math.floor(rnd()*WHITE.length)],x:R.x+(rnd()-.5)*.025,tilt:(rnd()-.5)*.1}); }
+    const nJ=items.filter(i=>i.jacket).length, nS=items.length-nJ;
+    const IM={jk:new THREE.InstancedMesh(GEO.jk,cloth,nJ),lap:new THREE.InstancedMesh(GEO.lap,cloth,nJ),sh:new THREE.InstancedMesh(GEO.sh,cloth,nS),bag:new THREE.InstancedMesh(GEO.bag,plastic,items.length),
+      hanger:new THREE.InstancedMesh(GEO.hanger,wire,items.length),hook:new THREE.InstancedMesh(GEO.hook,wire,items.length)};
+    const m4=new THREE.Matrix4(), q=new THREE.Quaternion(), e=new THREE.Euler(), v=new THREE.Vector3(), one=new THREE.Vector3(1,1,1), col=new THREE.Color(), n={jk:0,lap:0,sh:0,bag:0,hanger:0,hook:0};
+    const put=(k,x,y,z,rz,c)=>{ e.set(0,0,rz||0); q.setFromEuler(e); m4.compose(v.set(x,y,z),q,one); IM[k].setMatrixAt(n[k],m4); if(c!=null) IM[k].setColorAt(n[k],col.setHex(c)); n[k]++; };
+    for(const it of items){ const y=R.y-.06; put('hook',it.x,R.y-.005,it.z,0); put('hanger',it.x,y,it.z,it.tilt);
+      if(it.jacket){ put('jk',it.x,y-.05,it.z+.004,it.tilt*.5,it.c); put('lap',it.x,y-.05,it.z+.002,it.tilt*.5,0xf4f3ee); }   // a white shirt-front showing in the V
+      else put('sh',it.x,y-.05,it.z+.004,it.tilt*.5,it.c);
+      put('bag',it.x,y-.03,it.z+.012,it.tilt*.5); }
+    for(const k in IM){ IM[k].count=n[k]; IM[k].instanceMatrix.needsUpdate=true; if(IM[k].instanceColor) IM[k].instanceColor.needsUpdate=true; IM[k].userData=T('rail'); pickables.push(IM[k]); g.add(IM[k]); }
+    g.children.forEach(o=>{ if(o.isMesh&&!o.isInstancedMesh) o.userData=T('rail'); }); }
   // the east wall: sewing machine, steam ironing table, folding table with shelves, the garment rail
   { const g=new THREE.Group(); g.position.set(30.95,0,18.3); scene.add(g); const tag=T('sew'); box(.6,.04,1.0,wood,0,.76,0,g,tag); for(const [x,z] of [[-.25,-.45],[.25,-.45],[-.25,.45],[.25,.45]]) box(.04,.74,.04,steelD,x,.37,z,g);
     box(.22,.24,.46,M2(0x6f9a8a,.4),.0,.92,0,g,tag); box(.22,.06,.12,M2(0x6f9a8a,.4),0,1.06,-.17,g); box(.12,.2,.08,M2(0x6f9a8a,.4),0,.94,.2,g); const wh=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,.03,14),steelD); wh.rotation.z=Math.PI/2; wh.position.set(-.0,1.0,-.27); g.add(wh);

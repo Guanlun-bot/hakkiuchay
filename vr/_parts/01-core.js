@@ -461,8 +461,8 @@ function addDoor(key,x,z,rot,half,h,wallT,inside){
   addDoor('d11',13.95,A,P/2,.92,2.82,.3,inHall(5.65,13.95));
   addDoor('d20',25.25,A,-P/2,.92,2.82,.3,inHall(25.25,33.55));
   addDoor('d23',33.55,A,P/2,.92,2.82,.3,inHall(25.25,33.55));
-  // wing doors of the 第二進 and 第一進 (the 明間 behind each)
-  for(const [cx,w,e] of [[2*A,'d14','d17'],[4*A,'d26','d29']]){
+  // wing doors of the 第二進 and 第一進 (the 明間 behind each); the west one of the 第一進 is 'd26m', since 'd26' is the women's room door
+  for(const [cx,w,e] of [[2*A,'d14','d17'],[4*A,'d26m','d29']]){
     addDoor(w,cx,2*A-4.15,P,.92,2.82,.3,p=>p.z>2*A-4.15&&Math.abs(p.x-cx)<2.65);
     addDoor(e,cx,4.15,0,.92,2.82,.3,p=>p.z<4.15&&Math.abs(p.x-cx)<2.65); }
 }

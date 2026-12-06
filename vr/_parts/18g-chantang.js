@@ -6,12 +6,12 @@
    - 禪凳: one continuous 檜木 bench in a U along the three walls, open toward the door, built as one piece (no joints, the
      corners run through). 45 cm high, 1 m deep.
    - Each place on it: a flat square cushion, a folded towel, a round 蒲團 on top (after the owner's photograph); one sits
-     facing the wall (面壁), so the 蒲團 is on the room side and the knees toward the wall. Every place is a seat ('chan').
+     with the back to the wall, facing into the hall: the 蒲團 at the back near the wall, the knees forward. Every place is a seat ('chan').
    - Light: hidden in a 檜木 cove round the top of the walls, washing up onto the roof; no fittings in sight.
    - On the door wall, inside, right of the door: the 達摩 scroll (museum open-access image, vr/painting-damo.jpg; the
      back office's images.damo can replace it). Left of the door: two 香板 standing in a wall rack (警策, 摩訶般若波羅蜜多).
    Texts: npc 'chan.*' (seat), texts 'ctdamo', 'ctxb', 'ctbench'. */
-SEAT_KIND.chan={eye:1.38,pitch:-.18,front:true,sink:-.23,get label(){ return NT('chan.seat',0)||'禪凳'; },get hello(){ return NT('chan.seat',1)||'面壁而坐。'; },status:()=>NT('chan.status',0)||'禪坐'};
+SEAT_KIND.chan={eye:1.38,pitch:-.18,front:true,sink:-.23,get label(){ return NT('chan.seat',0)||'禪凳'; },get hello(){ return NT('chan.seat',1)||'背牆而坐。'; },status:()=>NT('chan.status',0)||'禪坐'};
 const CT={X0:-13.8,X1:-7.79,Z0:15.22,Z1:23.6,door:-10.87,H:.45,D:1.0};
 window.__CT=CT;
 { const {X0,X1,Z0,Z1,H,D}=CT, T=k=>({type:k});
@@ -45,21 +45,21 @@ window.__CT=CT;
     slab(U(-.02),H-.04,.04,hinoki);                      // the top board, a little proud of the face
     OBST.push({x0:X0,x1:X0+D,z0:Z0,z1:Z1},{x0:X1-D,x1:X1,z0:Z0,z1:Z1},{x0:X0+D,x1:X1-D,z0:Z1-D,z1:Z1}); }
 
-  /* ---------- the places: square cushion, folded towel, round 蒲團; sit facing the wall ---------- */
+  /* ---------- the places: square cushion, folded towel, round 蒲團; sit with the back to the wall ---------- */
   { const brown=mat(0x4a3024,.95), towel=mat(0x6d5a50,1), zafu=mat(0x553526,.9), seam=mat(0x3e261b,.9), tagM=mat(0xf2efe6,.8);
     const zafuGeo=new THREE.LatheGeometry([[0,0],[.15,0],[.175,.012],[.188,.04],[.19,.07],[.184,.1],[.165,.125],[.12,.14],[0,.145]].map(([r,y])=>new THREE.Vector2(r,y)),36);
     const seamGeo=new THREE.TorusGeometry(.19,.005,6,40); seamGeo.rotateX(Math.PI/2);
     const place=(x,z,yaw)=>{ const g=new THREE.Group(); g.position.set(x,H,z); g.rotation.y=yaw; scene.add(g);
-      // in the group: −z points to the wall (the way one faces); the 蒲團 sits back from the wall's edge
+      // in the group: −z is the way one faces (into the room), +z the wall behind; the 蒲團 at the back, near the wall, the knees forward on the cushion
       const u={type:'seat',si:-1,aim:()=>NT('chan.seat',0)||'禪凳'};
-      box(.7,.035,.7,brown,0,.0175,-.08,g); box(.1,.003,.04,tagM,.27,.036,.24,g); for(const sx of [-.12,-.06]) box(.02,.004,.05,mat(0x2a1a12,.9),sx,.037,.27,g);   // the flat cushion, a label, two tabs
-      box(.44,.045,.3,towel,0,.058,.1,g);                                                       // the folded towel
-      const zf=new THREE.Mesh(zafuGeo,zafu); zf.position.set(0,.08,.1); zf.scale.set(1,1,.95); g.add(zf); const sm=new THREE.Mesh(seamGeo,seam); sm.position.set(0,.152,.1); g.add(sm);
-      const si=addSeat(x+Math.sin(yaw)*.1,z+Math.cos(yaw)*.1,yaw,'chan',NT('chan.seat',0)||'禪凳'); u.si=si;
+      box(.7,.035,.7,brown,0,.0175,-.05,g); box(.1,.003,.04,tagM,.27,.036,.27,g); for(const sx of [-.12,-.06]) box(.02,.004,.05,mat(0x2a1a12,.9),sx,.037,.3,g);   // the flat cushion, a label, two tabs
+      box(.44,.045,.3,towel,0,.058,.17,g);                                                       // the folded towel
+      const zf=new THREE.Mesh(zafuGeo,zafu); zf.position.set(0,.08,.17); zf.scale.set(1,1,.95); g.add(zf); const sm=new THREE.Mesh(seamGeo,seam); sm.position.set(0,.152,.17); g.add(sm);
+      const si=addSeat(x+Math.sin(yaw)*.17,z+Math.cos(yaw)*.17,yaw,'chan',NT('chan.seat',0)||'禪凳'); u.si=si;
       g.traverse(o=>{ if(o.isMesh){ o.userData=u; pickables.push(o); o.castShadow=true; } }); return si; };
-    const sis=[]; const mid=D/2+.02;
-    for(let z=Z0+.72;z<=Z1-D-.42;z+=.86){ sis.push(place(X0+mid,z,Math.PI/2)); sis.push(place(X1-mid,z,-Math.PI/2)); }    // the two long sides
-    { const a=X0+D+.5, b=X1-D-.5, n=Math.max(1,Math.round((b-a)/.86)+1); for(let i=0;i<n;i++) sis.push(place(a+(b-a)*i/Math.max(1,n-1),Z1-mid,Math.PI)); }   // the far end
+    const sis=[]; const mid=D/2;
+    for(let z=Z0+.72;z<=Z1-D-.42;z+=.86){ sis.push(place(X0+mid,z,-Math.PI/2)); sis.push(place(X1-mid,z,Math.PI/2)); }    // the two long sides
+    { const a=X0+D+.5, b=X1-D-.5, n=Math.max(1,Math.round((b-a)/.86)+1); for(let i=0;i<n;i++) sis.push(place(a+(b-a)*i/Math.max(1,n-1),Z1-mid,0)); }   // the far end
     CT.seats=sis; }
 
   /* ---------- hidden light: a 檜木 cove round the top of the walls, the light strip hidden on top of it, washing up ---------- */

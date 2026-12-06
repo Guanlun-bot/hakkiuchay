@@ -61,7 +61,6 @@
         <li><a href="{{ '/tajiyu/' | relative_url }}"{% if nav == 'tajiyu' %} aria-current="page"{% endif %}>{{ T.nav_tajiyu | default: "獺祭魚" }}<span class="ext" aria-hidden="true">↗</span></a></li>
         {% endif %}
         {% if S.chanroom_url and S.chanroom_url != "" %}<li><a href="{{ S.chanroom_url }}" target="_blank" rel="noopener">{{ T.nav_chanroom | default: "禪修室" }}<span class="ext" aria-hidden="true">↗</span></a></li>{% endif %}
-        {% if T.nav_vr and T.nav_vr != "" %}<li><a href="{{ '/vr/' | relative_url }}">{{ T.nav_vr }}</a></li>{% endif %}
       </ul>
     </nav>
     <div class="top-btns">
@@ -90,7 +89,7 @@
   <div class="wrap">
     <span>© {{ site.time | date: "%Y" }} {{ T.footer | default: T.site_name }}</span>
     <span class="foot-stats" aria-live="polite">{{ T.stats_uv | default: "造訪人數" }} <span id="vercount_value_site_uv">—</span>{% if T.stats_pv and T.stats_pv != "" %}<span class="foot-sep">・</span>{{ T.stats_pv }} <span id="vercount_value_site_pv">—</span>{% endif %}</span>
-    <span class="foot-icons">{% include subscribe.html %}{% if S.discord and S.discord != "" %}<a class="foot-icon" href="{{ S.discord }}" target="_blank" rel="noopener" aria-label="{{ T.discord_label | default: 'Discord' }}" title="{{ T.discord_label | default: 'Discord' }}">{% include icon-discord.svg %}</a>{% endif %}{% if S.signal and S.signal != "" %}<a class="foot-icon" href="{{ S.signal }}" target="_blank" rel="noopener" aria-label="{{ T.signal_label | default: 'Signal' }}" title="{{ T.signal_label | default: 'Signal' }}">{% include icon-signal.svg %}</a>{% endif %}</span>
+    <span class="foot-icons">{% if T.nav_vr and T.nav_vr != "" %}<a class="foot-icon" href="{{ '/vr/' | relative_url }}" aria-label="{{ T.nav_vr }}" title="{{ T.nav_vr }}">{% include icon-game.svg %}</a>{% endif %}{% include subscribe.html %}{% if S.discord and S.discord != "" %}<a class="foot-icon" href="{{ S.discord }}" target="_blank" rel="noopener" aria-label="{{ T.discord_label | default: 'Discord' }}" title="{{ T.discord_label | default: 'Discord' }}">{% include icon-discord.svg %}</a>{% endif %}{% if S.signal and S.signal != "" %}<a class="foot-icon" href="{{ S.signal }}" target="_blank" rel="noopener" aria-label="{{ T.signal_label | default: 'Signal' }}" title="{{ T.signal_label | default: 'Signal' }}">{% include icon-signal.svg %}</a>{% endif %}</span>
   </div>
 </footer>
 

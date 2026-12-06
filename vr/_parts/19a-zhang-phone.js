@@ -165,16 +165,16 @@ var ZHANG={x0:18.0,x1:22.17,gx0:17.03,z0:21.85,z1:22.38,gate:null,top:.86,si:-1,
       g.traverse(o=>{ if(o.isMesh){ o.userData=ctag; pickables.push(o); } }); } }
   // a nameplate on the counter for guests to read: a dark wooden wedge, a gold face with a red double border, the title
   // small on the left and the name large (title and an optional second line from desk.title; the name from who.xu)
-  { const g=new THREE.Group(); g.position.set(19.36,Y,21.95); scene.add(g); const tag=T('dplate'), L=.36, hgt=.09, dep=.1;
+  { const g=new THREE.Group(); g.position.set(19.36,Y,21.95); scene.add(g); const tag=T('dplate'), L=.24, hgt=.09, dep=.1;   // about a hand's span, as a desk nameplate is
     const sh=new THREE.Shape(); sh.moveTo(-dep/2,0); sh.lineTo(dep/2,0); sh.lineTo(0,hgt); sh.closePath();
     const geo=new THREE.ExtrudeGeometry(sh,{depth:L,bevelEnabled:false}); geo.translate(0,0,-L/2); geo.rotateY(Math.PI/2);
     g.add(new THREE.Mesh(geo,M2(0x4a1a16,.45)));
-    const t=textCanvas(512,128,(c,w,h)=>{ const gr=c.createLinearGradient(0,0,w,h); gr.addColorStop(0,'#c9a032'); gr.addColorStop(.5,'#f0d260'); gr.addColorStop(1,'#c49a2e'); c.fillStyle=gr; c.fillRect(0,0,w,h);
+    const t=textCanvas(352,152,(c,w,h)=>{ const gr=c.createLinearGradient(0,0,w,h); gr.addColorStop(0,'#c9a032'); gr.addColorStop(.5,'#f0d260'); gr.addColorStop(1,'#c49a2e'); c.fillStyle=gr; c.fillRect(0,0,w,h);
       for(let i=0;i<1600;i++){ c.fillStyle=`rgba(${i%2?255:120},${i%2?240:90},${i%2?180:20},.18)`; c.fillRect((i*137)%w,(i*71)%h,2,2); }
       c.strokeStyle='#a8282a'; c.lineWidth=3; c.strokeRect(10,10,w-20,h-20); c.lineWidth=1.5; c.strokeRect(17,17,w-34,h-34);
       c.fillStyle='#1a1410'; c.textBaseline='middle'; const title=String(NT('desk.title',0)||''), sub=String(NT('desk.title',1)||''), name=String(npcFull('xu')||'');
-      c.font='bold 30px "Noto Serif TC",serif'; c.textAlign='left'; c.fillText(title,34,sub?h/2+4:h/2+14); if(sub){ c.font='bold 14px serif'; c.fillText(sub,34,h/2+30); }
-      c.font='bold 60px "Noto Serif TC",serif'; c.textAlign='center'; c.fillText(name.split('').join(' '),350,h/2+2); });
+      c.font='bold 26px "Noto Serif TC",serif'; c.textAlign='left'; c.fillText(title,30,sub?h/2+4:h/2+14); if(sub){ c.font='bold 13px serif'; c.fillText(sub,30,h/2+28); }
+      c.font='bold 58px "Noto Serif TC",serif'; c.textAlign='center'; const nm=name.split('').join(' '); c.save(); const mw=c.measureText(nm).width, room=w-118-26; if(mw>room){ c.translate(215,0); c.scale(room/mw,1); c.translate(-215,0); } c.fillText(nm,215,h/2+2); c.restore(); });
     const pv=new THREE.Group(); pv.position.set(0,hgt/2,-dep/4); pv.rotation.x=Math.atan2(dep/2,hgt); g.add(pv);
     const f=new THREE.Mesh(new THREE.PlaneGeometry(L-.012,Math.hypot(dep/2,hgt)-.008),new THREE.MeshStandardMaterial({map:t,roughness:.35,metalness:.35})); f.rotation.y=Math.PI; f.position.z=-.0015; pv.add(f);
     g.traverse(o=>{ if(o.isMesh){ o.userData=tag; pickables.push(o); } }); }

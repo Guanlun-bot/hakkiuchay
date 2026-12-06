@@ -613,9 +613,23 @@ const cuckoo=(()=>{ const g=new THREE.Group(); g.position.set(3.65,2.35,3.96); g
   for(let i=0;i<5;i++){ const st=new THREE.Mesh(new THREE.DodecahedronGeometry(.018,0),new THREE.MeshStandardMaterial({color:0x8a8478})); st.position.set(-.13+i*.06,.115,.06-(i%2)*.1); g.add(st); } }
 const LEAVES=[]; { const leafMat=new THREE.MeshStandardMaterial({color:0x6d7a3a,side:THREE.DoubleSide,roughness:.9}), lg=new THREE.CircleGeometry(.035,5); lg.scale(1,.5,1);
   for(let i=0;i<14;i++){ const m=new THREE.Mesh(lg,leafMat); scene.add(m); LEAVES.push({m,t:Math.random(),x0:-5+Math.random()*10,z0:courtAxis-5+Math.random()*10,dir:.4+Math.random()*.5,ph:Math.random()*6}); } }
-function doorState(key){ if(DOORS[key]&&DOORS[key].room&&doorSleeper(DOORS[key])) return false; let best=myDoors[key]?{o:myDoors[key][0],at:myDoors[key][1]}:null;
-  for(const [,o] of others){ const r=o.p&&o.p.dr&&o.p.dr[key]; if(Array.isArray(r)&&r.length===2&&typeof r[1]==='number'&&(!best||r[1]>best.at)) best={o:!!r[0],at:r[1]}; }
-  return best?best.o:true; }
+/* The house's own rule for its doors, unless someone opened or shut one since the rule last changed:
+   from lights-out to getting-up (DAY.sleep, DAY.wake, with the steward's changes for tonight) every door is shut; by day
+   they stand open, except the doors of the 過水 rooms (書僮房, 洗衣間 front and back, 備茶處, 庫房), which are always shut:
+   whoever opens one, it swings shut again behind them (GUOSHUI_OPEN ms after it was opened, once no one is in the doorway). */
+const GUOSHUI_DOORS=new Set(['dkids','dlaund','dlaundB','dprep','dstore']), GUOSHUI_OPEN=8000;
+let DOOR_RULE={t:0};
+function doorRule(){ const now=Date.now(); if(now-DOOR_RULE.t<1000) return DOOR_RULE;
+  const m=taipeiNow().min, night=asleepAt(m), start=night?DAY.sleep%1440:DAY.wake;
+  return DOOR_RULE={t:now,night,since:now-((m-start+1440)%1440)*60000}; }
+function doorDefault(key){ return !(doorRule().night||GUOSHUI_DOORS.has(key)); }
+function meInDoor(key){ for(const b of DOOR_BLOCKS) if(b.key===key&&ME.x>b.x0-1.2&&ME.x<b.x1+1.2&&ME.z>b.z0-1.2&&ME.z<b.z1+1.2) return true; return false; }
+function doorState(key){ if(DOORS[key]&&DOORS[key].room&&doorSleeper(DOORS[key])) return false; const since=doorRule().since; let best=myDoors[key]&&myDoors[key][1]>since?{o:myDoors[key][0],at:myDoors[key][1]}:null;
+  for(const [,o] of others){ const r=o.p&&o.p.dr&&o.p.dr[key]; if(Array.isArray(r)&&r.length===2&&typeof r[1]==='number'&&r[1]>since&&(!best||r[1]>best.at)) best={o:!!r[0],at:r[1]}; }
+  if(best&&best.o&&GUOSHUI_DOORS.has(key)&&Date.now()-best.at>GUOSHUI_OPEN&&!meInDoor(key)) return false;   // a 過水 door: shut again behind whoever opened it
+  return best?best.o:doorDefault(key); }
+// a shut door swings open for one of the household walking through it, and shuts again behind them (only in the picture)
+function npcAtDoor(key){ for(const b of DOOR_BLOCKS){ if(b.key!==key) continue; for(const id in NPC){ const n=NPC[id]; if(n&&n.act==='walk'&&n.path&&n.path.length&&n.x>b.x0-1.1&&n.x<b.x1+1.1&&n.z>b.z0-1.1&&n.z<b.z1+1.1) return true; } } return false; }
 function toggleDoor(key){ const d=DOORS[key]; if(!d) return; if(d.room&&doorSleeper(d)){ toast(NT('door.sleep')); return; } const open=!d.open;
   // don't shut someone out of sight: you can bar the door only from the inside
   if(!open && !d.euro && !(d.inside?d.inside(ME):zoneOf(ME)===key)){ toast('門閂在門內，要從屋裡才能關門上閂。'); return; }

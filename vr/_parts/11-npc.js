@@ -27,7 +27,7 @@ const NPC_TXT={
   "food.sipd":["{名}，再喝一口。",""],
   "food.done":["{名}吃完了。",""],
   "food.fullup":["已經吃飽了。",""],
-  "pop.sign":["爆米花",""],
+  "pop.sign":["POPCORN",""],
   "pop.take":["拿了一桶爆米花，還熱的。",""],
   "cooler.title":["冰箱",""],
   "cooler.note":["玻璃門冰箱，冰得透涼。拿一瓶，邊走邊喝，也可以帶進電影院。",""],

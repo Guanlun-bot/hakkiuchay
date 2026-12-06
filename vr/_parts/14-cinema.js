@@ -185,5 +185,7 @@ function addGlassDoor(key,x,z,rot,width,H,wallT,opt={}){ const g=new THREE.Group
   addEuroDoor('dlaund',29.4,2*courtAxis-4.584,Math.PI,.65,2.75,.3);                                         // the laundry (west 前過水)
   addGlassDoor('dlaundB',(LDRY.door.x0+LDRY.door.x1)/2,LDRY.door.z,0,LDRY.door.x1-LDRY.door.x0,LDRY.door.h,.3);   // and its back door
   addGlassDoor('dprep',courtAxis,4.584,0,1.3,2.75,.3,{room:[7.64,11.96,-4.3,4.49]});                            // 備茶處 (南廳's south 過水)
-  addGlassDoor('dstore',courtAxis,2*courtAxis-4.584,Math.PI,1.3,2.75,.3,{room:[7.64,11.96,15.11,23.9]}); }      // 庫房 (南廳's north 過水)
+  addGlassDoor('dstore',courtAxis,2*courtAxis-4.584,Math.PI,1.3,2.75,.3,{room:[7.64,11.96,15.11,23.9]});        // 庫房 (南廳's north 過水)
+  addGlassDoor('ddfE',-10.87,4.584,0,1.3,2.75,.3);                                                           // 東大房 (beside the 正廳)
+  addGlassDoor('ddfW',-10.87,2*courtAxis-4.584,Math.PI,1.3,2.75,.3); }                                       // 西大房, the 禪堂
 // {% endraw %}

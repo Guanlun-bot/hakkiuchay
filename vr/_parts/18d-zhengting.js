@@ -39,12 +39,14 @@ window.__ZT=ZT; window.__inZT=p=>p.x>-13.8&&p.x<-5.8&&p.z>4.68&&p.z<14.92;
   const water=new THREE.MeshStandardMaterial({color:0x3a4446,roughness:.05,metalness:.25,transparent:true,opacity:.85});
   const flameM=new THREE.MeshBasicMaterial({color:0xffd9a0,transparent:true,opacity:0}); ZL_LIVE.push(flameM);
 
-  /* ---------- floor: plain ochre square tiles (40 cm) ---------- */
+  /* ---------- floor: plain ochre square tiles (40 cm), laid from the door: a whole tile at the threshold, and one row of tiles
+     centred on the axis (ZC), so the joints run symmetrically either side of it as seen from the door ---------- */
   { const t=tex(512,512,(c,w,h)=>{ const s=256;
       for(let i=0;i<2;i++) for(let j=0;j<2;j++){ const x0=i*s, y0=j*s; c.fillStyle=shade('#9a5c3c',(R()-.5)*.07); c.fillRect(x0,y0,s,s);
         for(let k=0;k<14;k++){ const x=x0+R()*s, y=y0+R()*s, r=20+R()*70, g=c.createRadialGradient(x,y,0,x,y,r); g.addColorStop(0,R()<.5?'rgba(70,30,14,.07)':'rgba(200,140,100,.06)'); g.addColorStop(1,'rgba(0,0,0,0)'); c.fillStyle=g; c.fillRect(x-r,y-r,2*r,2*r); } }
       c.fillStyle='#5b3423'; for(let k=0;k<=2;k++){ c.fillRect(k*s-2,0,4,h); c.fillRect(0,k*s-2,w,4); }
       speck(c,w,h,3000,['#6b3a25','#c48a66'],.2); },(X1-X0)/.8,(Z1-Z0)/.8);
+    { const fr=v=>((v%1)+1)%1; t.offset.set(fr(-(X1-X0)/.8),fr(-.5*(Z1-ZC-.2)/.4)); }   // u: a joint on the door wall X1; v: joints at ZC±.2
     const fl=plane(X1-X0,Z1-Z0,new THREE.MeshStandardMaterial(Object.assign({map:t,roughness:.55},OFF)),(X0+X1)/2,.002,(Z0+Z1)/2,0,-Math.PI/2); fl.receiveShadow=true; fl.userData={type:'floor'}; pickables.push(fl); }
 
   /* ---------- the back wall: warm lime plaster (淡米黃) above a red brick dado, a thin wooden cap between ---------- */

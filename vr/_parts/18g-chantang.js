@@ -4,7 +4,7 @@
    z 15.22 wall at x −10.87, glass door 'ddfW'). Bare and quiet: no altar, no bookcases.
    - Floor: 檜木 planks along the room.
    - 禪凳: one continuous 檜木 bench in a U along the three walls, open toward the door, built as one piece (no joints, the
-     corners run through). 45 cm high, 80 cm deep.
+     corners run through). 45 cm high, 1 m deep.
    - Each place on it: a flat square cushion, a folded towel, a round 蒲團 on top (after the owner's photograph); one sits
      facing the wall (面壁), so the 蒲團 is on the room side and the knees toward the wall. Every place is a seat ('chan').
    - Light: hidden in a 檜木 cove round the top of the walls, washing up onto the roof; no fittings in sight.
@@ -12,7 +12,7 @@
      back office's images.damo can replace it). Left of the door: two 香板 standing in a wall rack (警策, 摩訶般若波羅蜜多).
    Texts: npc 'chan.*' (seat), texts 'ctdamo', 'ctxb', 'ctbench'. */
 SEAT_KIND.chan={eye:1.38,pitch:-.18,front:true,sink:-.23,get label(){ return NT('chan.seat',0)||'禪凳'; },get hello(){ return NT('chan.seat',1)||'面壁而坐。'; },status:()=>NT('chan.status',0)||'禪坐'};
-const CT={X0:-13.8,X1:-7.79,Z0:15.22,Z1:23.6,door:-10.87,H:.45,D:.8};
+const CT={X0:-13.8,X1:-7.79,Z0:15.22,Z1:23.6,door:-10.87,H:.45,D:1.0};
 window.__CT=CT;
 { const {X0,X1,Z0,Z1,H,D}=CT, T=k=>({type:k});
   const mat=(c,r=.6,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:r},o));

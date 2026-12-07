@@ -580,12 +580,13 @@ window.__ZT=ZT; window.__inZT=p=>p.x>-13.8&&p.x<-5.8&&p.z>4.68&&p.z<14.92;
 
   /* ---------- the projection screen (out of a slot in the ceiling) and the projector (in a wooden box under the ridge) ---------- */
   const FP={down:false,k:0,has:false,page:0,total:0,src:null,busy:false,img:null};
-  const SCR={w:3.0,x:X0+.64}; SCR.top=roof(SCR.x)-.04; SCR.bot=SC.bot-.055-.07;      // in front of the statue, down past the frame and the couplets' feet
+  const SCR={w:3.0,x:X0+.55}; SCR.top=roof(SCR.x)-.04; SCR.bot=TOP+.006; SCR.cb=SC.bot-.055-.07;   // in front of the statue (behind the water bowls' stand); the white cloth ends below the frame and the couplets' feet, then black down to just above the altar top, so the gilt Buddha is hidden too
   { const H=SCR.top-SCR.bot, g=G(SCR.x,SCR.top,ZC,Math.PI/2); SCR.g=g; ZL_DYN.push(g);
-    const imgH=SCR.w*9/16, blk=H-imgH-.04;
+    const imgH=SCR.w*9/16, low=SCR.cb-SCR.bot, blk=H-low-imgH-.04;
     const cloth=mat(0xe9e6de,.9,{side:THREE.DoubleSide}), black=mat(0x151515,.9,{side:THREE.DoubleSide});
     const a=new THREE.PlaneGeometry(SCR.w,blk); a.translate(0,-blk/2,0); g.add(new THREE.Mesh(a,black));
-    const b=new THREE.PlaneGeometry(SCR.w,H-blk); b.translate(0,-blk-(H-blk)/2,0); g.add(new THREE.Mesh(b,cloth));
+    const b=new THREE.PlaneGeometry(SCR.w,imgH+.04); b.translate(0,-blk-(imgH+.04)/2,0); g.add(new THREE.Mesh(b,cloth));
+    const c=new THREE.PlaneGeometry(SCR.w,low); c.translate(0,-H+low/2,0); g.add(new THREE.Mesh(c,black));
     SCR.PCV=document.createElement('canvas'); SCR.PCV.width=1920; SCR.PCV.height=1080; SCR.px=SCR.PCV.getContext('2d'); SCR.px.fillStyle='#111'; SCR.px.fillRect(0,0,1920,1080);
     SCR.tex=new THREE.CanvasTexture(SCR.PCV); SCR.tex.colorSpace=THREE.SRGBColorSpace;
     const im=new THREE.PlaneGeometry(SCR.w-.04,imgH); im.translate(0,-blk-.02-imgH/2,0); SCR.im=new THREE.Mesh(im,new THREE.MeshBasicMaterial({map:SCR.tex,toneMapped:false})); SCR.im.position.z=.002; g.add(SCR.im);

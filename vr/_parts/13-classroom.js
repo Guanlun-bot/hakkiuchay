@@ -5,6 +5,7 @@
 // board when they arrive. Nothing is stored anywhere else: when the last person leaves, the board is gone.
 SEAT_KIND.cls={eye:1.12,pitch:-.04,front:false,sink:-.42,get label(){ return NT('cls.label',0); },get hello(){ return NT('cls.hello',0); },status:()=>NT('cls.status',0)};
 SEAT_KIND.clst={eye:1.27,pitch:-.3,front:false,sink:-.27,get label(){ return NT('cls.label',1); },get hello(){ return NT('cls.hello',1); },status:()=>NT('cls.status',1)};
+let CLS_YT=null;   // the classroom's YouTube screen (made in 13y-youtube.js)
 { const R=CLS_ROOM, W=2048, H=800, bx=R.bx;
   const COLORS=['#f3f0e6','#f2d36a','#e7806e','#8db6e0'], WIDTHS=[5,9,16], SIZES=[56,84,124];
   const list=k=>String(NT(k,0)||'').split(/[,，、]/).map(s=>s.trim());
@@ -170,7 +171,7 @@ SEAT_KIND.clst={eye:1.27,pitch:-.3,front:false,sink:-.27,get label(){ return NT(
     PJ.busy=false; refreshPanel(); }
   function setDown(v,tell=true){ PJ.down=!!v; if(tell) send({o:'pj',down:PJ.down,page:PJ.page,total:PJ.total}); refreshPanel(); }
   function stop(){ PJ.src=null; PJ.has=false; PJ.img=null; PJ.page=PJ.total=0; R.px.fillStyle='#111'; R.px.fillRect(0,0,1920,1080); R.projTex.needsUpdate=true; send({o:'pj',down:PJ.down,page:0,total:0,img:''}); refreshPanel(); }
-  function takeProj(d){ if('down' in d) PJ.down=!!d.down; if(typeof d.img==='string'){ if(d.img){ const im=new Image(); im.onload=()=>{ fit(im,im.width,im.height); PJ.has=true; refreshPanel(); }; im.src=d.img; PJ.img=d.img; } else { PJ.has=false; PJ.img=null; PJ.src=null; R.px.fillStyle='#111'; R.px.fillRect(0,0,1920,1080); R.projTex.needsUpdate=true; } }
+  function takeProj(d){ if(d.yt&&CLS_YT) CLS_YT.take(d.yt); if('down' in d) PJ.down=!!d.down; if(typeof d.img==='string'){ if(d.img){ const im=new Image(); im.onload=()=>{ fit(im,im.width,im.height); PJ.has=true; refreshPanel(); }; im.src=d.img; PJ.img=d.img; } else { PJ.has=false; PJ.img=null; PJ.src=null; R.px.fillStyle='#111'; R.px.fillRect(0,0,1920,1080); R.projTex.needsUpdate=true; } }
     if(d.page!=null){ PJ.page=d.page|0; PJ.total=d.total|0; if(PJ.src&&d.img) PJ.src=null; } refreshPanel(); }
   let laserAt=0; function laserSend(p){ const now=performance.now(); if(p&&now-laserAt<66) return; laserAt=now; send({o:'lz',p:p?[Math.round(p[0]*1e3),Math.round(p[1]*1e3)]:null}); }
   let panelRefs=null;
@@ -183,14 +184,14 @@ SEAT_KIND.clst={eye:1.27,pitch:-.3,front:false,sink:-.27,get label(){ return NT(
     const url=document.createElement('input'); url.type='text'; url.placeholder='https://…'; url.onkeydown=e=>{ if(e.key==='Enter'&&!e.isComposing) lb.click(); };
     const lb=btn(NT('cls.file',1),()=>{ const u=url.value.trim(); if(!/^https?:\/\//.test(u)) return; load(async()=>{ let r; try{ r=await fetch(u); }catch{ throw new Error(NT('cls.urlerr',0)); } if(!r.ok) throw new Error(NT('cls.urlerr',0)); const b=await r.blob(); return {f:b,name:u.split(/[?#]/)[0]}; }); });
     r1.append(fi,btn(NT('cls.file',0),()=>fi.click()),url,lb); box.append(r1);
-    const pv=document.createElement('div'); pv.className='pv'; pv.style.marginTop='8px'; const pc=document.createElement('canvas'); pc.width=960; pc.height=540; pv.append(pc); box.append(pv);
+    const pv=document.createElement('div'); pv.className='pv'; pv.style.marginTop='8px'; const pc=document.createElement('canvas'); pc.width=960; pc.height=540; pv.append(pc); box.append(pv); if(CLS_YT) box.append(CLS_YT.rows(btn,pv));
     const r2=document.createElement('div'); r2.className='row';
     const prev=btn(NT('cls.nav',0),()=>show(PJ.page-1)), next=btn(NT('cls.nav',1),()=>show(PJ.page+1));
     const pn=document.createElement('input'); pn.type='number'; pn.min=1; pn.style.width='4.5em'; pn.onchange=()=>show(+pn.value||1); const pt=document.createElement('span');
     const sb=btn('',()=>setDown(!PJ.down)); const lzl=document.createElement('label'); const lzc=document.createElement('input'); lzc.type='checkbox'; lzc.checked=LZ.on; lzc.onchange=()=>{ LZ.on=lzc.checked; pv.classList.toggle('lz',LZ.on); if(!LZ.on) laserSend(null); }; lzl.append(lzc,' '+NT('cls.laser',0));
     const off=btn(NT('cls.laser',1),stop);
     r2.append(prev,pn,pt,next,sb,lzl,off,st); box.append(r2);
-    const note=document.createElement('div'); note.className='note'; note.textContent=NT('cls.projhint',0); box.append(note);
+    const note=document.createElement('div'); note.className='note'; note.textContent=NT('cls.projhint',0)+' '+NT('yt.hint',0); box.append(note);
     pv.onpointermove=e=>{ if(!LZ.on) return; const r=pc.getBoundingClientRect(), p=[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]; LZ.x=p[0]; LZ.y=p[1]; LZ.show=true; LZ.t=performance.now(); laserSend(p); refreshPanel(); };
     pv.onpointerleave=()=>{ if(LZ.on){ LZ.show=false; laserSend(null); } };
     panelRefs={pc,prev,next,pn,pt,sb,off}; refreshPanel(); }
@@ -209,7 +210,7 @@ SEAT_KIND.clst={eye:1.27,pitch:-.3,front:false,sink:-.27,get label(){ return NT(
   ZL_ANIM.push(dt=>{ dt=dt||.016; if(dirty){ R.boardTex.needsUpdate=true; dirty=false; }
     const want=PJ.down?1:0; PJ.k+=Math.sign(want-PJ.k)*Math.min(Math.abs(want-PJ.k),dt*.55);
     const k=PJ.k, s=R.scr; s.visible=k>.005; s.scale.y=Math.max(.001,k); R.bar.position.y=R.STOP-R.SH*k-.016;
-    const full=k>.995&&PJ.has; if((s.material.map===R.projTex)!==full){ s.material.map=full?R.projTex:null; s.material.color.setHex(full?0xffffff:0xe9e6de); s.material.needsUpdate=true; }
+    const full=k>.995&&(PJ.has||!!(CLS_YT&&CLS_YT.on())); if((s.material.map===R.projTex)!==full){ s.material.map=full?R.projTex:null; s.material.color.setHex(full?0xffffff:0xe9e6de); s.material.needsUpdate=true; }
     R.beam.visible=full; R.lever.rotation.z+=((PJ.down?-.9:.9)-R.lever.rotation.z)*Math.min(1,dt*8);
     const lm=R.lap.m, la=PJ.has; if((lm.map===R.projTex)!==la){ lm.map=la?R.projTex:null; lm.color.setHex(la?0xffffff:0x1b2026); lm.needsUpdate=true; }
     R.lamps[2].intensity=R.base[2]*(full?.5:1);
@@ -219,18 +220,19 @@ SEAT_KIND.clst={eye:1.27,pitch:-.3,front:false,sink:-.27,get label(){ return NT(
   let helloAt=0, snapFor=new Map();
   window.__clsHello=()=>{ helloAt=Date.now(); send({o:'hi'}); };
   window.__clsRecv=(d,from)=>{ if(!d||d.k!=='cls') return;
-    if(d.o==='hi'){ if(!ST.ops.length&&!PJ.has&&!PJ.down) return; const ids=[...((NET.peers&&NET.peers.keys&&NET.peers.keys())||[])].filter(i=>i!==from).concat(MY_PID).sort(), rank=Math.max(0,ids.indexOf(MY_PID));
+    if(d.o==='hi'){ if(!ST.ops.length&&!PJ.has&&!PJ.down&&!(CLS_YT&&CLS_YT.on())) return; const ids=[...((NET.peers&&NET.peers.keys&&NET.peers.keys())||[])].filter(i=>i!==from).concat(MY_PID).sort(), rank=Math.max(0,ids.indexOf(MY_PID));
       clearTimeout(snapFor.get(from)); snapFor.set(from,setTimeout(()=>{ snapFor.delete(from); sendSnap(from); },120+rank*450+Math.random()*150)); return; }
     if(d.o==='snap'){ if(d.for&&snapFor.has(d.for)){ clearTimeout(snapFor.get(d.for)); snapFor.delete(d.for); } if(d.for!==MY_PID) return;
       if(Array.isArray(d.ops)){ ST.ops=d.ops.filter(o=>o&&o.id); ST.mine=[]; IMG.clear(); redraw(); } if(d.pj) takeProj(d.pj); return; }
     if(d.o==='pj'){ takeProj(d); return; }
+    if(d.o==='yt'){ if(CLS_YT) CLS_YT.take(d,from); return; }
     if(d.o==='lz'){ LZ.remote=d.p?{x:d.p[0]/1e3,y:d.p[1]/1e3}:null; LZ.rt=performance.now(); return; }
     apply(d,from); };
-  function sendSnap(to){ let ops=ST.ops; const pj={down:PJ.down,page:PJ.page,total:PJ.total,img:PJ.img||''};
+  function sendSnap(to){ let ops=ST.ops; const pj={down:PJ.down,page:PJ.page,total:PJ.total,img:PJ.img||'',yt:CLS_YT?CLS_YT.state():null};
     let s=JSON.stringify({ops,pj}); if(s.length>700000){ const c=document.createElement('canvas'); c.width=1600; c.height=625; c.getContext('2d').drawImage(R.BCV,0,0,1600,625);
       ops=[{t:'i',id:uid(),u:'',raster:1,x:0,y:0,w:1e4,h:1e4,src:c.toDataURL('image/jpeg',.8)},...ST.ops.filter(o=>o.t==='t').map(o=>({...o,nd:1}))]; }
     send({o:'snap',for:to,ops,pj}); }
   window.__clsAct=u=>{ if(u.type==='clsboard') openBoard(); else if(u.type==='clslaptop'||u.type==='clsproj') openProj(); else if(u.type==='clsscreen'){ setDown(!PJ.down); toast(NT('cls.screened',PJ.down?0:1)); } return true; };
-  window.__cls={ST,PJ,LZ,openBoard,openProj,close,apply,show,boardText,loadFile,shell,btn,setMode:m=>{ mode=m; }};   // the 正廳 projector (18d) borrows the file reader and the panel
+  window.__cls={ST,PJ,LZ,send,setDown,openBoard,openProj,close,apply,show,boardText,loadFile,shell,btn,setMode:m=>{ mode=m; }};   // the 正廳 projector (18d) borrows the file reader and the panel
 }
 // {% endraw %}

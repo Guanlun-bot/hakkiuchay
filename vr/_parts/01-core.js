@@ -39,7 +39,7 @@ $('#today').textContent = `${cnNum(now.getMonth()+1)}æœˆ${cnNum(now.getDate())}æ
 
 /* ---------------- renderer / scene ---------------- */
 const canvas = $('#c');
-const renderer = new THREE.WebGLRenderer({canvas, antialias:true}); renderer.localClippingEnabled=true;   // seated figures are cut at the hip
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true}); renderer.setClearAlpha(1); renderer.localClippingEnabled=true;   // alpha: a YouTube screen (13y) is a see-through hole onto the player behind the canvas   // seated figures are cut at the hip
 renderer.setPixelRatio(Math.min(devicePixelRatio, isTouch?1.25:1.5));
 renderer.setSize(innerWidth, innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;

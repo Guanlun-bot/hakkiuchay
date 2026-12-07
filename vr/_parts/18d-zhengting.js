@@ -580,7 +580,7 @@ window.__ZT=ZT; window.__inZT=p=>p.x>-13.8&&p.x<-5.8&&p.z>4.68&&p.z<14.92;
 
   /* ---------- the projection screen (out of a slot in the ceiling) and the projector (in a wooden box under the ridge) ---------- */
   const FP={down:false,k:0,has:false,page:0,total:0,src:null,busy:false,img:null};
-  const SCR={w:3.0,x:X0+.55}; SCR.top=roof(SCR.x)-.04; SCR.bot=TOP+.006; SCR.cb=SC.bot-.055-.07;   // in front of the statue (behind the water bowls' stand); the white cloth ends below the frame and the couplets' feet, then black down to just above the altar top, so the gilt Buddha is hidden too
+  const SCR={w:3.0,x:X0+.78}; SCR.top=roof(SCR.x)-.04; SCR.bot=TOP+.006; SCR.cb=SC.bot-.055-.07;   // just in front of the altar (between it and the 八仙桌); the white cloth ends below the frame and the couplets' feet, then black down to just above the altar top, so everything on the altar is hidden
   { const H=SCR.top-SCR.bot, g=G(SCR.x,SCR.top,ZC,Math.PI/2); SCR.g=g; ZL_DYN.push(g);
     const imgH=SCR.w*9/16, low=SCR.cb-SCR.bot, blk=H-low-imgH-.04;
     const cloth=mat(0xe9e6de,.9,{side:THREE.DoubleSide}), black=mat(0x151515,.9,{side:THREE.DoubleSide});
@@ -590,6 +590,7 @@ window.__ZT=ZT; window.__inZT=p=>p.x>-13.8&&p.x<-5.8&&p.z>4.68&&p.z<14.92;
     SCR.PCV=document.createElement('canvas'); SCR.PCV.width=1920; SCR.PCV.height=1080; SCR.px=SCR.PCV.getContext('2d'); SCR.px.fillStyle='#111'; SCR.px.fillRect(0,0,1920,1080);
     SCR.tex=new THREE.CanvasTexture(SCR.PCV); SCR.tex.colorSpace=THREE.SRGBColorSpace;
     const im=new THREE.PlaneGeometry(SCR.w-.04,imgH); im.translate(0,-blk-.02-imgH/2,0); SCR.im=new THREE.Mesh(im,new THREE.MeshBasicMaterial({map:SCR.tex,toneMapped:false})); SCR.im.position.z=.002; g.add(SCR.im);
+    SCR.imW=SCR.w-.04; SCR.imH=imgH; SCR.hole=new THREE.Mesh(new THREE.PlaneGeometry(SCR.imW,imgH)); SCR.hole.position.set(0,-blk-.02-imgH/2,.004); g.add(SCR.hole);   // the YouTube player shows through here (13y)
     SCR.bar=B(.03,.03,SCR.w+.06,mat(0x2a2a2a,.5,{metalness:.4}),SCR.x,SCR.top,ZC); ZL_DYN.push(SCR.bar);
     SCR.H=H; g.scale.y=.001; g.visible=false; SCR.bar.visible=false;
     const px=-12.2, py=roof(-12.2)-.25, pg=G(px,0,ZC); SCR.py=py; ZL_DYN.push(pg);
@@ -599,6 +600,7 @@ window.__ZT=ZT; window.__inZT=p=>p.x>-13.8&&p.x<-5.8&&p.z>4.68&&p.z<14.92;
     tag(pg,'proj'); }
   function fit(src,sw,sh){ const c=SCR.px; c.fillStyle='#111'; c.fillRect(0,0,1920,1080); const k=Math.min(1920/sw,1080/sh), w=sw*k, h=sh*k; c.drawImage(src,(1920-w)/2,(1080-h)/2,w,h); SCR.tex.needsUpdate=true; }
   const send=(d,to)=>{ try{ return !!(NET.bcast&&NET.bcast(Object.assign({k:'ftp'},d),to)); }catch{ return false; } };
+  const FY=ytScreen({hole:SCR.hole,w:SCR.imW,h:SCR.imH,inRoom:()=>ME.x>X0&&ME.x<X1&&ME.z>Z0&&ME.z<Z1,ready:()=>FP.k>.995,send:d=>send(d),start:()=>{ if(!FP.down) setDown(true); }});
   async function show(n){ if(!FP.src) return; n=Math.max(1,Math.min(FP.src.total,n)); FP.busy=true; refresh();
     try{ const im=await FP.src.render(n); fit(im,im.width,im.height); FP.page=n; FP.total=FP.src.total; FP.has=true; if(!FP.down) setDown(true,false);
       const c=document.createElement('canvas'); c.width=1280; c.height=720; c.getContext('2d').drawImage(SCR.PCV,0,0,1280,720); FP.img=c.toDataURL('image/jpeg',.72);
@@ -612,9 +614,10 @@ window.__ZT=ZT; window.__inZT=p=>p.x>-13.8&&p.x<-5.8&&p.z>4.68&&p.z<14.92;
   { const snapFor=new Map();
     window.__ftpHello=()=>send({o:'hi'});
     window.__ftpRecv=(d,from)=>{ if(!d||d.k!=='ftp') return;
-      if(d.o==='hi'){ if(!FP.has&&!FP.down) return; const ids=[...((NET.peers&&NET.peers.keys&&NET.peers.keys())||[])].filter(i=>i!==from).concat(MY_PID).sort(), rank=Math.max(0,ids.indexOf(MY_PID));
-        clearTimeout(snapFor.get(from)); snapFor.set(from,setTimeout(()=>{ snapFor.delete(from); send({o:'pj',for:from,down:FP.down,page:FP.page,total:FP.total,img:FP.img||''},from); },150+rank*450+Math.random()*150)); return; }
-      if(d.o==='pj'){ if(d.for&&snapFor.has(d.for)){ clearTimeout(snapFor.get(d.for)); snapFor.delete(d.for); } if(d.for&&d.for!==MY_PID) return; take(d); } }; }
+      if(d.o==='hi'){ if(!FP.has&&!FP.down&&!FY.on()) return; const ids=[...((NET.peers&&NET.peers.keys&&NET.peers.keys())||[])].filter(i=>i!==from).concat(MY_PID).sort(), rank=Math.max(0,ids.indexOf(MY_PID));
+        clearTimeout(snapFor.get(from)); snapFor.set(from,setTimeout(()=>{ snapFor.delete(from); send({o:'pj',for:from,down:FP.down,page:FP.page,total:FP.total,img:FP.img||'',yt:FY.state()},from); },150+rank*450+Math.random()*150)); return; }
+      if(d.o==='pj'){ if(d.for&&snapFor.has(d.for)){ clearTimeout(snapFor.get(d.for)); snapFor.delete(d.for); } if(d.for&&d.for!==MY_PID) return; if(d.yt) FY.take(d.yt); take(d); }
+      if(d.o==='yt') FY.take(d,from); }; }
   let refs=null;
   function openProj(){ const C=window.__cls; if(!C||!C.shell) return; if(renderer.xr.isPresenting){ toast(NT('cls.vr',0)); return; }
     const {box,bar}=C.shell(NT('ft.proj',0)); C.setMode('ftproj');
@@ -627,13 +630,13 @@ window.__ZT=ZT; window.__inZT=p=>p.x>-13.8&&p.x<-5.8&&p.z>4.68&&p.z<14.92;
     const lb=C.btn(NT('cls.file',1),()=>{ const u=url.value.trim(); if(!/^https?:\/\//.test(u)) return; load(async()=>{ let r; try{ r=await fetch(u); }catch{ throw new Error(NT('cls.urlerr',0)); } if(!r.ok) throw new Error(NT('cls.urlerr',0)); const b=await r.blob(); return {f:b,name:u.split(/[?#]/)[0]}; }); });
     url.onkeydown=e=>{ if(e.key==='Enter'&&!e.isComposing) lb.click(); };
     r1.append(fi,C.btn(NT('cls.file',0),()=>fi.click()),url,lb); box.append(r1);
-    const pv=document.createElement('div'); pv.className='pv'; pv.style.marginTop='8px'; const pc=document.createElement('canvas'); pc.width=960; pc.height=540; pv.append(pc); box.append(pv);
+    const pv=document.createElement('div'); pv.className='pv'; pv.style.marginTop='8px'; const pc=document.createElement('canvas'); pc.width=960; pc.height=540; pv.append(pc); box.append(pv); box.append(FY.rows(C.btn,pv));
     const r2=document.createElement('div'); r2.className='row';
     const prev=C.btn(NT('cls.nav',0),()=>show(FP.page-1)), next=C.btn(NT('cls.nav',1),()=>show(FP.page+1));
     const pn=document.createElement('input'); pn.type='number'; pn.min=1; pn.style.width='4.5em'; pn.onchange=()=>show(+pn.value||1); const pt=document.createElement('span');
     const sb=C.btn('',()=>setDown(!FP.down)), off=C.btn(NT('cls.laser',1),stop);
     r2.append(prev,pn,pt,next,sb,off,st); box.append(r2);
-    const note=document.createElement('div'); note.className='note'; note.textContent=NT('ft.projhint',0); box.append(note);
+    const note=document.createElement('div'); note.className='note'; note.textContent=NT('ft.projhint',0)+' '+NT('yt.hint',0); box.append(note);
     refs={pc,prev,next,pn,pt,sb,off}; refresh(); }
   function refresh(){ const P=refs; if(!P||!P.pc.isConnected){ refs=null; return; } P.pc.getContext('2d').drawImage(SCR.PCV,0,0,960,540);
     const local=!!FP.src; P.prev.disabled=!local||FP.busy||FP.page<=1; P.next.disabled=!local||FP.busy||FP.page>=FP.total; P.pn.disabled=!local; P.pn.value=FP.page||''; P.pn.max=FP.total||1;

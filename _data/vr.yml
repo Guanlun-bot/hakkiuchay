@@ -3457,6 +3457,46 @@ npc:
     when: "戴 VR 眼鏡點黑板或筆電時的提示（甲）"
     a: "請在電腦或手機上操作。"
     b: ""
+  - key: yt.url
+    when: "投影面板：YouTube 那一列的標題（甲）、送出鈕（乙）"
+    a: "YouTube 網址"
+    b: "播放"
+  - key: yt.play
+    when: "投影面板：播放鈕（甲）、暫停鈕（乙）"
+    a: "播放"
+    b: "暫停"
+  - key: yt.skip
+    when: "投影面板：倒退鈕（甲）、快轉鈕（乙）"
+    a: "倒退 10 秒"
+    b: "快轉 10 秒"
+  - key: yt.vol
+    when: "投影面板：YouTube 音量（每人各自調）"
+    a: "音量"
+    b: ""
+  - key: yt.stop
+    when: "投影面板：收起 YouTube 影片的鈕"
+    a: "收起影片"
+    b: ""
+  - key: yt.bad
+    when: "貼的不是 YouTube 影片網址時"
+    a: "這不是 YouTube 的影片網址。"
+    b: ""
+  - key: yt.noembed
+    when: "影片放不出來：上傳者不允許嵌入（甲）、其他原因（乙）"
+    a: "這支影片的上傳者不允許在別的網站播放。"
+    b: "影片讀不出來。"
+  - key: yt.muted
+    when: "瀏覽器擋住聲音、影片先靜音播放時"
+    a: "瀏覽器擋住了聲音，點一下畫面就有聲音。"
+    b: ""
+  - key: yt.start
+    when: "別人在同一間開始放 YouTube 時的提示"
+    a: "布幕上開始放 YouTube 影片了。"
+    b: ""
+  - key: yt.hint
+    when: "投影面板下方，接在投影說明後面"
+    a: "YouTube 影片在場每個人都能播放、暫停、快轉，大家看到同一段；音量各自調。戴 VR 頭盔時看不到影片。"
+    b: ""
   - key: h.title
     when: "許總管面板的標題；乙＝許總管對話選單裡打開面板的按鈕"
     a: "許總管"

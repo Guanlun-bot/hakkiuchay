@@ -20,13 +20,6 @@
   const TAG={}; const tag=k=>TAG[k]||(TAG[k]={type:k});
 
   /* ---------- textures ---------- */
-  const brickTex=ctex(1024,1024,(g,w,h)=>{ g.fillStyle='#3e3029'; g.fillRect(0,0,w,h); const n=16, s=w/n, R=(k=>()=>(k=(k*48271)%2147483647)/2147483647)(77);
-    for(let i=0;i<n;i++) for(let j=0;j<n;j++){ const v=R(), tone=R(), j1=R()*2, j2=R()*2, r=Math.round(122+v*34-(tone<.15?16:0)), gg=Math.round(66+v*20-(tone<.15?8:0)), b=Math.round(50+v*14);
-      g.fillStyle=`rgb(${r},${gg},${b})`; g.fillRect(i*s+2.5+j1,j*s+2.5+j2,s-5-j1,s-5-j2);
-      const gr=g.createLinearGradient(i*s,j*s,i*s+s,j*s+s); gr.addColorStop(0,'rgba(255,220,190,.05)'); gr.addColorStop(1,'rgba(40,20,10,.12)'); g.fillStyle=gr; g.fillRect(i*s+3,j*s+3,s-6,s-6);
-      for(let k=0;k<34;k++){ g.fillStyle=`rgba(${R()<.6?'50,30,22':'190,140,105'},${.04+R()*.08})`; g.fillRect(i*s+4+R()*(s-12),j*s+4+R()*(s-12),2+R()*6,2+R()*4); }
-      if(R()<.05){ g.strokeStyle='rgba(40,28,22,.55)'; g.lineWidth=1.1; g.beginPath(); g.moveTo(i*s+5+R()*20,j*s+4); g.lineTo(i*s+s*.5,j*s+s*.5); g.lineTo(i*s+s-6,j*s+s-5-R()*20); g.stroke(); } }
-    for(let k=0;k<700;k++){ const i=Math.floor(R()*n), j=Math.floor(R()*n); g.fillStyle=`rgba(${60+R()*25},${80+R()*25},${45+R()*15},${.2+R()*.3})`; g.fillRect(R()<.5?i*s-2:i*s+R()*s,R()<.5?j*s+R()*s:j*s-2,R()<.5?4:2+R()*4,R()<.5?2+R()*4:4); } });
   const pebbleTex=ctex(512,512,(g,w,h)=>{ g.fillStyle='#6f6a60'; g.fillRect(0,0,w,h); const R=(k=>()=>(k=(k*48271)%2147483647)/2147483647)(91);
     for(let k=0;k<2600;k++){ const x=R()*w, y=R()*h, c=R(); g.fillStyle=c<.45?`rgb(${185+R()*30},${180+R()*28},${170+R()*25})`:c<.8?`rgb(${120+R()*20},${118+R()*18},${110+R()*15})`:`rgb(${60+R()*15},${60+R()*15},${58+R()*12})`;
       g.beginPath(); g.ellipse(x,y,3+R()*4,2+R()*2.5,R()*3.14,0,Math.PI*2); g.fill(); }
@@ -47,8 +40,8 @@
   const POT={brown:M(0x4e3322,.3), celadon:M(0x7d8f7a,.3), blue:M(0x2f4a6b,.3), cream:M(0xd8cdb4,.35), clay:M(0x8a5a3e,.8), red:M(0x6b2a1e,.35)};
   const leafMats=new Map(); const leafM=(c,k)=>{ const key=c+':'+k; if(!leafMats.has(key)){ const col=new THREE.Color(c); col.offsetHSL(0,0,(k-1)*.035); leafMats.set(key,M(col.getHex(),.82)); } return leafMats.get(key); };
 
-  /* ---------- 紅磚埕 (aged) ---------- */
-  if(FIRST.lawn){ const L=FIRST, W=L.x1-L.x0+.6, D=L.z1-L.z0+.4; FIRST.lawn.material=std(brickTex,W/4.8,D/4.8,{roughness:.9}); }
+  /* ---------- the ground ---------- */
+  // 地面維持原本的草地（FIRST.lawn），只有中軸鋪一條石板路
 
   /* ---------- plants ---------- */
   // a tapered, twisting limb with bark

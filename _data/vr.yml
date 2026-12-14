@@ -371,31 +371,91 @@ texts:
     body: "泡完、烤完擦乾後在這裡穿衣、休息。後牆是整面置物櫃。出去就從玄關右邊的門簾。"
   - key: vgpool
     title: 假山水池
-    body: 南廳和西廂牆角的假山水池，水生照阿荷說的南定老家院子砌的。天然石塊砌邊，假山上一株老榕，石縫裡長蕨和青苔；半山一汪小池，水從那裡流下來。池裡有睡蓮和幾條魚，小橋那頭有個釣翁。
+    body: 南廳和西廂牆角的假山水池，水生照阿荷說的南定老家院子砌的。假山上一株小榕，半山有座小塔，池邊一座小橋。池裡種睡蓮，養幾條魚。
   - key: vghanxiao
     title: 含笑
     body: 水生叔養了多年的含笑，從前種在地上，院子改了以後移進大釉缸裡。白天開，傍晚收，夜裡最香。
+  - key: vgsit
+    title: 在院子看水池
+    body: 在水池前的石椅坐下。
   - key: vgcha
     title: 茶花
     body: 青瓷缸裡一株茶花，冬天到春天開紅花。
-  - key: vgsit
-    title: 在院子看水池
-    body: 在水池前的石椅坐下。水從假山上流下來。
+  - key: vgrong
+    title: 榕樹
+    body: 牆角磚砌花台裡的一株榕樹，幾根幹長在一起，枝上垂著氣根。夏天在底下乘涼。
   - key: vgguihua
     title: 桂花
     body: 過廳門口左右一對老樁桂花，幹粗，有一段枯木。秋天開細碎的黃白花，滿院都香。
-  - key: vgstone
-    title: 景石
-    body: 一塊立石，皺、瘦、多孔。
+  - key: vgjinju
+    title: 金桔
+    body: 緊靠過廳大門的一對金桔，冬天結滿橘黃的果，過年最好看。
+  - key: vgbougain
+    title: 九重葛
+    body: 大缸裡一株老樁九重葛，修成小樹，秋天到春天開滿桃紅色的花。
+  - key: vgyulan
+    title: 玉蘭花
+    body: 大缸裡一株玉蘭，直直往上長。春夏開白花，水生叔會摘幾朵放在正廳。
+  - key: vgziwei
+    title: 紫薇
+    body: 紫薇，樹皮光滑斑駁。夏天開成一團一團的粉紫。
+  - key: vgshiliu
+    title: 石榴
+    body: 老樁石榴，初夏開橘紅的花，秋天結果。
+  - key: vghuangmei
+    title: 黃梅
+    body: 越南人過年要擺的黃梅。一、二月開滿黃花，其他時候只有葉子。
   - key: vgzhenbai
     title: 真柏
-    body: 白灰牆前一盆真柏，活的樹皮和白色的枯幹扭在一起往上長。午後太陽照過來，樹影落在牆上。
+    body: 木几上一盆真柏，活的樹皮和白色的枯幹扭在一起往上長。
   - key: vgjiuli
     title: 九里香
-    body: 石墩上一盆九里香，開白花，香氣淡淡的。
-  - key: vgareca
-    title: 檳榔
-    body: 牆角的磚砌花台，三株檳榔，底下長滿了蕨。北越的鄉下，家家院子都種檳榔。
+    body: 木几上一盆九里香，夏秋開白花，香氣淡淡的。
+  - key: vgquemei
+    title: 雀梅
+    body: 木几上一盆雀梅，老幹橫出，小葉密密的。
+  - key: vglangyu
+    title: 榔榆
+    body: 木几上一盆榔榆，幹直，枝條細。
+  - key: vgjimu
+    title: 檵木
+    body: 紅花檵木，葉子是紫紅的，春天開桃紅的細花。
+  - key: vghuangyang
+    title: 黃楊
+    body: 木几上一盆黃楊，葉小而密，長得很慢。
+  - key: vgfujiancha
+    title: 福建茶
+    body: 木几上一盆福建茶，葉子深綠發亮，常年開小白花。
+  - key: vgshuimei
+    title: 水梅
+    body: 高几上一盆懸崖式的水梅，枝條垂到盆外，春天開細碎的白花。
+  - key: vgsutie
+    title: 蘇鐵
+    body: 蘇鐵，俗稱鐵樹，葉子硬挺，一圈一圈往外張。
+  - key: vglan
+    title: 報歲蘭
+    body: 淺盆裡一叢報歲蘭，過年前後抽花，香得很。
+  - key: vgju
+    title: 菊花
+    body: 淺盆裡一叢黃菊，秋末冬初開。
+  - key: vgdujuan
+    title: 杜鵑
+    body: 淺盆裡一叢杜鵑，春天開粉紅的花。
+  - key: vgmoli
+    title: 茉莉
+    body: 淺盆裡一叢茉莉，夏天開白花，阿春會摘來薰茶。
+  - key: vgxiandan
+    title: 仙丹
+    body: 淺盆裡一叢仙丹，夏秋開一球一球的紅花。
+  - key: vgwnq
+    title: 萬年青
+    body: 淺盆裡一叢萬年青，大葉子，一年到頭都綠。
+  - key: vgwenzhu
+    title: 文竹
+    body: 淺盆裡一叢文竹，細細的葉子像雲一層一層。
+  - key: vglotus
+    title: 碗蓮
+    body: 大碗裡種一株碗蓮，夏天開粉紅的花。
 teas:
   - name: 凍頂烏龍
     note: 南投鹿谷・中焙火・熟果蜜香

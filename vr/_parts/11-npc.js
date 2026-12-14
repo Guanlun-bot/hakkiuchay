@@ -156,7 +156,7 @@ const CAI={dock:{x:93.0,z:8.2}, road:{x:83.0,z:9.8}, tree:{x:83.0,z:15.9}, stump
 const NP={
   gate:{x:51.9,z:12.6}, gateSweep:[{x:51.4,z:12.9},{x:50.2,z:14.2},{x:49.2,z:12.6},{x:50.6,z:6.8},{x:51.8,z:7.4}], stool:{x:52.5,z:13.3}, jar:{x:52.6,z:7.6},
   porch:[{x:36.2,z:14.25},{x:43.6,z:14.25}], teaDoor:{x:-1.5,z:19.9}, tea:{x:-6.3,z:20.7},
-  prep:{x:26.4,z:12.45}, garden:{x:14.95,z:11.3}, gardenB:{x:18.4,z:12.9}, hanxiao:{x:14.95,z:11.95},
+  prep:{x:26.4,z:12.45}, garden:{x:14.95,z:11.7}, gardenB:{x:18.4,z:13.1}, hanxiao:{x:14.95,z:12.45},
   stove:{x:44.99,z:-2.55}, woodDrop:{x:45.25,z:-2.6}, kitchenIn:{x:43.0,z:-1.2}, woodpile:{x:45.9,z:5.6}, outGate:{x:52.6,z:9.8},
   store:{x:10.6,z:22.0},
 };

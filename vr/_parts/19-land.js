@@ -6,7 +6,7 @@
    from the front court to the jetty on the river). Beyond the fields the township's own ground: the fan up to the 中央山脈,
    the terrace with 斗安街, 斗灣潭, 磺水嶺 across the river, the sea. The rice always carries ears, its colour follows the
    month; it waves in the live wind. Sampans row up and down the river on a fixed timetable (everyone sees the same
-   boats) and you can ride. Farmers, the buffalo and the herd boy, egrets; fireflies over the paddies at night. */
+   boats) and you can ride. Farmers, the buffalo and the herd boy, egrets. */
 // Render the outdoor scenery at reduced resolution from the mirrored viewpoint.
 const outdoorReflection={
   layer:5, target:null, camera:new THREE.PerspectiveCamera(), matrix:new THREE.Matrix4(),
@@ -959,13 +959,6 @@ ZL_ANIM.push(()=>{ if(!DUCKS.length) return; const now=Date.now(), t=now/1000, n
     const k=night?0:Math.max(0,Math.sin(t*.21+D.ph*3)-.93)*14;   // up-ending to feed now and then
     D.g.position.set(x,-.1+Math.sin(t*1.6+D.ph)*.008,z); D.g.rotation.y=yaw; if(!D.kid) D.body.rotation.z=-Math.min(1,k)*1.45;
     D.ring.scale.setScalar(1+((t*.6+D.ph)%1)*1.4); D.ring.material.opacity=.3; } });
-// ---- fireflies over the paddies at night, round you
-const FLY=(()=>{ const N=28, pos=new Float32Array(N*3), ph=new Float32Array(N); for(let i=0;i<N;i++){ ph[i]=RAND()*6.28; }
-  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(pos,3)); g.setAttribute('ph',new THREE.BufferAttribute(ph,1));
-  const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{uTime:U.uTime,uOn:{value:0}},
-    vertexShader:'attribute float ph; uniform float uTime; varying float vA; void main(){ vec4 mv=modelViewMatrix*vec4(position,1.); vA=pow(max(0.,sin(uTime*1.3+ph*3.)),6.); gl_PointSize=7.*vA*(30./-mv.z)+1.; gl_Position=projectionMatrix*mv; }',
-    fragmentShader:'uniform float uOn; varying float vA; void main(){ float d=length(gl_PointCoord-.5); if(d>.5) discard; gl_FragColor=vec4(.8,1.,.45,(1.-d*2.)*vA*uOn); }'});
-  const p=new THREE.Points(g,m); p.frustumCulled=false; scene.add(p); ZL_DYN.push(p); const base=[]; for(let i=0;i<N;i++) base.push([LAND.C.x+(RAND()-.5)*22,LAND.C.z+(RAND()-.5)*24,.3+RAND()*1.2]); return {p,m,base,pos}; })();
 // ---- each frame
 // rain everywhere outside: the same falling streaks as in the courtyards, in a 70 m square that travels with you; no drops
 // under the house's roofs (the courtyards have their own rain) or in the front court
@@ -1029,8 +1022,6 @@ ZL_ANIM.push(dt=>{ dt=dt||.016; const now=Date.now(), t=performance.now()/1000; 
   // egrets: standing birds start up when you come close
   for(const e of EGRETS){
     const d=Math.hypot(ME.x-e.x,ME.z-e.z); if(d<9&&!e.up){ e.up=t; } if(e.up){ const k=t-e.up; e.g.position.set(e.x+k*2,LAND.GY+Math.min(25,k*3),e.z+k*1.2); e.g.userData.wings.forEach(w=>w.visible=true); if(k>14){ e.up=0; e.g.position.set(e.x,LAND.GY,e.z); e.g.userData.wings.forEach(w=>w.visible=false); } } }
-  // fireflies after dark
-  const night=SKY_DAY<.3; FLY.m.uniforms.uOn.value=night?1:0; if(night){ const a=FLY.pos; FLY.base.forEach(([x,z,y],i)=>{ a[i*3]=x+Math.sin(t*.3+i)*1.5; a[i*3+1]=y+Math.sin(t*.7+i*1.3)*.3; a[i*3+2]=z+Math.cos(t*.25+i)*1.5; }); FLY.p.geometry.attributes.position.needsUpdate=true; }
   // the season, checked now and then
   if(!LAND.seasonT||now-LAND.seasonT>600000){ LAND.seasonT=now; const S=season(); U.uRipe.value=S.ripe; U.uPale.value=S.pale; } });
 }

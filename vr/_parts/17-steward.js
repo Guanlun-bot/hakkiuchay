@@ -12,7 +12,7 @@ const PLACES=[
   ['gate',1,P(50.2,9.8)],['well',1,P(44,6.6)],['dine',1,P(39.2,-.6)],['kit',1,P(44,1.2)],['bath',1,P(43.2,18.2)],['wc',1,P(39,21.6)],
   ['r22',1,P(34.4,-1.2),{door:[31.56,36.62,-4.3,4.3],notour:1}],['r26',1,P(34.4,20.8),{door:[31.56,36.62,15.3,23.9],notour:1}],
   ['gt',2,P(29.4,9.8)],['gramo',2,P(32.3,7.15)],['kids',2,P(29.4,-.6),{door:[27.24,31.56,-4.3,4.49],notour:1}],
-  ['court2',3,P(20.4,9.8)],['garden',3,P(16.2,12.6)],['cls',3,P(23,19.6)],['cine',3,P(14.56,20.5)],['nt',3,P(9.8,9.8)],['prep',3,P(9.8,-.6)],['store',3,P(10.4,20.4),{notour:1}],
+  ['court2',3,P(20.4,9.8)],['garden',3,P(18.3,11.6)],['cls',3,P(23,19.6)],['cine',3,P(14.56,20.5)],['nt',3,P(9.8,9.8)],['prep',3,P(9.8,-.6)],['store',3,P(10.4,20.4),{notour:1}],
   ['court3',4,P(.4,9.8)],['lib',4,P(0,0)],['mid3',4,P(0,19.6)],['tea',4,P(-5,19.6)],['wa',4,P(5,19.6)],
   ['zt',4,P(-10.6,9.8)],['dfE',4,P(-11,0),{boss:1,notour:1}],['dfW',4,P(-11,19.6),{boss:1,notour:1}],
   ['road',5,P(70,9.8),{notour:1}],['dock',5,P(89.5,9.8),{notour:1}],
@@ -151,7 +151,7 @@ function gatherRun(G){ gatherEnd(true); const cx=COURTS[G.c]||39.2, xu=NPC.xu, i
   GA={G,cx,present,absent,i:-1,next:0,done:false,arrived:new Set(),start:Date.now()};
   if(xu.lead) leadEnd(false); leaveSpot(xu); xu.errand=true; xu.gather=true; xu.butler=0; xu.task=null; xu.next=null; xu.carry=null;
   npcSay('xu',HF('h.g.call')); const xs=plSpot({x:cx-.5,z:courtAxis}); npcGo(xu,xs,k=>{ npcFace(k,{x:cx+2,z:courtAxis}); k.act='idle'; k.busyUntil=Infinity; });
-  present.forEach((id,i)=>{ const n=NPC[id], z=courtAxis+(i-(present.length-1)/2)*.85, s=plSpot({x:cx+1.4,z}); if(n.follow){ n.follow=false; renderKidUI(); }
+  present.forEach((id,i)=>{ const n=NPC[id], z=courtAxis+(i-(present.length-1)/2)*.72, s=plSpot({x:cx+1.4,z}); if(n.follow){ n.follow=false; renderKidUI(); }
     leaveSpot(n); n.errand=true; n.gather=true; n.task=null; n.next=null; n.carry=null; n.prop=null;
     setTimeout(()=>{ if(!GA||!n.gather) return; npcGo(n,s,k=>{ npcFace(k,{x:cx-3,z:k.z}); k.act='idle'; k.busyUntil=Infinity; GA&&GA.arrived.add(id); }); },300+i*250); }); }
 function gatherEnd(quiet){ if(!GA) return; for(const id in NPC){ const n=NPC[id]; if(n.gather){ n.gather=false; n.errand=false; n.busyUntil=0; n.act='idle'; } } if(!quiet) npcSay('xu',HF('h.g.bye')); GA=null; }

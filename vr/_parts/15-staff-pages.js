@@ -208,14 +208,14 @@ const TASKS={
   // free time: out of the gate along the road to the jetty and the banyan and back; round the courts and the garden; tea in
   // the 過廳 (a sofa if one is free, standing at the bar if not); a prayer in the 正廳; the children's bath (inside, out of sight)
   散步:{spots:[P(52.6,9.8),P(70,9.8),P(83,9.8),P(91.5,9.0),P(83,15.4),P(70,11.2)],act:'idle',dur:22000},
-  散步園子:{spots:[P(20.4,9.8),P(16.2,12.6),P(10,9.8),P(.4,9.8),P(-4.5,21.5),P(20,13.9)],act:'idle',dur:18000},
+  散步園子:{spots:[P(20.4,9.8),P(18.3,11.6),P(10,9.8),P(.4,9.8),P(-4.5,21.5),P(20,13.9)],act:'idle',dur:18000},
   下午茶:{tea:true}, 洗澡:{bath:true},
   唸經:{spots:[P(-11.0,9.8)],act:'bai',dur:60000,face:P(-13.8,9.8)},
   揀茶:{spots:[P(11.4,22.75)],act:'prep',dur:60000,face:P(11.4,23.4),hold:'sieve'},
   教寫字:{dine:true}, 學寫字:{dine:true},
   插花:{spots:[()=>NP.garden,P(-4.5,21.5)],act:'prune',dur:20000},
   餵魚:{spots:[P(-4.5,21.5)],act:'prep',dur:30000},
-  石階:{by:{shui:P(16.2,14.0),cai:P(16.9,14.0)},act:'idle',dur:60000,face:()=>NP.garden},
+  石階:{by:{shui:P(15.85,12.35),cai:P(16.55,12.35)},act:'sit',dur:60000,face:P(16.2,14.2)},
   醃菜脯:{spots:[()=>NP.sink],act:'prep',dur:60000}, 泡豆子:{spots:[()=>NP.sink],act:'wash',dur:60000},
   修門:{spots:[P(10.6,21.4)],act:'prep',dur:60000,hold:'tools'},
   巡院:{spots:[P(39.2,9.8),P(20,9.8),P(0,10.2),P(51.0,12.6)],act:'idle',dur:7000},

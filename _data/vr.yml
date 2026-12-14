@@ -377,13 +377,13 @@ texts:
     body: 水生叔養了多年的含笑，從前種在地上，院子改了以後移進大釉缸裡。白天開，傍晚收，夜裡最香。
   - key: vgzhenbai
     title: 真柏
-    body: 磚座上一盆真柏，活的樹皮和白色的枯幹扭在一起往上長。
+    body: 層架上一盆真柏，活的樹皮和白色的枯幹扭在一起往上長。
   - key: vgquemei
     title: 雀梅
     body: 一盆雀梅，老幹橫出，小葉密密的。
   - key: vgjiuli
     title: 九里香
-    body: 磚座上一盆九里香，夏秋開白花，香氣淡淡的。
+    body: 層架上一盆九里香，夏秋開白花，香氣淡淡的。
   - key: vglangyu
     title: 榔榆
     body: 一盆榔榆，幹直，枝條細。
@@ -393,6 +393,42 @@ texts:
   - key: vgfujiancha
     title: 福建茶
     body: 一盆福建茶，葉子深綠發亮，常年開小白花。
+  - key: vgshelf
+    title: 層架
+    body: 三階的杉木層架，風吹日曬成了灰褐色。下層放樹樁盆景，上層放蘭花。
+  - key: vgadenium
+    title: 沙漠玫瑰
+    body: 越南人叫 sứ，樹幹肥胖，像一個小酒甕，枝頭開桃紅的花。
+  - key: vgyangtao
+    title: 楊桃
+    body: 一盆小楊桃，枝上掛著幾顆黃綠的果。
+  - key: vgphal
+    title: 蝴蝶蘭
+    body: 素燒盆裡一株蝴蝶蘭，花梗彎出去，一朵一朵像停著的蝴蝶。
+  - key: vgvanda
+    title: 萬代蘭
+    body: 簷下吊著的木籃，萬代蘭的根垂在半空中，開紫色的花。越南人家常這樣養。
+  - key: vgdend
+    title: 石斛蘭
+    body: 簷下吊著的木籃，石斛蘭一節一節的莖，開白花。
+  - key: vgteatable
+    title: 石桌
+    body: 榕樹底下一張圓石桌，桌上一把茶壺、幾個杯子。
+  - key: vgtea
+    title: 在榕樹下喝茶
+    body: 在榕樹下的石凳坐下，倒一杯茶。
+  - key: vgrattan
+    title: 在簷下坐著
+    body: 在簷下的藤椅坐下，看院子。
+  - key: vglotus
+    title: 荷花
+    body: 矮寬的石盆裡種荷花，越南的國花。夏天開粉紅的花。
+  - key: vgjinju
+    title: 金桔
+    body: 層架上一盆小金桔，冬天結滿橘黃的果，過年最好看。
+  - key: vglan
+    title: 報歲蘭
+    body: 素燒盆裡一叢報歲蘭，過年前後抽花，香得很。
   - key: vgsit
     title: 在院子看水池
     body: 在水池前的石椅坐下。
@@ -404,22 +440,19 @@ texts:
     body: 牆角磚砌花台裡的一株榕樹，幾根幹長在一起，枝上垂著氣根。夏天在底下乘涼。
   - key: vgshuimei
     title: 水梅
-    body: 磚座上一盆懸崖式的水梅，枝條垂到盆外，春天開細碎的白花。
+    body: 層架上一盆懸崖式的水梅，枝條垂到盆外，春天開細碎的白花。
   - key: vghuangmei
     title: 黃梅
-    body: 過廳大門左右一對黃梅，越南人過年要擺的。一、二月開滿黃花，其他時候只有葉子。
+    body: 越南人過年要擺的黃梅。一、二月開滿黃花，其他時候只有葉子。
   - key: vgbanana
     title: 芭蕉
-    body: 過廳東邊牆角一缸芭蕉，葉子又長又寬，風一吹就裂成一條一條。
-  - key: vgpalm
-    title: 散尾葵
-    body: 大缸裡一叢散尾葵，細細的黃綠莖，羽狀的葉子往外垂。
+    body: 過廳兩邊牆角各一叢芭蕉，三株高矮不一，葉子又長又寬，風一吹就裂成一條一條。
   - key: vgbougain
     title: 九重葛
-    body: 磚座上一盆老樁九重葛，秋天到春天開滿桃紅色的花。
+    body: 層架上一盆老樁九重葛，秋天到春天開滿桃紅色的花。
   - key: vgshiliu
     title: 石榴
-    body: 磚座上一盆老樁石榴，初夏開橘紅的花，秋天結果。
+    body: 層架上一盆老樁石榴，初夏開橘紅的花，秋天結果。
   - key: vglotus
     title: 碗蓮
     body: 大碗裡種一株碗蓮，夏天開粉紅的花。

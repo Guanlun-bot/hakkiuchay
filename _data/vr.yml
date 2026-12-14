@@ -384,6 +384,15 @@ texts:
   - key: vgrong
     title: 榕樹
     body: 牆角磚砌花台裡的一株榕樹，幾根幹長在一起，枝上垂著氣根。夏天在底下乘涼。
+  - key: vgbedse
+    title: 植栽
+    body: 過廳東邊牆角一座矮磚槽，芭蕉、九重葛撐高，底下姑婆芋、天堂鳥，再下是萬年青、山蘇和蕨。
+  - key: vgbedsw
+    title: 植栽
+    body: 過廳西邊牆角一座矮磚槽，散尾葵、玉蘭撐高，底下龜背芋、石榴，再下是報歲蘭、腎蕨和蕨。
+  - key: vgbedpool
+    title: 植栽
+    body: 水池東頭一小槽，紫薇和觀音棕竹，給假山一個綠的邊。
   - key: vgguihua
     title: 桂花
     body: 過廳門口左右一對老樁桂花，幹粗，有一段枯木。秋天開細碎的黃白花，滿院都香。
@@ -399,9 +408,6 @@ texts:
   - key: vgjiuli
     title: 九里香
     body: 木几上一盆九里香，夏秋開白花，香氣淡淡的。
-  - key: vgsutie
-    title: 蘇鐵
-    body: 蘇鐵，俗稱鐵樹，葉子硬挺，一圈一圈往外張。
   - key: vgbanana
     title: 芭蕉
     body: 過廳東邊牆角的一叢芭蕉，葉子又長又寬，風一吹就裂成一條一條。
@@ -420,9 +426,6 @@ texts:
   - key: vgfern
     title: 腎蕨
     body: 淺盆裡一叢腎蕨，細長的葉子垂到盆外。
-  - key: vgcroton
-    title: 變葉木
-    body: 變葉木，葉子上有黃、紅的斑紋，一年到頭都是彩色的。
   - key: vgzhujiao
     title: 朱蕉
     body: 紅竹，紫紅色的葉子一叢往上長。
@@ -432,9 +435,6 @@ texts:
   - key: vgrhapis
     title: 觀音棕竹
     body: 觀音棕竹，細細的竹節莖，頂上一把一把的扇形葉。
-  - key: vgselloum
-    title: 蔓綠絨
-    body: 大缸裡的春雨蔓綠絨，葉子深深裂開，攤得很開。
   - key: vgbougain
     title: 九重葛
     body: 大缸裡一株老樁九重葛，修成小樹，秋天到春天開滿桃紅色的花。
@@ -447,42 +447,9 @@ texts:
   - key: vgshiliu
     title: 石榴
     body: 老樁石榴，初夏開橘紅的花，秋天結果。
-  - key: vgquemei
-    title: 雀梅
-    body: 一盆雀梅，老幹橫出，小葉密密的。
-  - key: vglangyu
-    title: 榔榆
-    body: 一盆榔榆，幹直，枝條細。
-  - key: vgjimu
-    title: 檵木
-    body: 紅花檵木，葉子是紫紅的，春天開桃紅的細花。
-  - key: vghuangyang
-    title: 黃楊
-    body: 一盆黃楊，葉小而密，長得很慢。
-  - key: vgfujiancha
-    title: 福建茶
-    body: 一盆福建茶，葉子深綠發亮，常年開小白花。
-  - key: vgshuimei
-    title: 水梅
-    body: 水池邊沿上一盆懸崖式的水梅，枝條垂到盆外，春天開細碎的白花。
-  - key: vgdujuan
-    title: 杜鵑
-    body: 淺盆裡一叢杜鵑，春天開粉紅的花。
-  - key: vgmoli
-    title: 茉莉
-    body: 淺盆裡一叢茉莉，夏天開白花，阿春會摘來薰茶。
-  - key: vgwenzhu
-    title: 文竹
-    body: 淺盆裡一叢文竹，細細的葉子像雲一層一層。
   - key: vglan
     title: 報歲蘭
     body: 淺盆裡一叢報歲蘭，過年前後抽花，香得很。
-  - key: vgju
-    title: 菊花
-    body: 淺盆裡一叢黃菊，秋末冬初開。
-  - key: vgxiandan
-    title: 仙丹
-    body: 淺盆裡一叢仙丹，夏秋開一球一球的紅花。
   - key: vgwnq
     title: 萬年青
     body: 淺盆裡一叢萬年青，大葉子，一年到頭都綠。

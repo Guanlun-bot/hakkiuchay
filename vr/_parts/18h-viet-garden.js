@@ -3,7 +3,7 @@
    阿荷說起南定老家的院子，水生照著做；植物只有水生照顧。
    西北角（南廳與西廂牆角）假山水池：洗石子淺池、假山、山頂老榕、小塔小橋小屋、睡蓮、魚；池前石椅（能坐），兩頭含笑（11-npc.js）與茶花。
    東北角磚砌花台種一株榕樹（氣根垂下），地被是蕨。
-   牆前植栽集中成幾團（矮磚邊植栽槽、地植，上中下三層，木本花木與熱帶觀葉交錯），團與團之間的牆面留白；水池邊不放東西。
+   兩廂靠過廳那段與過廳大門兩側，磚座上的枝幹盆栽等距排一列（共十二盆）；熱帶植物只在過廳兩個牆角各一叢；其他牆面留白，水池邊不放東西。
    留空：中軸（過廳門到南廳門）、兩廂明間門前的橫向通道（x 18.6–22.0，集合點名排在 x 21.0）、院子中間。
    點每一樣東西看說明（texts 的 vg*）。會動或會變的東西（魚、花、夜燈）要放進 ZL_DYN，不然會被 optimizeScene 合併凍住。 */
 (function(){
@@ -109,6 +109,16 @@
     yulan:{leaf:0x3e6b32,trunk:[[0,0,0],[.03,.5,0],[-.02,1.0,.02],[.02,1.45,0]],r0:.09,r1:.035,flare:.2,smooth:1,
       branches:[[[[0,.9,0],[-.25,1.15,0]],.03,.012],[[[0,1.1,0],[.22,1.35,.05]],.03,.012]],pads:[[-.25,1.2,0,.3],[.22,1.4,.05,.3],[0,1.6,0,.34],[0,1.3,-.15,.26]],
       bloom:[{c:0xfaf6ea,s:.03,n:16,m:m=>m>=4&&m<=9}]},
+    quemei:{leaf:0x2e5426,trunk:[[0,0,0],[.12,.1,0],[.18,.25,.02],[.05,.4,0],[-.08,.5,0]],r0:.07,r1:.025,flare:.16,dead:[[[[.1,.08,.04],[.2,.2,.05]],.03,.01]],
+      branches:[[[[.15,.22,0],[.35,.3,0],[.45,.28,.03]],.025,.01]],pads:[[.45,.32,0,.18],[-.08,.56,0,.22],[.1,.48,.05,.16]]},
+    langyu:{leaf:0x4a6f2e,trunk:[[0,0,0],[.02,.25,0],[-.04,.5,0],[0,.7,0]],r0:.08,r1:.025,flare:.18,
+      branches:[[[[0,.45,0],[-.2,.58,0],[-.3,.65,0]],.025,.01],[[[0,.55,0],[.2,.68,0],[.28,.75,0]],.022,.008]],pads:[[-.3,.68,0,.2],[.28,.78,0,.2],[0,.8,0,.26],[0,.62,.1,.18]]},
+    fujiancha:{leaf:0x274a22,trunk:[[0,0,0],[.1,.15,0],[-.04,.3,0],[.06,.45,0]],r0:.065,r1:.02,flare:.14,branches:[[[[0,.25,0],[-.22,.3,0]],.02,.008]],
+      pads:[[-.22,.33,0,.16],[.06,.5,0,.22],[.18,.4,0,.14]],bloom:[{c:0xf6f2e6,s:.012,n:24,m:MO.always}]},
+    jimu:{leaf:0x6a2a3a,trunk:[[0,0,0],[.08,.2,0],[-.06,.38,0],[.03,.52,0]],r0:.07,r1:.02,flare:.14,branches:[[[[.05,.3,0],[.25,.36,0]],.022,.008]],
+      pads:[[.25,.4,0,.18],[0,.56,0,.22],[-.15,.46,0,.16]],bloom:[{c:0xd84a8a,s:.02,n:28,m:m=>m>=3&&m<=5,shape:'bract'}]},
+    shuimei:{leaf:0x4a7a35,trunk:[[0,0,0],[.12,.15,0],[.3,.12,0],[.45,-.05,0],[.52,-.2,0]],r0:.06,r1:.02,flare:.1,branches:[[[[.12,.15,0],[.05,.35,0]],.025,.01]],
+      pads:[[.52,-.18,0,.18],[.35,.08,0,.18],[.05,.4,0,.2]],bloom:[{c:0xf4f0e4,s:.014,n:30,m:m=>m>=2&&m<=6}]},
     cha:{leaf:0x24461f,trunk:[[0,0,0],[.04,.25,0],[-.03,.5,.02],[.02,.75,0]],r0:.04,r1:.018,branches:[[[[0,.35,0],[.16,.48,.05],[.22,.62,.02]],.018,.008]],
       pads:[[0,.6,0,.34],[.16,.66,.04,.24],[-.1,.85,0,.26],[.04,1.0,.02,.2]],lumps:12,bloom:[{c:0xa31c2c,s:.026,n:14,m:m=>m===12||m<=3}]}};
 
@@ -272,83 +282,53 @@
     for(const [x,y,z,s] of [[-1.2,2.5,.3,.9],[1.1,2.7,-.2,.95],[.2,2.95,1.0,.85],[-.4,2.85,-1.0,.85],[.9,2.6,.9,.8],[0,3.15,0,1.1],[-.6,3.0,.6,.8],[.6,3.05,-.6,.8]]) pad(x,y,z,s,0x2c5428,g,t,16,.55);
     OB(P.x0,P.x1,P.z0,P.z1); }
 
-  /* =============== 牆前的植栽：集中成幾團，團與團之間的牆面留白 =============== */
-  /* 每一團是一座矮磚邊植栽槽（地植），分三層：上層兩到四公尺撐高度，中層一公尺左右，下層貼地蓋住槽邊與後排的腳。
-     木本花木與熱帶觀葉在同一團裡交錯。盆缸只留幾個值得看的：過廳門口一對桂花、一對金桔，兩廂門邊各一座木几（真柏、九里香），石椅兩頭含笑、茶花。 */
-  // a low brick-edged bed: rects are its soil, outline its curb
-  const curbM=mBrick(1.2,.22), curbCap=M(0x9a9285,.9);
-  function bed(rects,outline,t){ for(let i=0;i<outline.length;i++){ const [x0,z0]=outline[i], [x1,z1]=outline[(i+1)%outline.length], L=Math.hypot(x1-x0,z1-z0), cx=(x0+x1)/2, cz=(z0+z1)/2, along=Math.abs(x1-x0)>Math.abs(z1-z0);
-      bx(along?L+.12:.12,.22,along?.12:L+.12,curbM,cx,.11,cz,t); bx(along?L+.14:.15,.03,along?.15:L+.14,curbCap,cx,.235,cz); }
-    for(const [x0,x1,z0,z1] of rects){ bx(x1-x0-.1,.02,z1-z0-.1,soilM,(x0+x1)/2,BED_Y-.01,(z0+z1)/2); OB(x0,x1,z0,z1); } }
-  const ferns=(x0,x1,z0,z1,n,sc=1.7)=>{ for(let i=0;i<n;i++){ const f=group(x0+.12+rnd()*(x1-x0-.24),BED_Y,z0+.12+rnd()*(z1-z0-.24)); f.scale.setScalar(sc+rnd()*.7);
-    for(let k=0;k<4;k++){ const pl=new THREE.Mesh(new THREE.PlaneGeometry(.12,.24),fernM); pl.position.y=.08; pl.rotation.set(-.55-rnd()*.4,k*1.6+rnd(),0); f.add(pl); } } };
-  const bedTree=(sp,x,z,sc,t,rot=rnd()*6)=>{ const g=group(x,BED_Y,z,rot); g.scale.setScalar(sc); oldTree(SP[sp],g,t); };
-
-  // 過廳東邊的牆角（L 形，沿東廂與過廳）：上層芭蕉、九重葛；中層姑婆芋、天堂鳥；下層萬年青、山蘇、蕨
-  { const t=tag('vgbedse'); bed([[22.95,24.95,4.35,5.55],[23.75,24.95,5.55,6.65]],[[22.95,4.35],[24.95,4.35],[24.95,6.65],[23.75,6.65],[23.75,5.55],[22.95,5.55]],t);
-    banana(24.45,4.85,tag('vgbanana'),null); bedTree('bougain',23.4,4.8,1.45,tag('vgbougain'));
-    foliage('alocasia',24.35,5.8,tag('vgalocasia'),null); foliage('strelitzia',23.95,5.15,tag('vgstrelitzia'),null);
-    lowPlant('aglaonema',23.2,5.3,tag('vgwnq'),null); foliage('birdsnest',24.1,6.35,tag('vgshansu'),null);
-    ferns(22.95,24.95,4.35,5.55,8); ferns(23.75,24.95,5.55,6.65,6); }
-  // 過廳西邊的牆角（L 形，沿西廂與過廳）：上層散尾葵、玉蘭；中層龜背芋、石榴；下層報歲蘭、腎蕨、蕨
-  { const t=tag('vgbedsw'); bed([[22.95,24.95,14.05,15.25],[23.75,24.95,12.95,14.05]],[[22.95,15.25],[24.95,15.25],[24.95,12.95],[23.75,12.95],[23.75,14.05],[22.95,14.05]],t);
-    palmClump(24.45,14.75,tag('vgpalm'),null); bedTree('yulan',23.4,14.8,1.4,tag('vgyulan'));
-    foliage('monstera',24.35,13.6,tag('vgmonstera'),null); bedTree('shiliu',23.85,14.35,.95,tag('vgshiliu'));
-    lowPlant('orchid',23.2,14.3,tag('vglan'),null); nephrolepis(24.1,13.2,tag('vgfern'),null);
-    ferns(22.95,24.95,14.05,15.25,7); ferns(23.75,24.95,12.95,14.05,5); }
-  // 水池東頭、西廂牆前一小槽：紫薇撐高，觀音棕竹在前，給假山一個綠的邊
-  { const t=tag('vgbedpool'); bed([[17.65,18.45,13.6,15.25]],[[17.65,13.6],[18.45,13.6],[18.45,15.25],[17.65,15.25]],t);
-    bedTree('ziwei',18.05,14.85,1.35,tag('vgziwei')); rhapis(18.05,14.15,tag('vgrhapis'),null); ferns(17.65,18.45,13.6,15.25,5); }
-  // 東北角榕樹花台裡再加中層與下層：姑婆芋、朱蕉、黃梅（年節開花）
-  foliage('alocasia',16.5,6.05,tag('vgalocasia'),null); foliage('cordyline',15.0,6.1,tag('vgzhujiao'),null); bedTree('huangmei',16.5,4.95,1.0,tag('vghuangmei'));
-  // 過廳門口左右對稱：一對桂花、一對金桔，都種在缸裡
-  for(const s of [-1,1]){ tallPot('guihua',24.35,9.8+s*2.4,s>0?Math.PI:0,tag('vgguihua'));
-    { const x=24.45, z=9.8+s*1.35, t=tag('vgjinju'), h=jar(x,z,POT.red,t,.3,.45); oldTree(SP.jinju,group(x,h,z,0),t); OB(x-.32,x+.32,z-.32,z+.32); } }
-  // 兩廂門邊各一座木几：東廂真柏、西廂九里香（門與植栽槽之間的過渡）
-  standPot('zhenbai',22.35,4.75,.3,tag('vgzhenbai'),POT.clay); standPot('jiuli',22.35,14.85,Math.PI,tag('vgjiuli'),POT.celadon);
+  /* =============== 枝幹盆栽：磚座上的樹樁、造型樹，等距排一列 =============== */
+  /* 兩廂靠過廳那段各三盆、過廳大門兩側各三盆（緊靠大門那一對同種，左右對稱）。磚座同款同高，盆子兩種釉色交替。
+     熱帶植物只在過廳兩個牆角各一叢（芭蕉、散尾葵），其他牆面留白；水池邊不放東西。 */
+  const pedM=mBrick(.44,.46), pedCap=M(0xb3aa98,.9);
+  function pedestalBonsai(sp,x,z,rot,t,pm,sc=1){ bx(.44,.46,.44,pedM,x,.23,z,t); bx(.5,.05,.5,pedCap,x,.485,z);
+    const top=bonsaiPot(x,.51,z,pm,t,.5,.34,.15); const g=group(x,top,z,rot); g.scale.setScalar(sc); oldTree(SP[sp],g,t); OB(x-.25,x+.25,z-.25,z+.25); }
+  const A=POT.blue, B=POT.brown;
+  // 東廂靠過廳那段（z 4.75）、西廂靠過廳那段（z 14.85）
+  [['zhenbai','vgzhenbai',A,1],['quemei','vgquemei',B,1.15],['jiuli','vgjiuli',A,1.1]].forEach(([sp,k,pm,sc],i)=>pedestalBonsai(sp,22.2+i*.75,4.75,.3+i,tag(k),pm,sc));
+  [['langyu','vglangyu',B,1.1],['jimu','vgjimu',A,1.1],['fujiancha','vgfujiancha',B,1.2]].forEach(([sp,k,pm,sc],i)=>pedestalBonsai(sp,22.2+i*.75,14.85,Math.PI+.3+i,tag(k),pm,sc));
+  // 過廳大門兩側（x 24.55），由角落往門：東側石榴、九重葛、黃梅；西側水梅、九重葛、黃梅（黃梅一對緊靠大門）
+  pedestalBonsai('shiliu',24.55,6.7,0,tag('vgshiliu'),A,.7); pedestalBonsai('bougain',24.55,7.5,0,tag('vgbougain'),B,.68); pedestalBonsai('huangmei',24.55,8.3,0,tag('vghuangmei'),A,.85);
+  pedestalBonsai('shuimei',24.55,12.9,Math.PI/2,tag('vgshuimei'),B,1.1); pedestalBonsai('bougain',24.55,12.1,Math.PI,tag('vgbougain'),A,.68); pedestalBonsai('huangmei',24.55,11.3,Math.PI,tag('vghuangmei'),A,.85);
+  // 過廳兩個牆角：芭蕉、散尾葵各一叢，種在大缸裡
+  banana(24.5,4.8,tag('vgbanana')); palmClump(24.5,14.8,tag('vgpalm'));
 
   /* ---------- 水生's round ---------- */
   NP.gardenRound=[
     {p:{x:14.95,z:11.7},f:NP.hanxiao,act:'water'},            // 含笑
     {p:{x:18.4,z:13.1},f:{x:16.8,z:13.8},act:'prune'},        // the pool
     {p:{x:17.6,z:11.6},f:{x:17.5,z:12.45},act:'water'},       // 茶花
-    {p:{x:23.1,z:9.8},f:{x:24.35,z:9.8},act:'water'},         // 過廳: 桂花, 金桔
-    {p:{x:22.8,z:6.35},f:{x:23.9,z:5.4},act:'water'},         // the bed in the 過廳 east corner
-    {p:{x:22.8,z:13.25},f:{x:23.9,z:14.2},act:'water'},       // the bed in the 過廳 west corner
-    {p:{x:22.35,z:5.6},f:{x:22.35,z:4.75},act:'prune'},       // 真柏
-    {p:{x:17.25,z:7.6},f:{x:15.75,z:5.6},act:'prune'}];       // the banyan      // 黃梅, 雀梅
+    {p:{x:23.0,z:5.7},f:{x:22.95,z:4.75},act:'prune'},        // 東廂 row
+    {p:{x:23.7,z:7.5},f:{x:24.55,z:7.5},act:'water'},         // 過廳 east
+    {p:{x:23.7,z:12.1},f:{x:24.55,z:12.1},act:'water'},       // 過廳 west
+    {p:{x:23.0,z:13.9},f:{x:22.95,z:14.85},act:'prune'},      // 西廂 row
+    {p:{x:17.25,z:7.6},f:{x:15.75,z:5.6},act:'prune'}];       // the banyan       // the banyan      // 黃梅, 雀梅
   window.__GARDEN={POOL,BENCH,PLANTER};
 
   /* ---------- click texts (the back office can override them: texts › vg*) ---------- */
   for(const [key,title,body] of [
     ['vgpool','假山水池','南廳和西廂牆角的假山水池，水生照阿荷說的南定老家院子砌的。假山上一株小榕，半山有座小塔，池邊一座小橋。池裡種睡蓮，養幾條魚。'],
     ['vghanxiao','含笑','水生叔養了多年的含笑，從前種在地上，院子改了以後移進大釉缸裡。白天開，傍晚收，夜裡最香。'],
+    ['vgzhenbai','真柏','磚座上一盆真柏，活的樹皮和白色的枯幹扭在一起往上長。'],
+    ['vgquemei','雀梅','一盆雀梅，老幹橫出，小葉密密的。'],
+    ['vgjiuli','九里香','磚座上一盆九里香，夏秋開白花，香氣淡淡的。'],
+    ['vglangyu','榔榆','一盆榔榆，幹直，枝條細。'],
+    ['vgjimu','檵木','紅花檵木，葉子是紫紅的，春天開桃紅的細花。'],
+    ['vgfujiancha','福建茶','一盆福建茶，葉子深綠發亮，常年開小白花。'],
     ['vgsit','在院子看水池','在水池前的石椅坐下。'],
     ['vgcha','茶花','青瓷缸裡一株茶花，冬天到春天開紅花。'],
     ['vgrong','榕樹','牆角磚砌花台裡的一株榕樹，幾根幹長在一起，枝上垂著氣根。夏天在底下乘涼。'],
-    ['vgbedse','植栽','過廳東邊牆角一座矮磚槽，芭蕉、九重葛撐高，底下姑婆芋、天堂鳥，再下是萬年青、山蘇和蕨。'],
-    ['vgbedsw','植栽','過廳西邊牆角一座矮磚槽，散尾葵、玉蘭撐高，底下龜背芋、石榴，再下是報歲蘭、腎蕨和蕨。'],
-    ['vgbedpool','植栽','水池東頭一小槽，紫薇和觀音棕竹，給假山一個綠的邊。'],
-    ['vgguihua','桂花','過廳門口左右一對老樁桂花，幹粗，有一段枯木。秋天開細碎的黃白花，滿院都香。'],
-    ['vgjinju','金桔','緊靠過廳大門的一對金桔，冬天結滿橘黃的果，過年最好看。'],
-    ['vghuangmei','黃梅','越南人過年要擺的黃梅。一、二月開滿黃花，其他時候只有葉子。'],
-    ['vgzhenbai','真柏','木几上一盆真柏，活的樹皮和白色的枯幹扭在一起往上長。'],
-    ['vgjiuli','九里香','木几上一盆九里香，夏秋開白花，香氣淡淡的。'],
-    ['vgbanana','芭蕉','過廳東邊牆角的一叢芭蕉，葉子又長又寬，風一吹就裂成一條一條。'],
-    ['vgalocasia','姑婆芋','大缸裡的姑婆芋，葉子像一面面大盾牌，下雨天水珠在葉面上滾。'],
-    ['vgshansu','山蘇','一叢山蘇，寬長的葉子圍成一個鳥巢。'],
+    ['vgshuimei','水梅','磚座上一盆懸崖式的水梅，枝條垂到盆外，春天開細碎的白花。'],
+    ['vghuangmei','黃梅','過廳大門左右一對黃梅，越南人過年要擺的。一、二月開滿黃花，其他時候只有葉子。'],
+    ['vgbanana','芭蕉','過廳東邊牆角一缸芭蕉，葉子又長又寬，風一吹就裂成一條一條。'],
     ['vgpalm','散尾葵','大缸裡一叢散尾葵，細細的黃綠莖，羽狀的葉子往外垂。'],
-    ['vgmonstera','龜背芋','龜背芋，大葉子上有一道道裂口和破洞。'],
-    ['vgfern','腎蕨','淺盆裡一叢腎蕨，細長的葉子垂到盆外。'],
-    ['vgzhujiao','朱蕉','紅竹，紫紅色的葉子一叢往上長。'],
-    ['vgstrelitzia','天堂鳥','天堂鳥，灰綠的大葉子直直往上，花像一隻橘色的鳥頭。'],
-    ['vgrhapis','觀音棕竹','觀音棕竹，細細的竹節莖，頂上一把一把的扇形葉。'],
-    ['vgbougain','九重葛','大缸裡一株老樁九重葛，修成小樹，秋天到春天開滿桃紅色的花。'],
-    ['vgyulan','玉蘭花','大缸裡一株玉蘭，直直往上長。春夏開白花，水生叔會摘幾朵放在正廳。'],
-    ['vgziwei','紫薇','紫薇，樹皮光滑斑駁。夏天開成一團一團的粉紫。'],
-    ['vgshiliu','石榴','老樁石榴，初夏開橘紅的花，秋天結果。'],
-    ['vglan','報歲蘭','淺盆裡一叢報歲蘭，過年前後抽花，香得很。'],
-    ['vgwnq','萬年青','淺盆裡一叢萬年青，大葉子，一年到頭都綠。'],
+    ['vgbougain','九重葛','磚座上一盆老樁九重葛，秋天到春天開滿桃紅色的花。'],
+    ['vgshiliu','石榴','磚座上一盆老樁石榴，初夏開橘紅的花，秋天結果。'],
     ['vglotus','碗蓮','大碗裡種一株碗蓮，夏天開粉紅的花。']]) if(!VRT[key]||!String(VRT[key].body||'').trim()) VRT[key]={key,title,body};
 })();
 // {% endraw %}

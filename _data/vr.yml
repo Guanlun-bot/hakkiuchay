@@ -375,6 +375,24 @@ texts:
   - key: vghanxiao
     title: 含笑
     body: 水生叔養了多年的含笑，從前種在地上，院子改了以後移進大釉缸裡。白天開，傍晚收，夜裡最香。
+  - key: vgzhenbai
+    title: 真柏
+    body: 磚座上一盆真柏，活的樹皮和白色的枯幹扭在一起往上長。
+  - key: vgquemei
+    title: 雀梅
+    body: 一盆雀梅，老幹橫出，小葉密密的。
+  - key: vgjiuli
+    title: 九里香
+    body: 磚座上一盆九里香，夏秋開白花，香氣淡淡的。
+  - key: vglangyu
+    title: 榔榆
+    body: 一盆榔榆，幹直，枝條細。
+  - key: vgjimu
+    title: 檵木
+    body: 紅花檵木，葉子是紫紅的，春天開桃紅的細花。
+  - key: vgfujiancha
+    title: 福建茶
+    body: 一盆福建茶，葉子深綠發亮，常年開小白花。
   - key: vgsit
     title: 在院子看水池
     body: 在水池前的石椅坐下。
@@ -384,75 +402,24 @@ texts:
   - key: vgrong
     title: 榕樹
     body: 牆角磚砌花台裡的一株榕樹，幾根幹長在一起，枝上垂著氣根。夏天在底下乘涼。
-  - key: vgbedse
-    title: 植栽
-    body: 過廳東邊牆角一座矮磚槽，芭蕉、九重葛撐高，底下姑婆芋、天堂鳥，再下是萬年青、山蘇和蕨。
-  - key: vgbedsw
-    title: 植栽
-    body: 過廳西邊牆角一座矮磚槽，散尾葵、玉蘭撐高，底下龜背芋、石榴，再下是報歲蘭、腎蕨和蕨。
-  - key: vgbedpool
-    title: 植栽
-    body: 水池東頭一小槽，紫薇和觀音棕竹，給假山一個綠的邊。
-  - key: vgguihua
-    title: 桂花
-    body: 過廳門口左右一對老樁桂花，幹粗，有一段枯木。秋天開細碎的黃白花，滿院都香。
-  - key: vgjinju
-    title: 金桔
-    body: 緊靠過廳大門的一對金桔，冬天結滿橘黃的果，過年最好看。
+  - key: vgshuimei
+    title: 水梅
+    body: 磚座上一盆懸崖式的水梅，枝條垂到盆外，春天開細碎的白花。
   - key: vghuangmei
     title: 黃梅
-    body: 越南人過年要擺的黃梅。一、二月開滿黃花，其他時候只有葉子。
-  - key: vgzhenbai
-    title: 真柏
-    body: 木几上一盆真柏，活的樹皮和白色的枯幹扭在一起往上長。
-  - key: vgjiuli
-    title: 九里香
-    body: 木几上一盆九里香，夏秋開白花，香氣淡淡的。
+    body: 過廳大門左右一對黃梅，越南人過年要擺的。一、二月開滿黃花，其他時候只有葉子。
   - key: vgbanana
     title: 芭蕉
-    body: 過廳東邊牆角的一叢芭蕉，葉子又長又寬，風一吹就裂成一條一條。
-  - key: vgalocasia
-    title: 姑婆芋
-    body: 大缸裡的姑婆芋，葉子像一面面大盾牌，下雨天水珠在葉面上滾。
-  - key: vgshansu
-    title: 山蘇
-    body: 一叢山蘇，寬長的葉子圍成一個鳥巢。
+    body: 過廳東邊牆角一缸芭蕉，葉子又長又寬，風一吹就裂成一條一條。
   - key: vgpalm
     title: 散尾葵
     body: 大缸裡一叢散尾葵，細細的黃綠莖，羽狀的葉子往外垂。
-  - key: vgmonstera
-    title: 龜背芋
-    body: 龜背芋，大葉子上有一道道裂口和破洞。
-  - key: vgfern
-    title: 腎蕨
-    body: 淺盆裡一叢腎蕨，細長的葉子垂到盆外。
-  - key: vgzhujiao
-    title: 朱蕉
-    body: 紅竹，紫紅色的葉子一叢往上長。
-  - key: vgstrelitzia
-    title: 天堂鳥
-    body: 天堂鳥，灰綠的大葉子直直往上，花像一隻橘色的鳥頭。
-  - key: vgrhapis
-    title: 觀音棕竹
-    body: 觀音棕竹，細細的竹節莖，頂上一把一把的扇形葉。
   - key: vgbougain
     title: 九重葛
-    body: 大缸裡一株老樁九重葛，修成小樹，秋天到春天開滿桃紅色的花。
-  - key: vgyulan
-    title: 玉蘭花
-    body: 大缸裡一株玉蘭，直直往上長。春夏開白花，水生叔會摘幾朵放在正廳。
-  - key: vgziwei
-    title: 紫薇
-    body: 紫薇，樹皮光滑斑駁。夏天開成一團一團的粉紫。
+    body: 磚座上一盆老樁九重葛，秋天到春天開滿桃紅色的花。
   - key: vgshiliu
     title: 石榴
-    body: 老樁石榴，初夏開橘紅的花，秋天結果。
-  - key: vglan
-    title: 報歲蘭
-    body: 淺盆裡一叢報歲蘭，過年前後抽花，香得很。
-  - key: vgwnq
-    title: 萬年青
-    body: 淺盆裡一叢萬年青，大葉子，一年到頭都綠。
+    body: 磚座上一盆老樁石榴，初夏開橘紅的花，秋天結果。
   - key: vglotus
     title: 碗蓮
     body: 大碗裡種一株碗蓮，夏天開粉紅的花。

@@ -3,7 +3,7 @@
    阿荷說起南定老家的院子，水生照著做；植物只有水生照顧。
    西北角（南廳與西廂牆角）假山水池：洗石子淺池、假山、山頂老榕、小塔小橋小屋、睡蓮、魚；池前石椅（能坐），兩頭含笑（11-npc.js）與茶花。
    東北角磚砌花台種一株榕樹（氣根垂下），地被是蕨。
-   靠過廳那一半：兩廂與過廳大門兩側各一座三階的日式層架（樹樁盆景、沙漠玫瑰、小品），兩個牆角接成 L 型。中軸一條石板路。東北角榕樹下石桌石凳喝茶；兩廂明間門邊，靠南廳那側一對蓮花缸、靠過廳那側一對藤編搖椅。水池邊不放東西。
+   靠過廳那一半：兩廂與過廳大門兩側各一座三階的日式層架（樹樁盆景、沙漠玫瑰、小品），兩個牆角接成 L 型。中軸一條石板路。東北角榕樹下石桌石凳喝茶；兩廂明間門邊，靠南廳那側一對蓮花缸、靠過廳那側一張藤編搖椅。水池邊不放東西。
    留空：中軸（過廳門到南廳門）、兩廂明間門前的橫向通道（x 18.6–22.0，集合點名排在 x 21.0）、院子中間。
    點每一樣東西看說明（texts 的 vg*）。會動或會變的東西（魚、花、夜燈）要放進 ZL_DYN，不然會被 optimizeScene 合併凍住。 */
 (function(){
@@ -20,12 +20,13 @@
   const TAG={}; const tag=k=>TAG[k]||(TAG[k]={type:k});
 
   /* ---------- textures ---------- */
-  const brickTex=ctex(1024,1024,(g,w,h)=>{ g.fillStyle='#8d8474'; g.fillRect(0,0,w,h); const n=16, s=w/n, R=(k=>()=>(k=(k*48271)%2147483647)/2147483647)(77);
-    for(let i=0;i<n;i++) for(let j=0;j<n;j++){ const v=R(), worn=R()<.12, r=Math.round((worn?118:132)+v*30), gg=Math.round(80+v*16), b=Math.round(64+v*12);
-      g.fillStyle=`rgb(${r},${gg},${b})`; g.fillRect(i*s+3,j*s+3,s-6,s-6);
-      for(let k=0;k<26;k++){ g.fillStyle=`rgba(${R()<.55?'55,35,25':'200,150,115'},${.05+R()*.09})`; g.fillRect(i*s+4+R()*(s-12),j*s+4+R()*(s-12),2+R()*7,2+R()*5); }
-      if(R()<.06){ g.strokeStyle='rgba(50,35,28,.5)'; g.lineWidth=1.2; g.beginPath(); g.moveTo(i*s+5+R()*20,j*s+4); g.lineTo(i*s+s*.5,j*s+s*.5); g.lineTo(i*s+s-6,j*s+s-5-R()*20); g.stroke(); } }
-    for(let k=0;k<900;k++){ const i=Math.floor(R()*n), j=Math.floor(R()*n); g.fillStyle=`rgba(${70+R()*30},${85+R()*25},${50+R()*15},${.25+R()*.3})`; g.fillRect(R()<.5?i*s-2:i*s+R()*s,R()<.5?j*s+R()*s:j*s-2,R()<.5?5:2+R()*4,R()<.5?2+R()*4:5); } });
+  const brickTex=ctex(1024,1024,(g,w,h)=>{ g.fillStyle='#3e3029'; g.fillRect(0,0,w,h); const n=16, s=w/n, R=(k=>()=>(k=(k*48271)%2147483647)/2147483647)(77);
+    for(let i=0;i<n;i++) for(let j=0;j<n;j++){ const v=R(), tone=R(), j1=R()*2, j2=R()*2, r=Math.round(122+v*34-(tone<.15?16:0)), gg=Math.round(66+v*20-(tone<.15?8:0)), b=Math.round(50+v*14);
+      g.fillStyle=`rgb(${r},${gg},${b})`; g.fillRect(i*s+2.5+j1,j*s+2.5+j2,s-5-j1,s-5-j2);
+      const gr=g.createLinearGradient(i*s,j*s,i*s+s,j*s+s); gr.addColorStop(0,'rgba(255,220,190,.05)'); gr.addColorStop(1,'rgba(40,20,10,.12)'); g.fillStyle=gr; g.fillRect(i*s+3,j*s+3,s-6,s-6);
+      for(let k=0;k<34;k++){ g.fillStyle=`rgba(${R()<.6?'50,30,22':'190,140,105'},${.04+R()*.08})`; g.fillRect(i*s+4+R()*(s-12),j*s+4+R()*(s-12),2+R()*6,2+R()*4); }
+      if(R()<.05){ g.strokeStyle='rgba(40,28,22,.55)'; g.lineWidth=1.1; g.beginPath(); g.moveTo(i*s+5+R()*20,j*s+4); g.lineTo(i*s+s*.5,j*s+s*.5); g.lineTo(i*s+s-6,j*s+s-5-R()*20); g.stroke(); } }
+    for(let k=0;k<700;k++){ const i=Math.floor(R()*n), j=Math.floor(R()*n); g.fillStyle=`rgba(${60+R()*25},${80+R()*25},${45+R()*15},${.2+R()*.3})`; g.fillRect(R()<.5?i*s-2:i*s+R()*s,R()<.5?j*s+R()*s:j*s-2,R()<.5?4:2+R()*4,R()<.5?2+R()*4:4); } });
   const pebbleTex=ctex(512,512,(g,w,h)=>{ g.fillStyle='#6f6a60'; g.fillRect(0,0,w,h); const R=(k=>()=>(k=(k*48271)%2147483647)/2147483647)(91);
     for(let k=0;k<2600;k++){ const x=R()*w, y=R()*h, c=R(); g.fillStyle=c<.45?`rgb(${185+R()*30},${180+R()*28},${170+R()*25})`:c<.8?`rgb(${120+R()*20},${118+R()*18},${110+R()*15})`:`rgb(${60+R()*15},${60+R()*15},${58+R()*12})`;
       g.beginPath(); g.ellipse(x,y,3+R()*4,2+R()*2.5,R()*3.14,0,Math.PI*2); g.fill(); }
@@ -74,7 +75,8 @@
   const jar=(x,z,m,t,r=.42,h=.6)=>{ lathe([[0,0],[r*.7,0],[r*.85,.05],[r*1.02,h*.45],[r,h*.78],[r*.92,h*.92],[r*1.02,h*.95],[r*1.02,h],[0,h]],m,x,0,z,t); cyl(r*.95,r*.95,.02,soilM,x,h-.01,z); return h; };
   const stand=(x,z,t,h=.52,w=.5,d=.42)=>{ const g=new THREE.Group(); g.position.set(x,0,z); scene.add(g); bx(w,.05,d,woodStand,0,h-.025,0,t,g); bx(w-.06,.06,d-.06,woodStandD,0,h-.08,0,null,g);
     for(const [a,b] of [[-1,-1],[1,-1],[-1,1],[1,1]]){ bx(.05,h-.05,.05,woodStand,a*(w/2-.04),(h-.05)/2,b*(d/2-.04),null,g); } bx(w-.1,.03,.03,woodStandD,0,.08,d/2-.04,null,g); bx(w-.1,.03,.03,woodStandD,0,.08,-(d/2-.04),null,g); return h; };
-  const bonsaiPot=(x,y,z,m,t,w=.46,d=.32,h=.14)=>{ bx(w,h,d,m,x,y+h/2,z,t); bx(w+.03,.02,d+.03,m,x,y+h,z); bx(w-.04,.015,d-.04,soilM,x,y+h+.01,z); return y+h+.01; };
+  const mossTop=M(0x55703a,1); const bonsaiPot=(x,y,z,m,t,w=.46,d=.32,h=.14)=>{ bx(w,h,d,m,x,y+h/2,z,t); bx(w+.03,.02,d+.03,m,x,y+h,z); bx(w-.04,.015,d-.04,soilM,x,y+h+.01,z);
+    for(let k=0;k<3;k++){ const mm=new THREE.Mesh(new THREE.SphereGeometry(.06+rnd()*.04,7,4),mossTop); mm.scale.set(1.4,.25,1); mm.position.set(x+(rnd()-.5)*w*.6,y+h+.018,z+(rnd()-.5)*d*.5); scene.add(mm); } return y+h+.01; };
   const basin=(x,z,m,t,r=.3,h=.16,y=0)=>{ lathe([[0,0],[r*.75,0],[r,h*.7],[r*1.05,h],[0,h]],m,x,y,z,t); cyl(r*.95,r*.95,.015,soilM,x,y+h-.01,z); return y+h; };
   const group=(x,y,z,rot=0)=>{ const g=new THREE.Group(); g.position.set(x,y,z); g.rotation.y=rot; scene.add(g); return g; };
 
@@ -218,7 +220,7 @@
   /* =============== 西北角：假山水池（照第一版） =============== */
   const POOL={x0:14.65,x1:17.55,z0:13.05,z1:15.15};
   { const P=POOL, cx=(P.x0+P.x1)/2, cz=(P.z0+P.z1)/2, W=P.x1-P.x0, D=P.z1-P.z0, H=.5, T=.14, t=tag('vgpool');
-    const rim=M(0xb6b1a5,.95), rimTop=M(0xc4bfb3,.9), water=M(0x2f4a3e,.08,{metalness:.1,transparent:true,opacity:.86});
+    const rim=M(0x8f8b84,.95), rimTop=M(0x9e9a92,.9), water=M(0x2f4a3e,.08,{metalness:.1,transparent:true,opacity:.86});
     bx(W,H,T,rim,cx,H/2,P.z0+T/2,t); bx(W,H,T,rim,cx,H/2,P.z1-T/2,t); bx(T,H,D-2*T,rim,P.x0+T/2,H/2,cz,t); bx(T,H,D-2*T,rim,P.x1-T/2,H/2,cz,t);
     bx(W+.06,.05,T+.06,rimTop,cx,H+.025,P.z0+T/2); bx(W+.06,.05,T+.06,rimTop,cx,H+.025,P.z1-T/2); bx(T+.06,.05,D,rimTop,P.x0+T/2,H+.025,cz); bx(T+.06,.05,D,rimTop,P.x1-T/2,H+.025,cz);
     bx(W-2*T,.04,D-2*T,M(0x1e2a24,1),cx,.06,cz);
@@ -260,8 +262,7 @@
     const sis=[-.35,.35].map(o=>{ const si=addSeat(B.x+o,B.z,Math.PI,'pond','石椅'); SEATS[si].ap={x:B.x+o,z:B.z-.72}; return si; });
     box(1.4,.09,.42,stoneLt,B.x,.43,B.z,scene,{type:'seat',si:sis[0]}); const h2=box(.7,.09,.42,stoneLt,B.x+.35,.435,B.z,scene,{type:'seat',si:sis[1]}); h2.visible=false;
     for(const o of [-.5,.5]) bx(.22,.39,.34,stoneM,B.x+o,.195,B.z);
-    OB(B.x-.7,B.x+.7,B.z-.21,B.z+.21);
-    const ct=tag('vgcha'), C={x:17.5,z:12.45}; const h=jar(C.x,C.z,POT.celadon,ct,.28,.46); oldTree(SP.cha,group(C.x,h,C.z,0),ct); OB(C.x-.3,C.x+.3,C.z-.3,C.z+.3); }
+    OB(B.x-.7,B.x+.7,B.z-.21,B.z+.21); }
 
   /* =============== 東北角：磚砌花台，一株榕樹 =============== */
   const PLANTER={x0:14.6,x1:16.95,z0:4.55,z1:6.55};
@@ -275,10 +276,12 @@
     const g=group(15.75,H-.02,5.55,.4);
     for(const [dx,dz,r] of [[0,0,.2],[.14,.08,.13],[-.12,.1,.12]]) limb([[dx,0,dz],[dx*.7,.8,dz*.7],[dx*.4,1.5,dz*.5],[dx*.2,2.0,0]],r,r*.55,barkM,g,10);
     for(let i=0;i<6;i++){ const a=i*1.05; limb([[0,.12,0],[Math.cos(a)*.3,.03,Math.sin(a)*.3],[Math.cos(a)*.48,-.02,Math.sin(a)*.42]],.1,.03,barkM,g,6); }
-    const limbs=[[-1.2,2.3,.3],[1.1,2.5,-.2],[.2,2.7,1.0],[-.4,2.6,-1.0],[.9,2.4,.9]];
+    const limbs=[[-1.5,2.35,.3],[1.4,2.5,-.2],[.25,2.65,1.35],[-.5,2.6,-1.25],[1.15,2.4,1.1],[-1.1,2.55,1.0]];
     for(const [x,y,z] of limbs){ limb([[0,1.7,0],[x*.45,y-.15,z*.45],[x,y,z]],.09,.035,barkM,g,7);
-      for(let k=0;k<3;k++){ const ox=x*(.5+k*.2), oz=z*(.5+k*.2), oy=y-.1-k*.05, l=.8+rnd()*1.1; limb([[ox,oy,oz],[ox+(rnd()-.5)*.05,oy-l*.5,oz],[ox+(rnd()-.5)*.08,oy-l,oz+(rnd()-.5)*.05]],.012,.006,barkM,g,4); } }
-    for(const [x,y,z,s] of [[-1.2,2.5,.3,.9],[1.1,2.7,-.2,.95],[.2,2.95,1.0,.85],[-.4,2.85,-1.0,.85],[.9,2.6,.9,.8],[0,3.15,0,1.1],[-.6,3.0,.6,.8],[.6,3.05,-.6,.8]]) pad(x,y,z,s,0x2c5428,g,t,16,.55);
+      for(let k=0;k<6;k++){ const ox=x*(.35+k*.12), oz=z*(.5+k*.2), oy=y-.1-k*.05, l=.8+rnd()*1.1; limb([[ox,oy,oz],[ox+(rnd()-.5)*.05,oy-l*.5,oz],[ox+(rnd()-.5)*.08,oy-l,oz+(rnd()-.5)*.05]],.012,.006,barkM,g,4); } }
+    // two thin tiers of foliage, wide and flat, so light comes through between them
+    for(const [x,z] of [[-1.5,.3],[1.4,-.2],[.25,1.35],[-.5,-1.25],[1.15,1.1],[-1.1,1.0],[0,0],[.7,-.9],[-1.2,-.5]]) pad(x,2.55+(Math.abs(x+z)%.3),z,.75,0x2c5428,g,t,14,.32);
+    for(const [x,z] of [[-.7,.4],[.6,.2],[0,-.6],[.1,.9],[-.3,-.1]]) pad(x,3.2,z,.65,0x2f5a2a,g,t,12,.3);
     OB(P.x0,P.x1,P.z0,P.z1); }
 
   /* =============== 靠過廳那一半：日式階梯層架、上方蘭花籃、牆角芭蕉叢；中軸石板路；榕樹下茶座；兩廂門邊藤椅 =============== */
@@ -313,14 +316,14 @@
   // 過廳兩個牆角各一座 L 型層架：沿廂房那一段（x 22.1–24.95，貼牆到角落）接沿過廳那一段（從前一段的前緣到大門邊）
   const SD=3*TD+.1;   // shelf depth
   const SH={
-    E:shelf(22.3,24.95,4.35,1,'x',tag('vgshelf')), GE:shelf(4.35+SD,8.55,24.95,-1,'z',tag('vgshelf')),
-    W:shelf(22.3,24.95,15.25,-1,'x',tag('vgshelf')), GW:shelf(11.05,15.25-SD,24.95,-1,'z',tag('vgshelf'))};
-  // 下層樹樁盆景與沙漠玫瑰、中層小品、上層更小的小品
-  const fill=(S,a0,L,rows,rotBase)=>rows.forEach((row,tier)=>row.forEach(([kind,k,sc],i)=>onShelf(kind,S(a0+(i+.5)*L/row.length,tier),rotBase+i*.9+tier,tag(k),sc)));
-  fill(SH.E,22.3,2.65,[[['zhenbai','vgzhenbai',1.0],['adenium','vgadenium',1.3],['quemei','vgquemei',1.0],['langyu','vglangyu',1.0]],[['jinju','vgjinju',.55],['yangtao','vgyangtao',.75],['jiuli','vgjiuli',.7]],[['adenium','vgadenium',.8],['fujiancha','vgfujiancha',.7],['jinju','vgjinju',.4]]],.3);
-  fill(SH.GE,4.35+SD,8.55-4.35-SD,[[['shiliu','vgshiliu',.65],['bougain','vgbougain',.6],['jimu','vgjimu',.9],['huangmei','vghuangmei',.75]],[['shuimei','vgshuimei',.8],['adenium','vgadenium',1.0],['quemei','vgquemei',.75]],[['yangtao','vgyangtao',.55],['jinju','vgjinju',.4],['adenium','vgadenium',.75]]],Math.PI/2);
-  fill(SH.W,22.3,2.65,[[['langyu','vglangyu',1.0],['adenium','vgadenium',1.2],['fujiancha','vgfujiancha',1.1],['zhenbai','vgzhenbai',.95]],[['jiuli','vgjiuli',.75],['jinju','vgjinju',.55],['yangtao','vgyangtao',.7]],[['quemei','vgquemei',.6],['adenium','vgadenium',.8],['jinju','vgjinju',.4]]],Math.PI+.3);
-  fill(SH.GW,11.05,15.25-SD-11.05,[[['huangmei','vghuangmei',.75],['jimu','vgjimu',.9],['bougain','vgbougain',.6],['shiliu','vgshiliu',.65]],[['quemei','vgquemei',.75],['adenium','vgadenium',1.0],['shuimei','vgshuimei',.8]],[['adenium','vgadenium',.75],['jinju','vgjinju',.4],['yangtao','vgyangtao',.55]]],-Math.PI/2);
+    E:shelf(22.9,24.95,4.35,1,'x',tag('vgshelf')), GE:shelf(4.35+SD,7.55,24.95,-1,'z',tag('vgshelf')),
+    W:shelf(22.9,24.95,15.25,-1,'x',tag('vgshelf')), GW:shelf(12.05,15.25-SD,24.95,-1,'z',tag('vgshelf'))};
+  // a few larger pieces with room around them: [kind, text key, scale, where along the leg 0–1, tier]
+  const place=(S,a0,L,items,rot)=>items.forEach(([kind,k,sc,f,tier],i)=>onShelf(kind,S(a0+f*L,tier),rot+i*.9,tag(k),sc));
+  place(SH.E,22.9,2.05,[['zhenbai','vgzhenbai',1.15,.25,0],['adenium','vgadenium',1.35,.75,0],['jinju','vgjinju',.55,.5,1],['quemei','vgquemei',.6,.2,2],['adenium','vgadenium',.8,.8,2]],.3);
+  place(SH.GE,4.35+SD,7.55-4.35-SD,[['shiliu','vgshiliu',.75,.3,0],['huangmei','vghuangmei',.85,.78,0],['shuimei','vgshuimei',.85,.55,1],['yangtao','vgyangtao',.55,.25,2],['jinju','vgjinju',.4,.8,2]],Math.PI/2);
+  place(SH.W,22.9,2.05,[['langyu','vglangyu',1.15,.25,0],['adenium','vgadenium',1.3,.75,0],['jiuli','vgjiuli',.7,.5,1],['fujiancha','vgfujiancha',.65,.2,2],['adenium','vgadenium',.8,.8,2]],Math.PI+.3);
+  place(SH.GW,12.05,15.25-SD-12.05,[['huangmei','vghuangmei',.85,.22,0],['bougain','vgbougain',.65,.7,0],['jimu','vgjimu',.85,.45,1],['jinju','vgjinju',.4,.2,2],['yangtao','vgyangtao',.55,.75,2]],-Math.PI/2);
 
   // 榕樹下的茶座：圓石桌、三個石鼓凳、一套茶具；旁邊一個矮寬石盆種荷花
   { const T={x:16.3,z:7.75}, t=tag('vgteatable');
@@ -337,21 +340,21 @@
 
   // 蓮花缸一對：兩廂明間門靠南廳那側，隔著中軸對稱；青瓷缸、矮石座、荷葉高低錯落，夏天開花
   for(const z of [4.95,14.65]){ const x=18.0, t=tag('vglotus');
-    cyl(.4,.44,.08,stoneM,x,.04,z,t,scene,24);
-    lathe([[0,0],[.28,0],[.36,.06],[.44,.24],[.46,.4],[.44,.54],[.46,.6],[.47,.64],[0,.64]],M(0x8fa08a,.25),x,.08,z,t,scene,32);
-    cyl(.462,.462,.035,M(0x6f8270,.3),x,.56,z,null,scene,32);
-    const w=new THREE.Mesh(new THREE.CircleGeometry(.44,24),M(0x2b4438,.06,{metalness:.15})); w.rotation.x=-Math.PI/2; add(w,x,.68,z,t); w.castShadow=false;
-    const g=group(x,.69,z,z>9?Math.PI:0);
-    for(const [a,r] of [[0,.22],[1.7,.3],[3.3,.18],[4.6,.3]]){ const p=new THREE.Mesh(new THREE.CircleGeometry(.11,14,.3,Math.PI*2-.3),M(0x3d6b2f,.6,{side:THREE.DoubleSide})); p.rotation.x=-Math.PI/2; p.rotation.z=a; p.position.set(Math.cos(a)*r,.005,Math.sin(a)*r); g.add(p); }
-    for(const [a,h,s] of [[.6,.75,.2],[2.4,.55,.17],[3.9,.95,.22],[5.4,.45,.15]]){ limb([[Math.cos(a)*.1,0,Math.sin(a)*.1],[Math.cos(a)*.13,h*.6,Math.sin(a)*.13],[Math.cos(a)*.16,h,Math.sin(a)*.16]],.007,.006,M(0x4a6a2a,.7),g,4);
-      const lf=new THREE.Mesh(new THREE.CircleGeometry(s,16),M(0x3f7032,.6,{side:THREE.DoubleSide})); lf.geometry.translate(0,0,0); lf.rotation.x=-Math.PI/2+.35; lf.rotation.z=a; lf.position.set(Math.cos(a)*.16,h,Math.sin(a)*.16); g.add(lf); }
-    blossoms([[.08,.85,.12],[-.12,.65,.02]],0xf0b0c4,.06,m=>m>=5&&m<=9,g,'fruit'); blossoms([[.0,.72,-.1]],0x8a9a5a,.045,m=>m>=8&&m<=11,g,'fruit');
-    OB(x-.46,x+.46,z-.46,z+.46); }
+    cyl(.3,.33,.06,stoneM,x,.03,z,t,scene,20);
+    const iron=M(0x2b2622,.32,{metalness:.05});
+    lathe([[0,0],[.19,0],[.25,.05],[.31,.18],[.32,.3],[.3,.39],[.32,.43],[.33,.46],[0,.46]],iron,x,.06,z,t,scene,32);
+    const w=new THREE.Mesh(new THREE.CircleGeometry(.31,24),M(0x22332c,.05,{metalness:.2})); w.rotation.x=-Math.PI/2; add(w,x,.5,z,t); w.castShadow=false;
+    const g=group(x,.51,z,z>9?Math.PI:0);
+    for(const [a,r] of [[0,.14],[1.9,.2],[4.1,.17]]){ const p=new THREE.Mesh(new THREE.CircleGeometry(.075,14,.3,Math.PI*2-.3),M(0x3d6b2f,.6,{side:THREE.DoubleSide})); p.rotation.x=-Math.PI/2; p.rotation.z=a; p.position.set(Math.cos(a)*r,.004,Math.sin(a)*r); g.add(p); }
+    for(const [a,h,s] of [[.6,.55,.14],[2.5,.38,.11],[4.0,.7,.16]]){ limb([[Math.cos(a)*.06,0,Math.sin(a)*.06],[Math.cos(a)*.08,h*.6,Math.sin(a)*.08],[Math.cos(a)*.1,h,Math.sin(a)*.1]],.005,.004,M(0x4a6a2a,.7),g,4);
+      const lf=new THREE.Mesh(new THREE.CircleGeometry(s,16),M(0x3f7032,.6,{side:THREE.DoubleSide})); lf.rotation.x=-Math.PI/2+.35; lf.rotation.z=a; lf.position.set(Math.cos(a)*.1,h,Math.sin(a)*.1); g.add(lf); }
+    blossoms([[.05,.62,.08]],0xf0b0c4,.045,m=>m>=5&&m<=9,g,'fruit'); blossoms([[-.07,.5,-.04]],0x8a9a5a,.035,m=>m>=8&&m<=11,g,'fruit');
+    OB(x-.34,x+.34,z-.34,z+.34); }
 
   // 兩廂明間門邊（靠過廳那側）：一對藤編搖椅夾一張小几，椅背靠牆、面向院子
-  { const weave=std(ctex(128,128,(g,w,h)=>{ g.fillStyle='#6e5232'; g.fillRect(0,0,w,h); for(let y=0;y<h;y+=6){ g.fillStyle=y%12?'#b48a52':'#a67c46'; g.fillRect(0,y+1,w,4);
+  { const weave=std(ctex(128,128,(g,w,h)=>{ g.fillStyle='#4a3622'; g.fillRect(0,0,w,h); for(let y=0;y<h;y+=6){ g.fillStyle=y%12?'#8c6a40':'#7d5e38'; g.fillRect(0,y+1,w,4);
       g.fillStyle='rgba(70,50,30,.35)'; for(let x=(y%12?0:8);x<w;x+=16) g.fillRect(x,y+1,2,4); } }),3,6,{roughness:.8,side:THREE.DoubleSide}),
-      frame=M(0xd8c49c,.55), cap=M(0x1e1e1e,.5);
+      frame=M(0x6b5642,.55), cap=M(0x1e1e1e,.5);
     if(!SEAT_KIND.rattan) SEAT_KIND.rattan={eye:1.0,pitch:.02,front:true,sink:-.47,label:'小坐',hello:(VRT.vgrattan&&VRT.vgrattan.body)||'在簷下的搖椅坐下。',status:()=>(VRT.vgrattan&&VRT.vgrattan.title)||'在簷下搖椅上坐著'};
     // in the chair's own frame the front is -z: a low lip, the seat, a tall back leaning toward +z
     const prof=new THREE.CatmullRomCurve3([[0,.5,-.52],[0,.42,-.32],[0,.38,-.08],[0,.44,.16],[0,.72,.34],[0,1.06,.47]].map(q=>V3(...q)));
@@ -370,18 +373,18 @@
       const ap=yaw===0?{x,z:z-.9}:{x,z:z+.9}; SEATS[si].ap=ap;
       OB(x-.32,x+.32,z-.62,z+.62); };
     const table=(x,z)=>{ cyl(.18,.18,.03,cedar,x,.48,z,tag('vgrattan')); cyl(.025,.03,.48,cedarD,x,.24,z,null,scene,6); cyl(.12,.14,.02,cedarD,x,.01,z,null,scene,10); OB(x-.18,x+.18,z-.18,z+.18); };
-    chair(20.88,4.97,Math.PI); table(21.4,4.6); chair(21.92,4.97,Math.PI);
-    chair(20.88,14.63,0); table(21.4,15.0); chair(21.92,14.63,0); }
+    chair(21.15,4.97,Math.PI); table(21.75,4.6);
+    chair(21.15,14.63,0); table(21.75,15.0); }
 
   /* ---------- 水生's round ---------- */
   NP.gardenRound=[
     {p:{x:14.95,z:11.7},f:NP.hanxiao,act:'water'},            // 含笑
     {p:{x:18.4,z:13.1},f:{x:16.8,z:13.8},act:'prune'},        // the pool
-    {p:{x:17.6,z:11.6},f:{x:17.5,z:12.45},act:'water'},       // 茶花
-    {p:{x:23.05,z:5.85},f:{x:23.05,z:4.6},act:'prune'},       // 東廂 shelf
-    {p:{x:23.5,z:7.15},f:{x:24.6,z:7.15},act:'water'},        // 過廳 east shelf and the orchids above
-    {p:{x:23.5,z:12.45},f:{x:24.6,z:12.45},act:'water'},      // 過廳 west shelf
-    {p:{x:23.05,z:13.75},f:{x:23.05,z:15.0},act:'prune'},     // 西廂 shelf
+    {p:{x:18.0,z:13.7},f:{x:18.0,z:14.65},act:'water'},       // the west 蓮花缸
+    {p:{x:23.6,z:5.85},f:{x:23.6,z:4.6},act:'prune'},       // 東廂 shelf
+    {p:{x:23.5,z:6.4},f:{x:24.6,z:6.4},act:'water'},        // 過廳 east shelf and the orchids above
+    {p:{x:23.5,z:13.2},f:{x:24.6,z:13.2},act:'water'},      // 過廳 west shelf
+    {p:{x:23.6,z:13.75},f:{x:23.6,z:15.0},act:'prune'},     // 西廂 shelf
     {p:{x:18.0,z:6.0},f:{x:18.0,z:4.95},act:'water'}];      // the lotus, the banyan       // the banyan       // the banyan      // 黃梅, 雀梅
   window.__GARDEN={POOL,BENCH,PLANTER};
 
@@ -401,10 +404,9 @@
     ['vgteatable','石桌','榕樹底下一張圓石桌，桌上一把茶壺、幾個杯子。'],
     ['vgtea','在榕樹下喝茶','在榕樹下的石凳坐下，倒一杯茶。'],
     ['vgrattan','在簷下搖椅上坐著','在簷下的藤編搖椅坐下，看院子。'],
-    ['vglotus','蓮花缸','兩廂門邊一對青瓷蓮花缸，荷葉高高低低。夏天開粉紅的花，秋天結蓮蓬。荷花是越南的國花。'],
+    ['vglotus','蓮花缸','兩廂門邊一對深色鐵釉的蓮花缸，荷葉高高低低。夏天開粉紅的花，秋天結蓮蓬。荷花是越南的國花。'],
     ['vgjinju','金桔','層架上一盆小金桔，冬天結滿橘黃的果，過年最好看。'],
     ['vgsit','在院子看水池','在水池前的石椅坐下。'],
-    ['vgcha','茶花','青瓷缸裡一株茶花，冬天到春天開紅花。'],
     ['vgrong','榕樹','牆角磚砌花台裡的一株榕樹，幾根幹長在一起，枝上垂著氣根。夏天在底下乘涼。'],
     ['vgshuimei','水梅','層架上一盆懸崖式的水梅，枝條垂到盆外，春天開細碎的白花。'],
     ['vghuangmei','黃梅','越南人過年要擺的黃梅。一、二月開滿黃花，其他時候只有葉子。'],

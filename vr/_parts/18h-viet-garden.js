@@ -3,7 +3,7 @@
    阿荷說起南定老家的院子，水生照著做；植物只有水生照顧。
    西北角（南廳與西廂牆角）假山水池：洗石子淺池、假山、山頂老榕、小塔小橋小屋、睡蓮、魚；池前石椅（能坐），兩頭含笑（11-npc.js）與茶花。
    東北角磚砌花台種一株榕樹（氣根垂下），地被是蕨。
-   靠過廳那一半：兩廂與過廳大門兩側各一座三階的日式層架（樹樁盆景、沙漠玫瑰、小品），兩個牆角接成 L 型。中軸一條石板路。東北角榕樹下石桌石凳喝茶、荷花石盆；兩廂門邊一對藤椅。水池邊不放東西。
+   靠過廳那一半：兩廂與過廳大門兩側各一座三階的日式層架（樹樁盆景、沙漠玫瑰、小品），兩個牆角接成 L 型。中軸一條石板路。東北角榕樹下石桌石凳喝茶；兩廂明間門邊，靠南廳那側一對蓮花缸、靠過廳那側一對藤編搖椅。水池邊不放東西。
    留空：中軸（過廳門到南廳門）、兩廂明間門前的橫向通道（x 18.6–22.0，集合點名排在 x 21.0）、院子中間。
    點每一樣東西看說明（texts 的 vg*）。會動或會變的東西（魚、花、夜燈）要放進 ZL_DYN，不然會被 optimizeScene 合併凍住。 */
 (function(){
@@ -313,13 +313,13 @@
   // 過廳兩個牆角各一座 L 型層架：沿廂房那一段（x 22.1–24.95，貼牆到角落）接沿過廳那一段（從前一段的前緣到大門邊）
   const SD=3*TD+.1;   // shelf depth
   const SH={
-    E:shelf(22.1,24.95,4.35,1,'x',tag('vgshelf')), GE:shelf(4.35+SD,8.55,24.95,-1,'z',tag('vgshelf')),
-    W:shelf(22.1,24.95,15.25,-1,'x',tag('vgshelf')), GW:shelf(11.05,15.25-SD,24.95,-1,'z',tag('vgshelf'))};
+    E:shelf(22.3,24.95,4.35,1,'x',tag('vgshelf')), GE:shelf(4.35+SD,8.55,24.95,-1,'z',tag('vgshelf')),
+    W:shelf(22.3,24.95,15.25,-1,'x',tag('vgshelf')), GW:shelf(11.05,15.25-SD,24.95,-1,'z',tag('vgshelf'))};
   // 下層樹樁盆景與沙漠玫瑰、中層小品、上層更小的小品
   const fill=(S,a0,L,rows,rotBase)=>rows.forEach((row,tier)=>row.forEach(([kind,k,sc],i)=>onShelf(kind,S(a0+(i+.5)*L/row.length,tier),rotBase+i*.9+tier,tag(k),sc)));
-  fill(SH.E,22.1,2.85,[[['zhenbai','vgzhenbai',1.0],['adenium','vgadenium',1.3],['quemei','vgquemei',1.0],['langyu','vglangyu',1.0]],[['jinju','vgjinju',.55],['yangtao','vgyangtao',.75],['jiuli','vgjiuli',.7]],[['adenium','vgadenium',.8],['fujiancha','vgfujiancha',.7],['jinju','vgjinju',.4]]],.3);
+  fill(SH.E,22.3,2.65,[[['zhenbai','vgzhenbai',1.0],['adenium','vgadenium',1.3],['quemei','vgquemei',1.0],['langyu','vglangyu',1.0]],[['jinju','vgjinju',.55],['yangtao','vgyangtao',.75],['jiuli','vgjiuli',.7]],[['adenium','vgadenium',.8],['fujiancha','vgfujiancha',.7],['jinju','vgjinju',.4]]],.3);
   fill(SH.GE,4.35+SD,8.55-4.35-SD,[[['shiliu','vgshiliu',.65],['bougain','vgbougain',.6],['jimu','vgjimu',.9],['huangmei','vghuangmei',.75]],[['shuimei','vgshuimei',.8],['adenium','vgadenium',1.0],['quemei','vgquemei',.75]],[['yangtao','vgyangtao',.55],['jinju','vgjinju',.4],['adenium','vgadenium',.75]]],Math.PI/2);
-  fill(SH.W,22.1,2.85,[[['langyu','vglangyu',1.0],['adenium','vgadenium',1.2],['fujiancha','vgfujiancha',1.1],['zhenbai','vgzhenbai',.95]],[['jiuli','vgjiuli',.75],['jinju','vgjinju',.55],['yangtao','vgyangtao',.7]],[['quemei','vgquemei',.6],['adenium','vgadenium',.8],['jinju','vgjinju',.4]]],Math.PI+.3);
+  fill(SH.W,22.3,2.65,[[['langyu','vglangyu',1.0],['adenium','vgadenium',1.2],['fujiancha','vgfujiancha',1.1],['zhenbai','vgzhenbai',.95]],[['jiuli','vgjiuli',.75],['jinju','vgjinju',.55],['yangtao','vgyangtao',.7]],[['quemei','vgquemei',.6],['adenium','vgadenium',.8],['jinju','vgjinju',.4]]],Math.PI+.3);
   fill(SH.GW,11.05,15.25-SD-11.05,[[['huangmei','vghuangmei',.75],['jimu','vgjimu',.9],['bougain','vgbougain',.6],['shiliu','vgshiliu',.65]],[['quemei','vgquemei',.75],['adenium','vgadenium',1.0],['shuimei','vgshuimei',.8]],[['adenium','vgadenium',.75],['jinju','vgjinju',.4],['yangtao','vgyangtao',.55]]],-Math.PI/2);
 
   // 榕樹下的茶座：圓石桌、三個石鼓凳、一套茶具；旁邊一個矮寬石盆種荷花
@@ -332,23 +332,46 @@
     for(const a of [Math.PI,0,Math.PI/2]){ const sx=T.x+Math.cos(a)*.78, sz=T.z+Math.sin(a)*.78, yaw=Math.atan2(-(T.x-sx),-(T.z-sz));   // three stools: 南廳 side, yard side, path side (none against the planter)
       const si=addSeat(sx,sz,yaw,'banyan','石鼓凳'); SEATS[si].ap={x:T.x+Math.cos(a)*1.35,z:T.z+Math.sin(a)*1.35}; lathe([[0,0],[.17,0],[.2,.12],[.21,.22],[.2,.34],[.17,.44],[0,.44]],stoneM,sx,0,sz,{type:'seat',si},scene,16); OB(sx-.2,sx+.2,sz-.2,sz+.2); }
     OB(T.x-.5,T.x+.5,T.z-.5,T.z+.5);
-    // 荷花石盆
-    const L={x:17.65,z:6.05}, lt=tag('vglotus'); lathe([[0,0],[.3,0],[.42,.18],[.45,.32],[0,.32]],stoneM,L.x,0,L.z,lt,scene,24);
-    const w=new THREE.Mesh(new THREE.CircleGeometry(.41,20),M(0x2b4438,.06,{metalness:.15})); w.rotation.x=-Math.PI/2; add(w,L.x,.29,L.z,lt);
-    const g=group(L.x,.3,L.z,0); for(const [a,r] of [[0,.2],[2,.16],[4,.24]]){ const p=new THREE.Mesh(new THREE.CircleGeometry(.09,12,.3,Math.PI*2-.3),M(0x3d6b2f,.6,{side:THREE.DoubleSide})); p.rotation.x=-Math.PI/2; p.position.set(Math.cos(a)*r,.005,Math.sin(a)*r); g.add(p); }
-    for(const [a,h] of [[1,.5],[3.2,.38],[5,.42]]){ const s=new THREE.Mesh(new THREE.CylinderGeometry(.006,.006,h,4),M(0x4a6a2a,.7)); s.position.set(Math.cos(a)*.12,h/2,Math.sin(a)*.12); g.add(s); const lf=new THREE.Mesh(new THREE.CircleGeometry(.13,14),M(0x3d6b2f,.6,{side:THREE.DoubleSide})); lf.rotation.x=-Math.PI/2+.3; lf.position.set(Math.cos(a)*.12,h,Math.sin(a)*.12); g.add(lf); }
-    blossoms([[-.06,.55,.1],[.1,.45,-.08]],0xf0b0c4,.06,m=>m>=5&&m<=9,g,'fruit'); OB(L.x-.45,L.x+.45,L.z-.45,L.z+.45); }
+    }
 
-  // 兩廂明間門邊（靠過廳那側）：一對藤椅夾一張小几，貼著牆，面向院子
-  { const rat=std(ctex(128,128,(g,w,h)=>{ g.fillStyle='#b08850'; g.fillRect(0,0,w,h); g.strokeStyle='#8a6634'; g.lineWidth=2; for(let i=0;i<w;i+=8){ g.beginPath(); g.moveTo(i,0); g.lineTo(i+h,h); g.stroke(); g.beginPath(); g.moveTo(i,h); g.lineTo(i+h,0); g.stroke(); } }),2,2,{roughness:.8}), cane=M(0x9a7440,.6);
-    if(!SEAT_KIND.rattan) SEAT_KIND.rattan={eye:1.08,pitch:-.05,front:true,sink:-.45,label:'小坐',hello:(VRT.vgrattan&&VRT.vgrattan.body)||'在簷下的藤椅坐下。',status:()=>(VRT.vgrattan&&VRT.vgrattan.title)||'在簷下坐著'};
-    const chair=(x,z,yaw)=>{ const si=addSeat(x,z,yaw,'rattan','藤椅'), g=group(x,0,z,yaw+Math.PI), t={type:'seat',si};
-      bx(.52,.06,.5,rat,0,.42,0,t,g); bx(.52,.5,.05,rat,0,.72,.23,t,g); for(const s of [-1,1]){ bx(.05,.22,.5,rat,s*.26,.56,0,t,g); }
-      for(const [a,b] of [[-1,-1],[1,-1],[-1,1],[1,1]]){ const l=cyl(.018,.018,.42,cane,a*.23,.21,b*.21,null,g,6); }
-      OB(x-.3,x+.3,z-.3,z+.3); };
-    const table=(x,z)=>{ cyl(.2,.2,.03,cedar,x,.5,z,tag('vgrattan')); cyl(.025,.03,.5,cedarD,x,.25,z,null,scene,6); cyl(.13,.15,.02,cedarD,x,.01,z,null,scene,10); OB(x-.2,x+.2,z-.2,z+.2); };
-    chair(20.95,4.75,Math.PI); table(21.42,4.6); chair(21.85,4.75,Math.PI);
-    chair(20.95,14.85,0); table(21.42,15.0); chair(21.85,14.85,0); }
+
+  // 蓮花缸一對：兩廂明間門靠南廳那側，隔著中軸對稱；青瓷缸、矮石座、荷葉高低錯落，夏天開花
+  for(const z of [4.95,14.65]){ const x=18.0, t=tag('vglotus');
+    cyl(.4,.44,.08,stoneM,x,.04,z,t,scene,24);
+    lathe([[0,0],[.28,0],[.36,.06],[.44,.24],[.46,.4],[.44,.54],[.46,.6],[.47,.64],[0,.64]],M(0x8fa08a,.25),x,.08,z,t,scene,32);
+    cyl(.462,.462,.035,M(0x6f8270,.3),x,.56,z,null,scene,32);
+    const w=new THREE.Mesh(new THREE.CircleGeometry(.44,24),M(0x2b4438,.06,{metalness:.15})); w.rotation.x=-Math.PI/2; add(w,x,.68,z,t); w.castShadow=false;
+    const g=group(x,.69,z,z>9?Math.PI:0);
+    for(const [a,r] of [[0,.22],[1.7,.3],[3.3,.18],[4.6,.3]]){ const p=new THREE.Mesh(new THREE.CircleGeometry(.11,14,.3,Math.PI*2-.3),M(0x3d6b2f,.6,{side:THREE.DoubleSide})); p.rotation.x=-Math.PI/2; p.rotation.z=a; p.position.set(Math.cos(a)*r,.005,Math.sin(a)*r); g.add(p); }
+    for(const [a,h,s] of [[.6,.75,.2],[2.4,.55,.17],[3.9,.95,.22],[5.4,.45,.15]]){ limb([[Math.cos(a)*.1,0,Math.sin(a)*.1],[Math.cos(a)*.13,h*.6,Math.sin(a)*.13],[Math.cos(a)*.16,h,Math.sin(a)*.16]],.007,.006,M(0x4a6a2a,.7),g,4);
+      const lf=new THREE.Mesh(new THREE.CircleGeometry(s,16),M(0x3f7032,.6,{side:THREE.DoubleSide})); lf.geometry.translate(0,0,0); lf.rotation.x=-Math.PI/2+.35; lf.rotation.z=a; lf.position.set(Math.cos(a)*.16,h,Math.sin(a)*.16); g.add(lf); }
+    blossoms([[.08,.85,.12],[-.12,.65,.02]],0xf0b0c4,.06,m=>m>=5&&m<=9,g,'fruit'); blossoms([[.0,.72,-.1]],0x8a9a5a,.045,m=>m>=8&&m<=11,g,'fruit');
+    OB(x-.46,x+.46,z-.46,z+.46); }
+
+  // 兩廂明間門邊（靠過廳那側）：一對藤編搖椅夾一張小几，椅背靠牆、面向院子
+  { const weave=std(ctex(128,128,(g,w,h)=>{ g.fillStyle='#6e5232'; g.fillRect(0,0,w,h); for(let y=0;y<h;y+=6){ g.fillStyle=y%12?'#b48a52':'#a67c46'; g.fillRect(0,y+1,w,4);
+      g.fillStyle='rgba(70,50,30,.35)'; for(let x=(y%12?0:8);x<w;x+=16) g.fillRect(x,y+1,2,4); } }),3,6,{roughness:.8,side:THREE.DoubleSide}),
+      frame=M(0xd8c49c,.55), cap=M(0x1e1e1e,.5);
+    if(!SEAT_KIND.rattan) SEAT_KIND.rattan={eye:1.0,pitch:.02,front:true,sink:-.47,label:'小坐',hello:(VRT.vgrattan&&VRT.vgrattan.body)||'在簷下的搖椅坐下。',status:()=>(VRT.vgrattan&&VRT.vgrattan.title)||'在簷下搖椅上坐著'};
+    // in the chair's own frame the front is -z: a low lip, the seat, a tall back leaning toward +z
+    const prof=new THREE.CatmullRomCurve3([[0,.5,-.52],[0,.42,-.32],[0,.38,-.08],[0,.44,.16],[0,.72,.34],[0,1.06,.47]].map(q=>V3(...q)));
+    const sling=(()=>{ const N=28, W=.58, pos=[], uv=[], idx=[]; let len=0, prev=null;
+      for(let i=0;i<=N;i++){ const p=prof.getPointAt(i/N); if(prev) len+=p.distanceTo(prev); prev=p; for(const u of [0,1]){ pos.push((u-.5)*W,p.y,p.z); uv.push(u,len); } }
+      for(let i=0;i<N;i++){ const a=i*2; idx.push(a,a+1,a+2,a+1,a+3,a+2); } const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.setIndex(idx); g.computeVertexNormals(); return g; })();
+    const chair=(x,z,yaw)=>{ const si=addSeat(x,z,yaw,'rattan','搖椅'), g=group(x,0,z,yaw===0?0:Math.PI), t={type:'seat',si};
+      const sl=new THREE.Mesh(sling,weave); sl.castShadow=true; sl.userData=t; g.add(sl); pickables.push(sl);
+      for(const sx of [-1,1]){ const X=sx*.27;
+        limb([[X,.05,-.62],[X,.02,-.3],[X,.01,0],[X,.02,.3],[X,.05,.62]],.018,.018,frame,g,6);                       // rocker
+        for(const zz of [-.62,.62]){ const c=new THREE.Mesh(new THREE.SphereGeometry(.022,8,6),cap); c.position.set(X,.05,zz); g.add(c); }
+        limb([[X,.02,-.32],[X,.24,-.3],[X,.42,-.3]],.016,.016,frame,g,6); limb([[X,.02,.34],[X,.26,.28],[X,.47,.2]],.016,.016,frame,g,6);   // legs
+        const pts=[]; for(let i=3;i<=17;i++){ const p=prof.getPointAt(i/28); pts.push([X+sx*.02,p.y-.025,p.z]); } limb(pts,.014,.014,frame,g,5); }   // side rails
+      // the small woven pad at the front
+      const padG=new THREE.CylinderGeometry(.3,.3,.5,16,1,true,-.7,1.4); const pad=new THREE.Mesh(padG,weave); pad.rotation.z=Math.PI/2; pad.rotation.y=Math.PI/2; pad.position.set(0,.72,-.18); pad.scale.set(1,.55,1); g.add(pad);
+      const ap=yaw===0?{x,z:z-.9}:{x,z:z+.9}; SEATS[si].ap=ap;
+      OB(x-.32,x+.32,z-.62,z+.62); };
+    const table=(x,z)=>{ cyl(.18,.18,.03,cedar,x,.48,z,tag('vgrattan')); cyl(.025,.03,.48,cedarD,x,.24,z,null,scene,6); cyl(.12,.14,.02,cedarD,x,.01,z,null,scene,10); OB(x-.18,x+.18,z-.18,z+.18); };
+    chair(20.88,4.97,Math.PI); table(21.4,4.6); chair(21.92,4.97,Math.PI);
+    chair(20.88,14.63,0); table(21.4,15.0); chair(21.92,14.63,0); }
 
   /* ---------- 水生's round ---------- */
   NP.gardenRound=[
@@ -359,7 +382,7 @@
     {p:{x:23.5,z:7.15},f:{x:24.6,z:7.15},act:'water'},        // 過廳 east shelf and the orchids above
     {p:{x:23.5,z:12.45},f:{x:24.6,z:12.45},act:'water'},      // 過廳 west shelf
     {p:{x:23.05,z:13.75},f:{x:23.05,z:15.0},act:'prune'},     // 西廂 shelf
-    {p:{x:18.0,z:7.55},f:{x:17.65,z:6.05},act:'water'}];      // the lotus, the banyan       // the banyan       // the banyan      // 黃梅, 雀梅
+    {p:{x:18.0,z:6.0},f:{x:18.0,z:4.95},act:'water'}];      // the lotus, the banyan       // the banyan       // the banyan      // 黃梅, 雀梅
   window.__GARDEN={POOL,BENCH,PLANTER};
 
   /* ---------- click texts (the back office can override them: texts › vg*) ---------- */
@@ -377,8 +400,8 @@
     ['vgyangtao','楊桃','一盆小楊桃，枝上掛著幾顆黃綠的果。'],
     ['vgteatable','石桌','榕樹底下一張圓石桌，桌上一把茶壺、幾個杯子。'],
     ['vgtea','在榕樹下喝茶','在榕樹下的石凳坐下，倒一杯茶。'],
-    ['vgrattan','在簷下坐著','在簷下的藤椅坐下，看院子。'],
-    ['vglotus','荷花','矮寬的石盆裡種荷花，越南的國花。夏天開粉紅的花。'],
+    ['vgrattan','在簷下搖椅上坐著','在簷下的藤編搖椅坐下，看院子。'],
+    ['vglotus','蓮花缸','兩廂門邊一對青瓷蓮花缸，荷葉高高低低。夏天開粉紅的花，秋天結蓮蓬。荷花是越南的國花。'],
     ['vgjinju','金桔','層架上一盆小金桔，冬天結滿橘黃的果，過年最好看。'],
     ['vgsit','在院子看水池','在水池前的石椅坐下。'],
     ['vgcha','茶花','青瓷缸裡一株茶花，冬天到春天開紅花。'],

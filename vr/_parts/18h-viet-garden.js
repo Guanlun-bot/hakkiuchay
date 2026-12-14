@@ -300,11 +300,14 @@
         pad(Math.cos(a)*.15,.22+l,Math.sin(a)*.15,.12,0x3f6a2a,g,t,6,.7); blossoms(scatter([[Math.cos(a)*.15,.22+l,Math.sin(a)*.15,.12]],5,.02),0xe0508a,.022,MO.always,g,'bract'); } return; }
 
 }
-  // 中軸石板路：過廳門到南廳門，灰色石板
-  { const slab=ctex(512,256,(g,w,h)=>{ g.fillStyle='#5f5b55'; g.fillRect(0,0,w,h); const R=(k=>()=>(k=(k*48271)%2147483647)/2147483647)(57);
-      for(let i=0;i<4;i++){ const v=R(); g.fillStyle=`rgb(${128+v*22},${125+v*20},${118+v*18})`; g.fillRect(i*128+3,3,122,h-6); speck(g,w,h,600,['#8d8a83','#a7a49b','#77746d'],.35,[1,4]); } });
-    const x0=14.5, x1=25.0, W=1.1, tx=slab.clone(); tx.needsUpdate=true; tx.repeat.set((x1-x0)/2.2,1);
-    const m=new THREE.Mesh(new THREE.PlaneGeometry(x1-x0,W),new THREE.MeshStandardMaterial({map:tx,roughness:.9})); m.rotation.x=-Math.PI/2; m.position.set((x0+x1)/2,.006,9.8); m.receiveShadow=true; scene.add(m); }
+  // 中軸踏石：過廳門到南廳門，一塊一塊分開的灰色石板，石縫間長草
+  { const stTex=ctex(256,256,(g,w,h)=>{ g.fillStyle='#8a867e'; g.fillRect(0,0,w,h); speck(g,w,h,1400,['#9d9990','#77736b','#a9a59c','#6b6760'],.45,[1,4]); });
+    const stM=std(stTex,1,1,{roughness:.95}), grassM=new THREE.MeshStandardMaterial({color:0x5f8a3a,roughness:.9,side:THREE.DoubleSide});
+    let x=14.65; while(x<24.9){ const d=.42+rnd()*.12, w=.82+rnd()*.16; if(x+d>24.95) break;
+      const st=add(new THREE.Mesh(new THREE.BoxGeometry(d,.04,w),stM),x+d/2,.02,9.8+(rnd()-.5)*.06,null); st.rotation.y=(rnd()-.5)*.06;
+      // a few blades of grass in the gap after this stone
+      const gx=x+d+.06; for(let k=0;k<5;k++){ const bl=new THREE.Mesh(new THREE.PlaneGeometry(.025,.06+rnd()*.05),grassM); bl.position.set(gx+(rnd()-.5)*.06,.03,9.8+(rnd()-.5)*.85); bl.rotation.y=rnd()*3; bl.rotation.z=(rnd()-.5)*.4; scene.add(bl); }
+      x+=d+.11+rnd()*.05; } }
 
   // 過廳兩個牆角各一座 L 型層架：沿廂房那一段（x 22.1–24.95，貼牆到角落）接沿過廳那一段（從前一段的前緣到大門邊）
   const SD=3*TD+.1;   // shelf depth

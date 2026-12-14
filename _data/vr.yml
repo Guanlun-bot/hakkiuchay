@@ -390,6 +390,51 @@ texts:
   - key: vgjinju
     title: 金桔
     body: 緊靠過廳大門的一對金桔，冬天結滿橘黃的果，過年最好看。
+  - key: vghuangmei
+    title: 黃梅
+    body: 越南人過年要擺的黃梅。一、二月開滿黃花，其他時候只有葉子。
+  - key: vgzhenbai
+    title: 真柏
+    body: 木几上一盆真柏，活的樹皮和白色的枯幹扭在一起往上長。
+  - key: vgjiuli
+    title: 九里香
+    body: 木几上一盆九里香，夏秋開白花，香氣淡淡的。
+  - key: vgsutie
+    title: 蘇鐵
+    body: 蘇鐵，俗稱鐵樹，葉子硬挺，一圈一圈往外張。
+  - key: vgbanana
+    title: 芭蕉
+    body: 過廳東邊牆角的一叢芭蕉，葉子又長又寬，風一吹就裂成一條一條。
+  - key: vgalocasia
+    title: 姑婆芋
+    body: 大缸裡的姑婆芋，葉子像一面面大盾牌，下雨天水珠在葉面上滾。
+  - key: vgshansu
+    title: 山蘇
+    body: 一叢山蘇，寬長的葉子圍成一個鳥巢。
+  - key: vgpalm
+    title: 散尾葵
+    body: 大缸裡一叢散尾葵，細細的黃綠莖，羽狀的葉子往外垂。
+  - key: vgmonstera
+    title: 龜背芋
+    body: 龜背芋，大葉子上有一道道裂口和破洞。
+  - key: vgfern
+    title: 腎蕨
+    body: 淺盆裡一叢腎蕨，細長的葉子垂到盆外。
+  - key: vgcroton
+    title: 變葉木
+    body: 變葉木，葉子上有黃、紅的斑紋，一年到頭都是彩色的。
+  - key: vgzhujiao
+    title: 朱蕉
+    body: 紅竹，紫紅色的葉子一叢往上長。
+  - key: vgstrelitzia
+    title: 天堂鳥
+    body: 天堂鳥，灰綠的大葉子直直往上，花像一隻橘色的鳥頭。
+  - key: vgrhapis
+    title: 觀音棕竹
+    body: 觀音棕竹，細細的竹節莖，頂上一把一把的扇形葉。
+  - key: vgselloum
+    title: 蔓綠絨
+    body: 大缸裡的春雨蔓綠絨，葉子深深裂開，攤得很開。
   - key: vgbougain
     title: 九重葛
     body: 大缸裡一株老樁九重葛，修成小樹，秋天到春天開滿桃紅色的花。
@@ -402,57 +447,45 @@ texts:
   - key: vgshiliu
     title: 石榴
     body: 老樁石榴，初夏開橘紅的花，秋天結果。
-  - key: vghuangmei
-    title: 黃梅
-    body: 越南人過年要擺的黃梅。一、二月開滿黃花，其他時候只有葉子。
-  - key: vgzhenbai
-    title: 真柏
-    body: 木几上一盆真柏，活的樹皮和白色的枯幹扭在一起往上長。
-  - key: vgjiuli
-    title: 九里香
-    body: 木几上一盆九里香，夏秋開白花，香氣淡淡的。
   - key: vgquemei
     title: 雀梅
-    body: 木几上一盆雀梅，老幹橫出，小葉密密的。
+    body: 一盆雀梅，老幹橫出，小葉密密的。
   - key: vglangyu
     title: 榔榆
-    body: 木几上一盆榔榆，幹直，枝條細。
+    body: 一盆榔榆，幹直，枝條細。
   - key: vgjimu
     title: 檵木
     body: 紅花檵木，葉子是紫紅的，春天開桃紅的細花。
   - key: vghuangyang
     title: 黃楊
-    body: 木几上一盆黃楊，葉小而密，長得很慢。
+    body: 一盆黃楊，葉小而密，長得很慢。
   - key: vgfujiancha
     title: 福建茶
-    body: 木几上一盆福建茶，葉子深綠發亮，常年開小白花。
+    body: 一盆福建茶，葉子深綠發亮，常年開小白花。
   - key: vgshuimei
     title: 水梅
-    body: 高几上一盆懸崖式的水梅，枝條垂到盆外，春天開細碎的白花。
-  - key: vgsutie
-    title: 蘇鐵
-    body: 蘇鐵，俗稱鐵樹，葉子硬挺，一圈一圈往外張。
-  - key: vglan
-    title: 報歲蘭
-    body: 淺盆裡一叢報歲蘭，過年前後抽花，香得很。
-  - key: vgju
-    title: 菊花
-    body: 淺盆裡一叢黃菊，秋末冬初開。
+    body: 水池邊沿上一盆懸崖式的水梅，枝條垂到盆外，春天開細碎的白花。
   - key: vgdujuan
     title: 杜鵑
     body: 淺盆裡一叢杜鵑，春天開粉紅的花。
   - key: vgmoli
     title: 茉莉
     body: 淺盆裡一叢茉莉，夏天開白花，阿春會摘來薰茶。
+  - key: vgwenzhu
+    title: 文竹
+    body: 淺盆裡一叢文竹，細細的葉子像雲一層一層。
+  - key: vglan
+    title: 報歲蘭
+    body: 淺盆裡一叢報歲蘭，過年前後抽花，香得很。
+  - key: vgju
+    title: 菊花
+    body: 淺盆裡一叢黃菊，秋末冬初開。
   - key: vgxiandan
     title: 仙丹
     body: 淺盆裡一叢仙丹，夏秋開一球一球的紅花。
   - key: vgwnq
     title: 萬年青
     body: 淺盆裡一叢萬年青，大葉子，一年到頭都綠。
-  - key: vgwenzhu
-    title: 文竹
-    body: 淺盆裡一叢文竹，細細的葉子像雲一層一層。
   - key: vglotus
     title: 碗蓮
     body: 大碗裡種一株碗蓮，夏天開粉紅的花。

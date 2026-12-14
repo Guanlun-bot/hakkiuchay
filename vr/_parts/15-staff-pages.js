@@ -215,7 +215,7 @@ const TASKS={
   教寫字:{dine:true}, 學寫字:{dine:true},
   插花:{spots:[()=>NP.garden,P(-4.5,21.5)],act:'prune',dur:20000},
   餵魚:{spots:[P(-4.5,21.5)],act:'prep',dur:30000},
-  石階:{by:{shui:P(16.2,14.0),cai:P(16.9,14.0)},act:'idle',dur:60000,face:P(16.4,12.3)},
+  石階:{by:{shui:P(15.9,11.65),cai:P(16.6,11.65)},act:'sit',dur:60000,face:P(16.25,13.5)},
   醃菜脯:{spots:[()=>NP.sink],act:'prep',dur:60000}, 泡豆子:{spots:[()=>NP.sink],act:'wash',dur:60000},
   修門:{spots:[P(10.6,21.4)],act:'prep',dur:60000,hold:'tools'},
   巡院:{spots:[P(39.2,9.8),P(20,9.8),P(0,10.2),P(51.0,12.6)],act:'idle',dur:7000},

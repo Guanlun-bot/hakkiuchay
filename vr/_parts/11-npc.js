@@ -326,7 +326,11 @@ function npcRise(n){ if(n.lie||n.atBed){ const b=typeof bedOf==='function'&&bedO
   else if(n.sSi>=0&&SEATS[n.sSi]&&SEATS[n.sSi].ap) npcPlace(n,SEATS[n.sSi].ap);
   else if(n.seated&&typeof DINE_SEAT!=='undefined'&&DINE_SEAT[n.id]!=null&&SEATS[DINE_SEAT[n.id]]) npcPlace(n,SEATS[DINE_SEAT[n.id]].ap);
   n.pose=null; n.lie=false; n.atBed=false; n.sSi=-1; n.seated=false; n.inSauna=false; if(n.g){ n.g.rotation.x=0; n.g.position.y=0; } }
-function npcGo(n,p,then,again){ if(n.lie||n.atBed||n.pose||n.seated||n.sSi>=0) npcRise(n); p=npcSpotFor(n,p); n.goal={x:p.x,z:p.z}; n.then=then||null; n.stuck=0; if(!again) n.unstuck=0; const r=route({x:n.x,z:n.z},p); n.path=(r&&r.length?r.map(q=>({x:q.x,z:q.z})):[{x:p.x,z:p.z}]); n.act='walk'; }
+function npcGo(n,p,then,again){ if(n.lie||n.atBed||n.pose||n.seated) npcRise(n);   /* stand up only if actually sitting or lying: a seat that is only booked (sSi set on the way to it) is no reason to jump to it */ p=npcSpotFor(n,p); n.goal={x:p.x,z:p.z}; n.then=then||null; n.stuck=0; if(!again) n.unstuck=0; const r=route({x:n.x,z:n.z},p); n.path=(r&&r.length?r.map(q=>({x:q.x,z:q.z})):[{x:p.x,z:p.z}]); npcLanes(n); n.act='walk'; }
+// shift the turning points (not the end) a little to this person's own side of the way, so two never walk in each other
+function npcLanes(n){ const P=n.path; if(P.length<2) return; if(n.lane==null){ let h=0; for(const c of n.id) h=(h*31+c.charCodeAt(0))%997; n.lane=((h%5)-2)*.13; } if(!n.lane) return;
+  let px=n.x, pz=n.z; for(let i=0;i<P.length-1;i++){ const q=P[i], nx=P[i+1].x-px, nz=P[i+1].z-pz, L=Math.hypot(nx,nz)||1, x=q.x-nz/L*n.lane, z=q.z+nx/L*n.lane;
+    const ox=q.x, oz=q.z; if(walkable(x,z)&&walkable((px+x)/2,(pz+z)/2)){ q.x=x; q.z=z; } px=ox; pz=oz; } }
 // ---- getting about without sticking or going through things
 // the nearest open floor to a point (with a body's width of room when there is any)
 function npcNearFree(x,z,R=2){ for(let r=0;r<=R;r+=.15) for(let a=0;a<6.28;a+=r?.35:7){ const xx=x+Math.cos(a)*r, zz=z+Math.sin(a)*r; if(walkable(xx,zz)&&walkable(xx+.18,zz)&&walkable(xx-.18,zz)&&walkable(xx,zz+.18)&&walkable(xx,zz-.18)) return {x:xx,z:zz}; }
@@ -341,7 +345,9 @@ function npcSpotFor(n,p){ let q=p;
 // held up: plan again; then go round by a nearby open spot; at last put them where they were going (out of your sight when
 // possible) — never left walking into a wall
 function npcUnstick(n,snap){ n.stuck=0; n.unstuck=(n.unstuck||0)+1; const g=n.goal, then=n.then;
-  if(n.unstuck>=4&&g&&(Math.hypot(ME.x-n.x,ME.z-n.z)>9||n.unstuck>=6)){ const q=walkable(g.x,g.z)?g:(npcNearFree(g.x,g.z,1)||g); n.x=q.x; n.z=q.z; n.path=[]; n.unstuck=0; npcArrived(n); return; }
+  if(n.unstuck>=4&&g){ const far=Math.hypot(ME.x-n.x,ME.z-n.z)>22&&Math.hypot(ME.x-g.x,ME.z-g.z)>22;
+    if(far){ const q=walkable(g.x,g.z)?g:(npcNearFree(g.x,g.z,1)||g); n.x=q.x; n.z=q.z; n.path=[]; n.unstuck=0; npcArrived(n); return; }
+    if(n.unstuck>=6){ n.path=[]; n.unstuck=0; n.then=null; n.next=null; n.act='idle'; n.task=null; n.busyUntil=Date.now()+1500; return; } }   /* near you: give the job up and plan something else, never a jump you could see */
   if(snap||!walkable(n.x,n.z)){ const q=npcNearFree(n.x,n.z); if(q){ n.x=q.x; n.z=q.z; } }
   if(n.unstuck>=2&&g){ const q=npcNearFree(n.x+(Math.random()-.5)*2.4,n.z+(Math.random()-.5)*2.4,1.2); if(q){ n.path=(route({x:n.x,z:n.z},q)||[q]).concat(route(q,g)||[{x:g.x,z:g.z}]); n.then=then; n.act='walk'; return; } }
   if(g) npcGo(n,g,then,true); }
@@ -350,6 +356,14 @@ function npcAvoid(n,ux,uz){ let sx=0,sz=0,wait=false; for(const id in NPC){ cons
     const rx=m.x-n.x, rz=m.z-n.z, d=Math.hypot(rx,rz); if(d>.7||d<1e-4) continue; if(rx*ux+rz*uz<=0) continue;
     const left=(rx*-uz+rz*ux)>0; sx+=left?uz:-uz; sz+=left?-ux:ux; if(d<.45&&m.act==='walk'&&id<n.id) wait=true; }
   return (sx||sz||wait)?{x:sx,z:sz,wait}:null; }
+// at a shut door: stop, turn to it, a hand on it until it has swung most of the way open (the door itself opens because
+// npcAtDoor sees doorKey); true while waiting
+function npcDoorWait(n,dt,now,nowMs){ const t=n.path[0]; n.pushing=false; const dk=npcDoorAhead(n,t); if(!dk) return false; n.doorKey=dk; n.doorUntil=nowMs+2500;
+  if(DOORS[dk].k>=.8) return false; n.pushing=true; n.wait=now+120; const want=Math.atan2(-(t.x-n.x),-(t.z-n.z)); let dy=want-n.yaw; dy=Math.atan2(Math.sin(dy),Math.cos(dy)); n.yaw+=dy*Math.min(1,dt*6); return true; }
+// a shut door across the next stretch of the way (within 1.3 m): its key
+function npcDoorAhead(n,t){ const dx=t.x-n.x, dz=t.z-n.z, d=Math.hypot(dx,dz); if(d<1e-3) return null; const L=Math.min(1.3,d);
+  for(const b of DOOR_BLOCKS){ const D=DOORS[b.key]; if(!D||D.open) continue; if(n.x<b.x0-1.6||n.x>b.x1+1.6||n.z<b.z0-1.6||n.z>b.z1+1.6) continue;
+    for(let s=.05;s<=L;s+=.1){ const x=n.x+dx/d*s, z=n.z+dz/d*s; if(x>b.x0-.15&&x<b.x1+.15&&z>b.z0-.15&&z<b.z1+.15) return b.key; } } return null; }
 function npcArrived(n){ n.path=[];
   // arrived where someone already stands: a half step aside
   for(const id in NPC){ const m=NPC[id]; if(m===n||m.lie||m.seated||m.g.visible===false) continue; if(Math.hypot(m.x-n.x,m.z-n.z)<.33){ for(let a=0;a<6.28;a+=.79){ const x=n.x+Math.cos(a)*.45, z=n.z+Math.sin(a)*.45; if(walkable(x,z)&&Math.hypot(m.x-x,m.z-z)>.4){ n.x=x; n.z=z; break; } } break; } }
@@ -533,7 +547,7 @@ function tickNPC1(dt){ const now=performance.now(), nowMs=Date.now();
     const talking=now<n.talk;
     if(n.tl&&window.__staffTL) window.__staffTL(n,dt);
     else if(talking&&!n.lie&&!n.pose&&!n.gather){ const want=Math.atan2(-(ME.x-n.x),-(ME.z-n.z)); let dy=want-n.yaw; dy=Math.atan2(Math.sin(dy),Math.cos(dy)); n.yaw+=dy*Math.min(1,dt*4); }
-    else if(n.act==='walk'&&n.path.length&&now>n.wait){ const t=n.path[0], dx=t.x-n.x, dz=t.z-n.z, d=Math.hypot(dx,dz);
+    else if(n.act==='walk'&&n.path.length&&now>n.wait&&!npcDoorWait(n,dt,now,nowMs)){ const t=n.path[0], dx=t.x-n.x, dz=t.z-n.z, d=Math.hypot(dx,dz);
       // someone in the way, close and ahead: stop and let them by
       const ahead=!n.follow&&dist<.9&&((ME.x-n.x)*dx+(ME.z-n.z)*dz)>0;
       if(ahead&&(n.blockT=(n.blockT||0)+.7)<2.2){ n.wait=now+700; }
@@ -598,7 +612,7 @@ function tickNPC1(dt){ const now=performance.now(), nowMs=Date.now();
     // meals, in the bath, in bed or when called together
     { const hid=!!(n.seated||n.look||n.lie||n.pose||n.tl||n.meal||n.gather);
       if(n.act==='sweep'||n.act==='water'||n.act==='prune') { n.toolAct=n.act; n.toolT=now; }
-      const recent=n.act==='walk'&&n.toolT&&now-n.toolT<9000&&!n.meal&&!n.gather&&!n.errand;
+      const recent=false;   // tools only while the work is going on, not on the way between two spots
       if((n.toolKind==='broom'||n.toolKind==='duster')&&n.toolG) n.toolG.visible=!hid&&(n.act==='sweep'||(recent&&n.toolAct==='sweep'));
       if(n.toolKind==='book'&&n.toolG) n.toolG.visible=!n.look&&!n.lie&&(n.act==='book'||n.act==='write');
       if(n.toolKind==='can'){ if(n.toolG) n.toolG.visible=!hid&&(n.act==='water'||(recent&&n.toolAct==='water')); if(n.shears) n.shears.visible=!hid&&(n.act==='prune'||(recent&&n.toolAct==='prune')); } }
@@ -606,6 +620,7 @@ function tickNPC1(dt){ const now=performance.now(), nowMs=Date.now();
     if(n.id==='huo'&&MILL.run){ const on=n.act==='mill'&&!talking&&Math.hypot(n.x-MILL.at.x,n.z-MILL.at.z)<.6; if(on) MILL.run.rotation.y-=dt*2.2; const f=millTime(); MILL.stream.visible=on; MILL.milk.position.y=.02+.22*(f>=0?f:0); MILL.milk.visible=f>=0||on; }
     if(n.id==='cai'&&n.axe){ n.axe.visible=n.act==='chop'&&!talking; CAI.set.visible=n.act==='chop'; }
     if(n.id==='cai'){ const pole=n.toolG, cc=n.carry&&n.carry!=='basin'?n.carry:null; pole.visible=!!cc; if(cc&&pole.userData.what!==cc){ pole.userData.what=cc; npcLoad(pole,cc); } if(cc){ aR=2.3; eR=1.5; aL=moving?-s*.3:.1; P.F.position.y-=.02; } }
+    if(n.pushing&&now<n.wait+200){ aR=1.25; eR=.35; }   // a hand to the door while it swings open
     if(talking&&!posed){ aR=Math.max(aR,.25); eR=Math.max(eR,.8+Math.sin(w*2.3)*.2); }
     const kk=Math.min(1,dt*8);
     P.arms[0].rotation.x+=((aL)-P.arms[0].rotation.x)*kk; P.arms[1].rotation.x+=((aR)-P.arms[1].rotation.x)*kk;

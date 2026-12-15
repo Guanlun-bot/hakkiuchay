@@ -629,7 +629,8 @@ function doorState(key){ if(DOORS[key]&&DOORS[key].room&&doorSleeper(DOORS[key])
   if(best&&best.o&&GUOSHUI_DOORS.has(key)&&Date.now()-best.at>GUOSHUI_OPEN&&!meInDoor(key)) return false;   // a 過水 door: shut again behind whoever opened it
   return best?best.o:doorDefault(key); }
 // a shut door swings open for one of the household walking through it, and shuts again behind them (only in the picture)
-function npcAtDoor(key){ for(const b of DOOR_BLOCKS){ if(b.key!==key) continue; for(const id in NPC){ const n=NPC[id]; if(n&&n.act==='walk'&&n.path&&n.path.length&&n.x>b.x0-1.1&&n.x<b.x1+1.1&&n.z>b.z0-1.1&&n.z<b.z1+1.1) return true; } } return false; }
+function npcAtDoor(key){ const now=Date.now(); for(const id in NPC){ const n=NPC[id]; if(n&&n.doorKey===key&&now<n.doorUntil) return true; }   // someone on their way through it (11-npc.js npcDoorAhead)
+  for(const b of DOOR_BLOCKS){ if(b.key!==key) continue; for(const id in NPC){ const n=NPC[id]; if(n&&n.act==='walk'&&n.path&&n.path.length&&n.x>b.x0-.6&&n.x<b.x1+.6&&n.z>b.z0-.6&&n.z<b.z1+.6) return true; } } return false; }
 function toggleDoor(key){ const d=DOORS[key]; if(!d) return; if(d.room&&doorSleeper(d)){ toast(NT('door.sleep')); return; } const open=!d.open;
   // don't shut someone out of sight: you can bar the door only from the inside
   if(!open && !d.euro && !(d.inside?d.inside(ME):zoneOf(ME)===key)){ toast('門閂在門內，要從屋裡才能關門上閂。'); return; }

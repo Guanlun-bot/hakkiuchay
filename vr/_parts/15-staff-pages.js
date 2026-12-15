@@ -208,13 +208,13 @@ const TASKS={
   // free time: out of the gate along the road to the jetty and the banyan and back; round the courts and the garden; tea in
   // the 過廳 (a sofa if one is free, standing at the bar if not); a prayer in the 正廳; the children's bath (inside, out of sight)
   散步:{spots:[P(52.6,9.8),P(70,9.8),P(83,9.8),P(91.5,9.0),P(83,15.4),P(70,11.2)],act:'idle',dur:22000},
-  散步園子:{spots:[P(20.4,9.8),P(18.3,11.6),P(10,9.8),P(.4,9.8),P(-4.5,21.5),P(20,13.9)],act:'idle',dur:18000},
+  散步園子:{spots:[P(20.4,9.8),P(18.3,11.6),P(10,9.8),P(.4,9.8),P(-4.71,20.52),P(20,13.9),P(17.36,8.38),P(18,11.2),P(22.8,6.4),P(22.8,13.2),P(36.2,9.8),P(5.5,9.8)],act:'idle',dur:18000},   // the courts, the 二進 garden (the pool, the banyan, the shelves)
   下午茶:{tea:true}, 洗澡:{bath:true},
   唸經:{spots:[P(-11.0,9.8)],act:'bai',dur:60000,face:P(-13.8,9.8)},
   揀茶:{spots:[P(11.4,22.75)],act:'prep',dur:60000,face:P(11.4,23.4),hold:'sieve'},
   教寫字:{dine:true}, 學寫字:{dine:true},
-  插花:{spots:[()=>NP.garden,P(-4.5,21.5)],act:'prune',dur:20000},
-  餵魚:{spots:[P(-4.5,21.5)],act:'prep',dur:30000},
+  插花:{spots:[()=>NP.garden,P(-4.71,20.52)],act:'prune',dur:20000},
+  餵魚:{spots:[P(-4.71,20.52)],act:'prep',dur:30000},
   石階:{by:{shui:P(15.85,12.35),cai:P(16.55,12.35)},act:'sit',dur:60000,face:P(16.2,14.2)},
   醃菜脯:{spots:[()=>NP.sink],act:'prep',dur:60000}, 泡豆子:{spots:[()=>NP.sink],act:'wash',dur:60000},
   修門:{spots:[P(10.6,21.4)],act:'prep',dur:60000,hold:'tools'},
@@ -227,7 +227,9 @@ const OPLAN={}; for(const id of ['yu','xu','chun','shui','huo','cai']){ OPLAN[id
 window.__oplan=(n,m)=>{ const L=OPLAN[n.id]; if(!L) return false; const e=L.find(e=>m>=e.a&&m<e.b); if(e){ if(mealState().phase==='eat') return false; return runTask(n,e.k,m); } if(n.task&&TASKS[n.task]&&!n.errand){ leaveSpot(n); n.task=null; } return false; };
 const DINE_SEAT2={li:3,he:5,fu:8,lai:11};
 function seatAt(n,si,pose,until,then){ n.sSi=si; const s=SEATS[si]; npcGo(n,s.ap,m=>{ npcPlace(m,{x:s.x,z:s.z},s.yaw); m.pose=pose; m.act='staff'; m.busyUntil=until; if(then) then(m); }); }
-function leaveSpot(n){ if(n.away){ n.away=false; if(n.g) n.g.visible=true; } if(n.lie||n.pose||n.sSi>=0||n.atBed){ const p=n.sSi>=0?SEATS[n.sSi].ap:n.atBed||n.lie?bedAp(bedOf(n)):null; npcStand(n,p); } }
+function leaveSpot(n){ if(n.away){ n.away=false; if(n.g) n.g.visible=true; }
+  if(n.lie||n.pose||n.atBed){ const p=n.sSi>=0?SEATS[n.sSi].ap:n.atBed||n.lie?bedAp(bedOf(n)):null; npcStand(n,p); }   // sitting or lying: stand up beside it
+  else if(n.sSi>=0) n.sSi=-1; }   // only on the way to a seat: give the booking up where they are, no jump
 function runTask(n,key,m){ const T=TASKS[key]||TASKS.休息, now=Date.now(); if(n.task!==key){ leaveSpot(n); if(n.away){ n.away=false; n.g.visible=true; n.carry=null; } n.task=key; n.ti=0; }
   if(T.bath){ if(n.away){ n.busyUntil=now+30000; return true; } n.carry='basin'; npcGo(n,P(43.2,18.2),k=>{ k.carry=null; k.away=true; k.g.visible=false; k.act='away'; k.busyUntil=Date.now()+30000; }); return true; }
   if(T.tea){ const mine=n.sSi>=0&&SEATS[n.sSi]&&SEATS[n.sSi].kind==='kissa'; if(mine&&n.pose==='tea'){ n.busyUntil=now+30000; return true; }
@@ -244,7 +246,8 @@ function runTask(n,key,m){ const T=TASKS[key]||TASKS.休息, now=Date.now(); if(
     if(si===ME.seat||occupied(si)){ leaveSpot(n); npcGo(n,{x:SEATS[si].x+.7,z:SEATS[si].z},k=>{ npcFace(k,P(-13.8,9.8)); k.act='idle'; k.busyUntil=Date.now()+30000; }); return true; }
     leaveSpot(n); seatAt(n,si,'dsit',now+30000); return true; }
   if(T.errand) return errand(n);
-  leaveSpot(n); const sp=T.by?T.by[n.id]:T.spots[n.ti++%T.spots.length], p=typeof sp==='function'?sp():sp;
+  leaveSpot(n); let si=0; if(!T.by){ const L=T.spots.length; si=Math.floor(Math.random()*L); if(L>1&&si===n.lastSi) si=(si+1+Math.floor(Math.random()*(L-1)))%L; n.lastSi=si; }   // a different spot each time, in no fixed order
+  const sp=T.by?T.by[n.id]:T.spots[si], p=typeof sp==='function'?sp():sp;
   npcGo(n,p,k=>{ if(T.face) npcFace(k,typeof T.face==='function'?T.face():T.face); k.act=T.act; k.busyUntil=Date.now()+T.dur*(.8+Math.random()*.4); if(T.hum&&near(k,8)&&Math.random()<.5) npcSay(k.id,NT('he.hum')); });
   return true; }
 // 許總管 sends 阿來 (or 阿福) off with something: to him, then to the gate, the store or the kitchen, and back to work

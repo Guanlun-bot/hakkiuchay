@@ -742,7 +742,7 @@ window.__ZT=ZT; window.__inZT=p=>p.x>-13.8&&p.x<-5.8&&p.z>4.68&&p.z<14.92;
   TASKS.領早課={spots:[{x:-11.0,z:ZC}],act:'bai',dur:60000,face:{x:X0,z:ZC}};
   TASKS.早課={zaoke:true};
   TASKS.清香灰={spots:[{x:GZ.x+GZ.D/2+.3,z:ZC-.35}],act:'prep',dur:40000,face:{x:GZ.x,z:ZC}};
-  TASKS.撣佛堂={spots:[{x:-12.6,z:5.45},{x:-12.6,z:14.15},{x:-10.0,z:8.3},{x:-8.7,z:11.3},{x:-12.0,z:11.6}],act:'sweep',dur:30000};
+  TASKS.撣佛堂={spots:[{x:-12.6,z:5.45},{x:-12.6,z:14.15},{x:-10.0,z:8.3},{x:-7.7,z:11.3},{x:-12.0,z:11.6}],act:'sweep',dur:30000};
   TASKS.供水={spots:[{x:PLAT.x1+.3,z:ZC-.9}],act:'prep',dur:60000,face:{x:DT.x,z:ZC}};
   TASKS.點佛燈={spots:[nearAltar],act:'prep',dur:60000,face:{x:DT.x,z:ZC+.5}};
   TASKS.收佛燈=TASKS.點佛燈;

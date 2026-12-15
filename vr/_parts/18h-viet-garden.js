@@ -300,14 +300,10 @@
         pad(Math.cos(a)*.15,.22+l,Math.sin(a)*.15,.12,0x3f6a2a,g,t,6,.7); blossoms(scatter([[Math.cos(a)*.15,.22+l,Math.sin(a)*.15,.12]],5,.02),0xe0508a,.022,MO.always,g,'bract'); } return; }
 
 }
-  // 中軸踏石：過廳門到南廳門，一塊一塊分開的灰色石板，石縫間長草
+  // 中軸踏石：過廳門到南廳門，大小一致的灰色石板，等距排列，中間留縫（縫裡是草地，不另外長雜草）
   { const stTex=ctex(256,256,(g,w,h)=>{ g.fillStyle='#8a867e'; g.fillRect(0,0,w,h); speck(g,w,h,1400,['#9d9990','#77736b','#a9a59c','#6b6760'],.45,[1,4]); });
-    const stM=std(stTex,1,1,{roughness:.95}), grassM=new THREE.MeshStandardMaterial({color:0x5f8a3a,roughness:.9,side:THREE.DoubleSide});
-    let x=14.65; while(x<24.9){ const d=.42+rnd()*.12, w=.82+rnd()*.16; if(x+d>24.95) break;
-      const st=add(new THREE.Mesh(new THREE.BoxGeometry(d,.04,w),stM),x+d/2,.02,9.8+(rnd()-.5)*.06,null); st.rotation.y=(rnd()-.5)*.06;
-      // a few blades of grass in the gap after this stone
-      const gx=x+d+.06; for(let k=0;k<5;k++){ const bl=new THREE.Mesh(new THREE.PlaneGeometry(.025,.06+rnd()*.05),grassM); bl.position.set(gx+(rnd()-.5)*.06,.03,9.8+(rnd()-.5)*.85); bl.rotation.y=rnd()*3; bl.rotation.z=(rnd()-.5)*.4; scene.add(bl); }
-      x+=d+.11+rnd()*.05; } }
+    const stM=std(stTex,1,1,{roughness:.95}), D=.5, W=.9, GAP=.12, x0=14.75, x1=24.85, n=Math.floor((x1-x0+GAP)/(D+GAP)), start=x0+((x1-x0)-(n*D+(n-1)*GAP))/2;
+    for(let i=0;i<n;i++) add(new THREE.Mesh(new THREE.BoxGeometry(D,.04,W),stM),start+i*(D+GAP)+D/2,.02,9.8,null); }
 
   // 過廳兩個牆角各一座 L 型層架：沿廂房那一段（x 22.1–24.95，貼牆到角落）接沿過廳那一段（從前一段的前緣到大門邊）
   const SD=3*TD+.1;   // shelf depth

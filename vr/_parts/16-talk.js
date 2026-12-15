@@ -84,7 +84,7 @@ ZL_ANIM.push(()=>{ const now=Date.now(); if(!window.__entered||now-pairT<1500) r
     add('flowers',h=>{ for(let i=0;i<5;i++){ const st=new THREE.Mesh(new THREE.CylinderGeometry(.004,.004,.32,5),mk(0x4f7a3a)); st.position.set((i-2)*.02,.12,0); st.rotation.z=(i-2)*.12; h.add(st); const f=new THREE.Mesh(new THREE.SphereGeometry(.025,8,6),mk([0xf3efe0,0xe8b9c0,0xf0e2a8][i%3])); f.position.set((i-2)*.045,.28,0); h.add(f); } });
     add('tools',h=>{ h.add(new THREE.Mesh(new THREE.BoxGeometry(.32,.12,.14),mk(0x7a5a3a))); const hd=new THREE.Mesh(new THREE.TorusGeometry(.05,.008,6,12,Math.PI),mk(0x3a2a1e)); hd.position.y=.06; h.add(hd); });
     n.propRoot=g; } }
-ZL_ANIM.push(()=>{ for(const id in NPC){ const n=NPC[id]; if(!n.propRoot) continue; const k=n.pose?null:n.prop||(n.task&&TASKS[n.task]&&TASKS[n.task].hold)||null; if(n.propK!==k){ n.propK=k; for(const q in n.propG) n.propG[q].visible=q===k; n.propRoot.visible=!!k; } } });
+ZL_ANIM.push(()=>{ for(const id in NPC){ const n=NPC[id]; if(!n.propRoot) continue; const k=n.pose?null:n.prop||(n.act!=='walk'&&n.task&&TASKS[n.task]&&TASKS[n.task].hold)||null; if(n.propK!==k){ n.propK=k; for(const q in n.propG) n.propG[q].visible=q===k; n.propRoot.visible=!!k; } } });
 
 /* ---- every half second: send people to the table when the meal starts, set the table, the lamp, steam and smoke ---- */
 const MEALRUN={t:1,id:'',called:'',bowl:'',chatAt:0,chatI:0};

@@ -98,4 +98,14 @@ window.__CT=CT;
     paddle(.95,-.1,'警策'); paddle(1.18,.1,'摩訶般若波羅蜜多');
     g.traverse(o=>{ if(o.isMesh){ o.userData=u; pickables.push(o); } }); OBST.push({x0:x-.28,x1:x+.28,z0:Z0,z1:Z0+.16}); }
 }
+
+/* ---------- 禪修室視窗：坐上禪凳時，在遊戲裡打開禪修室（chanroom）；站起來就收起 ---------- */
+const CHANROOM_URL=(window.VR_CONFIG&&VR_CONFIG.chanroom)||'https://chanroom.pages.dev/';
+function openChanroom(){ const box=$('#chanroom'); if(!box) return; const fr=$('#chanroom-frame');
+  $('#chanroom-title').textContent=NT('chan.room',0)||'禪修室'; $('#chanroom-close').textContent=NT('chan.close',0)||'收起';
+  $('#chanroom-new').textContent=NT('chan.newtab',0)||'新分頁開啟'; $('#chanroom-new').href=CHANROOM_URL;
+  if(!fr.getAttribute('src')) fr.src=CHANROOM_URL; box.classList.remove('hide'); }
+function closeChanroom(){ const box=$('#chanroom'); if(box) box.classList.add('hide'); }
+$('#chanroom-close').onclick=()=>closeChanroom();
+$('#tchan').onclick=()=>openChanroom();
 // {% endraw %}

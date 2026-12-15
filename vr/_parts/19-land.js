@@ -88,7 +88,7 @@ const LAND=(()=>{
   const walk=(x,z)=>(inBlock(x,z)&&gatePass(x,z))||(!inBlock(x,z)&&(!inFore(x,z)||eavePass(x,z))&&(inYard(x,z)||onRoad(x,z)||onDock(x,z)||onDike(x,z)||onLevee(x,z)||gatePass(x,z)||eavePass(x,z)));
   
   // the river through the fields, drawn once into top-down masks (2 px a metre) so the rice, the dikes, the ground and the
-  // walking can look it up cheaply: water = the bed; noRice = the bed and a grass bank on each side. (The old levee is gone.)
+  // walking can look it up cheaply: water = the bed; noRice = the bed and a grass bank on each side; the bank is walkable (onLevee).
   const LEVEE=RIVER_HALF_WIDTH+7, LW=1.1;
   const MASK=(()=>{ const PX=2, x0=FIELD.x0-30, x1=FIELD.x1+30, z0=FIELD.z0-30, z1=FIELD.z1+30;
     const W=Math.ceil((x1-x0)*PX), H=Math.ceil((z1-z0)*PX);
@@ -99,7 +99,9 @@ const LAND=(()=>{
     const noRice=draw(rivers=>rivers(7,'#fff')), levee=new Uint8Array(W*H), water=draw(rivers=>rivers(.5,'#fff'));
     const at=(a,x,z)=>{ const X=Math.floor((x-x0)*PX), Y=Math.floor((z-z0)*PX); return X>=0&&Y>=0&&X<W&&Y<H&&a[Y*W+X]>127; };
     return {x0,z0,x1,z1,W,H,noRice,levee,water,at}; })();
-  const noRice=(x,z)=>MASK.at(MASK.noRice,x,z), onLevee=()=>false, inRiver=(x,z)=>MASK.at(MASK.water,x,z);
+  const noRice=(x,z)=>MASK.at(MASK.noRice,x,z), inRiver=(x,z)=>MASK.at(MASK.water,x,z);
+  // the grass bank along the river (between the paddies and the water) is a path: walk along the river, keep 0.6 m off the water
+  const onLevee=(x,z)=>noRice(x,z)&&!inRiver(x,z)&&!inRiver(x+.6,z)&&!inRiver(x-.6,z)&&!inRiver(x,z+.6)&&!inRiver(x,z-.6);
   const EXCL=[], EXR=[], inExcl=(x,z)=>EXCL.some(e=>(x-e.x)**2+(z-e.z)**2<e.r*e.r)||EXR.some(r=>x>r.x0&&x<r.x1&&z>r.z0&&z<r.z1);
   const paddy=(x,z)=>!inExcl(x,z)&&inField(x,z)&&!inYard(x,z)&&!inBlock(x,z)&&!inFore(x,z)&&!onRoad(x,z)&&!onDock(x,z)&&!inPond(x,z)&&!noRice(x,z)&&dikeX(x)>DIKE.w+.15&&dikeZ(z)>DIKE.w+.15&&x<262;
   return {C,BLOCK,FORE,YARD,FIELD,DIKE,ROAD,DOCK,PONDS,GY,walk,paddy,inPond,inYard,onRoad,onDock,inRiver,EXCL,EXR,inExcl,LEVEE,MASK,noRice,onLevee};

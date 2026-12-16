@@ -345,6 +345,11 @@ const WF=[['石門坑瀑布',...alongL(mainOf(TREEN[0]),0.2),'落差約 25 公�
 
 // 磺水嶺：望洋步道從溫泉街翻過嶺頂到羅灣；泉源接管子到湯屋；斗灣潭的暗河在地下往東南穿過嶺的南段，從海蝕洞出海
 const TRAIL=[M.rough([[6.6,7.3],[6.78,7.42],[6.95,7.52],[7.12,7.62]],0.015,0.03,91,true),M.rough([[-1.72,8.62],[-2.0,8.74],[-2.4,8.86],[-2.8,9.02],[-3.3,9.3]],0.03,0.04,92,true),M.rough([[6.88,7.24],[6.98,7.2],[7.06,7.1],[7.15,7.02],[7.22,6.96],[7.32,6.88],[7.42,6.78],[7.5,6.7],[7.56,6.63]],0.015,0.03,88,true),M.rough([[7.22,6.96],[7.18,7.3],[7.12,7.6],[7.25,7.85],[7.5,7.93]],0.02,0.03,89,true)];
+TRAIL[2].push([7.575,6.612],[7.592,6.594],[7.6,6.582]);   /* 望洋步道下到羅灣漁港，接上羅灣街的盡頭（萬善祠旁） */
+/* 斗灣湯空中纜車（1970 通車，到今天都還在跑）：雙線交走式，一直線；山下站在渡頭石階碼頭旁，跨大陂溪，經溝口支柱、山腳支柱到斗灣湯旁的山上站 */
+const ROPE=(()=>{const A=[6.196,6.676],B=[6.80,7.062],dx=B[0]-A[0],dy=B[1]-A[1],L=Math.hypot(dx,dy),u=[dx/L,dy/L],at=s=>[A[0]+u[0]*s,A[1]+u[1]*s];let bank=null,foot=null;
+ for(let s=L-0.01;s>0.02;s-=0.004){const c=M.lu(...at(s));if(foot===null&&c!=='hill')foot=s-0.01;if(bank===null&&(c==='bed'||c==='scrub'||c==='bedfarm'))bank=s+0.015}
+ return{A,B,L,u,at,T:[bank,foot].filter(v=>v!==null).map(at),ang:Math.atan2(dy,dx)}})();
 const PIPE=[[6.95,7.33],[6.9,7.26],[6.84,7.18],[6.76,7.1],[6.68,7.0]],UGR=M.rough([[5.02,6.86],[5.6,7.2],[6.3,7.55],[6.9,7.78],[7.3,7.9],[7.56,7.95]],0.04,0.08,90,true);
 const X0=-3.4,WK=11.3,HK=10;
 const DPR=Math.min(2,window.devicePixelRatio||1);
@@ -582,6 +587,7 @@ zhuang('新屋下',[2.75,2.78],12,0.06,0.045,0,SOUTH,{});CENTRES['新屋下']=[2
  PLZ.push([4.92,1.94,0.05,0.035,0,'曬穀場']);rs(4.92,1.94,0.055,0.04,0);
  [5.04,5.073,5.106].forEach(x=>put(x,2.135,'shed',0,'十字路',{force:1,w:0.06,h:0.014}));STR.push([[[5.073,2.002],[5.073,2.045],[5.073,2.1]],0.004,'lane']);
  [[4.97,1.93],[4.65,2.05],[4.97,2.07]].forEach(([x,y])=>{for(let i=0;i<3;i++)put(x+i*0.03,y+(rnd()-.5)*0.006,'shy',SOUTH+Math.PI,'十字路',{})})}
+put(ROPE.A[0]-ROPE.u[0]*0.006,ROPE.A[1]-ROPE.u[1]*0.006,'pub',ROPE.ang,'渡頭',{force:1,keep:1,w:0.016,h:0.022});put(ROPE.B[0]+ROPE.u[0]*0.004,ROPE.B[1]+ROPE.u[1]*0.004,'pub',ROPE.ang,'溫泉街',{force:1,keep:1,w:0.016,h:0.022});
 /* 新屋下擴充：北路客伙房一群一群，各有禾埕、竹圍；伙房之間是菸樓、埤塘和旱田（菸葉、落花生、番薯） */
 {STR.push([[[2.83,2.78],[2.92,2.781],[3.002,2.782]],0.004,'lane']);STR.push([[[2.762,2.78],[2.765,2.86],[2.768,2.93],[2.77,3.0]],0.004,'lane']);
  [[[2.91,2.81],9,0.05,0.035,0.02],[[2.73,2.91],7,0.045,0.035,Math.PI/2],[[2.65,2.69],5,0.035,0.03,0]].forEach(([c,n,rx,ry,r])=>zhuang('新屋下',c,n,rx,ry,r,SOUTH,{}));
@@ -784,7 +790,7 @@ const FAC=[
  ['教','學','中興國小',-1.06,7.66,''],['商','雜','雜貨店',-1.64,8.5,'上部落'],['商','雜','雜貨店',-1.36,5.98,'九芎坑'],
  // ===== 北部節點 =====
  ['商','雜','雜貨店',4.82,1.96,'十字路'],['農','米','碾米廠',4.92,1.9,'十字路'],['農','藥','農藥肥料行',4.81,2.12,'十字路'],['商','修','機車行',4.89,2.16,'十字路'],['宗','福','十字路福德祠',4.93,2.05,''],['交','站','客運招呼站',4.82,2.04,'十字路'],
- ['他','宿','台糖宿舍',5.6,2.25,'1950–60 年代蓋的員工宿舍，糖廠關閉後一半空著'],['宗','伯','新屋下伯公',2.84,2.82,''],['宗','祖','彭屋伙房祖堂',2.75,2.785,'1953 年第一間伙房的正廳，供「隴西堂」彭姓祖先'],['宗','祖','劉屋伙房祖堂',2.91,2.81,'1958 年從西福尾分出來的劉屋'],['農','菸','新屋下菸樓群',2.84,2.735,'五座土埆菸樓，1990 年代還有三座在烤；2000 年只剩一座'],['他','埤','新屋下埤塘',2.84,2.875,'1955 年挖的蓄水埤，學老家桃園新屋的做法；旱季澆菸苗'],['宗','伯','蕃薯寮伯公',4.70,1.86,'清末就有的石頭伯公，比路口的福德祠老'],['農','穀','曬穀場',4.92,1.94,'碾米廠前，秋收時鋪滿稻穀；平常是孩子騎腳踏車的地方'],['農','豬','十字路養豬場',5.07,2.135,'1976 年開，齋戒結界外；豬賣到竹石市肉品市場，夏天南風一吹十字路就聞得到'],['他','販','販厝（十二間）',4.773,2.07,'1982 年竹石市建商蓋的兩層透天，買的多是在路口開店的人家'],['商','雜','雜貨店',2.7,2.72,'新屋下'],
+ ['他','宿','台糖宿舍',5.6,2.25,'1950–60 年代蓋的員工宿舍，糖廠關閉後一半空著'],['宗','伯','新屋下伯公',2.84,2.82,''],['交','纜','斗灣湯空中纜車・山下站（渡船頭站）',ROPE.A[0],ROPE.A[1],'1970 年通車，仿烏來纜車的雙線交走式，兩部車廂「海潮號」「斗灣號」對開，到今天都還在跑。兩層水泥站房，售票口手寫價目：單程 50、來回 80。平日 8:00–18:00，週末 8:00–21:00'],['交','纜','斗灣湯空中纜車・山上站',ROPE.B[0],ROPE.B[1],'舊湯谷乘降場（1919 年台車的終點）。機械室裡有驅動輪、運轉台和兩根跟著車廂走的位置指示針；運轉員是卡拉洛安的 Lekal Kacaw'],...ROPE.T.map((p,i)=>['交','柱',i?'山腳支柱':'溝口支柱',p[0],p[1],'灰綠色鋼格子塔，頂上有承載索的鞍座和風速計，側面掛「危險　禁止攀爬」']),['宗','祖','彭屋伙房祖堂',2.75,2.785,'1953 年第一間伙房的正廳，供「隴西堂」彭姓祖先'],['宗','祖','劉屋伙房祖堂',2.91,2.81,'1958 年從西福尾分出來的劉屋'],['農','菸','新屋下菸樓群',2.84,2.735,'五座土埆菸樓，1990 年代還有三座在烤；2000 年只剩一座'],['他','埤','新屋下埤塘',2.84,2.875,'1955 年挖的蓄水埤，學老家桃園新屋的做法；旱季澆菸苗'],['宗','伯','蕃薯寮伯公',4.70,1.86,'清末就有的石頭伯公，比路口的福德祠老'],['農','穀','曬穀場',4.92,1.94,'碾米廠前，秋收時鋪滿稻穀；平常是孩子騎腳踏車的地方'],['農','豬','十字路養豬場',5.07,2.135,'1976 年開，齋戒結界外；豬賣到竹石市肉品市場，夏天南風一吹十字路就聞得到'],['他','販','販厝（十二間）',4.773,2.07,'1982 年竹石市建商蓋的兩層透天，買的多是在路口開店的人家'],['商','雜','雜貨店',2.7,2.72,'新屋下'],
  // ===== 新斗安站（1998）與舊站 =====
  ['交','停','新站停車場',4.1,6.165,''],['交','計','計程車排班',4.07,6.045,''],['商','便','全家便利商店 斗安新站店',4.14,6.045,'1999 年山海線新站通車後開，全鄉第一家全家'],['商','吃','小吃店',4.2,6.165,'新站前'],
  ['他','驛','舊斗安驛',4.15,5.72,'1953 站房；1998 年車站南遷後保留為歷史建築，站前路的店慢慢收了'],
@@ -1342,6 +1348,9 @@ function canals(v){P(v,M.C0,'#2b5f9e',2.6);P(v,M.C1,'#2b5f9e',2);P(v,M.C2,'#2b5f
 function bridges(v,L,w,truss){const g=v.ctx;for(let i=1;i<L.length;i++){const m=[(L[i][0]+L[i-1][0])/2,(L[i][1]+L[i-1][1])/2],dv=Math.abs(m[1]-M.yAt(M.R,m[0]));if(dv<M.rw(m[0])+0.01){const a=[v.px(L[i-1][0]),v.py(L[i-1][1])],b=[v.px(L[i][0]),v.py(L[i][1])];g.strokeStyle='#2c2723';g.lineWidth=w;g.beginPath();g.moveTo(...a);g.lineTo(...b);g.stroke();if(truss){g.strokeStyle='#fff';g.lineWidth=1;g.setLineDash([2,3]);g.beginPath();g.moveTo(...a);g.lineTo(...b);g.stroke();g.setLineDash([])}}}}
 function deck(v,B,detail){const g=v.ctx,a=[v.px(B.a[0]),v.py(B.a[1])],b=[v.px(B.b[0]),v.py(B.b[1])],W=detail?Math.max(7,0.014*v.k):5;g.lineCap='butt';g.strokeStyle='#4a4038';g.lineWidth=W+2;g.beginPath();g.moveTo(...a);g.lineTo(...b);g.stroke();g.strokeStyle='#d9d2c4';g.lineWidth=W;g.stroke();
  if(detail){const n=Math.round(M.d(B.a,B.b)/0.04);g.fillStyle='#4a4038';for(let i=1;i<n;i++){const f=i/n;g.fillRect(a[0]+(b[0]-a[0])*f-2,a[1]+(b[1]-a[1])*f-2,4,4)}}}
+function ropeDraw(v){const k=v.k,{A,B,T}=ROPE;if(v.x0>Math.max(A[0],B[0])+0.05||v.x0+v.wk<Math.min(A[0],B[0])-0.05||v.y0>Math.max(A[1],B[1])+0.05||v.y0+v.hk<Math.min(A[1],B[1])-0.05)return;const g=v.ctx;
+ if(k>=240){const n=[-ROPE.u[1]*0.0016,ROPE.u[0]*0.0016];[1,-1].forEach(sg=>P(v,[[A[0]+n[0]*sg,A[1]+n[1]*sg],[B[0]+n[0]*sg,B[1]+n[1]*sg]],'#3b3b3b',1.1))}else P(v,[A,B],'#3b3b3b',1.3);
+ T.forEach(([x,y])=>{const r=Math.max(2.5,0.004*k);g.setLineDash([]);g.fillStyle='#7d8f82';g.strokeStyle='#2f3a33';g.lineWidth=1;g.save();g.translate(v.px(x),v.py(y));g.rotate(ROPE.ang);g.fillRect(-r,-r,2*r,2*r);g.strokeRect(-r,-r,2*r,2*r);if(k>=240){g.beginPath();g.moveTo(-r,-r);g.lineTo(r,r);g.moveTo(r,-r);g.lineTo(-r,r);g.stroke()}g.restore()})}
 function roads(v,detail){TRAIL.forEach(L=>{P(v,L,'#efe3c4',detail?3.4:2);P(v,L,'#8a6b44',detail?1.6:1,[4,3])});if(detail)P(v,PIPE,'#8c8c8c',1.4);P(v,UGR,'rgba(77,146,212,.55)',detail?2:1.2,[2,5]);LEVEE.forEach(L=>{P(v,L,'#9b8a6a',detail?5:3);P(v,L,'#efe7d2',detail?2:1.2)});
  const SW={p:[4.2,'#f5d66b',0.014],c:[3.4,'#fbe9a8',0.011],x:[2.5,'#fbf7ec',0.008],f:[1.5,'#f3eddc',0.005]};
  FARM.forEach(L=>{if(detail){const W=Math.max(1.3,0.006*v.k);P(v,L,'#c9bd9c',W+1);P(v,L,'#f4eedd',W)}else P(v,L,'rgba(250,245,230,.75)',0.9)});
@@ -1961,7 +1970,7 @@ const GM=(()=>{
   yield* renderBaseG(v);gg.drawImage(v.base,0,0);yield;gg.setTransform(DPR,0,0,DPR,0,0);
   if(show.con){gg.globalAlpha=.5;CONT.forEach(([e,Lc])=>{let seg=[];const fl=()=>{if(seg.length>1)P(v,seg,'#7a5a36',L>=320?1:.7,[3,3]);seg=[]};Lc.forEach(p=>{const cc=M.lu(p[0],p[1]);if(FIELD.has(cc)||cc==='scrub')seg.push(p);else fl()});fl()});gg.globalAlpha=1}
   water(v);gg.globalAlpha=.75;P(v,M.SL.filter(p=>M.lu(p[0],p[1])!=='mtn'),'#1f8a6a',1.6,[6,4]);gg.globalAlpha=1;
-  if(show.can)canals(v);roads(v,detail);yield;if(show.hou){treeDraw(v,detail);yield;settle(v,detail);yield;hotspringDetail(v);tribeDetail(v);landmarkDetail(v)}if(show.br)brDraw(v,detail);
+  if(show.can)canals(v);roads(v,detail);yield;if(show.hou){treeDraw(v,detail);yield;settle(v,detail);yield;hotspringDetail(v);tribeDetail(v);landmarkDetail(v)}if(show.br)brDraw(v,detail);ropeDraw(v);
   if(show.adm){const n=Math.round(TS/2),tc=document.createElement('canvas');tc.width=n;tc.height=n;const tx=tc.getContext('2d'),im=tx.createImageData(n,n),D=im.data,lab=[];
    for(let b=0;b<n;b++)for(let a=0;a<n;a++)lab.push(VIL(x0+(a+.5)*tk/n,y0+(b+.5)*tk/n));
    const hx=h=>[1,3,5].map(o=>parseInt(h.slice(o,o+2),16));
@@ -2035,6 +2044,7 @@ const GM=(()=>{
      g.save();g.translate(X,Y);g.rotate(ang);g.font=WT[o.lv]+' '+sz+'px "Noto Sans TC",sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=3.4;g.strokeStyle='rgba(255,255,255,.92)';g.strokeText(o.n,0,0.5);g.fillStyle=COL[o.lv];g.fillText(o.n,0,0.5);g.restore()})}
    if(facVisible()&&(st.z>=420||CATF&&st.z>=160))allFac().forEach(([c,ch,n,x,y])=>{if(!catOk(c,n))return;const X=sX(x),Y=sY(y)-15;if(X<-40||Y<-20||X>W+40||Y>H+20)return;const w=n.length*11/2+3;if(hit(X,Y,w,9))return;T2(n,X,Y,11,'#2a241d')})}
   if(THM==='bus')busDraw();
+  ropeCars();
   // 滑鼠移到、手指按住的東西打亮；點一下有漣漪；遊戲裡的玩家位置
   if(hov&&!drag){g.save();if(hov.b){const b=hov.b,a=b[3],w=(b[6]&&b[6].w)||(FP[b[2]]&&FP[b[2]][0])||0.012,h=(b[6]&&b[6].h)||(FP[b[2]]&&FP[b[2]][1])||0.012,f=[Math.cos(a),Math.sin(a)],sd=[-f[1],f[0]];
     g.beginPath();[[1,1],[1,-1],[-1,-1],[-1,1]].forEach(([p,q],i)=>{const x=b[0]+sd[0]*w/2*p+f[0]*h/2*q,y=b[1]+sd[1]*w/2*p+f[1]*h/2*q;i?g.lineTo(sX(x),sY(y)):g.moveTo(sX(x),sY(y))});g.closePath();g.fillStyle='rgba(26,115,232,.16)';g.fill();g.strokeStyle='#1a73e8';g.lineWidth=2.4;g.stroke()}
@@ -2116,7 +2126,7 @@ const GM=(()=>{
  res.addEventListener('click',e=>{const b=e.target.closest('button');if(b)pick(res._hits[+b.dataset.i])});
  document.getElementById('g-clear').addEventListener('click',()=>{q.value='';search();card.hidden=true;pin=null;req();q.focus()});
  /* 點選與滑過 */
- function hitTest(sx,sy){const x=toX(sx),y=toY(sy);if(THM==='bus'){const b=busHit(sx,sy);if(b)return b}
+ function hitTest(sx,sy){const x=toX(sx),y=toY(sy);{const r=ropeHit(sx,sy);if(r)return r}if(THM==='bus'){const b=busHit(sx,sy);if(b)return b}
   if(facVisible()){let best=null,bd=st.z>=260?11:7;allFac().forEach(f=>{if(!catOk(f[0],f[2]))return;const d=Math.hypot(sX(f[3])-sx,sY(f[4])-sy);if(d<bd){bd=d;best=f}});if(best)return{title:best[2],x:best[3],y:best[4],cat:CAT[best[0]]||'',note:best[5]}}
   if(show.br){const s=ST20.find(q=>Math.hypot(sX(q[1])-sx,sY(q[2])-sy)<12);if(s)return{title:s[0]+'站',x:s[1],y:s[2],cat:'山海線車站',note:s[3]}}
   if(st.z>=250){let bb=null,bd2=1e9;const x=toX(sx),y=toY(sy);BL.forEach(b=>{if(Math.abs(b[0]-x)>0.04||Math.abs(b[1]-y)>0.04)return;const w=(b[6]&&b[6].w)||(FP[b[2]]&&FP[b[2]][0])||0.012,h=(b[6]&&b[6].h)||(FP[b[2]]&&FP[b[2]][1])||0.012,d=Math.hypot(b[0]-x,b[1]-y);if(d<Math.max(w,h)*0.55&&d<bd2){bd2=d;bb=b}});
@@ -2209,6 +2219,15 @@ const GM=(()=>{
   const big=st.z>=300;G.stops.forEach(s=>{const X=sX(s.x),Y=sY(s.y);if(X<-20||Y<-20||X>W+20||Y>H+20)return;const r=big?7:5;g.fillStyle='#fff';g.strokeStyle='#333';g.lineWidth=2;g.beginPath();g.arc(X,Y,r,0,7);g.fill();g.stroke();
    s.r.forEach((bi,k)=>{g.fillStyle=BUS[bi].c;g.beginPath();g.arc(X-(s.r.length-1)*2.2+k*4.4,Y,big?2.6:1.8,0,7);g.fill()});
    if(st.z>=120){g.font='600 12px "Noto Sans TC",sans-serif';g.textAlign='left';g.textBaseline='middle';g.lineWidth=3;g.strokeStyle='rgba(255,255,255,.92)';g.strokeText(s.n,X+r+4,Y);g.fillStyle='#222';g.fillText(s.n,X+r+4,Y)}});g.restore()}
+ /* 纜車車廂：照台北時間算位置，大家看到的是同一班。平日 8–18 時、週末 8–21 時開；每趟約 4 分半，兩端各停 55 秒 */
+ function ropeState(){const t=Date.now()/1000+8*3600,day=Math.floor(t/86400),dow=(day+4)%7,h=(t%86400)/3600,close=(dow===0||dow===6)?21:18,run=h>=8&&h<close,TR=Math.round(ROPE.L*1000/3)+14,HP=55+TR,P=2*HP,ph=((t%86400)-8*3600)%P;
+  let f;if(!run)f=0;else if(ph<55)f=0;else if(ph<HP)f=(1-Math.cos(Math.PI*(ph-55)/TR))/2;else if(ph<HP+55)f=1;else f=1-(1-Math.cos(Math.PI*(ph-HP-55)/TR))/2;
+  const moving=run&&f>0&&f<1;return{run,moving,cars:[{n:'海潮號',c:'#c0392b',s:f*ROPE.L,up:ph<HP},{n:'斗灣號',c:'#1f5fa8',s:(1-f)*ROPE.L,up:ph>=HP}]}}
+ let ropeT=0;
+ function ropeCars(){if(st.z<150)return;const{A,B}=ROPE,x0=toX(0),x1=toX(W),y0=toY(0),y1=toY(H);if(Math.max(A[0],B[0])<x0||Math.min(A[0],B[0])>x1||Math.max(A[1],B[1])<y0||Math.min(A[1],B[1])>y1)return;
+  const S=ropeState(),w=Math.max(5,0.0032*st.z),h=Math.max(4,0.0024*st.z);S.cars.forEach((c,i)=>{const p=ROPE.at(c.s),off=(i?-1:1)*0.0016,X=sX(p[0]-ROPE.u[1]*off),Y=sY(p[1]+ROPE.u[0]*off);g.save();g.translate(X,Y);g.rotate(ROPE.ang);g.fillStyle='#f3ead2';g.strokeStyle='#4a3f33';g.lineWidth=1;g.fillRect(-w/2,-h/2,w,h);g.strokeRect(-w/2,-h/2,w,h);g.fillStyle=c.c;g.fillRect(-w/2,h/6,w,h/3);g.restore()});
+  if(S.moving&&!ropeT)ropeT=setTimeout(()=>{ropeT=0;req()},400)}
+ function ropeHit(sx,sy){if(st.z<150)return null;const S=ropeState();for(const c of S.cars){const p=ROPE.at(c.s);if(Math.hypot(sX(p[0])-sx,sY(p[1])-sy)<12)return{title:c.n,x:p[0],y:p[1],cat:'斗灣湯空中纜車的車廂',note:(c.n==='海潮號'?'朱色帶。':'藍色帶。')+'1970 年的原車，定員 24 人，漆面斑駁。'+(!S.run?'現在不是營運時間，車廂停在站裡。':!S.moving?'停在站裡上下客，約一分鐘後開車。':c.up?'正往山上站開。':'正往山下站開。')}}return null}
  function busHit(sx,sy){if(!BUSG)return null;let best=null,bd=12;BUSG.stops.forEach(s=>{const d=Math.hypot(sX(s.x)-sx,sY(s.y)-sy);if(d<bd){bd=d;best=s}});if(!best)return null;
   const html='<div class="g-bus">'+best.r.map(bi=>{const B=BUS[bi],i=B.pts.findIndex(p=>p[0]===best.n&&p[3]),nx=i>=0?B.pts.slice(i+1).find(p=>p[3]):null,pv=i>=0?B.pts.slice(0,i).reverse().find(p=>p[3]):null;
    return '<div style="margin:8px 0;padding-left:8px;border-left:4px solid '+B.c+'"><b>'+esc(B.n)+'</b><br><small>'+esc(B.sub)+'</small><br><small>'+(pv?'上一站：'+esc(pv[0])+'　':'')+(nx?'下一站：'+esc(nx[0]):i>=0?'終點':'部分班次停靠')+'</small><p style="margin:4px 0 0;font-size:13px">'+esc(B.tt)+'</p></div>'}).join('')+'</div>';

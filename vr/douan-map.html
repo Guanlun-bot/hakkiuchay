@@ -109,7 +109,7 @@ h2{font-size:22px;margin:0 0 10px}
 <div class="g-zoom"><button id="g-in" aria-label="放大">+</button><button id="g-out" aria-label="縮小">−</button></div>
 <button class="g-home" id="g-home" aria-label="看全圖" title="看全圖">⌂</button>
 <button class="g-fs" id="g-fs" aria-label="全螢幕" title="全螢幕">⛶</button>
-<select class="g-thm" id="g-thm" aria-label="主題圖" title="主題圖"><option value="">主題圖：無</option><option value="es">國小學區</option><option value="jh">國中學區</option><option value="cult">齋戒結界與祭祀圈</option><option value="eth">族群（每戶一點）</option><option value="elec">鄉民代表選區</option><option value="gang">角頭地盤</option><option value="game">遊戲範圍與座標</option><option value="bus">公車路線</option><option value="twp">鄉界與鄰近鄉鎮</option></select><div class="g-thlg" id="g-thlg" hidden></div>
+<select class="g-thm" id="g-thm" aria-label="主題圖" title="主題圖"><option value="">主題圖：無</option><option value="es">國小學區</option><option value="jh">國中學區</option><option value="cult">齋戒結界與祭祀圈</option><option value="eth">族群（每戶一點）</option><option value="elec">鄉民代表選區</option><option value="gang">角頭地盤</option><option value="game">遊戲範圍與座標</option><option value="bus">公車路線</option><option value="twp">鄉界與鄰近鄉鎮</option><option value="lang">語言分佈</option></select><div class="g-thlg" id="g-thlg" hidden></div>
 <div class="g-n" aria-hidden="true">▲<br>北</div>
 <div class="g-scale"><div id="g-sbar"></div><span id="g-stext"></span></div>
 <div class="g-ctx" id="g-ctx" hidden><button data-a="what">這是哪裡？</button><button data-a="meas">從這裡測量距離</button><button data-a="from">從這裡出發</button><button data-a="to">到這裡</button><button data-a="center">以這裡為中心</button><button data-a="tp">傳送到這裡</button></div>
@@ -2141,6 +2141,15 @@ const GM=(()=>{
  const ETHC=[[/漳州/,'#d1495b','漳州裔'],[/泉州/,'#264653','泉州裔'],[/潮州/,'#8d6cab','潮州裔'],[/南路客/,'#2a9d8f','南路客'],[/北路客/,'#e9a03b','北路客'],[/阿美/,'#f4a259','阿美族'],[/布農/,'#577590','布農族'],[/外省/,'#7f8c8d','外省籍'],[/前山/,'#a0522d','前山移民'],[/./,'#bbb','其他（印尼、越南等）']];
  TH.game={t:'遊戲範圍與座標',c:{},note:'以學鳩齋（潭南許厝）為原點；+x 朝東北、+z 朝東南（和遊戲程式一樣），單位公尺。點任何地方，卡片會列出遊戲座標。藍色虛線圈是遊戲目前的可視距離（約 1.7 公里）'};
  TH.eth={t:'族群（每戶戶長一點）',dots:1,c:Object.fromEntries(ETHC.map(e=>[e[2],e[1]])),note:'以戶長族群計；空屋不畫'};
+ /* 語言分佈：每戶一點，依「家裡主要說的語言」。照族群、戶長出生年與聚落推：潮州裔多半已是說臺語的福佬客；年輕的原住民家庭多改說華語；外省、公教與通婚家庭說華語 */
+ const LANGC=[['臺語','#c9832b'],['客語（四縣）','#2f8f5b'],['客語（海陸）','#6bbf8a'],['客語（南四縣）','#1f6b44'],['阿美語','#c23b3b'],['布農語','#7b4ab0'],['華語','#3a6fc4'],['其他','#999']];
+ TH.lang={t:'語言分佈（家裡主要說的語言）',dots:1,c:Object.fromEntries(LANGC),note:'以戶為單位估計，不是統計數字。五十歲以下幾乎都會說華語；斗安街和渡頭做生意大家都說臺語；1935 年以前出生的老人多半也會日語'};
+ const langOf=(h,b)=>{const e=h.eth||'',y=h.born||1950,r=M.h(b[0]*91,b[1]*57),tag=h.tag||b[4]||'';
+  if(/外省/.test(e))return'華語';if(/越南|印尼/.test(e))return'華語';
+  if(/阿美/.test(e))return y<1958||r<0.35?'阿美語':'華語';if(/布農/.test(e))return y<1970||r<0.6?'布農語':'華語';
+  if(/北路客/.test(e))return /新屋下/.test(tag)?(r<0.85?'客語（海陸）':'華語'):(r<0.85?'客語（四縣）':'華語');if(/南路客/.test(e))return r<0.85?'客語（南四縣）':'臺語';
+  if(/潮州/.test(e))return r<0.08?'客語（四縣）':'臺語';if(/漳州|泉州|前山/.test(e))return y>=1960&&r<0.25?'華語':'臺語';return'其他'};
+ let LANGP=null;const langPts=()=>LANGP||(LANGP=BL.map((b,i)=>{const h=HHV[i];if(!h||h.kind!=='戶'||!h.head)return null;const l=langOf(h,b);return[b[0],b[1],(LANGC.find(c=>c[0]===l)||LANGC[7])[1]]}).filter(Boolean));
  let ETHP=null;const ethPts=()=>ETHP||(ETHP=BL.map((b,i)=>{const h=HHV[i];if(!h||h.kind!=='戶'||!h.head)return null;const e=ETHC.find(r=>r[0].test(h.eth||''));return[b[0],b[1],e[1]]}).filter(Boolean));
  TH.bus={t:'公車路線（2000 年，斗安客運）',c:{'1 路　金港—斗安—南溪（跨鄉）':'#c0392b','2 路　斗安—芎蕉寮—中興（山線）':'#2e7d32','3 路　斗安—溫泉街—羅灣（溫泉線）':'#e08a00'},note:'虛線是部分班次才繞的路段（2 路上學日經西福尾、新屋下）。點站牌看班次。總站在斗安站前'};
  TH.twp={t:'鄉界與鄰近鄉鎮',f:(x,y)=>{const v=VIL(x,y);if(v===null)return null;return v===''?(NBR(x,y)||null):'斗安鄉'},c:{'斗安鄉':'#e6c46e','金港鎮':'#8fbbe0','崇仁鄉':'#a9cf8f','瑪蘇鄉':'#c3aedb','南溪鎮':'#eaa98f'},note:'斗安鄉：北以蔗埔溪（北溝）和金港鎮為界；西邊在芎寮、中興再往上約一公里半的稜線，再上去是山地鄉（北崇仁、南瑪蘇），九芎路、藤谷路一路往山上進到那裡；南以南稜稜線和南溪鎮為界；東邊是海'};
@@ -2151,7 +2160,7 @@ const GM=(()=>{
    for(let b=0;b<n;b++)for(let a=0;a<n;a++){const vv=lab[b*n+a],o=(b*n+a)*4;if(!vv){D[o+3]=0;continue}const e=(a>0&&lab[b*n+a-1]!==vv)||(a<n-1&&lab[b*n+a+1]!==vv)||(b>0&&lab[(b-1)*n+a]!==vv)||(b<n-1&&lab[(b+1)*n+a]!==vv);const c=hx(T.c[vv]||'#999999');D[o]=e?c[0]*.6:c[0];D[o+1]=e?c[1]*.6:c[1];D[o+2]=e?c[2]*.6:c[2];D[o+3]=e?235:105}
    tx.putImageData(im,0,0);gg.imageSmoothingEnabled=false;gg.drawImage(tc,0,0,TS,TS);gg.imageSmoothingEnabled=true}
   if(T.line){gg.save();gg.setLineDash([9,5]);gg.lineWidth=2.6;gg.strokeStyle='#8e1b1b';gg.beginPath();T.line.concat([T.line[0]]).forEach((p,k)=>{const X=v.px(p[0]),Y=v.py(p[1]);k?gg.lineTo(X,Y):gg.moveTo(X,Y)});gg.stroke();gg.restore()}
-  if(T.dots){const r=v.k>=900?3.2:v.k>=300?2.2:1.4;ethPts().forEach(([x,y,c])=>{const X=v.px(x),Y=v.py(y);if(X<-4||Y<-4||X>TS+4||Y>TS+4)return;gg.fillStyle=c;gg.beginPath();gg.arc(X,Y,r,0,6.283);gg.fill()})}}
+  if(T.dots){const r=v.k>=900?3.2:v.k>=300?2.2:1.4;(THM==='lang'?langPts():ethPts()).forEach(([x,y,c])=>{const X=v.px(x),Y=v.py(y);if(X<-4||Y<-4||X>TS+4||Y>TS+4)return;gg.fillStyle=c;gg.beginPath();gg.arc(X,Y,r,0,6.283);gg.fill()})}}
  function themeDraw(v,tk){const it=themeDrawG(v,tk);while(!it.next().done);}
  function themeLegend(){const el=document.getElementById('g-thlg');if(!el)return;const T=TH[THM];if(!T){el.hidden=true;return}el.hidden=false;
   const min=el.dataset.min!==undefined?el.dataset.min==='1':W<640;el.classList.toggle('min',min);el.innerHTML='<div class="hd"><b>'+T.t+'</b><span>'+(min?'▾':'▴')+'</span></div><div class="bd">'+Object.entries(T.c).map(([k,c])=>'<div><i style="background:'+c+'"></i>'+k+'</div>').join('')+(T.lineT?'<div><i style="background:none;border:2px dashed #8e1b1b;width:9px;height:9px"></i>'+T.lineT+'</div>':'')+(T.note?'<div style="color:#777;margin-top:4px">'+T.note+'</div>':'')+'</div>';el.querySelector('.hd').onclick=()=>{el.dataset.min=el.classList.contains('min')?'0':'1';themeLegend()}}

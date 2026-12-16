@@ -1,7 +1,7 @@
 // {% raw %}
 /* ================= 第二進院子：庭院 =================
    阿荷說起南定老家的院子，水生照著做；植物只有水生照顧。
-   西北角（南廳與西廂牆角）假山水池：洗石子淺池、假山、山頂老榕、小塔小橋小屋、睡蓮、魚；池前石椅（能坐），兩頭含笑（11-npc.js）與茶花。
+   西北角（南廳與西廂牆角）洗石子大方池：假山與石上的植物、兩疊小瀑布、七尾錦鯉、池邊可坐、點水面撒飼料。
    東北角磚砌花台種一株榕樹（氣根垂下），地被是蕨。
    靠過廳那一半：兩廂與過廳大門兩側各一座三階的日式層架（樹樁盆景、沙漠玫瑰、小品），兩個牆角接成 L 型。中軸一條石板路。東北角榕樹下石桌石凳喝茶；兩廂明間門邊，靠南廳那側一對蓮花缸、靠過廳那側一張藤編搖椅。水池邊不放東西。
    留空：中軸（過廳門到南廳門）、兩廂明間門前的橫向通道（x 18.6–22.0，集合點名排在 x 21.0）、院子中間。
@@ -210,52 +210,113 @@
       pl.rotation.order='YXZ'; pl.rotation.y=i*.29*6.28/1.8; pl.rotation.x=-(.2+rnd()*.7); g.add(pl); }
     if(pm) OB(x-.32,x+.32,z-.32,z+.32); }
 
-  /* =============== 西北角：假山水池（照第一版） =============== */
-  const POOL={x0:14.65,x1:17.55,z0:13.05,z1:15.15};
-  { const P=POOL, cx=(P.x0+P.x1)/2, cz=(P.z0+P.z1)/2, W=P.x1-P.x0, D=P.z1-P.z0, H=.5, T=.14, t=tag('vgpool');
-    const rim=M(0x8f8b84,.95), rimTop=M(0x9e9a92,.9), water=M(0x2f4a3e,.08,{metalness:.1,transparent:true,opacity:.86});
-    bx(W,H,T,rim,cx,H/2,P.z0+T/2,t); bx(W,H,T,rim,cx,H/2,P.z1-T/2,t); bx(T,H,D-2*T,rim,P.x0+T/2,H/2,cz,t); bx(T,H,D-2*T,rim,P.x1-T/2,H/2,cz,t);
-    bx(W+.06,.05,T+.06,rimTop,cx,H+.025,P.z0+T/2); bx(W+.06,.05,T+.06,rimTop,cx,H+.025,P.z1-T/2); bx(T+.06,.05,D,rimTop,P.x0+T/2,H+.025,cz); bx(T+.06,.05,D,rimTop,P.x1-T/2,H+.025,cz);
-    bx(W-2*T,.04,D-2*T,M(0x1e2a24,1),cx,.06,cz);
-    const wm=new THREE.Mesh(new THREE.PlaneGeometry(W-2*T,D-2*T),water); wm.rotation.x=-Math.PI/2; add(wm,cx,H-.08,cz,t);
-    const rockM=M(0x97938a,1), rockD=M(0x7f7b72,1);
-    const rock=(r,sx,sy,sz,x,y,z,m=rockM)=>{ const o=add(new THREE.Mesh(lumpy(new THREE.IcosahedronGeometry(r,2),.72,1.17),m),x,y,z,t); o.scale.set(sx,sy,sz); o.rotation.y=rnd()*6; return o; };
-    const rx=cx-.25, rz=cz+.2, S=1.15;
-    rock(.42*S,1.35,.55,1,rx+.1,H+.1,rz,rockD); rock(.3*S,1.3,.5,1.1,rx+.62*S,H+.06,rz+.12); rock(.22*S,1.2,.6,1,rx-.55*S,H+.05,rz+.2,rockD);
-    rock(.27*S,.85,2.7,.8,rx,H+.62*S,rz); rock(.2*S,.9,2.2,.8,rx+.3*S,H+.45*S,rz+.12,rockD); rock(.19*S,1,1.7,.9,rx-.28*S,H+.33*S,rz+.1);
-    rock(.13*S,1,2.5,1,rx+.7*S,H+.33*S,rz+.12); rock(.1*S,1,1.8,1,rx-.6*S,H+.2*S,rz+.24,rockD); rock(.12*S,1,1,1,rx-.85*S,H+.02,rz-.3,rockD);
-    // the banyan on the peak
-    const bark=M(0x5e5246,.9), tr=group(rx+.02,H+1.25*S,rz);
-    const t1=cyl(.045,.07,.42,bark,0,.18,0,null,tr,8); t1.rotation.z=.35; const t2=cyl(.03,.045,.3,bark,-.12,.46,0,null,tr,8); t2.rotation.z=-.5;
-    for(const [a,l] of [[0,.55],[2.1,.7],[4,.48]]){ const r=cyl(.012,.018,l,bark,Math.cos(a)*.12,-l/2+.05,Math.sin(a)*.1,null,tr,5); r.rotation.z=Math.cos(a)*.35; r.rotation.x=-Math.sin(a)*.3; }
-    for(const [x,y,z,r] of [[-.2,.62,0,.24],[.05,.58,.12,.2],[-.32,.5,-.14,.17],[.12,.48,-.13,.16],[-.1,.74,-.02,.15]]){ const c=add(new THREE.Mesh(new THREE.IcosahedronGeometry(r,1),leafM(0x2c5428,1)),x,y,z,t,tr); c.scale.y=.55; }
-    // pagoda, bridge, hut
+  /* =============== 西北角：洗石子大方池、假山、錦鯉 =============== */
+  /* 一個大的洗石子方池（3.6 × 3.6 公尺），池邊做寬（38 公分），前邊和東邊可以坐；假山在靠牆的後半，主峰老榕附石、
+     次峰一株小真柏、一座小石島種杜鵑，石縫長蕨、虎耳草、石菖蒲，青苔鋪在低處；前半是開闊的水面，水清見底，七尾錦鯉。
+     入夜：池邊暗燈往上照假山、一盞照瀑布、水底一層柔光照出錦鯉（隨天色漸亮漸暗）。
+     主峰正面一道兩疊的小瀑布（水幕是捲動的貼圖，腳下一圈圈水花）。
+     點水面或池邊：撒一把飼料，錦鯉游過來搶食（只在你這邊看得到）。 */
+  const POOL={x0:14.65,x1:18.25,z0:11.55,z1:15.15, wy:.36, rim:.38, h:.45};
+  { const P=POOL, cx=(P.x0+P.x1)/2, cz=(P.z0+P.z1)/2, W=P.x1-P.x0, D=P.z1-P.z0, R=P.rim, H=P.h, t=tag('vgpool'), feedT={type:'koi'};
+    const washTex=ctex(256,256,(g,w,h)=>{ g.fillStyle='#8a8780'; g.fillRect(0,0,w,h); const Rr=(k=>()=>(k=(k*48271)%2147483647)/2147483647)(33);
+      for(let k=0;k<1500;k++){ const c=Rr(); g.fillStyle=c<.35?`rgb(${165+Rr()*20},${161+Rr()*18},${152+Rr()*16})`:c<.7?`rgb(${96+Rr()*18},${93+Rr()*16},${88+Rr()*14})`:c<.85?`rgb(${150+Rr()*20},${120+Rr()*15},${95+Rr()*12})`:`rgb(${120+Rr()*15},${118+Rr()*15},${112+Rr()*12})`;
+        g.beginPath(); g.ellipse(Rr()*w,Rr()*h,1+Rr()*1.8,.8+Rr()*1.4,Rr()*3,0,Math.PI*2); g.fill(); } });
+    const wash=std(washTex,2,2,{roughness:.9}), washTop=std(washTex,4,1,{roughness:.85});
+    const pebTex=ctex(256,256,(g,w,h)=>{ g.fillStyle='#3a3d36'; g.fillRect(0,0,w,h); const Rr=(k=>()=>(k=(k*48271)%2147483647)/2147483647)(71);
+      for(let k=0;k<900;k++){ const v=Rr(); g.fillStyle=`rgb(${80+v*70},${78+v*66},${70+v*60})`; g.beginPath(); g.ellipse(Rr()*w,Rr()*h,3+Rr()*5,2+Rr()*4,Rr()*3,0,Math.PI*2); g.fill(); } });
+    // the basin: four wide walls (the seat), the floor of pebbles, clear water
+    bx(W,H,R,wash,cx,H/2,P.z0+R/2,feedT); bx(W,H,R,wash,cx,H/2,P.z1-R/2,t); bx(R,H,D-2*R,wash,P.x0+R/2,H/2,cz,t); bx(R,H,D-2*R,wash,P.x1-R/2,H/2,cz,feedT);
+    bx(W+.04,.03,R+.04,washTop,cx,H+.015,P.z0+R/2,feedT); bx(W+.04,.03,R+.04,washTop,cx,H+.015,P.z1-R/2); bx(R+.04,.03,D,washTop,P.x0+R/2,H+.015,cz); bx(R+.04,.03,D,washTop,P.x1-R/2,H+.015,cz,feedT);
+    bx(W-2*R,.03,D-2*R,std(pebTex,3,3,{roughness:1}),cx,.05,cz);
+    const water=new THREE.Mesh(new THREE.PlaneGeometry(W-2*R,D-2*R),new THREE.MeshStandardMaterial({color:0x4d6d62,roughness:.05,metalness:.1,transparent:true,opacity:.5,depthWrite:false}));
+    water.rotation.x=-Math.PI/2; water.castShadow=false; water.userData=feedT; water.position.set(cx,P.wy,cz); scene.add(water); pickables.push(water);
+    // the rocks: a main mountain in the back corner, a second peak, a low islet in front of it
+    const rockM=M(0x8a867d,1), rockD=M(0x6f6b63,1);
+    const rock=(r,sx,sy,sz,x,y,z,m=rockM)=>{ const o=add(new THREE.Mesh(lumpy(new THREE.IcosahedronGeometry(r,2),.7,1.18),m),x,y,z,t); o.scale.set(sx,sy,sz); o.rotation.y=rnd()*6; return o; };
+    const MX=15.55, MZ=14.25;
+    rock(.55,1.4,.5,1.1,MX+.1,P.wy+.05,MZ+.05,rockD); rock(.42,1.3,.5,1.2,MX+.85,P.wy+.02,MZ+.2); rock(.3,1.2,.6,1,MX-.55,P.wy,MZ+.3,rockD);
+    rock(.33,.85,2.9,.8,MX,P.wy+.8,MZ); rock(.26,.9,2.3,.8,MX+.4,P.wy+.55,MZ+.15,rockD); rock(.23,1,1.8,.9,MX-.38,P.wy+.42,MZ+.12);
+    rock(.18,1,2.6,1,MX+.95,P.wy+.42,MZ+.2); rock(.14,1,1.6,1,MX-.75,P.wy+.25,MZ+.3,rockD);
+    const IS={x:17.1,z:14.35}; rock(.32,1.3,.55,1.1,IS.x,P.wy+.02,IS.z,rockD); rock(.2,1,1.9,.9,IS.x+.05,P.wy+.35,IS.z+.05);   // the second peak
+    const LO={x:16.55,z:13.35}; rock(.26,1.5,.5,1.2,LO.x,P.wy,LO.z); rock(.15,1.2,.8,1,LO.x+.15,P.wy+.1,LO.z+.05,rockD);       // a low islet
+    // the old banyan on the main peak: roots holding the rock, a low wide crown
+    const ban=group(MX+.05,P.wy+1.62,MZ+.02,0);
+    oldTree({trunk:[[0,0,0],[-.1,.18,-.05],[.06,.36,-.1],[-.05,.5,-.05]],r0:.075,r1:.03,leaf:0x2b5226,flare:.24,
+      branches:[[[[-.02,.32,-.06],[-.3,.42,-.15],[-.48,.44,-.1]],.03,.012],[[[.04,.38,-.08],[.28,.48,-.02],[.42,.52,.06]],.026,.01]],
+      pads:[[-.42,.52,-.12,.3],[.36,.58,.04,.28],[0,.66,-.06,.32],[-.15,.55,.15,.22],[.18,.5,-.2,.2]]},ban,t);
+    for(const [a,l] of [[0,.9],[1.2,1.1],[2.4,.75],[3.6,1.2],[4.8,.95],[5.6,.7]]) limb([[0,.02,0],[Math.cos(a)*.16,-l*.4,Math.sin(a)*.13],[Math.cos(a)*.26,-l,Math.sin(a)*.2]],.018,.008,barkM,ban,5);
+    // a small juniper on the second peak
+    { const g=group(IS.x+.05,P.wy+.75,IS.z+.05,.6); g.scale.setScalar(.5); oldTree(SP.zhenbai,g,t); }
+    // a little azalea on the low islet, ferns, saxifrage and sweet flag in the clefts and at the waterline, moss low down
+    { const g=group(LO.x+.05,P.wy+.14,LO.z,0); pad(0,.1,0,.2,0x2f5427,g,t,9,.6); blossoms(scatter([[0,.1,0,.2]],22,.04),0xd85a8c,.02,m=>m>=2&&m<=4,g,'flat'); }
+    const ferns=(x,y,z,s)=>{ const f=group(x,y,z,rnd()*6); f.scale.setScalar(s); for(let k=0;k<4;k++){ const pl=new THREE.Mesh(new THREE.PlaneGeometry(.12,.24),fernM); pl.position.y=.08; pl.rotation.set(-.5-rnd()*.5,k*1.6+rnd(),0); f.add(pl); } };
+    for(const [dx,dz,y] of [[-.3,-.35,.6],[.35,-.3,.75],[.7,-.2,.45],[-.6,-.1,.4],[.2,-.4,1.1],[-.1,-.3,1.4],[1.0,-.05,.6],[-.85,.05,.35]]) ferns(MX+dx,P.wy+y,MZ+dz,1.1+rnd()*.5);
+    const sax=M(0x3f5f35,.8,{side:THREE.DoubleSide}); for(const [dx,dz,y] of [[.1,-.42,.5],[.55,-.32,.35],[-.45,-.25,.3],[1.05,-.1,.3]]){ const g=group(MX+dx,P.wy+y,MZ+dz,0); for(let k=0;k<5;k++){ const l=new THREE.Mesh(new THREE.CircleGeometry(.016+rnd()*.01,8),sax); l.rotation.x=-.5; l.position.set((rnd()-.5)*.08,.01,(rnd()-.5)*.06); l.rotation.z=rnd()*6; g.add(l); } }
+    const flag=M(0x5f8a3a,.7,{side:THREE.DoubleSide}); for(const [x,z] of [[15.05,13.6],[16.2,13.7],[17.65,13.85],[16.85,13.15],[15.4,14.9]]){ const g=group(x,P.wy-.02,z,rnd()*6); for(let k=0;k<11;k++){ const b=new THREE.Mesh(new THREE.PlaneGeometry(.012,.22+rnd()*.12),flag); b.geometry.translate(0,.12,0); b.rotation.set((rnd()-.5)*.5,k*.6,(rnd()-.5)*.5); g.add(b); } }
+    const moss=M(0x55663a,1); for(let i=0;i<26;i++){ const a=rnd()*6.28, r=.35+rnd()*.6, m=new THREE.Mesh(new THREE.SphereGeometry(.03+rnd()*.03,7,5),moss); m.scale.y=.4; m.position.set(MX+.3+Math.cos(a)*r,P.wy+.04+rnd()*.12,MZ+Math.sin(a)*r*.5); scene.add(m); }
+    // the waterfall: a stone lip high on the front of the main peak, a thin sheet of falling water, a cascade step, splash at the foot
+    { const WX=MX+.28, WZ=MZ-.36, TOP=P.wy+1.05, MID=P.wy+.42;
+      const lip=rock(.12,1.4,.35,1.1,WX,TOP+.02,WZ+.04,rockD); lip.userData=t; rock(.11,1.5,.4,1.2,WX+.03,MID+.02,WZ-.08,rockD);
+      rock(.16,1,2.2,.9,WX-.2,P.wy+.55,WZ+.06); rock(.14,1,2,.9,WX+.24,P.wy+.5,WZ+.04,rockD);       // the cheeks either side of the fall
+      const wTex=ctex(64,256,(g,w,h)=>{ g.clearRect(0,0,w,h); for(let i=0;i<90;i++){ const x=Math.random()*w, y=Math.random()*h, l=20+Math.random()*60; const gr=g.createLinearGradient(0,y,0,y+l); gr.addColorStop(0,'rgba(235,244,245,0)'); gr.addColorStop(.5,`rgba(235,244,245,${.35+Math.random()*.45})`); gr.addColorStop(1,'rgba(235,244,245,0)'); g.fillStyle=gr; g.fillRect(x,y,1+Math.random()*2.5,l); } });
+      wTex.wrapS=wTex.wrapT=THREE.RepeatWrapping;
+      const sheet=(w,y0,y1,z,rep)=>{ const tx=wTex.clone(); tx.needsUpdate=true; tx.repeat.set(1,rep);
+        const m=new THREE.Mesh(new THREE.PlaneGeometry(w,y0-y1),new THREE.MeshBasicMaterial({map:tx,transparent:true,opacity:.85,depthWrite:false,side:THREE.DoubleSide,color:0xdfeef0}));
+        m.position.set(WX,(y0+y1)/2,z); m.rotation.y=Math.PI; m.renderOrder=2; scene.add(m); ZL_DYN.push(m); return tx; };
+      const t1=sheet(.13,TOP,MID+.03,WZ-.06,1.4), t2=sheet(.17,MID,P.wy,WZ-.17,.9);
+      const foamM=new THREE.MeshBasicMaterial({color:0xf2f7f7,transparent:true,opacity:.5,depthWrite:false});
+      const foam=[0,1,2].map(i=>{ const f=new THREE.Mesh(new THREE.RingGeometry(.03,.07,16),foamM.clone()); f.rotation.x=-Math.PI/2; f.position.set(WX,P.wy+.006+i*.001,WZ-.2); scene.add(f); ZL_DYN.push(f); return f; });
+      const mist=new THREE.Mesh(new THREE.CircleGeometry(.12,16),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.35,depthWrite:false})); mist.rotation.x=-Math.PI/2; mist.position.set(WX,P.wy+.005,WZ-.2); scene.add(mist); ZL_DYN.push(mist);
+      ZL_ANIM.push(dt=>{ const k=performance.now()/1000; t1.offset.y=(k*1.6)%1; t2.offset.y=(k*1.9)%1;
+        foam.forEach((f,i)=>{ const ph=((k*.8+i/3)%1); f.scale.setScalar(.6+ph*2.6); f.material.opacity=.55*(1-ph); }); }); }
+    // a small pagoda and a hut on the mountain
     const pagM=M(0xd9cfb8,.8), roofM=M(0x6a3b2a,.7);
-    const pag=group(rx+.7*S,H+.62*S,rz+.12); for(let i=0;i<3;i++){ const s=1-i*.22; bx(.08*s,.07,.08*s,pagM,0,i*.1+.035,0,null,pag); const r=cyl(.001,.085*s,.04,roofM,0,i*.1+.09,0,null,pag,4); r.rotation.y=Math.PI/4; }
-    const br=add(new THREE.Mesh(new THREE.TorusGeometry(.14,.018,4,10,Math.PI),pagM),rx-.48,H-.1,rz-.42,t); br.rotation.y=.4;
-    const hut=group(rx-.6*S,H+.37*S,rz+.24); bx(.07,.06,.06,pagM,0,.03,0,null,hut); const hr=cyl(.001,.07,.05,roofM,0,.085,0,null,hut,4); hr.rotation.y=Math.PI/4;
-    // lilies, fish
-    const padM=M(0x3d6b2f,.6,{side:THREE.DoubleSide}), lotus=M(0xf0b8c8,.5);
-    for(const [dx,dz,r] of [[1.05,-.55,.08],[1.15,.3,.07],[-1.1,-.5,.075],[.75,-.65,.06],[.3,-.7,.065]]){ const m=new THREE.Mesh(new THREE.CircleGeometry(r,14,.3,Math.PI*2-.3),padM); m.rotation.x=-Math.PI/2; m.rotation.z=rnd()*6; add(m,cx+dx,H-.075,cz+dz); }
-    lathe([[0,0],[.025,.01],[.04,.035],[.03,.05]],lotus,cx+1.05,H-.07,cz-.55,null,scene,8);
-    const fishM=M(0xe07a2a,.5), fishW=M(0xf2e8da,.5), fish=[];
-    for(let i=0;i<4;i++){ const f=new THREE.Group(); const b=new THREE.Mesh(new THREE.SphereGeometry(.035,8,6),i===2?fishW:fishM); b.scale.set(2,.7,.9); f.add(b);
-      const tl=new THREE.Mesh(new THREE.ConeGeometry(.025,.05,4),i===2?fishW:fishM); tl.rotation.z=Math.PI/2; tl.position.x=.09; f.add(tl); scene.add(f); ZL_DYN.push(f); fish.push({f,a:i*1.6,r:.85+(i%2)*.18,w:(i%2?-.32:.27),y:H-.13-(i%3)*.04}); }
-    const FC={x:cx+.15,z:cz-.35};
-    // a hidden light at the foot of the rock at night
-    const up=new THREE.SpotLight(0xffd9a0,0,4.5,.8,.6,1.5); up.position.set(cx+.9,H+.05,cz-.75); up.target.position.set(rx,H+1.1,rz); scene.add(up); scene.add(up.target);
-    ZL_ANIM.push(dt=>{ for(const F of fish){ F.a+=F.w*dt; F.f.position.set(FC.x+Math.cos(F.a)*F.r,F.y,FC.z+Math.sin(F.a)*F.r*.42); F.f.rotation.y=-Math.atan2(Math.cos(F.a)*F.r*.42*Math.sign(F.w),-Math.sin(F.a)*F.r*Math.sign(F.w)); }
-      up.intensity=(typeof SKY_DAY!=='undefined'&&SKY_DAY<.35)?3:0; });
+    const pag=group(MX+.95,P.wy+.82,MZ+.2,0); for(let i=0;i<3;i++){ const s=1-i*.22; bx(.08*s,.07,.08*s,pagM,0,i*.1+.035,0,null,pag); const r=cyl(.001,.085*s,.04,roofM,0,i*.1+.09,0,null,pag,4); r.rotation.y=Math.PI/4; }
+    const hut=group(MX-.72,P.wy+.45,MZ+.3,0); bx(.07,.06,.06,pagM,0,.03,0,null,hut); const hr=cyl(.001,.07,.05,roofM,0,.085,0,null,hut,4); hr.rotation.y=Math.PI/4;
+    // water lilies
+    const padM=M(0x3d6b2f,.6,{side:THREE.DoubleSide}); for(const [x,z,r] of [[17.6,12.2,.09],[15.2,12.35,.08],[17.75,13.4,.075],[15.15,13.25,.07],[16.0,12.1,.065]]){ const m=new THREE.Mesh(new THREE.CircleGeometry(r,14,.3,Math.PI*2-.3),padM); m.rotation.x=-Math.PI/2; m.rotation.z=rnd()*6; add(m,x,P.wy+.005,z); }
+    lathe([[0,0],[.025,.01],[.04,.035],[.03,.05]],M(0xf0b8c8,.5),17.6,P.wy+.01,12.2,null,scene,8);
+    // ---- koi: seven, each its own colours, wandering the open water in front of the rocks; a tail that beats with the speed
+    const SW={x0:P.x0+R+.25,x1:P.x1-R-.25,z0:P.z0+R+.25,z1:13.55};
+    const koiTex=(base,spots)=>ctex(128,64,(g,w,h)=>{ g.fillStyle=base; g.fillRect(0,0,w,h); const Rr=(k=>()=>(k=(k*48271)%2147483647)/2147483647)(base.length*7+spots.length*13);
+      for(const [c,n,sz] of spots) for(let i=0;i<n;i++){ g.fillStyle=c; g.beginPath(); g.ellipse(10+Rr()*(w-30),h*(.15+Rr()*.5),sz*(.6+Rr()*.8),sz*(.5+Rr()*.6),Rr()*3,0,Math.PI*2); g.fill(); }
+      g.fillStyle='rgba(255,255,255,.18)'; g.fillRect(0,h*.75,w,h*.25); });
+    const KOI=[['#f4f1ea',[['#d2381e',4,11]]],['#f4f1ea',[['#d2381e',3,10],['#1c1a18',4,5]]],['#1d1b19',[['#d2381e',3,9],['#f1eee6',3,7]]],['#e8b53a',[]],['#e46a1f',[['#f6d6a8',2,6]]],['#dcdad3',[]],['#7d8c95',[['#c8502a',2,8]]]];
+    const fish=KOI.map(([b,s],i)=>{ const g=new THREE.Group(), tex=koiTex(b,s), mat=new THREE.MeshStandardMaterial({map:tex,roughness:.35,metalness:b==='#dcdad3'||b==='#e8b53a'?.35:.05});
+      const body=new THREE.Mesh(new THREE.SphereGeometry(.05,16,10),mat); body.scale.set(3.2,.85,1.05); g.add(body);
+      const finM=new THREE.MeshStandardMaterial({color:b==='#1d1b19'?0x2a2826:0xf0e6da,roughness:.5,transparent:true,opacity:.75,side:THREE.DoubleSide});
+      const tail=new THREE.Group(); tail.position.x=.15; g.add(tail); const tf=new THREE.Mesh(new THREE.CircleGeometry(.055,12,-.9,1.8),finM); tf.rotation.y=Math.PI/2; tf.rotation.x=Math.PI/2; tf.position.x=.04; tail.add(tf);
+      for(const s of [-1,1]){ const pf=new THREE.Mesh(new THREE.CircleGeometry(.03,8,0,1.6),finM); pf.position.set(-.06,-.02,s*.05); pf.rotation.x=-Math.PI/2; pf.rotation.z=s>0?Math.PI*.9:-.2; g.add(pf); }
+      const sc=.9+((i*37)%5)*.12; g.scale.setScalar(sc); scene.add(g); ZL_DYN.push(g);
+      const f={g,tail,x:SW.x0+rnd()*(SW.x1-SW.x0),z:SW.z0+rnd()*(SW.z1-SW.z0),h:rnd()*6.28,sp:.12,tx:0,tz:0,y:P.wy-.1-((i*13)%3)*.035,ph:rnd()*6,pause:0}; f.tx=f.x; f.tz=f.z; return f; });
+    const FEED={until:0,x:0,z:0,pellets:[]}; const pelM=M(0x9a6a3a,.8);
+    window.__koiAct=(u,hit)=>{ const p=hit&&hit.point; if(!p) return; if(Math.hypot(ME.x-p.x,ME.z-p.z)>4){ toast((VRT.vgfeedfar&&VRT.vgfeedfar.body)||'走近池邊才撒得到。'); return; }
+      FEED.until=performance.now()+15000; FEED.x=Math.min(SW.x1,Math.max(SW.x0,p.x)); FEED.z=Math.min(SW.z1,Math.max(SW.z0,p.z));
+      for(const q of FEED.pellets) scene.remove(q.m); FEED.pellets=[]; for(let i=0;i<14;i++){ const m=new THREE.Mesh(new THREE.SphereGeometry(.009,5,3),pelM); m.position.set(FEED.x+(rnd()-.5)*.35,P.wy+.004,FEED.z+(rnd()-.5)*.35); scene.add(m); FEED.pellets.push({m}); }
+      toast((VRT.vgfeed&&VRT.vgfeed.body)||'撒了一把飼料，錦鯉都游過來了。',3000); };
+    ACTION_TYPES.add('koi');
+    // night: a warm light hidden at the waterline washing up the rocks, one on the falling water, and a soft glow under the water so the koi show
+    const up=new THREE.SpotLight(0xffd29a,0,4.5,.75,.6,1.5); up.position.set(16.9,P.wy+.08,12.9); up.target.position.set(MX,P.wy+1.2,MZ); scene.add(up); scene.add(up.target);
+    const fallL=new THREE.SpotLight(0xfff0d8,0,2.5,.45,.5,1.5); fallL.position.set(MX+.3,P.wy+.06,MZ-.9); fallL.target.position.set(MX+.28,P.wy+.7,MZ-.36); scene.add(fallL); scene.add(fallL.target);
+    const under=new THREE.PointLight(0xbfe6dc,0,2.6,1.6); under.position.set(16.4,P.wy-.18,12.5); scene.add(under);
+    const glowM=new THREE.MeshBasicMaterial({color:0x9fd2c4,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending});
+    const glow=new THREE.Mesh(new THREE.PlaneGeometry(W-2*R-.1,D-2*R-.1),glowM); glow.rotation.x=-Math.PI/2; glow.position.set(cx,.08,cz); scene.add(glow); ZL_DYN.push(glow);
+    const nightK=()=>SKY_DAY<.35?1:SKY_DAY<.6?(.6-SKY_DAY)/.25:0;
+    ZL_ANIM.push(dt=>{ const now=performance.now(), feeding=now<FEED.until; dt=Math.min(dt,.1);
+      for(const f of fish){ if(feeding){ f.tx=FEED.x+Math.sin(f.ph*.1+now/900)*.2; f.tz=FEED.z+Math.cos(f.ph*.1+now/800)*.2; f.pause=0; }
+        else if(Math.hypot(f.tx-f.x,f.tz-f.z)<.15){ if(f.pause<=0&&rnd()<.35) f.pause=1+rnd()*3; f.tx=SW.x0+rnd()*(SW.x1-SW.x0); f.tz=SW.z0+rnd()*(SW.z1-SW.z0); }
+        if(f.pause>0){ f.pause-=dt; }
+        const want=Math.atan2(f.tz-f.z,f.tx-f.x); let dh=want-f.h; dh=Math.atan2(Math.sin(dh),Math.cos(dh)); f.h+=dh*Math.min(1,dt*(feeding?3.2:1.4));
+        const tsp=f.pause>0?.02:feeding?.42:.13+.05*Math.sin(f.ph+now/2300); f.sp+=(tsp-f.sp)*Math.min(1,dt*1.5);
+        f.x+=Math.cos(f.h)*f.sp*dt; f.z+=Math.sin(f.h)*f.sp*dt; f.x=Math.min(SW.x1+.1,Math.max(SW.x0-.1,f.x)); f.z=Math.min(SW.z1+.1,Math.max(SW.z0-.1,f.z));
+        f.ph+=dt*(3+f.sp*22); f.g.position.set(f.x,f.y+(feeding?.06:0),f.z); f.g.rotation.y=-f.h+Math.PI; f.tail.rotation.y=Math.sin(f.ph)*(.25+f.sp*1.6); }
+      if(FEED.pellets.length) for(let i=FEED.pellets.length-1;i>=0;i--){ const q=FEED.pellets[i]; for(const f of fish){ if(Math.hypot(f.x-q.m.position.x,f.z-q.m.position.z)<.07){ scene.remove(q.m); FEED.pellets.splice(i,1); break; } } }
+      const nk=nightK(); up.intensity=3*nk; fallL.intensity=2.2*nk; under.intensity=1.6*nk*(1+.08*Math.sin(now/900)); glowM.opacity=.22*nk; up.visible=fallL.visible=under.visible=nk>0; });
+    // sitting on the rim: the front edge and the east edge, facing the water
+    if(!SEAT_KIND.poolrim) SEAT_KIND.poolrim={eye:1.08,pitch:-.25,front:false,sink:-.43,label:'小坐',hello:(VRT.vgsit&&VRT.vgsit.body)||'在池邊坐下，看錦鯉。',status:()=>(VRT.vgsit&&VRT.vgsit.title)||'在池邊看錦鯉'};
+    for(const x of [15.35,16.45,17.55]){ const si=addSeat(x,P.z0+R/2,Math.PI,'poolrim','池邊'); SEATS[si].ap={x,z:P.z0-.5}; }
+    for(const z of [12.55,13.75]){ const si=addSeat(P.x1-R/2,z,Math.PI/2,'poolrim','池邊'); SEATS[si].ap={x:P.x1+.5,z}; }
     OB(P.x0,P.x1,P.z0,P.z1); }
-
-  /* ---------- the stone bench before the pool (a seat); 含笑 (11-npc.js) at its west end, 茶花 at its east end ---------- */
-  const BENCH={x:16.2,z:12.35};
-  { const B=BENCH;
-    if(!SEAT_KIND.pond) SEAT_KIND.pond={eye:1.1,pitch:-.12,front:false,sink:-.42,label:'小坐',hello:(VRT.vgsit&&VRT.vgsit.body)||'在水池前的石椅坐下。',status:()=>(VRT.vgsit&&VRT.vgsit.title)||'在院子看水池'};
-    const sis=[-.35,.35].map(o=>{ const si=addSeat(B.x+o,B.z,Math.PI,'pond','石椅'); SEATS[si].ap={x:B.x+o,z:B.z-.72}; return si; });
-    box(1.4,.09,.42,stoneLt,B.x,.43,B.z,scene,{type:'seat',si:sis[0]}); const h2=box(.7,.09,.42,stoneLt,B.x+.35,.435,B.z,scene,{type:'seat',si:sis[1]}); h2.visible=false;
-    for(const o of [-.5,.5]) bx(.22,.39,.34,stoneM,B.x+o,.195,B.z);
-    OB(B.x-.7,B.x+.7,B.z-.21,B.z+.21); }
 
   /* =============== 東北角：磚砌花台，一株榕樹 =============== */
   const PLANTER={x0:14.6,x1:16.95,z0:4.55,z1:6.55};
@@ -317,32 +378,6 @@
   place(SH.W,22.9,2.05,[['langyu','vglangyu',1.15,.25,0],['adenium','vgadenium',1.3,.75,0],['jiuli','vgjiuli',.7,.5,1],['fujiancha','vgfujiancha',.65,.2,2],['adenium','vgadenium',.8,.8,2]],Math.PI+.3);
   place(SH.GW,12.05,15.25-SD-12.05,[['huangmei','vghuangmei',.85,.22,0],['bougain','vgbougain',.65,.7,0],['jimu','vgjimu',.85,.45,1],['jinju','vgjinju',.4,.2,2],['yangtao','vgyangtao',.55,.75,2]],-Math.PI/2);
 
-  // 榕樹下的茶座：圓石桌、三個石鼓凳、一套茶具；旁邊一個矮寬石盆種荷花
-  { const T={x:16.3,z:7.75}, t=tag('vgteatable');
-    if(!SEAT_KIND.banyan) SEAT_KIND.banyan={eye:1.1,pitch:-.12,front:true,sink:-.42,label:'喝茶',hello:(VRT.vgtea&&VRT.vgtea.body)||'在榕樹下的石桌坐下，喝杯茶。',status:()=>(VRT.vgtea&&VRT.vgtea.title)||'在榕樹下喝茶'};
-    cyl(.2,.26,.68,stoneM,T.x,.34,T.z,t,scene,12); cyl(.5,.5,.07,stoneLt,T.x,.715,T.z,t,scene,24);
-    const tp=M(0x5a3a2a,.4), cupM=M(0xe8e2d4,.35);
-    lathe([[0,0],[.05,0],[.07,.04],[.065,.08],[.035,.1],[0,.1]],tp,T.x,.75,T.z,t,scene,14); { const sp=cyl(.008,.012,.07,tp,T.x+.08,.8,T.z,null,scene,5); sp.rotation.z=-.9; }
-    for(let i=0;i<4;i++){ const a=i*Math.PI/2+.4; lathe([[0,0],[.02,0],[.028,.03],[0,.03]],cupM,T.x+Math.cos(a)*.24,.75,T.z+Math.sin(a)*.24,t,scene,10); }
-    for(const a of [Math.PI,0,Math.PI/2]){ const sx=T.x+Math.cos(a)*.78, sz=T.z+Math.sin(a)*.78, yaw=Math.atan2(-(T.x-sx),-(T.z-sz));   // three stools: 南廳 side, yard side, path side (none against the planter)
-      const si=addSeat(sx,sz,yaw,'banyan','石鼓凳'); SEATS[si].ap={x:T.x+Math.cos(a)*1.35,z:T.z+Math.sin(a)*1.35}; lathe([[0,0],[.17,0],[.2,.12],[.21,.22],[.2,.34],[.17,.44],[0,.44]],stoneM,sx,0,sz,{type:'seat',si},scene,16); OB(sx-.2,sx+.2,sz-.2,sz+.2); }
-    OB(T.x-.5,T.x+.5,T.z-.5,T.z+.5);
-    }
-
-
-  // 蓮花缸一對：兩廂明間門靠南廳那側，隔著中軸對稱；青瓷缸、矮石座、荷葉高低錯落，夏天開花
-  for(const z of [4.95,14.65]){ const x=18.0, t=tag('vglotus');
-    cyl(.3,.33,.06,stoneM,x,.03,z,t,scene,20);
-    const iron=M(0x2b2622,.32,{metalness:.05});
-    lathe([[0,0],[.19,0],[.25,.05],[.31,.18],[.32,.3],[.3,.39],[.32,.43],[.33,.46],[0,.46]],iron,x,.06,z,t,scene,32);
-    const w=new THREE.Mesh(new THREE.CircleGeometry(.31,24),M(0x22332c,.05,{metalness:.2})); w.rotation.x=-Math.PI/2; add(w,x,.5,z,t); w.castShadow=false;
-    const g=group(x,.51,z,z>9?Math.PI:0);
-    for(const [a,r] of [[0,.14],[1.9,.2],[4.1,.17]]){ const p=new THREE.Mesh(new THREE.CircleGeometry(.075,14,.3,Math.PI*2-.3),M(0x3d6b2f,.6,{side:THREE.DoubleSide})); p.rotation.x=-Math.PI/2; p.rotation.z=a; p.position.set(Math.cos(a)*r,.004,Math.sin(a)*r); g.add(p); }
-    for(const [a,h,s] of [[.6,.55,.14],[2.5,.38,.11],[4.0,.7,.16]]){ limb([[Math.cos(a)*.06,0,Math.sin(a)*.06],[Math.cos(a)*.08,h*.6,Math.sin(a)*.08],[Math.cos(a)*.1,h,Math.sin(a)*.1]],.005,.004,M(0x4a6a2a,.7),g,4);
-      const lf=new THREE.Mesh(new THREE.CircleGeometry(s,16),M(0x3f7032,.6,{side:THREE.DoubleSide})); lf.rotation.x=-Math.PI/2+.35; lf.rotation.z=a; lf.position.set(Math.cos(a)*.1,h,Math.sin(a)*.1); g.add(lf); }
-    blossoms([[.05,.62,.08]],0xf0b0c4,.045,m=>m>=5&&m<=9,g,'fruit'); blossoms([[-.07,.5,-.04]],0x8a9a5a,.035,m=>m>=8&&m<=11,g,'fruit');
-    OB(x-.34,x+.34,z-.34,z+.34); }
-
   // 兩廂明間門邊（靠過廳那側）：一對藤編搖椅夾一張小几，椅背靠牆、面向院子
   { const weave=std(ctex(128,128,(g,w,h)=>{ g.fillStyle='#4a3622'; g.fillRect(0,0,w,h); for(let y=0;y<h;y+=6){ g.fillStyle=y%12?'#8c6a40':'#7d5e38'; g.fillRect(0,y+1,w,4);
       g.fillStyle='rgba(70,50,30,.35)'; for(let x=(y%12?0:8);x<w;x+=16) g.fillRect(x,y+1,2,4); } }),3,6,{roughness:.8,side:THREE.DoubleSide}),
@@ -370,40 +405,37 @@
 
   /* ---------- 水生's round ---------- */
   NP.gardenRound=[
-    {p:{x:14.95,z:11.7},f:NP.hanxiao,act:'water'},            // 含笑
-    {p:{x:18.4,z:13.1},f:{x:16.8,z:13.8},act:'prune'},        // the pool
-    {p:{x:18.0,z:13.7},f:{x:18.0,z:14.65},act:'water'},       // the west 蓮花缸
-    {p:{x:23.6,z:5.85},f:{x:23.6,z:4.6},act:'prune'},       // 東廂 shelf
-    {p:{x:23.5,z:6.4},f:{x:24.6,z:6.4},act:'water'},        // 過廳 east shelf and the orchids above
-    {p:{x:23.5,z:13.2},f:{x:24.6,z:13.2},act:'water'},      // 過廳 west shelf
-    {p:{x:23.6,z:13.75},f:{x:23.6,z:15.0},act:'prune'},     // 西廂 shelf
-    {p:{x:18.0,z:6.0},f:{x:18.0,z:4.95},act:'water'}];      // the lotus, the banyan       // the banyan       // the banyan      // 黃梅, 雀梅
-  window.__GARDEN={POOL,BENCH,PLANTER};
+    {p:{x:16.45,z:11.0},f:{x:16.45,z:13.0},act:'water'},      // feeding the koi
+    {p:{x:18.75,z:13.2},f:{x:16.4,z:13.6},act:'prune'},       // the banyan and the plants on the rocks
+    {p:{x:23.6,z:5.85},f:{x:23.6,z:4.6},act:'prune'},         // 東廂 shelf
+    {p:{x:23.5,z:6.4},f:{x:24.6,z:6.4},act:'water'},          // 過廳 east shelf
+    {p:{x:23.5,z:13.2},f:{x:24.6,z:13.2},act:'water'},        // 過廳 west shelf
+    {p:{x:23.6,z:13.75},f:{x:23.6,z:15.0},act:'prune'},       // 西廂 shelf
+    {p:{x:17.25,z:7.6},f:{x:15.75,z:5.6},act:'prune'},        // the banyan
+    {p:{x:14.95,z:11.0},f:{x:15.6,z:13.5},act:'water'}];      // the pool from the 南廳 side      // the lotus, the banyan       // the banyan       // the banyan      // 黃梅, 雀梅
+  window.__GARDEN={POOL,PLANTER};
 
   /* ---------- click texts (the back office can override them: texts › vg*) ---------- */
   for(const [key,title,body] of [
-    ['vgpool','假山水池','南廳和西廂牆角的假山水池，水生照阿荷說的南定老家院子砌的。假山上一株小榕，半山有座小塔，池邊一座小橋。池裡種睡蓮，養幾條魚。'],
-    ['vghanxiao','含笑','水生叔養了多年的含笑，從前種在地上，院子改了以後移進大釉缸裡。白天開，傍晚收，夜裡最香。'],
+    ['vgpool','假山水池','南廳和西廂牆角一個洗石子大方池，水清見底。假山上一株老榕抱著石頭，主峰前一道小瀑布分兩疊落進池裡，旁邊小峰一棵小真柏，石縫裡長蕨、虎耳草、石菖蒲。池裡七尾錦鯉。點水面撒一把飼料。'],
     ['vgzhenbai','真柏','層架上一盆真柏，活的樹皮和白色的枯幹扭在一起往上長。'],
     ['vgquemei','雀梅','一盆雀梅，老幹橫出，小葉密密的。'],
     ['vgjiuli','九里香','層架上一盆九里香，夏秋開白花，香氣淡淡的。'],
     ['vglangyu','榔榆','一盆榔榆，幹直，枝條細。'],
     ['vgjimu','檵木','紅花檵木，葉子是紫紅的，春天開桃紅的細花。'],
     ['vgfujiancha','福建茶','一盆福建茶，葉子深綠發亮，常年開小白花。'],
+    ['vgsit','在池邊看錦鯉','在池邊坐下，看錦鯉。'],
+    ['vgfeed','撒飼料','撒了一把飼料，錦鯉都游過來了。'],
+    ['vgfeedfar','撒飼料','走近池邊才撒得到。'],
     ['vgshelf','層架','牆角一座 L 型的三階杉木層架，風吹日曬成了灰褐色。下層放樹樁盆景，上面兩層放小品。'],
     ['vgadenium','沙漠玫瑰','越南人叫 sứ，樹幹肥胖，像一個小酒甕，枝頭開桃紅的花。'],
     ['vgyangtao','楊桃','一盆小楊桃，枝上掛著幾顆黃綠的果。'],
-    ['vgteatable','石桌','榕樹底下一張圓石桌，桌上一把茶壺、幾個杯子。'],
-    ['vgtea','在榕樹下喝茶','在榕樹下的石凳坐下，倒一杯茶。'],
     ['vgrattan','在簷下搖椅上坐著','在簷下的藤編搖椅坐下，看院子。'],
-    ['vglotus','蓮花缸','兩廂門邊一對深色鐵釉的蓮花缸，荷葉高高低低。夏天開粉紅的花，秋天結蓮蓬。荷花是越南的國花。'],
     ['vgjinju','金桔','層架上一盆小金桔，冬天結滿橘黃的果，過年最好看。'],
-    ['vgsit','在院子看水池','在水池前的石椅坐下。'],
     ['vgrong','榕樹','牆角磚砌花台裡的一株榕樹，幾根幹長在一起，枝上垂著氣根。夏天在底下乘涼。'],
     ['vgshuimei','水梅','層架上一盆懸崖式的水梅，枝條垂到盆外，春天開細碎的白花。'],
     ['vghuangmei','黃梅','越南人過年要擺的黃梅。一、二月開滿黃花，其他時候只有葉子。'],
     ['vgbougain','九重葛','層架上一盆老樁九重葛，秋天到春天開滿桃紅色的花。'],
-    ['vgshiliu','石榴','層架上一盆老樁石榴，初夏開橘紅的花，秋天結果。'],
-    ['vglotus','碗蓮','大碗裡種一株碗蓮，夏天開粉紅的花。']]) if(!VRT[key]||!String(VRT[key].body||'').trim()) VRT[key]={key,title,body};
+    ['vgshiliu','石榴','層架上一盆老樁石榴，初夏開橘紅的花，秋天結果。'],]) if(!VRT[key]||!String(VRT[key].body||'').trim()) VRT[key]={key,title,body};
 })();
 // {% endraw %}

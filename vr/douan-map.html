@@ -97,7 +97,7 @@ h2{font-size:22px;margin:0 0 10px}
 <div class="g-zoom"><button id="g-in" aria-label="放大">+</button><button id="g-out" aria-label="縮小">−</button></div>
 <button class="g-home" id="g-home" aria-label="看全圖" title="看全圖">⌂</button>
 <button class="g-fs" id="g-fs" aria-label="全螢幕" title="全螢幕">⛶</button>
-<select class="g-thm" id="g-thm" aria-label="主題圖" title="主題圖"><option value="">主題圖：無</option><option value="es">國小學區</option><option value="jh">國中學區</option><option value="cult">齋戒結界與祭祀圈</option><option value="eth">族群（每戶一點）</option><option value="elec">鄉民代表選區</option><option value="gang">角頭地盤</option><option value="game">遊戲範圍與座標</option><option value="bus">公車路線</option></select><div class="g-thlg" id="g-thlg" hidden></div>
+<select class="g-thm" id="g-thm" aria-label="主題圖" title="主題圖"><option value="">主題圖：無</option><option value="es">國小學區</option><option value="jh">國中學區</option><option value="cult">齋戒結界與祭祀圈</option><option value="eth">族群（每戶一點）</option><option value="elec">鄉民代表選區</option><option value="gang">角頭地盤</option><option value="game">遊戲範圍與座標</option><option value="bus">公車路線</option><option value="twp">鄉界與鄰近鄉鎮</option></select><div class="g-thlg" id="g-thlg" hidden></div>
 <div class="g-n" aria-hidden="true">▲<br>北</div>
 <div class="g-scale"><div id="g-sbar"></div><span id="g-stext"></span></div>
 <div class="g-ctx" id="g-ctx" hidden><button data-a="what">這是哪裡？</button><button data-a="meas">從這裡測量距離</button><button data-a="from">從這裡出發</button><button data-a="to">到這裡</button><button data-a="center">以這裡為中心</button><button data-a="tp">傳送到這裡</button></div>
@@ -315,7 +315,7 @@ const INFO={
  wind:['防風林','木麻黃','#4c7450'],
  vterr:['河谷梯田','溪水小陂引灌','#8fb86a'],tea:['茶園・柑橘','芎蕉寮的山坡地','#7d9c4c'],hdry:['山田・果園','中興的小米、旱作與梅李','#a9ae6a'],
  pond:['斗灣潭','斷層湧泉池，岸線不規則','#4f8dbd'],
- water:['石門溪（北溝）','鄉界的溪','#5c9bd1'],
+ water:['蔗埔溪（北溝）','鄉界的溪','#5c9bd1'],
  sea:['太平洋','','#8ab6d6']};
 const FIELD=new Set(['vterr','tea','hdry','canal','spring','terrace','tannan','minor','east','dry','pine','wet','bedfarm','sand']);
 const PAL={vterr:['#8fb86a','#9cc177','#84ad60'],tea:['#6f9445','#7d9c4c','#88a35a'],hdry:['#a9ae6a','#b6b678','#9da561'],canal:['#86b25f','#91bb6a','#7aa956','#9fc27a','#88b866'],spring:['#5ea67c','#69af86','#57a076','#74b78e'],terrace:['#6aae86','#77b690','#62a67e'],tannan:['#58a07e','#63a986'],minor:['#a6c27a','#b2c988','#9cbb70'],east:['#9cbd72','#c9bb82','#a8c27c'],dry:['#d6c48b','#c9a967','#dccd98','#bfb36f','#cfc39d'],pine:['#b8b06a','#aaa45e'],wet:['#7fb6aa','#8fc0a2','#75ad9f','#93bd8f'],bedfarm:['#c6cc95','#bcc489'],sand:['#e2d7ae','#d9cd9f']};
@@ -335,7 +335,7 @@ const MS=TREEN.concat(TREES).flat();
 const EST=M.rough([[6.98,7.78],[7.2,7.62],[7.42,7.5],[7.6,7.44]],0.03,0.05,77,true);
 const alongL=(L,f)=>{let tot=0;for(let i=1;i<L.length;i++)tot+=M.d(L[i-1],L[i]);let t=tot*f;for(let i=1;i<L.length;i++){const d=M.d(L[i-1],L[i]);if(t<=d){const u=t/d;return[L[i-1][0]+(L[i][0]-L[i-1][0])*u,L[i-1][1]+(L[i][1]-L[i-1][1])*u]}t-=d}return L[L.length-1]};
 const mainOf=t=>t[t.length-1][0];
-const WF=[['石門坑瀑布',...alongL(mainOf(TREEN[0]),0.2),'落差約 25 公尺。北邊第一條出山溪，兩岸岩壁夾得像門；石門溪（北溝）的源頭，溪名就從這裡來'],
+const WF=[['石門坑瀑布',...alongL(mainOf(TREEN[0]),0.2),'落差約 25 公尺。北邊第一條出山溪，兩岸岩壁夾得像門；蔗埔溪（北溝）的源頭'],
  ['大乾溝瀑布',...alongL(mainOf(TREEN[1]),0.35),'落差約 15 公尺。下游在扇面上是礫石乾溝，平常沒水，水都滲進扇裡，到湧泉線才冒出來'],
  ['九芎坑瀑布',...alongL(M.KC,0.1),'落差約 18 公尺。九芎坑溪出山前的最後一道岩階，腦丁時代的取水處'],
  ['羌仔窩瀑布',...alongL(M.QZ,0.1),'落差約 12 公尺。山窩裡的小瀑布；鄉人說夜裡的「哭聲」，其實是這裡的水聲'],
@@ -470,7 +470,7 @@ const ROADS=[
  // 鄉道每隔約一公里橫向連起山腳縣道、省道、海邊縣道，成梯子狀
  ['x',[[0.6,2.0],[2.2,2.0],[3.4,2.0],[4.85,2.0],[5.5,2.0],[6.25,2.02],[6.9,2.05]]],
  ['x',[[0.6,3.0],[2.2,3.0],[3.4,3.0],[4.75,3.0],[5.5,3.0],[6.2,3.0],[6.9,3.0]]],
- ['x',Array.from({length:65},(_,i)=>{const x=0.62+i*0.1;return[x,M.yAt(M.NC,x)+0.11]})],   /* 北溝路沿著石門溪（北溝）南岸走 */
+ ['x',Array.from({length:65},(_,i)=>{const x=0.62+i*0.1;return[x,M.yAt(M.NC,x)+0.11]})],   /* 北溝路沿著蔗埔溪（北溝）南岸走 */
  ['x',[[4.68,4.0],[5.6,4.0],[6.05,4.0],[6.9,4.0]]],
  ['x',[[2.4,4.35],[2.2,4.0],[2.2,3.0],[2.2,2.0],[2.2,1.0],[2.2,0]]],
  ['f',[[1.4,M.yAt(M.NC,1.4)+0.11],[1.4,2.0],[1.4,3.0],[1.4,4.05],[1.4,4.9],[1.6,5.55]]],
@@ -589,6 +589,13 @@ zhuang('新屋下',[2.75,2.78],12,0.06,0.045,0,SOUTH,{});CENTRES['新屋下']=[2
  [[4.97,1.93],[4.65,2.05],[4.97,2.07]].forEach(([x,y])=>{for(let i=0;i<3;i++)put(x+i*0.03,y+(rnd()-.5)*0.006,'shy',SOUTH+Math.PI,'十字路',{})})}
 put(ROPE.A[0]-ROPE.u[0]*0.006,ROPE.A[1]-ROPE.u[1]*0.006,'pub',ROPE.ang,'渡頭',{force:1,keep:1,w:0.016,h:0.022});put(ROPE.B[0]+ROPE.u[0]*0.004,ROPE.B[1]+ROPE.u[1]*0.004,'pub',ROPE.ang,'溫泉街',{force:1,keep:1,w:0.016,h:0.022});
 put(2.66,3.032,'shed',-Math.PI/2,'新屋下',{force:1,w:0.034,h:0.022});
+{const ext=(end,pts)=>{const R=ROADS.find(([c,L])=>Math.hypot(L[L.length-1][0]-end[0],L[L.length-1][1]-end[1])<0.02);if(R)pts.forEach(p=>R[1].push(p))};
+ ext([-2.20,5.05],[[-2.5,4.86],[-2.82,4.72],[-3.1,4.58],[-3.38,4.5]]);ext([-2.12,8.94],[[-2.42,9.08],[-2.78,9.18],[-3.1,9.22],[-3.38,9.3]])}
+/* 蔗埔溪以北：金港鎮南邊的四個里。日治時是製糖會社的蔗埔（甘蔗園），戰後放領給佃農，所以是散村加幾個小庄；十股在省道旁長成小街 */
+{zhuang('南埔',[1.05,0.42],14,0.07,0.05,0,SOUTH,{});zhuang('頂溝',[2.4,0.5],12,0.06,0.045,0,SOUTH,{});zhuang('十股',[4.72,0.42],10,0.05,0.04,0,SOUTH,{});zhuang('海口',[6.55,0.62],11,0.06,0.04,0,SOUTH,{});
+ Object.assign(CENTRES,{南埔:[1.05,0.42],頂溝:[2.4,0.5],十股:[4.72,0.42],海口:[6.55,0.62]});
+ {const xs=y=>4.95-0.06*y;row([[xs(0.12),0.12],[xs(0.62),0.62]],'shop','十股',{lot:0.009,dep:0.02,half:0.008,p:.55})}
+ for(let i=0;i<90;i++){const x=0.3+rnd()*6.6,y=0.06+rnd()*0.9;if(y>M.yAt(M.NC,x)-0.12)continue;for(let k=0;k<2+Math.floor(rnd()*2);k++)put(x+k*0.028,y+(rnd()-.5)*0.008,'farm',SOUTH,'金港散戶',{})}}
 /* 新屋下擴充：北路客伙房一群一群，各有禾埕、竹圍；伙房之間是菸樓、埤塘和旱田（菸葉、落花生、番薯） */
 {STR.push([[[2.83,2.78],[2.92,2.781],[3.002,2.782]],0.004,'lane']);STR.push([[[2.762,2.78],[2.765,2.86],[2.768,2.93],[2.77,3.0]],0.004,'lane']);
  [[[2.91,2.81],9,0.05,0.035,0.02],[[2.73,2.91],7,0.045,0.035,Math.PI/2],[[2.65,2.69],5,0.035,0.03,0]].forEach(([c,n,rx,ry,r])=>zhuang('新屋下',c,n,rx,ry,r,SOUTH,{}));
@@ -791,7 +798,7 @@ const FAC=[
  ['教','學','中興國小',-1.06,7.66,''],['商','雜','雜貨店',-1.64,8.5,'上部落'],['商','雜','雜貨店',-1.36,5.98,'九芎坑'],
  // ===== 北部節點 =====
  ['商','雜','雜貨店',4.82,1.96,'十字路'],['農','米','碾米廠',4.92,1.9,'十字路'],['農','藥','農藥肥料行',4.81,2.12,'十字路'],['商','修','機車行',4.89,2.16,'十字路'],['宗','福','十字路福德祠',4.93,2.05,''],['交','站','客運招呼站',4.82,2.04,'十字路'],
- ['他','宿','台糖宿舍',5.6,2.25,'1950–60 年代蓋的員工宿舍，糖廠關閉後一半空著'],['宗','伯','新屋下伯公',2.84,2.82,''],['交','纜','斗灣湯空中纜車・山下站（渡船頭站）',ROPE.A[0],ROPE.A[1],'1970 年通車，仿烏來纜車的雙線交走式，兩部車廂「海潮號」「斗灣號」對開，到今天都還在跑。兩層水泥站房，售票口手寫價目：單程 50、來回 80。平日 8:00–18:00，週末 8:00–21:00'],['交','纜','斗灣湯空中纜車・山上站',ROPE.B[0],ROPE.B[1],'舊湯谷乘降場（1919 年台車的終點）。機械室裡有驅動輪、運轉台和兩根跟著車廂走的位置指示針；運轉員是卡拉洛安的 Lekal Kacaw'],...ROPE.T.map((p,i)=>['交','柱',i?'山腳支柱':'溝口支柱',p[0],p[1],'灰綠色鋼格子塔，頂上有承載索的鞍座和風速計，側面掛「危險　禁止攀爬」']),['基','環','慈濟環保站（新屋下）',2.66,3.032,'1997 年新屋下劉家的慈濟委員把自家菸樓旁的鐵皮屋借出來開的；每週三、六早上，庄裡的阿婆來分寶特瓶、紙類和鐵罐，賣得的錢捐給慈濟。也收舊衣和舊家具'],['宗','祖','彭屋伙房祖堂',2.75,2.785,'1953 年第一間伙房的正廳，供「隴西堂」彭姓祖先'],['宗','祖','劉屋伙房祖堂',2.91,2.81,'1958 年從西福尾分出來的劉屋'],['農','菸','新屋下菸樓群',2.84,2.735,'五座土埆菸樓，1990 年代還有三座在烤；2000 年只剩一座'],['他','埤','新屋下埤塘',2.84,2.875,'1955 年挖的蓄水埤，學老家桃園新屋的做法；旱季澆菸苗'],['宗','伯','蕃薯寮伯公',4.70,1.86,'清末就有的石頭伯公，比路口的福德祠老'],['農','穀','曬穀場',4.92,1.94,'碾米廠前，秋收時鋪滿稻穀；平常是孩子騎腳踏車的地方'],['農','豬','十字路養豬場',5.07,2.135,'1976 年開，齋戒結界外；豬賣到竹石市肉品市場，夏天南風一吹十字路就聞得到'],['他','販','販厝（十二間）',4.773,2.07,'1982 年竹石市建商蓋的兩層透天，買的多是在路口開店的人家'],['商','雜','雜貨店',2.7,2.72,'新屋下'],
+ ['他','宿','台糖宿舍',5.6,2.25,'1950–60 年代蓋的員工宿舍，糖廠關閉後一半空著'],['宗','伯','新屋下伯公',2.84,2.82,''],['交','纜','斗灣湯空中纜車・山下站（渡船頭站）',ROPE.A[0],ROPE.A[1],'1970 年通車，仿烏來纜車的雙線交走式，兩部車廂「海潮號」「斗灣號」對開，到今天都還在跑。兩層水泥站房，售票口手寫價目：單程 50、來回 80。平日 8:00–18:00，週末 8:00–21:00'],['交','纜','斗灣湯空中纜車・山上站',ROPE.B[0],ROPE.B[1],'舊湯谷乘降場（1919 年台車的終點）。機械室裡有驅動輪、運轉台和兩根跟著車廂走的位置指示針；運轉員是卡拉洛安的 Lekal Kacaw'],...ROPE.T.map((p,i)=>['交','柱',i?'山腳支柱':'溝口支柱',p[0],p[1],'灰綠色鋼格子塔，頂上有承載索的鞍座和風速計，側面掛「危險　禁止攀爬」']),['基','環','慈濟環保站（新屋下）',2.66,3.032,'1997 年新屋下劉家的慈濟委員把自家菸樓旁的鐵皮屋借出來開的；每週三、六早上，庄裡的阿婆來分寶特瓶、紙類和鐵罐，賣得的錢捐給慈濟。也收舊衣和舊家具'],['宗','廟','十股福安宮',4.79,0.38,'金港鎮十股里的庄廟，拜福德正神；蔗埔溪兩岸的人都來'],['商','雜','雜貨店（十股）',4.94,0.4,'金港鎮十股里，省道旁'],['宗','伯','南埔伯公',1.1,0.4,''],['宗','伯','頂溝伯公',2.43,0.48,''],['宗','福','海口土地公廟',6.6,0.6,''],['宗','祖','彭屋伙房祖堂',2.75,2.785,'1953 年第一間伙房的正廳，供「隴西堂」彭姓祖先'],['宗','祖','劉屋伙房祖堂',2.91,2.81,'1958 年從西福尾分出來的劉屋'],['農','菸','新屋下菸樓群',2.84,2.735,'五座土埆菸樓，1990 年代還有三座在烤；2000 年只剩一座'],['他','埤','新屋下埤塘',2.84,2.875,'1955 年挖的蓄水埤，學老家桃園新屋的做法；旱季澆菸苗'],['宗','伯','蕃薯寮伯公',4.70,1.86,'清末就有的石頭伯公，比路口的福德祠老'],['農','穀','曬穀場',4.92,1.94,'碾米廠前，秋收時鋪滿稻穀；平常是孩子騎腳踏車的地方'],['農','豬','十字路養豬場',5.07,2.135,'1976 年開，齋戒結界外；豬賣到竹石市肉品市場，夏天南風一吹十字路就聞得到'],['他','販','販厝（十二間）',4.773,2.07,'1982 年竹石市建商蓋的兩層透天，買的多是在路口開店的人家'],['商','雜','雜貨店',2.7,2.72,'新屋下'],
  // ===== 新斗安站（1998）與舊站 =====
  ['交','停','新站停車場',4.1,6.165,''],['交','計','計程車排班',4.07,6.045,''],['商','便','全家便利商店 斗安新站店',4.14,6.045,'1999 年山海線新站通車後開，全鄉第一家全家'],['商','吃','小吃店',4.2,6.165,'新站前'],
  ['他','驛','舊斗安驛',4.15,5.72,'1953 站房；1998 年車站南遷後保留為歷史建築，站前路的店慢慢收了'],
@@ -1311,7 +1318,7 @@ const TAICAR=spl([[6.32,7.33],[6.55,7.3],[6.7,7.24],[6.84,7.24]],6);
   const t=rnd()<0.55?'row':'farm',x=p[0]+nx*o*sd,y=p[1]+ny*o*sd;if(put(x,y,t,a,'路邊住家',t==='row'?{w:0.012,h:0.016}:{})&&rnd()<0.5)BAM.push([x-nx*0.02*sd,y-ny*0.02*sd,0.013])}});
  HOUSE.push(...BL.slice(n0).filter(b=>b[2] in HH));HHS=HOUSE.reduce((s,b)=>s+HH[b[2]],0)}
 const LEVEE=[-1,1].map(sd=>{const o=[];for(let x=0.3;x<=(sd<0?6.0:5.8);x+=0.1){const L=x>4.0&&x<5.3&&sd<0?0.01:0.02;o.push([x,M.yAt(M.R,x)+sd*(M.rw(x)+L)])}return spl(o,4)});
-const LAB=[['金港鎮',3.4,0.3,'','#6a5f52'],['南埔里',1.0,0.5,'','#8a7f72'],['頂溝里',3.0,0.55,'','#8a7f72'],['十股里',4.9,0.65,'','#8a7f72'],['海口里',6.6,0.8,'','#8a7f72'],['獵徑・往箭竹山稜舊社',-2.95,9.38,'','#6b4f2a'],['望洋步道',7.36,6.86,'','#6b4f2a'],['暗河（地下）',6.55,7.72,'','#2b4f78'],['暗河地質保護區',7.25,7.72,'','#3d6b3a'],['羅灣漁港',7.66,6.42,'','#2b4f78'],['砂嘴',7.82,6.4,'','#5a5246'],['石門坑',0.55,1.42,'','#2b4f78'],['大乾溝',0.95,2.05,'','#2b4f78'],['小乾溝',0.5,3.1,'','#2b4f78'],['中央山脈',-2.7,2.2,'v','#fff'],['芎蕉寮（鍾屋）',-0.85,6.32],['九芎坑',-1.42,5.86],['腦寮坪',-1.1,5.44],['羌仔窩',-0.3,5.7],['九芎坑溪',-1.9,5.3,'','#cfe6ff'],['黃藤溪',-2.35,9.3,'','#cfe6ff'],['中興（藤谷）',-1.0,8.15,'','#fff'],['大陂溪峽谷',-2.4,7.05,'','#fff'],['太平洋',7.72,2.6,'v','#fff'],['南稜丘陵',2.4,8.7,'','#fff'],['大陂溪',1.4,7.16,'','#2b4f78'],['石門溪（北溝）',1.9,0.62,'','#2b4f78'],
+const LAB=[['崇仁鄉（山地鄉）',-3.0,3.2,'','#5a6b4a'],['瑪蘇鄉（山地鄉）',-3.0,7.6,'','#5a4a6b'],['南溪鎮',3.6,9.88,'','#6a5f52'],['金港鎮',3.4,0.3,'','#6a5f52'],['南埔里',1.0,0.5,'','#8a7f72'],['頂溝里',3.0,0.55,'','#8a7f72'],['十股里',4.9,0.65,'','#8a7f72'],['海口里',6.6,0.8,'','#8a7f72'],['獵徑・往箭竹山稜舊社',-2.95,9.38,'','#6b4f2a'],['望洋步道',7.36,6.86,'','#6b4f2a'],['暗河（地下）',6.55,7.72,'','#2b4f78'],['暗河地質保護區',7.25,7.72,'','#3d6b3a'],['羅灣漁港',7.66,6.42,'','#2b4f78'],['砂嘴',7.82,6.4,'','#5a5246'],['石門坑',0.55,1.42,'','#2b4f78'],['大乾溝',0.95,2.05,'','#2b4f78'],['小乾溝',0.5,3.1,'','#2b4f78'],['中央山脈',-2.7,2.2,'v','#fff'],['芎蕉寮（鍾屋）',-0.85,6.32],['九芎坑',-1.42,5.86],['腦寮坪',-1.1,5.44],['羌仔窩',-0.3,5.7],['九芎坑溪',-1.9,5.3,'','#cfe6ff'],['黃藤溪',-2.35,9.3,'','#cfe6ff'],['中興（藤谷）',-1.0,8.15,'','#fff'],['大陂溪峽谷',-2.4,7.05,'','#fff'],['太平洋',7.72,2.6,'v','#fff'],['南稜丘陵',2.4,8.7,'','#fff'],['大陂溪',1.4,7.16,'','#2b4f78'],['蔗埔溪（北溝）',1.9,0.62,'','#2b4f78'],
  ['陂頭',0.16,6.5],['吳厝',1.0,5.66],['三分水',M.S[0]+0.02,M.S[1]-0.17],['西福尾',0.62,3.78],['北路客散村・菸樓',1.95,2.25],['福尾',CENTRES['福尾（福興宮）'][0],CENTRES['福尾（福興宮）'][1]-0.18],['若葉',CENTRES['若葉'][0],CENTRES['若葉'][1]-0.11],
  ['十字路',4.98,1.85],['蕃薯寮',4.70,1.83],['新屋下',2.75,2.66],['台糖宿舍',5.62,2.42],['斗安街',4.5,5.42],['舊斗安驛',4.02,5.72],['和尚崙',5.45,4.82],['斗灣潭',4.63,6.82,'','#fff'],['公埔',3.75,6.9],['彰化寮',4.05,6.6],['堤防',2.0,6.84,'','#5a4a36'],['斗安大橋',6.05,6.95,'','#333'],['縱貫線鐵橋',3.15,7.32,'','#333'],['糖鐵舊路基（1972 停駛）',1.55,5.4,'','#5a3f22'],['湯谷台車舊軌',6.62,7.44,'','#5a3f22'],['糖鐵舊橋墩',5.95,7.42,'','#5a3f22'],
  ['湧泉溪',5.25,4.12,'','#1f5f9e'],['台糖農場（舊蔗園）',6.1,2.95],['湧泉線（70 m）',2.55,4.15,'','#1f6b55'],['北圳',1.35,4.55,'','#1f4e8a'],['中圳',2.45,6.12,'','#1f4e8a'],['南圳',3.72,5.66,'','#1f4e8a'],
@@ -1405,12 +1412,21 @@ const show={con:1,can:1,hou:1,lab:1,br:1,fac:1,adm:0};
 const lazy=(id,fn)=>{const el=document.getElementById(id);if(!el||!('IntersectionObserver' in window)){setTimeout(fn,0);return}const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){io.disconnect();setTimeout(fn,30)}},{rootMargin:'400px'});io.observe(el)};
 /* ---------- 行政區域圖 ---------- */
 let VIL,VI,VPOS;
+/* 斗安鄉界：北邊是蔗埔溪（北溝），過了溪是金港鎮；西邊在芎寮、中興再往上約一公里半的稜線，再上去是山地鄉（北崇仁、南瑪蘇）；
+   南邊是南稜稜線，過了稜是南溪鎮；東邊是海 */
+const TWB=y=>-2.45+0.12*Math.sin(y*1.7)+0.06*Math.sin(y*4.1);
+let SBX=null;const TSB=x=>{if(!SBX){sdInit();SBX=[];for(let xx=-3.4;xx<=7.95;xx+=0.1){const ry=M.yAt(M.R,xx);let by=9.95,be=-1;for(let yy=ry+0.45;yy<=9.95;yy+=0.05){const c=M.lu(xx,yy);if(c!=='hill'&&c!=='mtn')continue;const e=mEl(xx,yy);if(e>be){be=e;by=yy}}SBX.push([xx,by])}
+  const sm=SBX.map((p,i)=>{let a=0,n=0;for(let k=-3;k<=3;k++){const q=SBX[i+k];if(q){a+=q[1];n++}}return[p[0],a/n]});SBX=sm}
+ const i=Math.max(0,Math.min(SBX.length-2,Math.floor((x+3.4)/0.1))),a=SBX[i],b=SBX[i+1],t=Math.max(0,Math.min(1,(x-a[0])/0.1));return a[1]+(b[1]-a[1])*t};
+const NBR=(x,y)=>y<M.yAt(M.NC,Math.max(x,-0.8))?'金港鎮':x<TWB(y)?(y<M.yAt(M.R,x)?'崇仁鄉':'瑪蘇鄉'):y>TSB(x)?'南溪鎮':'';
+let BNDL=null;const BND=()=>{if(BNDL)return BNDL;const P=[];for(let x=7.9;x>=-0.8;x-=0.1)P.push([x,M.yAt(M.NC,x)]);P.push([-1.3,0.62],[-1.8,0.5],[TWB(0.38),0.38]);
+ for(let y=0.4;y<=9.9;y+=0.1){const x=TWB(y);if(y>TSB(x)){P.push([x,TSB(x)]);break}P.push([x,y])}for(let x=TWB(9);x<=7.95;x+=0.1){const y=TSB(x);if(M.lu(x,y)==='sea')break;P.push([x,y])}return BNDL=P};
 {const xAtY=(L,y)=>{for(let i=0;i<L.length-1;i++){const a=L[i],b=L[i+1];if((a[1]-y)*(b[1]-y)<=0){const t=(y-a[1])/((b[1]-a[1])||1e-9);return a[0]+(b[0]-a[0])*t}}return L[y<L[0][1]===L[0][1]<L[L.length-1][1]?0:L.length-1][0]};
  const lin=(P,x)=>{if(x<=P[0][0])return P[0][1];for(let i=0;i<P.length-1;i++)if(x<=P[i+1][0])return P[i][1]+(P[i+1][1]-P[i][1])*(x-P[i][0])/(P[i+1][0]-P[i][0]);return P[P.length-1][1]};
  const CR=[[6.42,0],[6.35,1.5],[6.2,3.0],[6.05,4.6],[6.02,5.5],[5.95,6.1],[5.7,6.42]],YB=[[-0.2,4.45],[1.0,4.5],[2.2,4.55],[2.6,4.15],[3.3,4.1],[4.3,4.15]];
  // 村界照溝、田埂彎：人工劃的界線加一點起伏
  const wx=(x,y)=>x+0.16*(M.vn(y*1.9+11,7)-.5)+0.05*(M.vn(y*6.1+3,9)-.5),wy=(x,y)=>y+0.16*(M.vn(x*1.9+5,8)-.5)+0.05*(M.vn(x*6.3+1,6)-.5);
- VIL=(x,y)=>{if(M.lu(x,y)==='sea')return null;if(y<M.yAt(M.NC,Math.max(x,-0.8)))return'';const ry=M.yAt(M.R,x);if(y>ry)return wx(x,y)<3.0?'中興':'渡頭';if(x<-0.12)return'芎寮';if(x>xAtY(CR,y))return'渡頭';
+ VIL=(x,y)=>{if(M.lu(x,y)==='sea')return null;if(y<M.yAt(M.NC,Math.max(x,-0.8)))return'';if(x<TWB(y)||y>TSB(x))return'';const ry=M.yAt(M.R,x);if(y>ry)return wx(x,y)<3.0?'中興':'渡頭';if(x<-0.12)return'芎寮';if(x>xAtY(CR,y))return'渡頭';
   const r=xAtY(RAIL,y),bx=y<5.3?r:y<5.9?r-0.25:y<6.3?r:3.75;if(x>=bx)return'斗安';if(wy(x,y)<lin(YB,x))return'西福';return wx(x,y)<2.35?'吳厝':'福尾'};
  VI={斗安:['#f2c4b6','3,620','漳州、前山移民'],渡頭:['#b9d7ec','2,050','阿美、泉州、榮民後裔'],福尾:['#cfe3b0','1,780','潮州裔、南路客'],西福:['#f3e1a6','1,560','北路客'],芎寮:['#d9c9e6','1,210','南路客'],吳厝:['#f5cf9a','1,140','潮州裔（吳姓）'],中興:['#c3e0d3','820','布農']};
  VPOS={芎寮:[-1.7,4.6],中興:[-1.6,9.0],吳厝:[1.15,5.05],福尾:[3.2,4.5],西福:[1.9,3.4],斗安:[5.05,3.9],渡頭:[6.95,4.3]};
@@ -1427,7 +1443,7 @@ let VIL,VI,VPOS;
  const POS=VPOS,_unused={芎寮:[-1.7,4.6],中興:[-1.6,9.0],吳厝:[1.15,5.05],福尾:[3.2,4.5],西福:[1.9,3.4],斗安:[5.05,3.9],渡頭:[6.95,4.3]};
  Object.keys(VI).forEach(n=>{const[x,y]=POS[n],km=cnt[n]/(k*k);g.textAlign='center';g.font='700 20px "Noto Serif TC",serif';g.lineWidth=4;g.strokeStyle='rgba(255,255,255,.9)';g.strokeText(n+'村',A.px(x),A.py(y));g.fillStyle='#2a241d';g.fillText(n+'村',A.px(x),A.py(y));
   g.font='500 12px "Noto Sans TC",sans-serif';const l2='圖內約 '+km.toFixed(1)+' km²・'+VI[n][1]+' 人',l3=VI[n][2];[[l2,18],[l3,34]].forEach(([t,dy])=>{g.lineWidth=3;g.strokeText(t,A.px(x),A.py(y)+dy);g.fillStyle='#4a4038';g.fillText(t,A.px(x),A.py(y)+dy)})});
- g.font='600 13px "Noto Sans TC",sans-serif';g.fillStyle='#5a5246';g.textAlign='left';g.fillText('石門溪（北溝）以北：金港鎮',A.px(1.2),A.py(0.35));g.fillText('深色粗線：鄉界　細線：村界',A.px(-3.2),A.py(0.35))})}
+ g.font='600 13px "Noto Sans TC",sans-serif';g.fillStyle='#5a5246';g.textAlign='left';g.fillText('蔗埔溪（北溝）以北：金港鎮',A.px(1.2),A.py(0.35));g.fillText('深色粗線：鄉界　細線：村界',A.px(-3.2),A.py(0.35))})}
 let TOWNLAB;
 TOWNLAB=[['斗安宮',4.255,6.56],['廟埕',4.307,6.49],['崁頂',4.27,6.3],['斗安支廳（今分局）',...AT(AL+0.02,0.075)],['老街',4.6,6.468],['舊斗安驛（1953 站房）',4.06,5.66],['客運站',...AT(0.09,-0.115)],['郵便局',...AT(0.15,0.09)],['市場',...AT(0.22,-0.13)],['鄉公所',...AT(0.32,0.11)],['農會',...AT(0.42,-0.11)],['斗安國小',...AT(0.2,0.25)],['斗安神社',3.9,5.55],['省道',...AT(0.37,-0.3)],['萬善爺廟',4.5,6.64],['石階巷',4.75,6.56],['斗灣潭',4.63,6.8,'#fff'],['潭南・學鳩齋',4.64,7.13],['糖廠',4.05,6.4],['會社宿舍',3.62,6.35],['彰化寮',4.05,6.64],['縱貫線',3.85,5.95,'#222'],['河階崖',5.3,6.52,'#5b4329'],['往渡頭・斗安大橋',5.5,6.25],['糖鐵舊路基',4.45,7.22,'#5a3f22']];
 let TV;lazy('town',()=>{TV=view('town',3.55,5.3,2.15,1.65,360);renderBase(TV);
@@ -1677,7 +1693,7 @@ roadFix();fixOverlaps();roadFix();
 fixOverlaps();roadFix();
 connectRoads(true);roadFix();fixOverlaps();roadFix();
 
-/* 石門溪（北溝）以北是金港鎮：地址照金港的里（由西到東：南埔、頂溝、十股、海口） */
+/* 蔗埔溪（北溝）以北是金港鎮：地址照金港的里（由西到東：南埔、頂溝、十股、海口） */
 const JGL=x=>x<1.8?'南埔里':x<4.0?'頂溝里':x<5.8?'十股里':'海口里';
 const BADDR=new Map();
 {const gc=0.04,G=new Map();NAMED.forEach((o,id)=>{const L=o.L;let acc=0;for(let i=1;i<L.length;i++){const a=L[i-1],b=L[i],d=M.d(a,b),sg=[a,b,id,acc,d];acc+=d;const i0=Math.floor(Math.min(a[0],b[0])/gc),i1=Math.floor(Math.max(a[0],b[0])/gc),j0=Math.floor(Math.min(a[1],b[1])/gc),j1=Math.floor(Math.max(a[1],b[1])/gc);for(let x=i0;x<=i1;x++)for(let y=j0;y<=j1;y++){const k=x*100003+y;let c=G.get(k);if(!c)G.set(k,c=[]);c.push(sg)}}});
@@ -1685,7 +1701,7 @@ const BADDR=new Map();
  const per={};BL.forEach(b=>{const p=[b[0],b[1]];let best=null,bd=0.8;const ci=Math.floor(p[0]/gc),cj=Math.floor(p[1]/gc);for(let r=0;r<=20;r++){if(best&&(r-1)*gc>bd)break;for(let i=ci-r;i<=ci+r;i++)for(let j=cj-r;j<=cj+r;j++){if(Math.max(Math.abs(i-ci),Math.abs(j-cj))!==r)continue;for(const sg of G.get(i*100003+j)||[]){const[a,c,id,acc,d]=sg,dx=c[0]-a[0],dy=c[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/((d*d)||1e-12))),q=Math.hypot(p[0]-a[0]-dx*t,p[1]-a[1]-dy*t)+AW[NAMED[id].lv]*(/^(row|shop)$/.test(b[2])?2.5:1);if(q<bd){bd=q;best=[id,acc+t*d,Math.sign(dx*(p[1]-a[1])-dy*(p[0]-a[0]))||1]}}}}
   if(!best)return;const o=NAMED[best[0]],ax=AXN(o.n),L=o.L;let si=0,sd=1e9;for(let i=1;i<L.length;i++){const a=L[i-1],c=L[i],dx=c[0]-a[0],dy=c[1]-a[1],dd=dx*dx+dy*dy||1e-12,t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/dd)),q=Math.hypot(p[0]-a[0]-dx*t,p[1]-a[1]-dy*t);if(q<sd){sd=q;si=i}}const a=L[si-1],c=L[si],flip=((c[0]-a[0])*ax.u+(c[1]-a[1])*ax.v)<0?-1:1;const k=o.n+'|'+(best[2]*flip);(per[k]=per[k]||[]).push([(p[0]-ax.x)*ax.u+(p[1]-ax.y)*ax.v,b,best[0]])});
  Object.entries(per).forEach(([k,list])=>{const side=+k.split('|')[1],o=NAMED[list[0][2]];list.sort((a,b)=>a[0]-b[0]);let n=side<0?1:2,base=0,sub=0;const vil=b=>{const v=VIL(b[0],b[1]);return v?v+'村':''};
-  list.forEach(([,b],i)=>{let no;if(/^(shed|bar|back)$/.test(b[2])&&base){sub++;no=base+'之'+sub}else{base=n;sub=0;no=''+n;n+=2}BADDR.set(b,{no,road:NUMA(o.n),full:(VIL(b[0],b[1])===''?'金港鎮'+JGL(b[0]):'斗安鄉'+vil(b))+NUMA(o.n)+no+'號'})})})}
+  list.forEach(([,b],i)=>{let no;if(/^(shed|bar|back)$/.test(b[2])&&base){sub++;no=base+'之'+sub}else{base=n;sub=0;no=''+n;n+=2}BADDR.set(b,{no,road:NUMA(o.n),full:(VIL(b[0],b[1])===''?(NBR(b[0],b[1])==='金港鎮'?'金港鎮'+JGL(b[0]):NBR(b[0],b[1])||'鄰鄉'):'斗安鄉'+vil(b))+NUMA(o.n)+no+'號'})})})}
 const HHHTML=H=>{const e=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]);let h='';const row=(k,v)=>{if(v)h+='<dt>'+k+'</dt><dd>'+e(v)+'</dd>'};
  if(H.kind==='單位'){row('單位',H.unit);if(H.post)row('職位',H.post);if(H.party)row('政黨',H.party);row('所有權',H.owner);row(H.role||'負責人',H.boss)}
  else{if(H.post)row('職位',H.post);if(H.party)row('政黨',H.party);if(H.unit)row('店號',H.unit);row('戶長',H.head?H.head+(H.born?'（'+H.born+' 年生，'+(2000-H.born)+' 歲）':''):'（無人居住）');row('屋主',H.owner===H.head?'戶長自有':H.owner);row('族群',H.eth);if(H.size)row('戶內',H.size+' 人');}
@@ -1958,6 +1974,7 @@ const GM=(()=>{
  TH.eth={t:'族群（每戶戶長一點）',dots:1,c:Object.fromEntries(ETHC.map(e=>[e[2],e[1]])),note:'以戶長族群計；空屋不畫'};
  let ETHP=null;const ethPts=()=>ETHP||(ETHP=BL.map((b,i)=>{const h=HHV[i];if(!h||h.kind!=='戶'||!h.head)return null;const e=ETHC.find(r=>r[0].test(h.eth||''));return[b[0],b[1],e[1]]}).filter(Boolean));
  TH.bus={t:'公車路線（2000 年，斗安客運）',c:{'1 路　金港—斗安—南溪（跨鄉）':'#c0392b','2 路　斗安—芎蕉寮—中興（山線）':'#2e7d32','3 路　斗安—溫泉街—羅灣（溫泉線）':'#e08a00'},note:'虛線是部分班次才繞的路段（2 路上學日經西福尾、新屋下）。點站牌看班次。總站在斗安站前'};
+ TH.twp={t:'鄉界與鄰近鄉鎮',f:(x,y)=>{const v=VIL(x,y);if(v===null)return null;return v===''?(NBR(x,y)||null):'斗安鄉'},c:{'斗安鄉':'#e6c46e','金港鎮':'#8fbbe0','崇仁鄉':'#a9cf8f','瑪蘇鄉':'#c3aedb','南溪鎮':'#eaa98f'},note:'斗安鄉：北以蔗埔溪（北溝）和金港鎮為界；西邊在芎寮、中興再往上約一公里半的稜線，再上去是山地鄉（北崇仁、南瑪蘇），九芎路、藤谷路一路往山上進到那裡；南以南稜稜線和南溪鎮為界；東邊是海'};
  function themeDraw(v,tk){const T=TH[THM];if(!T)return;const gg=v.ctx;
   if(T.f){const n=Math.round(TS/2),tc=document.createElement('canvas');tc.width=n;tc.height=n;const tx=tc.getContext('2d'),im=tx.createImageData(n,n),D=im.data,lab=new Array(n*n);
    for(let b=0;b<n;b++)for(let a=0;a<n;a++)lab[b*n+a]=T.f(v.x0+(a+.5)*tk/n,v.y0+(b+.5)*tk/n);
@@ -1973,7 +1990,7 @@ const GM=(()=>{
   yield* renderBaseG(v);gg.drawImage(v.base,0,0);yield;gg.setTransform(DPR,0,0,DPR,0,0);
   if(show.con){gg.globalAlpha=.5;CONT.forEach(([e,Lc])=>{let seg=[];const fl=()=>{if(seg.length>1)P(v,seg,'#7a5a36',L>=320?1:.7,[3,3]);seg=[]};Lc.forEach(p=>{const cc=M.lu(p[0],p[1]);if(FIELD.has(cc)||cc==='scrub')seg.push(p);else fl()});fl()});gg.globalAlpha=1}
   water(v);gg.globalAlpha=.75;P(v,M.SL.filter(p=>M.lu(p[0],p[1])!=='mtn'),'#1f8a6a',1.6,[6,4]);gg.globalAlpha=1;
-  if(show.can)canals(v);roads(v,detail);yield;if(show.hou){treeDraw(v,detail);yield;settle(v,detail);yield;hotspringDetail(v);tribeDetail(v);landmarkDetail(v)}if(show.br)brDraw(v,detail);ropeDraw(v);
+  if(show.can)canals(v);roads(v,detail);yield;if(show.hou){treeDraw(v,detail);yield;settle(v,detail);yield;hotspringDetail(v);tribeDetail(v);landmarkDetail(v)}if(show.br)brDraw(v,detail);ropeDraw(v);{const B=BND();P(v,B,'rgba(255,255,255,.7)',L>=240?6:4.5);P(v,B,'#7a3b69',L>=240?3:2.2,[10,5,2,5])}
   if(show.adm){const n=Math.round(TS/2),tc=document.createElement('canvas');tc.width=n;tc.height=n;const tx=tc.getContext('2d'),im=tx.createImageData(n,n),D=im.data,lab=[];
    for(let b=0;b<n;b++)for(let a=0;a<n;a++)lab.push(VIL(x0+(a+.5)*tk/n,y0+(b+.5)*tk/n));
    const hx=h=>[1,3,5].map(o=>parseInt(h.slice(o,o+2),16));
@@ -2064,7 +2081,7 @@ const GM=(()=>{
   st.cx=a.cx+(x-a.cx)*e;st.cy=a.cy+(y-a.cy)*e;st.z=Math.exp(Math.log(a.z)+(Math.log(z)-Math.log(a.z))*e);clamp();draw();if(u<1)anim=requestAnimationFrame(step);else if(done)done()};anim=requestAnimationFrame(step)}
  /* 地點卡片 */
  const card=document.getElementById('g-card');
- function where(x,y){const c=M.lu(x,y),i=INFO[c]||[c,''],el=M.elev(x,y),vv=VIL(x,y);return{land:i[0],note:i[1],el:typeof el==='number'?'約 '+el+' 公尺':el,vil:vv?(vv==='渡頭'?'渡安':vv)+'村':(vv===''?'金港鎮'+JGL(x)+'（鄰鎮，石門溪以北）':'海')}}
+ function where(x,y){const c=M.lu(x,y),i=INFO[c]||[c,''],el=M.elev(x,y),vv=VIL(x,y);return{land:i[0],note:i[1],el:typeof el==='number'?'約 '+el+' 公尺':el,vil:vv?(vv==='渡頭'?'渡安':vv)+'村':(vv===''?(NBR(x,y)==='金港鎮'?'金港鎮'+JGL(x)+'（鄰鎮，蔗埔溪以北）':(NBR(x,y)||'鄰鄉')+'（斗安鄉界外）'):'海')}}
 
  /* 人物關係：點卡片裡的人名，地圖上標出他的家、工作地與親友，並畫線連起來 */
  const ZHAI={'阿春':1,'鍾春蘭':1,'火師':1,'黃金火':1,'水生':1,'胡水生':1,'阿財':1,'潘進財':1,'阿莉':1,'阿荷':1,'阿福':1,'江萬福':1,'阿來':1,'鍾振來':1,'玉姨':1,'許總管':1,'許文欽':1};
@@ -2205,7 +2222,7 @@ const GM=(()=>{
  /* 公車路線（2000 年）：三條都是斗安客運。路線沿著路網用最短路串起各站與轉折點；虛線是部分班次才繞的路段 */
  const BUS=[
   {id:'1',c:'#c0392b',n:'1 路　金港—斗安—南溪',sub:'跨鄉幹線・冷氣大客車',tt:'每天 14 個來回，5:50–20:30；尖峰每小時一班、離峰每 90 分鐘一班。全程約 75 分鐘。票價：斗安—金港 45 元、斗安—南溪 55 元',
-   pts:[['往金港',4.95,0.03,1],['北溝路口',4.9,1.21,1],['十字路',4.85,2.0,1],['菸葉路口',4.79,3.0,1],['蔗園路口',4.72,4.0,1],['斗安新街',4.52,5.55,1],['',4.53,6.03],['斗安站',4.08,6.08,1],['',4.53,6.03],['',5.2,6.32],['渡頭',5.8,6.6,1],['',6.05,6.95],['卡拉洛安口',6.3,7.45,1],['往南溪',6.4,9.95,1]]},
+   pts:[['往金港',4.95,0.03,1],['十股',4.93,0.4,1],['北溝路口',4.9,1.21,1],['十字路',4.85,2.0,1],['菸葉路口',4.79,3.0,1],['蔗園路口',4.72,4.0,1],['斗安新街',4.52,5.55,1],['',4.53,6.03],['斗安站',4.08,6.08,1],['',4.53,6.03],['',5.2,6.32],['渡頭',5.8,6.6,1],['',6.05,6.95],['卡拉洛安口',6.3,7.45,1],['往南溪',6.4,9.95,1]]},
   {id:'2',c:'#2e7d32',n:'2 路　斗安—芎蕉寮—中興',sub:'山線・中型巴士',tt:'每天 5 個來回：斗安發 6:10、9:30、12:40、16:10、18:20（18:20 只到芎蕉寮）。全程約 70 分鐘。6:10、16:10 兩班經西福路、西福尾、山腳路（上學日早班再繞進新屋下）；週五 17:00 加開一班載中興的學生回部落，週日 15:30 下山',
    pts:[['斗安站',4.08,6.08,1],['',4.13,5.86],['福尾',3.5,5.66,1],['三分水',2.1,5.41,1],['吳厝',1.0,5.98,1],['陂頭',0.2,6.54,1],['',-0.79,6.9],['芎蕉寮',-0.86,6.5,1],['',-0.79,6.9],['中興橋',-0.81,7.05,1],['中興下部落',-0.96,7.51,1],['中興中部落',-1.27,8.0,1],['中興上部落',-1.6,8.43,1]],
    alt:[[['',4.08,6.08],['',4.25,5.51],['新屋路口',2.4,4.37,1],['',2.2,3.68],['',2.2,3.0],['新屋下',2.77,3.0,1],['',2.2,3.0],['',0.62,3.0],['西福尾',0.66,4.02,1],['',0.6,4.28],['',0.5,4.6],['',0.39,5.68],['',0.25,6.43],['',0.2,6.54]]]},

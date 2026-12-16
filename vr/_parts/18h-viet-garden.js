@@ -211,11 +211,9 @@
     if(pm) OB(x-.32,x+.32,z-.32,z+.32); }
 
   /* =============== 西北角：洗石子大方池、假山、錦鯉 =============== */
-  /* 一個大的洗石子方池（3.6 × 3.6 公尺），池邊做寬（38 公分），前邊和東邊可以坐；假山在靠牆的後半，主峰老榕附石、
-     次峰一株小真柏、一座小石島種杜鵑，石縫長蕨、虎耳草、石菖蒲，青苔鋪在低處；前半是開闊的水面，水清見底，七尾錦鯉。
-     入夜：池邊暗燈往上照假山、一盞照瀑布、水底一層柔光照出錦鯉（隨天色漸亮漸暗）。
-     主峰正面一道兩疊的小瀑布（水幕是捲動的貼圖，腳下一圈圈水花）。
-     點水面或池邊：撒一把飼料，錦鯉游過來搶食（只在你這邊看得到）。 */
+  /* 一個大的洗石子方池（3.6 × 3.6 公尺），池邊做寬（38 公分），前邊和東邊可以坐。山在池子正中間，四周一圈水給錦鯉游：
+     主峰在後、次峰配峰扶持、前山低平、水裡幾塊磯石；峰頂不種樹，松、真柏、雀榆長在山腰崖邊；主峰與次峰之間三疊瀑布，有水花、漣漪、流水聲。
+     七尾錦鯉：走近會來討食、撒飼料搶食、跑過去會受驚、點一尾看品種。入夜：暗燈照山、照瀑布，水底柔光。 */
   const POOL={x0:14.65,x1:18.25,z0:11.55,z1:15.15, wy:.36, rim:.38, h:.45};
   { const P=POOL, cx=(P.x0+P.x1)/2, cz=(P.z0+P.z1)/2, W=P.x1-P.x0, D=P.z1-P.z0, R=P.rim, H=P.h, t=tag('vgpool'), feedT={type:'koi'};
     const washTex=ctex(256,256,(g,w,h)=>{ g.fillStyle='#8a8780'; g.fillRect(0,0,w,h); const Rr=(k=>()=>(k=(k*48271)%2147483647)/2147483647)(33);
@@ -230,88 +228,196 @@
     bx(W-2*R,.03,D-2*R,std(pebTex,3,3,{roughness:1}),cx,.05,cz);
     const water=new THREE.Mesh(new THREE.PlaneGeometry(W-2*R,D-2*R),new THREE.MeshStandardMaterial({color:0x4d6d62,roughness:.05,metalness:.1,transparent:true,opacity:.5,depthWrite:false}));
     water.rotation.x=-Math.PI/2; water.castShadow=false; water.userData=feedT; water.position.set(cx,P.wy,cz); scene.add(water); pickables.push(water);
-    // the rocks: a main mountain in the back corner, a second peak, a low islet in front of it
-    const rockM=M(0x8a867d,1), rockD=M(0x6f6b63,1);
-    const rock=(r,sx,sy,sz,x,y,z,m=rockM)=>{ const o=add(new THREE.Mesh(lumpy(new THREE.IcosahedronGeometry(r,2),.7,1.18),m),x,y,z,t); o.scale.set(sx,sy,sz); o.rotation.y=rnd()*6; return o; };
-    const MX=15.55, MZ=14.25;
-    rock(.55,1.4,.5,1.1,MX+.1,P.wy+.05,MZ+.05,rockD); rock(.42,1.3,.5,1.2,MX+.85,P.wy+.02,MZ+.2); rock(.3,1.2,.6,1,MX-.55,P.wy,MZ+.3,rockD);
-    rock(.33,.85,2.9,.8,MX,P.wy+.8,MZ); rock(.26,.9,2.3,.8,MX+.4,P.wy+.55,MZ+.15,rockD); rock(.23,1,1.8,.9,MX-.38,P.wy+.42,MZ+.12);
-    rock(.18,1,2.6,1,MX+.95,P.wy+.42,MZ+.2); rock(.14,1,1.6,1,MX-.75,P.wy+.25,MZ+.3,rockD);
-    const IS={x:17.1,z:14.35}; rock(.32,1.3,.55,1.1,IS.x,P.wy+.02,IS.z,rockD); rock(.2,1,1.9,.9,IS.x+.05,P.wy+.35,IS.z+.05);   // the second peak
-    const LO={x:16.55,z:13.35}; rock(.26,1.5,.5,1.2,LO.x,P.wy,LO.z); rock(.15,1.2,.8,1,LO.x+.15,P.wy+.1,LO.z+.05,rockD);       // a low islet
-    // the old banyan on the main peak: roots holding the rock, a low wide crown
-    const ban=group(MX+.05,P.wy+1.62,MZ+.02,0);
-    oldTree({trunk:[[0,0,0],[-.1,.18,-.05],[.06,.36,-.1],[-.05,.5,-.05]],r0:.075,r1:.03,leaf:0x2b5226,flare:.24,
-      branches:[[[[-.02,.32,-.06],[-.3,.42,-.15],[-.48,.44,-.1]],.03,.012],[[[.04,.38,-.08],[.28,.48,-.02],[.42,.52,.06]],.026,.01]],
-      pads:[[-.42,.52,-.12,.3],[.36,.58,.04,.28],[0,.66,-.06,.32],[-.15,.55,.15,.22],[.18,.5,-.2,.2]]},ban,t);
-    for(const [a,l] of [[0,.9],[1.2,1.1],[2.4,.75],[3.6,1.2],[4.8,.95],[5.6,.7]]) limb([[0,.02,0],[Math.cos(a)*.16,-l*.4,Math.sin(a)*.13],[Math.cos(a)*.26,-l,Math.sin(a)*.2]],.018,.008,barkM,ban,5);
-    // a small juniper on the second peak
-    { const g=group(IS.x+.05,P.wy+.75,IS.z+.05,.6); g.scale.setScalar(.5); oldTree(SP.zhenbai,g,t); }
-    // a little azalea on the low islet, ferns, saxifrage and sweet flag in the clefts and at the waterline, moss low down
-    { const g=group(LO.x+.05,P.wy+.14,LO.z,0); pad(0,.1,0,.2,0x2f5427,g,t,9,.6); blossoms(scatter([[0,.1,0,.2]],22,.04),0xd85a8c,.02,m=>m>=2&&m<=4,g,'flat'); }
+    /* ---- 池中一座山：照中國山水的章法，主峰在後（靠西廂牆那側、偏南廳），次峰、配峰左右扶持，前山低平，再前面水裡兩三塊磯石；
+       峰頂不種樹，松樹、真柏、雀榆都長在山腰和崖邊，一株懸崖松探出水面；後面的樹葉色淡一點，拉出遠近。
+       主峰與次峰之間的山坳出水，三疊瀑布落進前面的水裡。 */
+    const IS={x:16.42,z:13.45,rx:.8,rz:.64};           // the island (an ellipse); the koi keep out of it
+    const inIsland=(x,z,m=0)=>((x-IS.x)/(IS.rx+m))**2+((z-IS.z)/(IS.rz+m))**2<1;
+    const cunTex=ctex(256,512,(g,w,h)=>{ g.fillStyle='#a19d94'; g.fillRect(0,0,w,h); const Rr=(k=>()=>(k=(k*48271)%2147483647)/2147483647)(57);
+      for(let k=0;k<150;k++){ const x=Rr()*w, y=Rr()*h, l=30+Rr()*120, dark=Rr()<.62; g.strokeStyle=dark?`rgba(70,68,62,${.15+Rr()*.3})`:`rgba(214,210,200,${.25+Rr()*.3})`; g.lineWidth=1+Rr()*(dark?3:2.5);
+        g.beginPath(); g.moveTo(x,y); g.lineTo(x+(Rr()-.5)*14,y+l*.5); g.lineTo(x+(Rr()-.5)*20,y+l); g.stroke(); }
+      for(let k=0;k<300;k++){ g.fillStyle=`rgba(${Rr()<.5?'90,104,66':'84,82,76'},${.1+Rr()*.2})`; g.fillRect(Rr()*w,Rr()*h,2+Rr()*4,2+Rr()*4); } });
+    const rockM=std(cunTex,1,1,{roughness:.95}), rockD=std(cunTex,1,1,{roughness:.95,color:0xcac6be}), rockL=std(cunTex,1,1,{roughness:.9,color:0xdedad2});
+    const rock=(r,sx,sy,sz,x,y,z,m=rockM,ry)=>{ const o=add(new THREE.Mesh(lumpy(new THREE.IcosahedronGeometry(r,2),.72,1.2),m),x,y,z,t); o.scale.set(sx,sy,sz); o.rotation.y=ry??rnd()*6; o.castShadow=true; return o; };
+    // a peak: stacked, tapering, leaning slabs, with ledges that step out (the 層次), returns the ledge points for plants
+    const peak=(x,z,H,r,lean,m)=>{ const ledges=[]; let y=P.wy-.05, px=x, pz=z, rr=r;
+      while(y<P.wy+H-.05){ const seg=Math.min(.42,P.wy+H-y); rock(rr,1.05,seg/rr*.62,.85,px,y+seg*.5,pz,m); 
+        if(rnd()<.85){ const a=rnd()*6.28, lx=px+Math.cos(a)*rr*.85, lz=pz+Math.sin(a)*rr*.7; rock(rr*.55,1.5,.28,1.2,lx,y+seg*.55,lz,rockD); ledges.push([lx,y+seg*.55+rr*.12,lz,a]); }
+        y+=seg*.82; px+=lean[0]*seg; pz+=lean[1]*seg; rr*=.8; }
+      return {top:[px,y,pz],ledges}; };
+    // the base: the island's shore of low flat stones all round
+    for(let i=0;i<14;i++){ const a=i/14*6.28+rnd()*.2, x=IS.x+Math.cos(a)*IS.rx*.82, z=IS.z+Math.sin(a)*IS.rz*.82; rock(.2+rnd()*.08,1.4,.42,1.1,x,P.wy-.04,z,i%2?rockD:rockM); }
+    rock(.55,1.35,.45,1.05,IS.x,P.wy-.02,IS.z,rockD);
+    const MAIN=peak(16.12,13.68,1.38,.27,[.04,.06],rockM);        // 主峰
+    const SEC =peak(16.78,13.78,.95,.23,[.06,.04],rockD);         // 次峰, a little behind and to the right
+    const LEFT=peak(15.72,13.42,.66,.2,[-.08,.02],rockM);         // 配峰
+    const FRONT=peak(16.92,13.12,.34,.22,[.04,-.02],rockL);       // 前山, low and flat
+    rock(.2,1.6,.5,1.2,15.95,P.wy+.12,13.1,rockL); rock(.16,1.3,.9,1,16.08,P.wy+.25,13.2);   // a low spur on the left front
+    // 磯石 out in the water
+    rock(.14,1.6,.55,1.2,17.42,P.wy-.02,12.42,rockD); rock(.09,1.3,.9,1,17.5,P.wy+.04,12.5);
+    rock(.11,1.5,.5,1.3,15.38,P.wy-.02,12.62,rockM); rock(.12,1.4,.6,1.2,15.35,P.wy-.02,14.38,rockD);
+    // moss on the ledges and in the hollows (never the peak tops' only green)
+    const moss=M(0x56693c,1); const mossAt=(x,y,z,n=4)=>{ for(let i=0;i<n;i++){ const m=new THREE.Mesh(new THREE.SphereGeometry(.03+rnd()*.03,7,5),moss); m.scale.y=.35; m.position.set(x+(rnd()-.5)*.14,y+rnd()*.02,z+(rnd()-.5)*.12); scene.add(m); } };
+    for(const L of [...MAIN.ledges,...SEC.ledges,...LEFT.ledges,...FRONT.ledges]) mossAt(L[0],L[1],L[2],3);
+    // pines: a curving trunk, horizontal branches, flat dark cloud-pads of needles (黑松)
+    const pine=(x,y,z,s,rot,shape='up',leaf=0x284526)=>{ const g=group(x,y,z,rot); g.scale.setScalar(s);
+      const T={leaf,r0:.07,r1:.022,flare:.12,lumps:13,flat:.34,trunk:null,branches:[],pads:[]};
+      if(shape==='cliff'){ T.trunk=[[0,0,0],[.12,.08,0],[.3,.05,.02],[.48,-.06,0],[.62,-.22,.03],[.7,-.38,0]];
+        T.branches=[[[[.3,.06,0],[.32,.2,-.12],[.28,.28,-.22]],.025,.01],[[[.5,-.06,0],[.58,.04,.14],[.66,.08,.22]],.022,.009]];
+        T.pads=[[.28,.3,-.24,.17],[.68,.1,.24,.16],[.72,-.36,0,.2],[.14,.16,.06,.13]]; }
+      else if(shape==='lean'){ T.trunk=[[0,0,0],[.06,.14,0],[.18,.3,.02],[.22,.48,0],[.34,.6,-.02]];
+        T.branches=[[[[.15,.26,0],[-.05,.36,.06],[-.2,.36,.1]],.025,.01],[[[.22,.44,0],[.42,.5,-.08],[.55,.48,-.1]],.022,.009]];
+        T.pads=[[-.2,.38,.1,.17],[.55,.5,-.1,.16],[.34,.66,-.02,.2],[.12,.5,.08,.13]]; }
+      else { T.trunk=[[0,0,0],[-.05,.16,0],[.05,.34,.02],[-.02,.52,0],[.04,.66,0]];
+        T.branches=[[[[0,.3,0],[-.24,.36,.04],[-.36,.34,0]],.024,.01],[[[.03,.46,0],[.24,.52,-.04],[.32,.5,0]],.02,.008]];
+        T.pads=[[-.36,.36,0,.16],[.32,.52,0,.15],[.02,.72,0,.18],[-.12,.56,.1,.12]]; }
+      T.pads=T.pads.map(([a,b,c,d])=>[a,b,c,d*1.35]); oldTree(T,g,t); return g; };
+    // a 雀榆 (Chinese elm), lighter, at the back for distance
+    const elm=(x,y,z,s,rot)=>{ const g=group(x,y,z,rot); g.scale.setScalar(s); oldTree({leaf:0x667f55,r0:.06,r1:.02,flare:.1,lumps:12,flat:.55,
+      trunk:[[0,0,0],[.08,.18,0],[-.02,.36,.03],[.06,.5,0]],branches:[[[[.02,.32,0],[-.2,.42,.02],[-.3,.46,0]],.02,.008]],pads:[[-.3,.48,0,.17],[.08,.6,0,.22],[.22,.48,.05,.14]]},g,t); return g; };
+    const ledge=(P,i)=>P.ledges[Math.min(i,P.ledges.length-1)]||[P.top[0],P.top[1]-.2,P.top[2]];
+    { const L=ledge(MAIN,1); pine(L[0]-.06,L[1],L[2]-.05,.95,Math.PI*.82,'cliff'); }        // 懸崖松 on the main peak's shoulder, out over the water to the front-left
+    { const L=ledge(SEC,0);  pine(L[0]+.04,L[1],L[2],.85,-.3,'lean'); }                      // on the second peak, leaning right
+    pine(16.98,P.wy+.3,13.05,.72,.4,'up'); pine(16.74,P.wy+.22,12.98,.52,2.2,'lean');         // 前山 two pines, near and low
+    { const L=ledge(LEFT,0); const g=group(L[0],L[1],L[2],.9); g.scale.setScalar(.58); oldTree(SP.zhenbai,g,t); }   // 真柏 with dead wood on the 配峰
+    elm(16.95,P.wy+.62,14.02,.75,1.2); elm(15.62,P.wy+.3,13.82,.6,-.6);                     // back layer, paler
+    { const L=ledge(MAIN,2); pine(L[0],L[1],L[2],.55,2.6,'lean',0x2f4e2c); }                // a small one high on the main peak, still below its top
+    // ferns, saxifrage and sweet flag at the waterline and in the clefts
     const ferns=(x,y,z,s)=>{ const f=group(x,y,z,rnd()*6); f.scale.setScalar(s); for(let k=0;k<4;k++){ const pl=new THREE.Mesh(new THREE.PlaneGeometry(.12,.24),fernM); pl.position.y=.08; pl.rotation.set(-.5-rnd()*.5,k*1.6+rnd(),0); f.add(pl); } };
-    for(const [dx,dz,y] of [[-.3,-.35,.6],[.35,-.3,.75],[.7,-.2,.45],[-.6,-.1,.4],[.2,-.4,1.1],[-.1,-.3,1.4],[1.0,-.05,.6],[-.85,.05,.35]]) ferns(MX+dx,P.wy+y,MZ+dz,1.1+rnd()*.5);
-    const sax=M(0x3f5f35,.8,{side:THREE.DoubleSide}); for(const [dx,dz,y] of [[.1,-.42,.5],[.55,-.32,.35],[-.45,-.25,.3],[1.05,-.1,.3]]){ const g=group(MX+dx,P.wy+y,MZ+dz,0); for(let k=0;k<5;k++){ const l=new THREE.Mesh(new THREE.CircleGeometry(.016+rnd()*.01,8),sax); l.rotation.x=-.5; l.position.set((rnd()-.5)*.08,.01,(rnd()-.5)*.06); l.rotation.z=rnd()*6; g.add(l); } }
-    const flag=M(0x5f8a3a,.7,{side:THREE.DoubleSide}); for(const [x,z] of [[15.05,13.6],[16.2,13.7],[17.65,13.85],[16.85,13.15],[15.4,14.9]]){ const g=group(x,P.wy-.02,z,rnd()*6); for(let k=0;k<11;k++){ const b=new THREE.Mesh(new THREE.PlaneGeometry(.012,.22+rnd()*.12),flag); b.geometry.translate(0,.12,0); b.rotation.set((rnd()-.5)*.5,k*.6,(rnd()-.5)*.5); g.add(b); } }
-    const moss=M(0x55663a,1); for(let i=0;i<26;i++){ const a=rnd()*6.28, r=.35+rnd()*.6, m=new THREE.Mesh(new THREE.SphereGeometry(.03+rnd()*.03,7,5),moss); m.scale.y=.4; m.position.set(MX+.3+Math.cos(a)*r,P.wy+.04+rnd()*.12,MZ+Math.sin(a)*r*.5); scene.add(m); }
-    // the waterfall: a stone lip high on the front of the main peak, a thin sheet of falling water, a cascade step, splash at the foot
-    { const WX=MX+.28, WZ=MZ-.36, TOP=P.wy+1.05, MID=P.wy+.42;
-      const lip=rock(.12,1.4,.35,1.1,WX,TOP+.02,WZ+.04,rockD); lip.userData=t; rock(.11,1.5,.4,1.2,WX+.03,MID+.02,WZ-.08,rockD);
-      rock(.16,1,2.2,.9,WX-.2,P.wy+.55,WZ+.06); rock(.14,1,2,.9,WX+.24,P.wy+.5,WZ+.04,rockD);       // the cheeks either side of the fall
-      const wTex=ctex(64,256,(g,w,h)=>{ g.clearRect(0,0,w,h); for(let i=0;i<90;i++){ const x=Math.random()*w, y=Math.random()*h, l=20+Math.random()*60; const gr=g.createLinearGradient(0,y,0,y+l); gr.addColorStop(0,'rgba(235,244,245,0)'); gr.addColorStop(.5,`rgba(235,244,245,${.35+Math.random()*.45})`); gr.addColorStop(1,'rgba(235,244,245,0)'); g.fillStyle=gr; g.fillRect(x,y,1+Math.random()*2.5,l); } });
-      wTex.wrapS=wTex.wrapT=THREE.RepeatWrapping;
-      const sheet=(w,y0,y1,z,rep)=>{ const tx=wTex.clone(); tx.needsUpdate=true; tx.repeat.set(1,rep);
-        const m=new THREE.Mesh(new THREE.PlaneGeometry(w,y0-y1),new THREE.MeshBasicMaterial({map:tx,transparent:true,opacity:.85,depthWrite:false,side:THREE.DoubleSide,color:0xdfeef0}));
-        m.position.set(WX,(y0+y1)/2,z); m.rotation.y=Math.PI; m.renderOrder=2; scene.add(m); ZL_DYN.push(m); return tx; };
-      const t1=sheet(.13,TOP,MID+.03,WZ-.06,1.4), t2=sheet(.17,MID,P.wy,WZ-.17,.9);
-      const foamM=new THREE.MeshBasicMaterial({color:0xf2f7f7,transparent:true,opacity:.5,depthWrite:false});
-      const foam=[0,1,2].map(i=>{ const f=new THREE.Mesh(new THREE.RingGeometry(.03,.07,16),foamM.clone()); f.rotation.x=-Math.PI/2; f.position.set(WX,P.wy+.006+i*.001,WZ-.2); scene.add(f); ZL_DYN.push(f); return f; });
-      const mist=new THREE.Mesh(new THREE.CircleGeometry(.12,16),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.35,depthWrite:false})); mist.rotation.x=-Math.PI/2; mist.position.set(WX,P.wy+.005,WZ-.2); scene.add(mist); ZL_DYN.push(mist);
-      ZL_ANIM.push(dt=>{ const k=performance.now()/1000; t1.offset.y=(k*1.6)%1; t2.offset.y=(k*1.9)%1;
-        foam.forEach((f,i)=>{ const ph=((k*.8+i/3)%1); f.scale.setScalar(.6+ph*2.6); f.material.opacity=.55*(1-ph); }); }); }
-    // a small pagoda and a hut on the mountain
-    const pagM=M(0xd9cfb8,.8), roofM=M(0x6a3b2a,.7);
-    const pag=group(MX+.95,P.wy+.82,MZ+.2,0); for(let i=0;i<3;i++){ const s=1-i*.22; bx(.08*s,.07,.08*s,pagM,0,i*.1+.035,0,null,pag); const r=cyl(.001,.085*s,.04,roofM,0,i*.1+.09,0,null,pag,4); r.rotation.y=Math.PI/4; }
-    const hut=group(MX-.72,P.wy+.45,MZ+.3,0); bx(.07,.06,.06,pagM,0,.03,0,null,hut); const hr=cyl(.001,.07,.05,roofM,0,.085,0,null,hut,4); hr.rotation.y=Math.PI/4;
-    // water lilies
-    const padM=M(0x3d6b2f,.6,{side:THREE.DoubleSide}); for(const [x,z,r] of [[17.6,12.2,.09],[15.2,12.35,.08],[17.75,13.4,.075],[15.15,13.25,.07],[16.0,12.1,.065]]){ const m=new THREE.Mesh(new THREE.CircleGeometry(r,14,.3,Math.PI*2-.3),padM); m.rotation.x=-Math.PI/2; m.rotation.z=rnd()*6; add(m,x,P.wy+.005,z); }
-    lathe([[0,0],[.025,.01],[.04,.035],[.03,.05]],M(0xf0b8c8,.5),17.6,P.wy+.01,12.2,null,scene,8);
-    // ---- koi: seven, each its own colours, wandering the open water in front of the rocks; a tail that beats with the speed
-    const SW={x0:P.x0+R+.25,x1:P.x1-R-.25,z0:P.z0+R+.25,z1:13.55};
-    const koiTex=(base,spots)=>ctex(128,64,(g,w,h)=>{ g.fillStyle=base; g.fillRect(0,0,w,h); const Rr=(k=>()=>(k=(k*48271)%2147483647)/2147483647)(base.length*7+spots.length*13);
+    for(const [x,z,y] of [[15.82,13.18,.08],[16.32,13.0,.1],[17.12,13.34,.12],[15.9,13.86,.3],[16.55,13.4,.5],[17.0,13.62,.3]]) ferns(x,P.wy+y,z,1+rnd()*.4);
+    const sax=M(0x3f5f35,.8,{side:THREE.DoubleSide}); for(const [x,z,y] of [[16.2,13.1,.05],[16.95,12.95,.06],[15.6,13.25,.04]]){ const g=group(x,P.wy+y,z,0); for(let k=0;k<6;k++){ const l=new THREE.Mesh(new THREE.CircleGeometry(.016+rnd()*.01,8),sax); l.rotation.x=-.5; l.position.set((rnd()-.5)*.1,.01,(rnd()-.5)*.08); l.rotation.z=rnd()*6; g.add(l); } }
+    const flag=M(0x5f8a3a,.7,{side:THREE.DoubleSide}); for(const [x,z] of [[15.75,12.95],[17.2,13.0],[17.45,13.62],[15.62,13.95],[17.48,12.5]]){ const g=group(x,P.wy-.02,z,rnd()*6); for(let k=0;k<11;k++){ const b=new THREE.Mesh(new THREE.PlaneGeometry(.012,.2+rnd()*.12),flag); b.geometry.translate(0,.11,0); b.rotation.set((rnd()-.5)*.5,k*.6,(rnd()-.5)*.5); g.add(b); } }
+    // water lilies in the open water round the island
+    const padM=M(0x3d6b2f,.6,{side:THREE.DoubleSide}); for(const [x,z,r] of [[17.6,12.15,.09],[15.25,12.2,.08],[17.68,14.4,.075],[15.2,13.5,.07],[17.62,13.3,.065]]){ const m=new THREE.Mesh(new THREE.CircleGeometry(r,14,.3,Math.PI*2-.3),padM); m.rotation.x=-Math.PI/2; m.rotation.z=rnd()*6; add(m,x,P.wy+.004,z); }
+    lathe([[0,0],[.025,.01],[.04,.035],[.03,.05]],M(0xf0b8c8,.5),17.6,P.wy+.01,12.15,null,scene,8);
+
+    /* ---- the waterfall: from the col between 主峰 and 次峰, three drops onto ledges and into the pool in front.
+       each drop is two sheets of streaked water scrolling at different speeds, a white lip where it breaks over the edge,
+       a foamy patch on each ledge, spray (points that fly and fall), a ring of ripples where it hits the pool, and a little mist. */
+    const WF={x:16.47,steps:[[P.wy+1.0,13.66],[P.wy+.62,13.5],[P.wy+.3,13.32],[P.wy,13.06]]};
+    for(let i=0;i<3;i++){ const [y0,z0]=WF.steps[i], [y1,z1]=WF.steps[i+1]; rock(.12,1.8,.32,1.3,WF.x,y1-.03,(z0+z1)/2+.02,rockD,0);   // the ledge each drop lands on
+      rock(.13,.9,(y0-y1)/.13*.55,.9,WF.x-.17,(y0+y1)/2,(z0+z1)/2+.04,rockM); rock(.12,.9,(y0-y1)/.12*.55,.9,WF.x+.17,(y0+y1)/2,(z0+z1)/2+.04,rockD); }   // the cheeks
+    const streak=(seed,a)=>{ const tx=ctex(64,256,(g,w,h)=>{ g.clearRect(0,0,w,h); const Rr=(k=>()=>(k=(k*48271)%2147483647)/2147483647)(seed);
+      g.fillStyle=`rgba(200,222,226,${a*.35})`; g.fillRect(4,0,w-8,h);
+      for(let i=0;i<110;i++){ const x=4+Rr()*(w-8), y=Rr()*h, l=18+Rr()*70; const gr=g.createLinearGradient(0,y,0,y+l); gr.addColorStop(0,'rgba(245,250,250,0)'); gr.addColorStop(.5,`rgba(245,250,250,${a*(.4+Rr()*.6)})`); gr.addColorStop(1,'rgba(245,250,250,0)'); g.fillStyle=gr; g.fillRect(x,y,1+Rr()*2.5,l);
+        if(y+l>h){ g.fillRect(x,y-h,1+Rr()*2.5,l); } } }); tx.wrapS=tx.wrapT=THREE.RepeatWrapping; return tx; };
+    const falls=[]; const wfMat=(tx,o)=>new THREE.MeshBasicMaterial({map:tx,transparent:true,opacity:o,depthWrite:false,side:THREE.DoubleSide,color:0xe8f3f4});
+    for(let i=0;i<3;i++){ const [y0,z0]=WF.steps[i], [y1,z1]=WF.steps[i+1], w=.14+i*.04, len=Math.hypot(y0-y1,(z0-z1)*.3);
+      // a slightly bowed sheet: the water leaves the lip, curves out, then drops
+      const geo=new THREE.PlaneGeometry(w,len,1,8), a=geo.attributes.position; for(let k=0;k<a.count;k++){ const v=(a.getY(k)+len/2)/len; a.setZ(k,-Math.sin((1-v)*Math.PI*.5)*.05*(1+i*.3)); } geo.computeVertexNormals();
+      for(const [seed,sp,o,dz] of [[11+i,1.6+i*.2,.95,0],[29+i,2.4+i*.25,.7,-.008]]){ const tx=streak(seed,1); tx.repeat.set(1,len*2.2); const m=new THREE.Mesh(geo,wfMat(tx,o)); m.position.set(WF.x,(y0+y1)/2,z0-.06+dz); m.rotation.y=Math.PI; m.rotation.x=Math.atan2((z0-z1)*.3,y0-y1)*0; m.renderOrder=3; scene.add(m); ZL_DYN.push(m); falls.push({tx,sp}); }
+      const lipM=new THREE.Mesh(new THREE.BoxGeometry(w+.02,.012,.05),new THREE.MeshBasicMaterial({color:0xf4f9f9,transparent:true,opacity:.75,depthWrite:false})); lipM.position.set(WF.x,y0+.004,z0-.04); scene.add(lipM); ZL_DYN.push(lipM);
+      // foam on the ledge (or the pool) it lands on
+      const foamTx=streak(50+i,.8); foamTx.repeat.set(1,.6); const fm=new THREE.Mesh(new THREE.CircleGeometry(.09+i*.03,16),wfMat(foamTx,.7)); fm.rotation.x=-Math.PI/2; fm.position.set(WF.x,y1+.01,z1-.04); scene.add(fm); ZL_DYN.push(fm); falls.push({tx:foamTx,sp:.5,spin:fm}); }
+    // the spray: droplets thrown up where each drop lands
+    const SPN=150, sprayG=new THREE.BufferGeometry(), sprayP=new Float32Array(SPN*3), sprayV=new Float32Array(SPN*3), sprayL=new Float32Array(SPN);
+    sprayG.setAttribute('position',new THREE.BufferAttribute(sprayP,3));
+    const spray=new THREE.Points(sprayG,new THREE.PointsMaterial({color:0xf2f8f8,size:.014,transparent:true,opacity:.75,depthWrite:false})); spray.frustumCulled=false; scene.add(spray); ZL_DYN.push(spray);
+    const respawn=k=>{ const s=1+((k*7)%3), [y,z]=WF.steps[s], wdt=.14+(s-1)*.04; sprayP[k*3]=WF.x+(Math.random()-.5)*wdt; sprayP[k*3+1]=y+.01; sprayP[k*3+2]=z-.04+(Math.random()-.5)*.05;
+      sprayV[k*3]=(Math.random()-.5)*.35; sprayV[k*3+1]=.25+Math.random()*.45*(s===3?1.2:.8); sprayV[k*3+2]=-.05-Math.random()*.3; sprayL[k]=.3+Math.random()*.5; };
+    for(let k=0;k<SPN;k++){ respawn(k); sprayL[k]=Math.random()*.6; }
+    const mist=new THREE.Sprite(new THREE.SpriteMaterial({map:ctex(64,64,(g,w,h)=>{ const gr=g.createRadialGradient(32,32,2,32,32,32); gr.addColorStop(0,'rgba(255,255,255,.55)'); gr.addColorStop(1,'rgba(255,255,255,0)'); g.fillStyle=gr; g.fillRect(0,0,w,h); }),transparent:true,depthWrite:false,opacity:.35}));
+    mist.scale.set(.45,.3,1); mist.position.set(WF.x,P.wy+.1,13.0); scene.add(mist); ZL_DYN.push(mist);
+
+    /* ---- ripples: a pool of rings that spread and fade (where the fall hits, where a koi's mouth breaks the surface, where feed lands) */
+    const RIP=[]; for(let i=0;i<28;i++){ const m=new THREE.Mesh(new THREE.RingGeometry(.9,1,28),new THREE.MeshBasicMaterial({color:0xeef6f4,transparent:true,opacity:0,depthWrite:false})); m.rotation.x=-Math.PI/2; m.visible=false; scene.add(m); ZL_DYN.push(m); RIP.push({m,age:9,life:1,size:.1,a:.5}); }
+    let ripI=0; const ripple=(x,z,size=.12,a=.45,life=1.4)=>{ const r=RIP[ripI=(ripI+1)%RIP.length]; r.m.position.set(x,P.wy+.006,z); r.age=0; r.life=life; r.size=size; r.a=a; r.m.visible=true; };
+    // the water surface itself moves: a normal map that drifts
+    const nTex=ctex(256,256,(g,w,h)=>{ const id=g.createImageData(w,h), H=(x,y)=>Math.sin(x*.09+Math.sin(y*.05)*2)*.5+Math.sin(y*.11+x*.03)*.4+Math.sin((x+y)*.17)*.25;
+      for(let y=0;y<h;y++) for(let x=0;x<w;x++){ const dx=H(x+1,y)-H(x-1,y), dy=H(x,y+1)-H(x,y-1), i=(y*w+x)*4; id.data[i]=128+dx*90; id.data[i+1]=128+dy*90; id.data[i+2]=255; id.data[i+3]=255; } g.putImageData(id,0,0); },{color:false});
+    nTex.wrapS=nTex.wrapT=THREE.RepeatWrapping; nTex.repeat.set(3,3); water.material.normalMap=nTex; water.material.normalScale=new THREE.Vector2(.35,.35); water.material.needsUpdate=true;
+    /* ---- koi: seven, each its own colours; they swim the ring of water round the island.
+       互動：走近池邊（慢慢走或坐在池邊）牠們會游過來，嘴探出水面開合討食；撒飼料，各自搶最近的一粒，浮上來吃，水面一圈漣漪；
+       跑過池邊或在池邊跳，牠們受驚往對面散開、沉下去，過一陣子才回來；點一尾魚看牠的品種名（後台 texts 的 vgkoi1–7）。 */
+    const IN={x0:P.x0+R+.12,x1:P.x1-R-.12,z0:P.z0+R+.12,z1:P.z1-R-.12};
+    const outIsland=(x,z,m=.14)=>{ if(!inIsland(x,z,m)) return [x,z]; const a=Math.atan2((z-IS.z)/(IS.rz+m),(x-IS.x)/(IS.rx+m)); return [IS.x+Math.cos(a)*(IS.rx+m+.01),IS.z+Math.sin(a)*(IS.rz+m+.01)]; };
+    const clampW=(x,z)=>outIsland(Math.min(IN.x1,Math.max(IN.x0,x)),Math.min(IN.z1,Math.max(IN.z0,z)));
+    const ringPt=()=>{ for(;;){ const x=IN.x0+rnd()*(IN.x1-IN.x0), z=IN.z0+rnd()*(IN.z1-IN.z0); if(!inIsland(x,z,.2)) return [x,z]; } };
+    const koiTex=(base,spots,seed)=>ctex(128,64,(g,w,h)=>{ g.fillStyle=base; g.fillRect(0,0,w,h); const Rr=(k=>()=>(k=(k*48271)%2147483647)/2147483647)(seed);
       for(const [c,n,sz] of spots) for(let i=0;i<n;i++){ g.fillStyle=c; g.beginPath(); g.ellipse(10+Rr()*(w-30),h*(.15+Rr()*.5),sz*(.6+Rr()*.8),sz*(.5+Rr()*.6),Rr()*3,0,Math.PI*2); g.fill(); }
+      if(base==='#7d8c95'){ g.strokeStyle='rgba(30,40,50,.45)'; for(let x=0;x<w;x+=6){ for(let y=4;y<h*.6;y+=6){ g.beginPath(); g.arc(x+(y%12?3:0),y,3,0,Math.PI); g.stroke(); } } }   // 淺黃's net of scales
       g.fillStyle='rgba(255,255,255,.18)'; g.fillRect(0,h*.75,w,h*.25); });
     const KOI=[['#f4f1ea',[['#d2381e',4,11]]],['#f4f1ea',[['#d2381e',3,10],['#1c1a18',4,5]]],['#1d1b19',[['#d2381e',3,9],['#f1eee6',3,7]]],['#e8b53a',[]],['#e46a1f',[['#f6d6a8',2,6]]],['#dcdad3',[]],['#7d8c95',[['#c8502a',2,8]]]];
-    const fish=KOI.map(([b,s],i)=>{ const g=new THREE.Group(), tex=koiTex(b,s), mat=new THREE.MeshStandardMaterial({map:tex,roughness:.35,metalness:b==='#dcdad3'||b==='#e8b53a'?.35:.05});
-      const body=new THREE.Mesh(new THREE.SphereGeometry(.05,16,10),mat); body.scale.set(3.2,.85,1.05); g.add(body);
+    const mouthM=new THREE.MeshStandardMaterial({color:0x3a2622,roughness:.6});
+    const fish=KOI.map(([b,s],i)=>{ const g=new THREE.Group(), mat=new THREE.MeshStandardMaterial({map:koiTex(b,s,i*31+7),roughness:.35,metalness:b==='#dcdad3'||b==='#e8b53a'?.35:.05});
+      const body=new THREE.Mesh(new THREE.SphereGeometry(.05,16,10),mat); body.scale.set(3.2,.85,1.05); body.userData={type:'koi',fish:i}; g.add(body); pickables.push(body);
       const finM=new THREE.MeshStandardMaterial({color:b==='#1d1b19'?0x2a2826:0xf0e6da,roughness:.5,transparent:true,opacity:.75,side:THREE.DoubleSide});
       const tail=new THREE.Group(); tail.position.x=.15; g.add(tail); const tf=new THREE.Mesh(new THREE.CircleGeometry(.055,12,-.9,1.8),finM); tf.rotation.y=Math.PI/2; tf.rotation.x=Math.PI/2; tf.position.x=.04; tail.add(tf);
-      for(const s of [-1,1]){ const pf=new THREE.Mesh(new THREE.CircleGeometry(.03,8,0,1.6),finM); pf.position.set(-.06,-.02,s*.05); pf.rotation.x=-Math.PI/2; pf.rotation.z=s>0?Math.PI*.9:-.2; g.add(pf); }
+      const pecs=[-1,1].map(sd=>{ const pf=new THREE.Mesh(new THREE.CircleGeometry(.03,8,0,1.6),finM); pf.position.set(-.06,-.02,sd*.05); pf.rotation.x=-Math.PI/2; pf.rotation.z=sd>0?Math.PI*.9:-.2; g.add(pf); return pf; });
+      const mouth=new THREE.Mesh(new THREE.CylinderGeometry(.011,.013,.012,10,1,true),mouthM); mouth.rotation.z=Math.PI/2; mouth.position.x=-.158; g.add(mouth);
       const sc=.9+((i*37)%5)*.12; g.scale.setScalar(sc); scene.add(g); ZL_DYN.push(g);
-      const f={g,tail,x:SW.x0+rnd()*(SW.x1-SW.x0),z:SW.z0+rnd()*(SW.z1-SW.z0),h:rnd()*6.28,sp:.12,tx:0,tz:0,y:P.wy-.1-((i*13)%3)*.035,ph:rnd()*6,pause:0}; f.tx=f.x; f.tz=f.z; return f; });
-    const FEED={until:0,x:0,z:0,pellets:[]}; const pelM=M(0x9a6a3a,.8);
-    window.__koiAct=(u,hit)=>{ const p=hit&&hit.point; if(!p) return; if(Math.hypot(ME.x-p.x,ME.z-p.z)>4){ toast((VRT.vgfeedfar&&VRT.vgfeedfar.body)||'走近池邊才撒得到。'); return; }
-      FEED.until=performance.now()+15000; FEED.x=Math.min(SW.x1,Math.max(SW.x0,p.x)); FEED.z=Math.min(SW.z1,Math.max(SW.z0,p.z));
-      for(const q of FEED.pellets) scene.remove(q.m); FEED.pellets=[]; for(let i=0;i<14;i++){ const m=new THREE.Mesh(new THREE.SphereGeometry(.009,5,3),pelM); m.position.set(FEED.x+(rnd()-.5)*.35,P.wy+.004,FEED.z+(rnd()-.5)*.35); scene.add(m); FEED.pellets.push({m}); }
+      const [x,z]=ringPt(); return {g,tail,mouth,pecs,x,z,h:rnd()*6.28,sp:.12,tx:x,tz:z,y:.2+((i*13)%3)*.03,cy:.22,pitch:0,ph:rnd()*6,pause:0,eat:0,lazy:i===2||i===5,join:i*.7+rnd()*1.2,rip:0}; });
+    const FEED={until:0,pellets:[]}; const pelM=M(0x9a6a3a,.8);
+    const MOOD={beg:0,begX:0,begZ:0,scare:0,calm:0};
+    window.__koiAct=(u,hit)=>{ const p=hit&&hit.point;
+      if(u&&u.fish!=null){ const k=VRT['vgkoi'+(u.fish+1)]; const f=fish[u.fish]; f.pause=1.5; toast(k?(k.title+'：'+k.body):'錦鯉',5000); return; }
+      if(!p) return; if(Math.hypot(ME.x-p.x,ME.z-p.z)>4){ toast((VRT.vgfeedfar&&VRT.vgfeedfar.body)||'走近池邊才撒得到。'); return; }
+      const [fx,fz]=clampW(p.x,p.z); FEED.until=performance.now()+30000;
+      for(let i=0;i<12;i++){ const [x,z]=clampW(fx+(rnd()-.5)*.4,fz+(rnd()-.5)*.4); const m=new THREE.Mesh(new THREE.SphereGeometry(.009,5,3),pelM); m.position.set(x,P.wy+.004,z); scene.add(m); FEED.pellets.push({m,vx:0,vz:0}); ripple(x,z,.04,.35,.8); }
       toast((VRT.vgfeed&&VRT.vgfeed.body)||'撒了一把飼料，錦鯉都游過來了。',3000); };
     ACTION_TYPES.add('koi');
+
+    /* ---- the sound of the falling water: made in the browser (filtered noise), louder the closer you stand */
+    const SND={g:null,ok:false}; const sndStart=()=>{ if(SND.ok) return; try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); const sr=actx.sampleRate, n=sr*4, buf=actx.createBuffer(2,n,sr);
+      for(let c=0;c<2;c++){ const d=buf.getChannelData(c); let b0=0,b1=0,b2=0; for(let i=0;i<n;i++){ const w=Math.random()*2-1; b0=.99765*b0+w*.099; b1=.963*b1+w*.2965; b2=.57*b2+w*1.0527; d[i]=(b0+b1+b2+w*.1848)*.12*(1+.25*Math.sin(i/sr*7.3+c)*Math.sin(i/sr*2.1)); } }
+      const src=actx.createBufferSource(); src.buffer=buf; src.loop=true; const hp=actx.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=380; const lp=actx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=3800; lp.Q.value=.4;
+      SND.g=actx.createGain(); SND.g.gain.value=0; src.connect(hp).connect(lp).connect(SND.g).connect(actx.destination); src.start(); SND.ok=true; }catch{} };
+    addEventListener('pointerdown',()=>{ if(Math.hypot(ME.x-WF.x,ME.z-13.2)<9) sndStart(); try{ actx&&actx.resume(); }catch{} },true);
+
     // night: a warm light hidden at the waterline washing up the rocks, one on the falling water, and a soft glow under the water so the koi show
-    const up=new THREE.SpotLight(0xffd29a,0,4.5,.75,.6,1.5); up.position.set(16.9,P.wy+.08,12.9); up.target.position.set(MX,P.wy+1.2,MZ); scene.add(up); scene.add(up.target);
-    const fallL=new THREE.SpotLight(0xfff0d8,0,2.5,.45,.5,1.5); fallL.position.set(MX+.3,P.wy+.06,MZ-.9); fallL.target.position.set(MX+.28,P.wy+.7,MZ-.36); scene.add(fallL); scene.add(fallL.target);
-    const under=new THREE.PointLight(0xbfe6dc,0,2.6,1.6); under.position.set(16.4,P.wy-.18,12.5); scene.add(under);
+    const up=new THREE.SpotLight(0xffd29a,0,4.5,.75,.6,1.5); up.position.set(17.5,P.wy+.08,12.1); up.target.position.set(16.2,P.wy+1.0,13.6); scene.add(up); scene.add(up.target);
+    const up2=new THREE.SpotLight(0xffe2b8,0,3.5,.6,.6,1.5); up2.position.set(15.3,P.wy+.06,12.3); up2.target.position.set(15.9,P.wy+.7,13.5); scene.add(up2); scene.add(up2.target);
+    const fallL=new THREE.SpotLight(0xf2f8ff,0,2.5,.4,.5,1.5); fallL.position.set(WF.x+.1,P.wy+.06,12.5); fallL.target.position.set(WF.x,P.wy+.55,13.45); scene.add(fallL); scene.add(fallL.target);
+    const under=new THREE.PointLight(0xbfe6dc,0,2.8,1.6); under.position.set(16.45,P.wy-.2,12.4); scene.add(under);
     const glowM=new THREE.MeshBasicMaterial({color:0x9fd2c4,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending});
     const glow=new THREE.Mesh(new THREE.PlaneGeometry(W-2*R-.1,D-2*R-.1),glowM); glow.rotation.x=-Math.PI/2; glow.position.set(cx,.08,cz); scene.add(glow); ZL_DYN.push(glow);
     const nightK=()=>SKY_DAY<.35?1:SKY_DAY<.6?(.6-SKY_DAY)/.25:0;
-    ZL_ANIM.push(dt=>{ const now=performance.now(), feeding=now<FEED.until; dt=Math.min(dt,.1);
-      for(const f of fish){ if(feeding){ f.tx=FEED.x+Math.sin(f.ph*.1+now/900)*.2; f.tz=FEED.z+Math.cos(f.ph*.1+now/800)*.2; f.pause=0; }
-        else if(Math.hypot(f.tx-f.x,f.tz-f.z)<.15){ if(f.pause<=0&&rnd()<.35) f.pause=1+rnd()*3; f.tx=SW.x0+rnd()*(SW.x1-SW.x0); f.tz=SW.z0+rnd()*(SW.z1-SW.z0); }
-        if(f.pause>0){ f.pause-=dt; }
-        const want=Math.atan2(f.tz-f.z,f.tx-f.x); let dh=want-f.h; dh=Math.atan2(Math.sin(dh),Math.cos(dh)); f.h+=dh*Math.min(1,dt*(feeding?3.2:1.4));
-        const tsp=f.pause>0?.02:feeding?.42:.13+.05*Math.sin(f.ph+now/2300); f.sp+=(tsp-f.sp)*Math.min(1,dt*1.5);
-        f.x+=Math.cos(f.h)*f.sp*dt; f.z+=Math.sin(f.h)*f.sp*dt; f.x=Math.min(SW.x1+.1,Math.max(SW.x0-.1,f.x)); f.z=Math.min(SW.z1+.1,Math.max(SW.z0-.1,f.z));
-        f.ph+=dt*(3+f.sp*22); f.g.position.set(f.x,f.y+(feeding?.06:0),f.z); f.g.rotation.y=-f.h+Math.PI; f.tail.rotation.y=Math.sin(f.ph)*(.25+f.sp*1.6); }
-      if(FEED.pellets.length) for(let i=FEED.pellets.length-1;i>=0;i--){ const q=FEED.pellets[i]; for(const f of fish){ if(Math.hypot(f.x-q.m.position.x,f.z-q.m.position.z)<.07){ scene.remove(q.m); FEED.pellets.splice(i,1); break; } } }
-      const nk=nightK(); up.intensity=3*nk; fallL.intensity=2.2*nk; under.intensity=1.6*nk*(1+.08*Math.sin(now/900)); glowM.opacity=.22*nk; up.visible=fallL.visible=under.visible=nk>0; });
+
+    const poolDist=(x,z)=>Math.hypot(Math.max(P.x0-x,0,x-P.x1),Math.max(P.z0-z,0,z-P.z1));
+    let fallRip=0, lastMe={x:ME.x,z:ME.z};
+    ZL_ANIM.push(dt=>{ dt=Math.min(dt,.1); const now=performance.now(), k=now/1000;
+      const near=poolDist(ME.x,ME.z); if(near>9&&!SND.ok) return;
+      // the waterfall
+      for(const f of falls){ f.tx.offset.y=(k*f.sp)%1; if(f.spin) f.spin.rotation.z=k*.6; }
+      for(let i=0;i<SPN;i++){ sprayL[i]-=dt; if(sprayL[i]<=0||sprayP[i*3+1]<P.wy){ respawn(i); continue; } sprayV[i*3+1]-=2.6*dt; sprayP[i*3]+=sprayV[i*3]*dt; sprayP[i*3+1]+=sprayV[i*3+1]*dt; sprayP[i*3+2]+=sprayV[i*3+2]*dt; }
+      sprayG.attributes.position.needsUpdate=true; mist.material.opacity=.25+.1*Math.sin(k*1.3);
+      if((fallRip-=dt)<=0){ fallRip=.32+rnd()*.2; ripple(WF.x+(rnd()-.5)*.08,13.0+(rnd()-.5)*.05,.06,.5,1.6); }
+      for(const r of RIP){ if(!r.m.visible) continue; r.age+=dt; const q=r.age/r.life; if(q>=1){ r.m.visible=false; continue; } const s=r.size*(.3+q*2.2); r.m.scale.set(s,s,s); r.m.material.opacity=r.a*(1-q)*(1-q); }
+      water.material.normalMap.offset.set(k*.012,k*.008);
+      // the sound
+      if(SND.ok){ const d=Math.hypot(ME.x-WF.x,ME.z-13.2); SND.g.gain.value+=(Math.max(0,Math.min(.5,.5*(1-(d-.6)/7)))**1.5-SND.g.gain.value)*Math.min(1,dt*3); }
+      // what the person at the pool is doing
+      const sp=Math.hypot(ME.x-lastMe.x,ME.z-lastMe.z)/Math.max(dt,.001); lastMe={x:ME.x,z:ME.z};
+      if(near<2.2&&((sp>3.2&&sp<9)||ME.jy>0)&&now>MOOD.scare){ MOOD.scare=now+3800; MOOD.calm=now+9000; for(const f of fish){ const dx=f.x-ME.x, dz=f.z-ME.z, d=Math.hypot(dx,dz)||1; [f.tx,f.tz]=clampW(f.x+dx/d*1.6,f.z+dz/d*1.6); f.pause=0; } }
+      const scared=now<MOOD.scare, feeding=FEED.pellets.length>0&&now<FEED.until;
+      if(!feeding&&FEED.pellets.length&&now>=FEED.until){ for(const q of FEED.pellets) scene.remove(q.m); FEED.pellets=[]; }
+      const begging=!scared&&!feeding&&now>MOOD.calm&&near<1.1&&sp<1.6;
+      if(begging){ if(!MOOD.beg) MOOD.beg=now; [MOOD.begX,MOOD.begZ]=clampW(ME.x,ME.z); } else MOOD.beg=0;
+      for(const q of FEED.pellets){ q.vx+=(rnd()-.5)*.02*dt; q.vz+=(rnd()-.5)*.02*dt; const [x,z]=clampW(q.m.position.x+q.vx,q.m.position.z+q.vz); q.m.position.x=x; q.m.position.z=z; }
+      fish.forEach((f,i)=>{ let surf=false;
+        if(scared){ f.cy=.1; }
+        else if(feeding){ let best=null, bd=9; for(const q of FEED.pellets){ const d=Math.hypot(q.m.position.x-f.x,q.m.position.z-f.z); if(d<bd){ bd=d; best=q; } }
+          if(best){ f.tx=best.m.position.x; f.tz=best.m.position.z; surf=bd<.35; if(bd<.07){ scene.remove(best.m); FEED.pellets.splice(FEED.pellets.indexOf(best),1); ripple(best.m.position.x,best.m.position.z,.07,.55,1.2); f.eat=.5; } } }
+        else if(begging&&!f.lazy&&now-MOOD.beg>f.join*1000){ const off=(i-3)*.13; [f.tx,f.tz]=clampW(MOOD.begX+(Math.abs(MOOD.begX-IN.x0)<.05||Math.abs(MOOD.begX-IN.x1)<.05?0:off),MOOD.begZ+(Math.abs(MOOD.begZ-IN.z0)<.05||Math.abs(MOOD.begZ-IN.z1)<.05?0:off)); surf=Math.hypot(f.tx-f.x,f.tz-f.z)<.3; }
+        else { f.cy=.2+((i*13)%3)*.03; if(Math.hypot(f.tx-f.x,f.tz-f.z)<.15){ if(f.pause<=0&&rnd()<.3) f.pause=1+rnd()*3; [f.tx,f.tz]=ringPt(); } }
+        if(surf) f.cy=P.wy-.04; else if(!scared&&(feeding||begging)) f.cy=.26;
+        if(f.pause>0) f.pause-=dt; if(f.eat>0) f.eat-=dt;
+        // steer: towards the target, round the island, apart from the others
+        let ax=f.tx-f.x, az=f.tz-f.z; const ad=Math.hypot(ax,az)||1; ax/=ad; az/=ad;
+        const ix=f.x-IS.x, iz=f.z-IS.z, ie=(ix/(IS.rx+.25))**2+(iz/(IS.rz+.25))**2; if(ie<1.6){ const n=Math.hypot(ix,iz)||1, w=(1.6-ie)*1.4; ax+=ix/n*w; az+=iz/n*w; }
+        for(const o of fish){ if(o===f) continue; const dx=f.x-o.x, dz=f.z-o.z, d=Math.hypot(dx,dz); if(d<.16&&d>0){ ax+=dx/d*(.16-d)*6; az+=dz/d*(.16-d)*6; } }
+        const want=Math.atan2(az,ax); let dh=want-f.h; dh=Math.atan2(Math.sin(dh),Math.cos(dh)); f.h+=dh*Math.min(1,dt*(scared?4.5:feeding?3.2:1.5));
+        const arrived=Math.hypot(f.tx-f.x,f.tz-f.z)<(surf?.06:.1);
+        const tsp=scared?.95:f.pause>0?.02:(feeding||begging)?(arrived?.03:.38):.13+.05*Math.sin(f.ph+k/2.3); f.sp+=(tsp-f.sp)*Math.min(1,dt*(scared?4:1.5));
+        let nx=f.x+Math.cos(f.h)*f.sp*dt, nz=f.z+Math.sin(f.h)*f.sp*dt; [nx,nz]=outIsland(Math.min(IN.x1+.06,Math.max(IN.x0-.06,nx)),Math.min(IN.z1+.06,Math.max(IN.z0-.06,nz)),.1); f.x=nx; f.z=nz;
+        f.y+=(f.cy-f.y)*Math.min(1,dt*(scared?3:1.2)); const tp=surf?.32:0; f.pitch+=(tp-f.pitch)*Math.min(1,dt*2);
+        f.ph+=dt*(3+f.sp*22); f.g.position.set(f.x,f.y,f.z); f.g.rotation.set(0,-f.h+Math.PI,-f.pitch); f.tail.rotation.y=Math.sin(f.ph)*(.22+f.sp*1.6);
+        for(const [j,pf] of f.pecs.entries()) pf.rotation.y=Math.sin(f.ph*.5+j)*.3;
+        // the mouth opens and shuts at the surface, and each gulp leaves a ring
+        const gulp=surf&&f.y>P.wy-.07; f.mouth.scale.set(1,gulp?1+.9*Math.max(0,Math.sin(k*7+i)):1,1);
+        if(gulp&&(f.rip-=dt)<=0){ f.rip=.6+rnd()*.5; const hx=f.x+Math.cos(f.h)*.14*f.g.scale.x, hz=f.z+Math.sin(f.h)*.14*f.g.scale.x; ripple(hx,hz,.05,.45,1.1); }
+      });
+      const nk=nightK(); up.intensity=3*nk; up2.intensity=1.6*nk; fallL.intensity=2.2*nk; under.intensity=1.6*nk*(1+.08*Math.sin(now/900)); glowM.opacity=.22*nk; up.visible=up2.visible=fallL.visible=under.visible=nk>0; });
     // sitting on the rim: the front edge and the east edge, facing the water
     if(!SEAT_KIND.poolrim) SEAT_KIND.poolrim={eye:1.08,pitch:-.25,front:false,sink:-.43,label:'小坐',hello:(VRT.vgsit&&VRT.vgsit.body)||'在池邊坐下，看錦鯉。',status:()=>(VRT.vgsit&&VRT.vgsit.title)||'在池邊看錦鯉'};
     for(const x of [15.35,16.45,17.55]){ const si=addSeat(x,P.z0+R/2,Math.PI,'poolrim','池邊'); SEATS[si].ap={x,z:P.z0-.5}; }
@@ -378,17 +484,17 @@
   place(SH.W,22.9,2.05,[['langyu','vglangyu',1.15,.25,0],['adenium','vgadenium',1.3,.75,0],['jiuli','vgjiuli',.7,.5,1],['fujiancha','vgfujiancha',.65,.2,2],['adenium','vgadenium',.8,.8,2]],Math.PI+.3);
   place(SH.GW,12.05,15.25-SD-12.05,[['huangmei','vghuangmei',.85,.22,0],['bougain','vgbougain',.65,.7,0],['jimu','vgjimu',.85,.45,1],['jinju','vgjinju',.4,.2,2],['yangtao','vgyangtao',.55,.75,2]],-Math.PI/2);
 
-  // 兩廂明間門邊（靠過廳那側）：一對藤編搖椅夾一張小几，椅背靠牆、面向院子
+  // 榕樹下一張藤編搖椅配小几，坐下面向過廳、一進
   { const weave=std(ctex(128,128,(g,w,h)=>{ g.fillStyle='#4a3622'; g.fillRect(0,0,w,h); for(let y=0;y<h;y+=6){ g.fillStyle=y%12?'#8c6a40':'#7d5e38'; g.fillRect(0,y+1,w,4);
       g.fillStyle='rgba(70,50,30,.35)'; for(let x=(y%12?0:8);x<w;x+=16) g.fillRect(x,y+1,2,4); } }),3,6,{roughness:.8,side:THREE.DoubleSide}),
       frame=M(0x6b5642,.55), cap=M(0x1e1e1e,.5);
-    if(!SEAT_KIND.rattan) SEAT_KIND.rattan={eye:1.0,pitch:.02,front:true,sink:-.47,label:'小坐',hello:(VRT.vgrattan&&VRT.vgrattan.body)||'在簷下的搖椅坐下。',status:()=>(VRT.vgrattan&&VRT.vgrattan.title)||'在簷下搖椅上坐著'};
+    if(!SEAT_KIND.rattan) SEAT_KIND.rattan={eye:1.0,pitch:.02,front:true,sink:-.47,label:'小坐',hello:(VRT.vgrattan&&VRT.vgrattan.body)||'在榕樹下的搖椅坐下。',status:()=>(VRT.vgrattan&&VRT.vgrattan.title)||'在榕樹下搖椅上坐著'};
     // in the chair's own frame the front is -z: a low lip, the seat, a tall back leaning toward +z
     const prof=new THREE.CatmullRomCurve3([[0,.5,-.52],[0,.42,-.32],[0,.38,-.08],[0,.44,.16],[0,.72,.34],[0,1.06,.47]].map(q=>V3(...q)));
     const sling=(()=>{ const N=28, W=.58, pos=[], uv=[], idx=[]; let len=0, prev=null;
       for(let i=0;i<=N;i++){ const p=prof.getPointAt(i/N); if(prev) len+=p.distanceTo(prev); prev=p; for(const u of [0,1]){ pos.push((u-.5)*W,p.y,p.z); uv.push(u,len); } }
       for(let i=0;i<N;i++){ const a=i*2; idx.push(a,a+1,a+2,a+1,a+3,a+2); } const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.setIndex(idx); g.computeVertexNormals(); return g; })();
-    const chair=(x,z,yaw)=>{ const si=addSeat(x,z,yaw,'rattan','搖椅'), g=group(x,0,z,yaw===0?0:Math.PI), t={type:'seat',si};
+    const chair=(x,z,yaw)=>{ const si=addSeat(x,z,yaw,'rattan','搖椅'), g=group(x,0,z,yaw), t={type:'seat',si};
       const sl=new THREE.Mesh(sling,weave); sl.castShadow=true; sl.userData=t; g.add(sl); pickables.push(sl);
       for(const sx of [-1,1]){ const X=sx*.27;
         limb([[X,.05,-.62],[X,.02,-.3],[X,.01,0],[X,.02,.3],[X,.05,.62]],.018,.018,frame,g,6);                       // rocker
@@ -397,11 +503,10 @@
         const pts=[]; for(let i=3;i<=17;i++){ const p=prof.getPointAt(i/28); pts.push([X+sx*.02,p.y-.025,p.z]); } limb(pts,.014,.014,frame,g,5); }   // side rails
       // the small woven pad at the front
       const padG=new THREE.CylinderGeometry(.3,.3,.5,16,1,true,-.7,1.4); const pad=new THREE.Mesh(padG,weave); pad.rotation.z=Math.PI/2; pad.rotation.y=Math.PI/2; pad.position.set(0,.72,-.18); pad.scale.set(1,.55,1); g.add(pad);
-      const ap=yaw===0?{x,z:z-.9}:{x,z:z+.9}; SEATS[si].ap=ap;
-      OB(x-.32,x+.32,z-.62,z+.62); };
+      SEATS[si].ap={x:x-Math.sin(yaw)*.95,z:z-Math.cos(yaw)*.95};
+      const sw=Math.abs(Math.sin(yaw))>.7; OB(x-(sw?.62:.32),x+(sw?.62:.32),z-(sw?.32:.62),z+(sw?.32:.62)); };
     const table=(x,z)=>{ cyl(.18,.18,.03,cedar,x,.48,z,tag('vgrattan')); cyl(.025,.03,.48,cedarD,x,.24,z,null,scene,6); cyl(.12,.14,.02,cedarD,x,.01,z,null,scene,10); OB(x-.18,x+.18,z-.18,z+.18); };
-    chair(21.15,4.97,Math.PI); table(21.75,4.6);
-    chair(21.15,14.63,0); table(21.75,15.0); }
+    chair(17.6,5.4,-Math.PI/2); table(17.6,6.22); }
 
   /* ---------- 水生's round ---------- */
   NP.gardenRound=[
@@ -417,7 +522,7 @@
 
   /* ---------- click texts (the back office can override them: texts › vg*) ---------- */
   for(const [key,title,body] of [
-    ['vgpool','假山水池','南廳和西廂牆角一個洗石子大方池，水清見底。假山上一株老榕抱著石頭，主峰前一道小瀑布分兩疊落進池裡，旁邊小峰一棵小真柏，石縫裡長蕨、虎耳草、石菖蒲。池裡七尾錦鯉。點水面撒一把飼料。'],
+    ['vgpool','假山水池','南廳和西廂牆角一個洗石子大方池，水清見底，池中間一座山：主峰、次峰、配峰高低錯落，懸崖松探出水面，山坳裡三疊瀑布落進池裡，山腰有真柏和雀榆，石縫裡長蕨、虎耳草、石菖蒲。池裡七尾錦鯉。點水面撒一把飼料。'],
     ['vgzhenbai','真柏','層架上一盆真柏，活的樹皮和白色的枯幹扭在一起往上長。'],
     ['vgquemei','雀梅','一盆雀梅，老幹橫出，小葉密密的。'],
     ['vgjiuli','九里香','層架上一盆九里香，夏秋開白花，香氣淡淡的。'],
@@ -427,10 +532,17 @@
     ['vgsit','在池邊看錦鯉','在池邊坐下，看錦鯉。'],
     ['vgfeed','撒飼料','撒了一把飼料，錦鯉都游過來了。'],
     ['vgfeedfar','撒飼料','走近池邊才撒得到。'],
+    ['vgkoi1','紅白','白底上幾塊朱紅，錦鯉裡最基本也最耐看的一種。'],
+    ['vgkoi2','大正三色','白底紅斑，背上再點幾點墨，頭上沒有黑。'],
+    ['vgkoi3','昭和三色','黑底上有紅有白，墨色一直到頭上。'],
+    ['vgkoi4','山吹黃金','一身金黃，鱗片有金屬的光。'],
+    ['vgkoi5','橙','橘紅色，最貪吃，撒飼料總是第一個到。'],
+    ['vgkoi6','白金','通身銀白，水底光一照特別亮。'],
+    ['vgkoi7','淺黃','背上藍灰的鱗像一張網，肚子兩側帶紅。'],
     ['vgshelf','層架','牆角一座 L 型的三階杉木層架，風吹日曬成了灰褐色。下層放樹樁盆景，上面兩層放小品。'],
     ['vgadenium','沙漠玫瑰','越南人叫 sứ，樹幹肥胖，像一個小酒甕，枝頭開桃紅的花。'],
     ['vgyangtao','楊桃','一盆小楊桃，枝上掛著幾顆黃綠的果。'],
-    ['vgrattan','在簷下搖椅上坐著','在簷下的藤編搖椅坐下，看院子。'],
+    ['vgrattan','在榕樹下搖椅上坐著','在榕樹下的藤編搖椅坐下，面對過廳。'],
     ['vgjinju','金桔','層架上一盆小金桔，冬天結滿橘黃的果，過年最好看。'],
     ['vgrong','榕樹','牆角磚砌花台裡的一株榕樹，幾根幹長在一起，枝上垂著氣根。夏天在底下乘涼。'],
     ['vgshuimei','水梅','層架上一盆懸崖式的水梅，枝條垂到盆外，春天開細碎的白花。'],

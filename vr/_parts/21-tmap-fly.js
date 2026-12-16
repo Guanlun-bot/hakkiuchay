@@ -1,10 +1,9 @@
 // {% raw %}
 /* ================= 全鄉地圖（N）、飛行、傳送門 =================
-   N opens the whole of 斗安鄉 as a map, north up, drawn from the same data the land is made of (TWP): the ground shaded
-   by its height, the rivers, 斗灣潭 and the sea, the roads, the branch line and the 縱貫線, the villages, temples and
-   stations, you and the others. Its scale bar is true (the land is built at full size). Click a place (or pick one
-   from the list) and 「傳送」 takes you there through a portal: a ring of light where you stand and where you come out,
-   which the others in the room see too.
+   N opens 斗安東半部土地利用推定圖 (vr/douan-map.html) in a frame: the township as it is being redesigned, with every house,
+   shop, road and bus line. Click a place and 「傳送到這裡」 takes you there through a portal: a ring of light where you stand
+   and where you come out, which the others in the room see too. The map and the land are not the same design yet (the
+   land is still the November one), so a place on the map may look different when you arrive.
    Flying: press Space twice quickly to take off or to land; Space climbs, Z sinks, Shift is fast. Others see you in
    the air. On a phone: the 飛行 / 地圖 buttons. Words in _data/vr.yml › npc (tmap.*, fly.*, tp.*, twp.<place>). */
 {
@@ -54,101 +53,33 @@ const PORTAL=(()=>{ const live=[];
   return {burst,go}; })();
 window.__portal=PORTAL;
 
-// ---- the map
-const TMAP=(()=>{ const MX0=-1600, MY0=-60, MX1=1080, MY1=720, K=1.1;   /* west to 三叉嶺 */   // the map's area (map units) and its base resolution (px a unit)
-  const BW=Math.round((MX1-MX0)*K), BH=Math.round((MY1-MY0)*K);
-  let base=null, open=false, zoom=1, cam={x:0,y:0}, sel=null, drag=null, moved=false;
-  const box=document.createElement('div'); box.id='tmap'; box.innerHTML=`<div class="tm-head"><b></b><span></span><button class="tm-x" type="button"></button></div><div class="tm-body"><canvas></canvas><div class="tm-list"></div></div><div class="tm-pop"></div>`;
+// ---- the map: N opens 斗安東半部土地利用推定圖 (vr/douan-map.html, the same map as the gazetteer's working map) in a frame.
+// It is drawn in kilometres east and south of the house; it sends {type:'hakkiuchay:teleport', x, z, name} in the game's own
+// coordinates (metres, +x north-east, +z south-east, the house at 0,0) and the portal takes you there. While it is open the
+// game sends {type:'hakkiuchay:player', x, z, yaw} twice a second, and the map draws you as a blue arrow. N or Esc in the
+// map closes it. Only messages from this site's own frame are taken.
+const TMAP=(()=>{ let open=false, fr=null, timer=0; const SRC=new URL('douan-map.html?embed=1',location.href).href;
+  const box=document.createElement('div'); box.id='tmap'; box.innerHTML=`<div class="tm-head"><b></b><span></span><button class="tm-x" type="button"></button></div><div class="tm-body"></div>`;
   document.body.appendChild(box);
   const st=document.createElement('style'); st.textContent=`#tmap{position:fixed;inset:4vh 4vw;z-index:55;display:none;flex-direction:column;background:var(--paper,#f4f1ea);color:var(--ink,#2b2622);border:1px solid rgba(0,0,0,.25);box-shadow:0 10px 40px rgba(0,0,0,.35);font-family:"Noto Serif TC",serif}
     #tmap.on{display:flex} #tmap .tm-head{display:flex;align-items:baseline;gap:1em;padding:.5em .9em;border-bottom:1px solid rgba(0,0,0,.15)} #tmap .tm-head b{font-size:1.1em;letter-spacing:.15em} #tmap .tm-head span{font-size:.8em;opacity:.7;flex:1}
     #tmap .tm-x{font:inherit;background:none;border:1px solid rgba(0,0,0,.3);padding:.15em .8em;cursor:pointer;color:inherit}
-    #tmap .tm-body{flex:1;display:flex;min-height:0} #tmap canvas{flex:1;min-width:0;cursor:crosshair;touch-action:none;background:#dfe6e4}
-    #tmap .tm-list{width:13em;overflow:auto;border-left:1px solid rgba(0,0,0,.15);font-size:.85em;padding:.4em .6em} #tmap .tm-list h4{margin:.8em 0 .2em;font-size:.95em;letter-spacing:.1em;opacity:.75}
-    #tmap .tm-list a{display:block;padding:.12em 0;color:inherit;text-decoration:none;cursor:pointer} #tmap .tm-list a:hover{color:#a8343a}
-    #tmap .tm-pop{position:absolute;display:none;background:var(--paper,#f4f1ea);border:1px solid rgba(0,0,0,.3);padding:.5em .7em;font-size:.85em;max-width:18em;box-shadow:0 4px 14px rgba(0,0,0,.25)}
-    #tmap .tm-pop b{display:block;margin-bottom:.2em} #tmap .tm-pop button{margin-top:.5em;font:inherit;background:#a8343a;color:#fff;border:0;padding:.25em .9em;cursor:pointer}
-    @media (max-width:700px){ #tmap{inset:0} #tmap .tm-list{display:none} }
+    #tmap .tm-body{flex:1;display:flex;min-height:0} #tmap iframe{flex:1;width:100%;height:100%;border:0;background:#d9d3c0}
+    @media (max-width:700px){ #tmap{inset:0} }
     #flybtns{position:fixed;left:10px;bottom:150px;z-index:40;display:flex;flex-direction:column;gap:6px} #flybtns button{font:14px "Noto Serif TC",serif;padding:.45em .7em;background:rgba(244,241,234,.85);border:1px solid rgba(0,0,0,.25);color:#2b2622}`;
   document.head.appendChild(st);
-  const cv=box.querySelector('canvas'), g=cv.getContext('2d'), pop=box.querySelector('.tm-pop');
-  const toB=(mx,my)=>[(mx-MX0)*K,(my-MY0)*K];
-  // the base: the ground shaded by height (light from the north-west), the water, the lines, the names
-  function makeBase(){ const c=document.createElement('canvas'); c.width=BW; c.height=BH; const b=c.getContext('2d');
-    const s=2, w=Math.ceil(BW/s), h=Math.ceil(BH/s), img=b.createImageData(w,h), H=new Float32Array(w*h);
-    for(let j=0;j<h;j++) for(let i=0;i<w;i++){ const mx=MX0+i*s/K, my=MY0+j*s/K, [x,z]=TWP.m2l(mx,my); H[j*w+i]=TWP.heightAt(x,z); }
-    const stepM=s/K*TWP.S;
-    const ramp=[[-60,[118,160,190]],[0,[170,205,222]],[.01,[196,214,170]],[20,[206,220,170]],[60,[222,222,170]],[120,[228,212,160]],[300,[208,186,140]],[800,[180,156,120]],[1600,[160,146,128]],[2600,[220,220,214]]];
-    const colAt=e=>{ for(let k=1;k<ramp.length;k++) if(e<ramp[k][0]){ const [e0,c0]=ramp[k-1], [e1,c1]=ramp[k], t=(e-e0)/(e1-e0); return c0.map((v,q)=>v+(c1[q]-v)*t); } return ramp[ramp.length-1][1]; };
-    for(let j=0;j<h;j++) for(let i=0;i<w;i++){ const k=j*w+i, e=H[k], ex=(H[j*w+Math.min(w-1,i+1)]-H[j*w+Math.max(0,i-1)])/(2*stepM), ey=(H[Math.min(h-1,j+1)*w+i]-H[Math.max(0,j-1)*w+i])/(2*stepM);
-      const nx=-ex, ny=-ey, nz=1, l=Math.hypot(nx,ny,nz), sh=e<0?1:Math.max(.55,Math.min(1.25,.85+.6*((nx*-.6+ny*-.6)/l*.9+nz/l*.3-.3)));
-      const c0=colAt(e); img.data[k*4]=c0[0]*sh; img.data[k*4+1]=c0[1]*sh; img.data[k*4+2]=c0[2]*sh; img.data[k*4+3]=255; }
-    const tmp=document.createElement('canvas'); tmp.width=w; tmp.height=h; tmp.getContext('2d').putImageData(img,0,0); b.imageSmoothingEnabled=true; b.drawImage(tmp,0,0,BW,BH);
-    const path=P=>{ b.beginPath(); P.forEach(([x,z],i)=>{ const [mx,my]=TWP.l2m(x,z), [X,Y]=toB(mx,my); i?b.lineTo(X,Y):b.moveTo(X,Y); }); };
-    b.lineJoin=b.lineCap='round';
-    // 鐘乳石伏流 (underground): a dotted line
-    b.beginPath(); TWP.CAVE_ROUTE.forEach(([mx,my],i)=>{ const [X,Y]=toB(mx,my); i?b.lineTo(X,Y):b.moveTo(X,Y); }); b.strokeStyle='rgba(60,110,140,.85)'; b.lineWidth=2; b.setLineDash([2,4]); b.stroke(); b.setLineDash([]);
-    // 鄉界
-    b.beginPath(); TWP.BOUND.forEach(([mx,my],i)=>{ const [X,Y]=toB(mx,my); i?b.lineTo(X,Y):b.moveTo(X,Y); }); b.closePath(); b.strokeStyle='rgba(120,60,110,.75)'; b.lineWidth=2; b.setLineDash([10,4,2,4]); b.stroke(); b.setLineDash([]);
-    // water
-    b.fillStyle='rgb(150,195,220)'; path(TWP.POOL_L); b.closePath(); b.fill();
-    for(const R of TWP.RIVERS){ b.strokeStyle='rgb(120,175,210)'; b.lineWidth=Math.max(1.2,R.hw*2/TWP.S*K); path(R.P); b.stroke(); }
-    // roads, the lines
-    { const ST={p:['rgba(200,70,50,.95)',2.8],c:['rgba(214,140,50,.95)',2.1],i:['rgba(150,110,70,.9)',1.5],v:['rgba(110,100,90,.85)',1.2],st:['rgba(60,50,45,.9)',2.2],path:['rgba(120,100,70,.9)',1.1]};
-      for(const R of TWP.ROADS){ const [c,w]=ST[R.cls||'v']; b.strokeStyle=c; b.lineWidth=w; if(R.cls==='path') b.setLineDash([4,3]); path(R.P); b.stroke(); b.setLineDash([]); } }
-    const rail=(P,w)=>{ b.strokeStyle='#1d2226'; b.lineWidth=w; path(P); b.stroke(); b.strokeStyle='#f4f1ea'; b.lineWidth=w*.45; b.setLineDash([6,6]); path(P); b.stroke(); b.setLineDash([]); };
-    rail(TWP.TRUNK,4); rail(TWP.RAIL,3);
-    return c; }
-  const font=(px,bold)=>`${bold?700:400} ${px}px "Noto Serif TC",serif`;
-  function view(){ const r=cv.getBoundingClientRect(), dpr=Math.min(2,devicePixelRatio||1); if(cv.width!==Math.round(r.width*dpr)||cv.height!==Math.round(r.height*dpr)){ cv.width=Math.round(r.width*dpr); cv.height=Math.round(r.height*dpr); } return {w:cv.width,h:cv.height,dpr}; }
-  const scr=(mx,my,V)=>{ const [bx,by]=toB(mx,my); return [(bx-cam.x)*zoom*V.dpr+V.w/2,(by-cam.y)*zoom*V.dpr+V.h/2]; };
-  const unscr=(sx,sy,V)=>{ const bx=(sx-V.w/2)/(zoom*V.dpr)+cam.x, by=(sy-V.h/2)/(zoom*V.dpr)+cam.y; return [bx/K+MX0,by/K+MY0]; };
-  const SYM={town:'■',vil:'■',school:'■',temple:'卍',church:'✝',station:'●',sight:'△',house:'◆'};
-  function draw(){ if(!open) return; if(!base) base=makeBase(); const V=view(); g.setTransform(1,0,0,1,0,0); g.fillStyle='#c9dbe3'; g.fillRect(0,0,V.w,V.h);
-    const [ox,oy]=scr(MX0,MY0,V); g.imageSmoothingEnabled=true; g.drawImage(base,ox,oy,BW*zoom*V.dpr,BH*zoom*V.dpr);
-    // road names along the roads, as you come closer: at the middle of each 省道, 縣道 and 產業道路 (streets nearer still)
-    { g.textBaseline='middle'; g.textAlign='center'; for(const R of TWP.ROADS){ const c=R.cls||'v'; if(!(c==='p'||c==='c'&&zoom>.7||c==='i'&&zoom>1.2||(c==='st'||c==='path')&&zoom>2.4)) continue; const t=NT('rd.'+R.n); if(!t) continue;
-        const k=Math.floor(R.P.length/2), [ax,az]=R.P[Math.max(0,k-1)], [bx,bz]=R.P[Math.min(R.P.length-1,k+1)], [m1,n1]=TWP.l2m(ax,az), [m2,n2]=TWP.l2m(bx,bz), [X1,Y1]=scr(m1,n1,V), [X2,Y2]=scr(m2,n2,V);
-        let ang=Math.atan2(Y2-Y1,X2-X1); if(ang>Math.PI/2) ang-=Math.PI; if(ang<-Math.PI/2) ang+=Math.PI;
-        g.save(); g.translate((X1+X2)/2,(Y1+Y2)/2); g.rotate(ang); g.font=font(10.5*V.dpr); g.lineWidth=3*V.dpr; g.strokeStyle='rgba(244,241,234,.9)'; g.fillStyle=c==='p'?'#9c2f22':'#6b4a25'; g.strokeText(t,0,-7*V.dpr); g.fillText(t,0,-7*V.dpr); g.restore(); } }
-    // names: villages always, the rest as you come closer
-    g.textBaseline='middle'; const z=zoom;
-    for(const p of TWP.PLACES){ const show=p.kind==='town'||p.kind==='vil'||p.kind==='house'||(p.kind==='station'&&z>.9)||z>1.6; if(!show) continue;
-      const [X,Y]=scr(p.mx,p.my,V), big=p.kind==='town', px=(big?16:p.kind==='vil'||p.kind==='house'?12.5:11)*V.dpr*Math.min(1.4,Math.max(.85,Math.sqrt(z)));
-      g.font=font(px*.9,true); g.fillStyle=p.kind==='house'?'#a8343a':p.kind==='temple'||p.kind==='church'?'#7a1f5c':p.kind==='station'?'#1d2226':'#2b2622'; g.textAlign='center'; g.fillText(SYM[p.kind]||'■',X,Y);
-      g.font=font(px,big||p.kind==='house'); g.textAlign='left'; g.lineWidth=3*V.dpr; g.strokeStyle='rgba(244,241,234,.85)'; const t=PN(p.id); g.strokeText(t,X+px*.8,Y); g.fillText(t,X+px*.8,Y); }
-    // the others, you
-    for(const [,o] of others){ const p=o.av&&o.av.g.position; if(!p) continue; const [mx,my]=TWP.l2m(p.x,p.z), [X,Y]=scr(mx,my,V); g.fillStyle=/^#[0-9a-f]{6}$/i.test(o.p.c)?o.p.c:'#888'; g.beginPath(); g.arc(X,Y,5*V.dpr,0,6.283); g.fill(); g.lineWidth=1.5*V.dpr; g.strokeStyle='#fff'; g.stroke(); }
-    { const [mx,my]=TWP.l2m(ME.x,ME.z), [X,Y]=scr(mx,my,V), fx=-Math.sin(ME.yaw), fz=-Math.cos(ME.yaw), E=(fx+fz)*R2, N=(fx-fz)*R2, a=Math.atan2(-N,E);
-      g.fillStyle='rgba(168,52,58,.28)'; g.beginPath(); g.moveTo(X,Y); g.arc(X,Y,34*V.dpr,a-.5,a+.5); g.closePath(); g.fill();
-      g.fillStyle='#a8343a'; g.beginPath(); g.arc(X,Y,6*V.dpr,0,6.283); g.fill(); g.lineWidth=2*V.dpr; g.strokeStyle='#fff'; g.stroke(); }
-    if(sel){ const [X,Y]=scr(sel.mx,sel.my,V); g.strokeStyle='#a8343a'; g.lineWidth=2*V.dpr; g.beginPath(); g.arc(X,Y,11*V.dpr,0,6.283); g.stroke(); g.beginPath(); g.moveTo(X-16*V.dpr,Y); g.lineTo(X+16*V.dpr,Y); g.moveTo(X,Y-16*V.dpr); g.lineTo(X,Y+16*V.dpr); g.stroke(); }
-    // the scale bar (true: one map unit is TWP.S metres) and the north arrow
-    { const mPerPx=TWP.S/(K*zoom*V.dpr), want=150*V.dpr*mPerPx, nice=[50,100,200,500,1000,2000,5000,10000].find(v=>v>=want*.6)||10000, L=nice/mPerPx, x0=24*V.dpr, y0=V.h-28*V.dpr, U=(NT('tmap.scale')||'公尺,公里').split(/[,，]/);
-      g.fillStyle='rgba(244,241,234,.85)'; g.fillRect(x0-10*V.dpr,y0-22*V.dpr,L+80*V.dpr,36*V.dpr);
-      g.strokeStyle='#2b2622'; g.lineWidth=2*V.dpr; g.beginPath(); g.moveTo(x0,y0); g.lineTo(x0+L,y0); g.moveTo(x0,y0-6*V.dpr); g.lineTo(x0,y0+6*V.dpr); g.moveTo(x0+L/2,y0-4*V.dpr); g.lineTo(x0+L/2,y0+4*V.dpr); g.moveTo(x0+L,y0-6*V.dpr); g.lineTo(x0+L,y0+6*V.dpr); g.stroke();
-      g.fillStyle='#2b2622'; g.font=font(12*V.dpr); g.textAlign='left'; g.fillText(nice>=1000?(nice/1000)+' '+(U[1]||'km'):nice+' '+(U[0]||'m'),x0+L+8*V.dpr,y0);
-      const nx=V.w-34*V.dpr, ny=46*V.dpr; g.fillStyle='rgba(244,241,234,.85)'; g.beginPath(); g.arc(nx,ny,24*V.dpr,0,6.283); g.fill(); g.fillStyle='#2b2622'; g.beginPath(); g.moveTo(nx,ny-18*V.dpr); g.lineTo(nx+7*V.dpr,ny+8*V.dpr); g.lineTo(nx,ny+3*V.dpr); g.lineTo(nx-7*V.dpr,ny+8*V.dpr); g.closePath(); g.fill(); g.font=font(12*V.dpr,true); g.textAlign='center'; g.fillText('北',nx,ny+17*V.dpr); } }
-  // the list of places
-  function list(){ const L=box.querySelector('.tm-list'), groups=(NT('tmap.groups')||'聚落,廟宇與教會,車站,名勝').split(/[,，]/), K2=[['town','vil','house'],['temple','church'],['station'],['sight','school']];
-    L.innerHTML=K2.map((ks,i)=>`<h4>${esc(groups[i]||'')}</h4>`+TWP.PLACES.filter(p=>ks.includes(p.kind)).map(p=>`<a data-id="${p.id}">${esc(PN(p.id))}</a>`).join('')).join('');
-    L.onclick=e=>{ const a=e.target.closest('a'); if(!a) return; const p=TWP.place(a.dataset.id); if(!p) return; cam={...(([bx,by])=>({x:bx,y:by}))(toB(p.mx,p.my))}; zoom=Math.max(zoom,1.6); select(p.mx,p.my,p); }; }
-  function select(mx,my,p){ const [x,z]=TWP.m2l(mx,my); sel={mx,my,x,z,p}; const V=view(), [X,Y]=scr(mx,my,V), r=cv.getBoundingClientRect(), br=box.getBoundingClientRect();
-    const e=Math.round(TWP.heightAt(x,z)); pop.innerHTML=`<b>${esc(p?PN(p.id):NT('tmap.spot')||'')}</b>${p&&PD(p.id)?`<div>${esc(PD(p.id))}</div>`:''}<div style="opacity:.7">${esc((NT('tmap.elev')||'海拔 {高} 公尺').replace('{高}',e))}</div><button type="button">${esc(NT('tmap.go')||'傳送')}</button>`;
-    pop.style.display='block'; pop.style.left=Math.min(br.width-260,Math.max(8,X/V.dpr+r.left-br.left+14))+'px'; pop.style.top=Math.min(br.height-140,Math.max(40,Y/V.dpr+r.top-br.top+14))+'px';
-    pop.querySelector('button').onclick=()=>{ const name=p?PN(p.id):''; if(PORTAL.go(x,z,name)) close(); }; }
-  const nearest=(mx,my,V)=>{ let best=null, bd=22*V.dpr; for(const p of TWP.PLACES){ const [X,Y]=scr(p.mx,p.my,V), [sx,sy]=scr(mx,my,V), d=Math.hypot(X-sx,Y-sy); if(d<bd){ bd=d; best=p; } } return best; };
-  cv.addEventListener('pointerdown',e=>{ drag={x:e.clientX,y:e.clientY,cx:cam.x,cy:cam.y}; moved=false; cv.setPointerCapture(e.pointerId); });
-  cv.addEventListener('pointermove',e=>{ if(!drag) return; const dx=e.clientX-drag.x, dy=e.clientY-drag.y; if(Math.hypot(dx,dy)>4) moved=true; if(moved){ cam.x=drag.cx-dx/zoom; cam.y=drag.cy-dy/zoom; pop.style.display='none'; } });
-  cv.addEventListener('pointerup',e=>{ const was=drag; drag=null; if(!was||moved) return; const V=view(), r=cv.getBoundingClientRect(), sx=(e.clientX-r.left)*V.dpr, sy=(e.clientY-r.top)*V.dpr, [mx,my]=unscr(sx,sy,V), p=nearest(mx,my,V); select(p?p.mx:mx,p?p.my:my,p); });
-  cv.addEventListener('wheel',e=>{ e.preventDefault(); const V=view(), r=cv.getBoundingClientRect(), sx=(e.clientX-r.left)*V.dpr, sy=(e.clientY-r.top)*V.dpr, [mx,my]=unscr(sx,sy,V), k=Math.exp(-e.deltaY*.0015); zoom=Math.min(12,Math.max(.15,zoom*k));
-    const [bx,by]=toB(mx,my); cam.x=bx-(sx-V.w/2)/(zoom*V.dpr); cam.y=by-(sy-V.h/2)/(zoom*V.dpr); pop.style.display='none'; },{passive:false});
-  box.querySelector('.tm-x').onclick=()=>close();
-  function show(){ open=true; box.classList.add('on'); box.querySelector('.tm-head b').textContent=NT('tmap.title')||'斗安鄉全圖'; box.querySelector('.tm-head span').textContent=NT('tmap.title',1)||''; box.querySelector('.tm-x').textContent=NT('tmap.close')||'關閉';
-    try{ document.exitPointerLock?.(); }catch{} list(); const V=view(); cam={x:(500-MX0)*K,y:(330-MY0)*K}; zoom=Math.min(V.w/(1180*K*V.dpr),V.h/(780*K*V.dpr)); if(!(zoom>0)) zoom=1;   /* the whole township at first */ sel=null; pop.style.display='none'; }
-  function close(){ open=false; box.classList.remove('on'); pop.style.display='none'; }
+  const send=()=>{ if(!open||!fr||!fr.contentWindow) return; try{ fr.contentWindow.postMessage({type:'hakkiuchay:player',x:+ME.x.toFixed(1),z:+ME.z.toFixed(1),yaw:+(ME.yaw||0).toFixed(3)},location.origin); }catch{} };
+  addEventListener('message',e=>{ if(!fr||e.source!==fr.contentWindow||e.origin!==location.origin) return; const m=e.data||{};
+    if(m.type==='hakkiuchay:ready') send();
+    else if(m.type==='hakkiuchay:close') close();
+    else if(m.type==='hakkiuchay:teleport'){ const x=+m.x, z=+m.z; if(!isFinite(x)||!isFinite(z)||Math.abs(x)>40000||Math.abs(z)>40000) return; if(PORTAL.go(x,z,String(m.name||'').slice(0,40))) close(); } });
+  function show(){ open=true; box.classList.add('on'); box.querySelector('.tm-head b').textContent=NT('tmap.title')||'斗安鄉全圖'; box.querySelector('.tm-head span').textContent=NT('tmap.title',1)||''; box.querySelector('.tm-x').textContent=NT('tmap.close')||'×';
+    try{ document.exitPointerLock?.(); }catch{}
+    if(!fr){ fr=document.createElement('iframe'); fr.src=SRC; fr.title=NT('tmap.title')||'斗安鄉全圖'; fr.setAttribute('allow','fullscreen; clipboard-write'); box.querySelector('.tm-body').appendChild(fr); }
+    clearInterval(timer); timer=setInterval(send,500); send(); setTimeout(()=>{ try{ fr.focus(); }catch{} },60); }
+  function close(){ open=false; box.classList.remove('on'); clearInterval(timer); try{ fr&&fr.blur(); window.focus(); }catch{} }
   const toggle=()=>open?close():show();
-  ZL_ANIM.push(()=>{ if(open) draw(); });
+  box.querySelector('.tm-x').onclick=()=>close();
   addEventListener('keydown',e=>{ if(e.key==='Escape'&&open) close(); });
   return {toggle,show,close,isOpen:()=>open}; })();
 window.__tmap=TMAP;

@@ -203,7 +203,7 @@
   function rhapis(x,z,t,pm=POT.blue){ const top=pm?jar(x,z,pm,t,.32,.45):BED_Y+.02, g=group(x,top-.02,z,rnd()*6), mat=leafMat('fan');
     for(let i=0;i<13;i++){ const a=i*.5, h=.9+rnd()*.9, ox=Math.cos(a)*.09, oz=Math.sin(a)*.08; limb([[ox,0,oz],[ox*1.3,h*.5,oz*1.3],[ox*1.8,h,oz*1.8]],.012,.009,M(0x3f3a2a,.9),g,5);
       for(let k=0;k<3;k++){ const m=new THREE.Mesh(new THREE.PlaneGeometry(.42,.42),mat); m.position.set(ox*1.8,h-.05-k*.25,oz*1.8); m.rotation.set(-.9-rnd()*.4,a+k*2.5,0); g.add(m); m.castShadow=true; } }
-    if(pm) OB(x-.34,x+.34,z-.34,z+.34); }
+    if(pm) OB(x-.34,x+.34,z-.34,z+.34); return g; }
   // Boston fern in a basin
   function nephrolepis(x,z,t,pm=POT.cream){ const top=pm?basin(x,z,pm,t,.3,.18):BED_Y, g=group(x,top,z,0);
     for(let i=0;i<22;i++){ const pl=new THREE.Mesh(new THREE.PlaneGeometry(.14,.5),fernM); pl.geometry.translate(0,.25,0); const pa=pl.geometry.attributes.position; for(let k=0;k<pa.count;k++){ const v=pa.getY(k)/.5; pa.setZ(k,-.3*v*v); } pl.geometry.computeVertexNormals();
@@ -211,9 +211,9 @@
     if(pm) OB(x-.32,x+.32,z-.32,z+.32); }
 
   /* =============== 西北角：洗石子大方池、假山、錦鯉 =============== */
-  /* 一個大的洗石子方池（3.6 × 3.6 公尺），池邊做寬（38 公分），前邊和東邊可以坐。山在池子正中間，四周一圈水給錦鯉游：
-     主峰在後、次峰配峰扶持、前山低平、水裡幾塊磯石；峰頂不種樹，松、真柏、雀榆長在山腰崖邊；主峰與次峰之間三疊瀑布，有水花、漣漪、流水聲。
-     七尾錦鯉：走近會來討食、撒飼料搶食、跑過去會受驚、點一尾看品種。入夜：暗燈照山、照瀑布，水底柔光。 */
+  /* 一個大的洗石子方池（3.6 × 3.6 公尺），池邊做寬（38 公分），前邊和東邊可以坐。池中間一座山（參考齋主給的山水盆照片）：
+     青苔包覆的黑石、山洞，水從主峰山洞流出三疊落下；一側高密一側低緩入水，正面與東面留一片開闊的水；石上蕨、文竹、六月雪、青楓、松柏、薜荔。
+     池後沿牆一排觀音棕竹；風吹植物會擺、秋冬水面漂紅葉、夏天蜻蜓、白天偶爾白頭翁來喝水、院子裡有鳥叫蟲鳴風聲。七尾錦鯉會討食、搶食、受驚。入夜有燈。 */
   const POOL={x0:14.65,x1:18.25,z0:11.55,z1:15.15, wy:.36, rim:.38, h:.45};
   { const P=POOL, cx=(P.x0+P.x1)/2, cz=(P.z0+P.z1)/2, W=P.x1-P.x0, D=P.z1-P.z0, R=P.rim, H=P.h, t=tag('vgpool'), feedT={type:'koi'};
     const washTex=ctex(256,256,(g,w,h)=>{ g.fillStyle='#8a8780'; g.fillRect(0,0,w,h); const Rr=(k=>()=>(k=(k*48271)%2147483647)/2147483647)(33);
@@ -228,85 +228,148 @@
     bx(W-2*R,.03,D-2*R,std(pebTex,3,3,{roughness:1}),cx,.05,cz);
     const water=new THREE.Mesh(new THREE.PlaneGeometry(W-2*R,D-2*R),new THREE.MeshStandardMaterial({color:0x4d6d62,roughness:.05,metalness:.1,transparent:true,opacity:.5,depthWrite:false}));
     water.rotation.x=-Math.PI/2; water.castShadow=false; water.userData=feedT; water.position.set(cx,P.wy,cz); scene.add(water); pickables.push(water);
-    /* ---- 池中一座山：照中國山水的章法，主峰在後（靠西廂牆那側、偏南廳），次峰、配峰左右扶持，前山低平，再前面水裡兩三塊磯石；
-       峰頂不種樹，松樹、真柏、雀榆都長在山腰和崖邊，一株懸崖松探出水面；後面的樹葉色淡一點，拉出遠近。
-       主峰與次峰之間的山坳出水，三疊瀑布落進前面的水裡。 */
-    const IS={x:16.42,z:13.45,rx:.8,rz:.64};           // the island (an ellipse); the koi keep out of it
+    /* ---- 池中一座山（參考齋主給的山水盆照片）：深色的石頭被青苔包住，頂面和凸面綠、垂直面露出黑石、碰水的地方濕暗；石上有山洞，水從主峰的山洞流出來。
+       山在池子中間偏後偏南廳，一側高而密（主峰、次峰、配峰），往前、往東（面向中軸與過廳）一級級低下來入水，正面和東面空出一片開闊的水。
+       石上長滿植物，但有主次：蕨、文竹狀的細葉、六月雪（白花）、一株青楓（隨月份轉色）、一株懸崖松、一棵真柏，薜荔從石壁垂下來；峰頂只有青苔。 */
+    const IS={x:16.25,z:13.65,rx:.85,rz:.6};           // the island (an ellipse); the koi keep out of it
     const inIsland=(x,z,m=0)=>((x-IS.x)/(IS.rx+m))**2+((z-IS.z)/(IS.rz+m))**2<1;
-    const cunTex=ctex(256,512,(g,w,h)=>{ g.fillStyle='#a19d94'; g.fillRect(0,0,w,h); const Rr=(k=>()=>(k=(k*48271)%2147483647)/2147483647)(57);
-      for(let k=0;k<150;k++){ const x=Rr()*w, y=Rr()*h, l=30+Rr()*120, dark=Rr()<.62; g.strokeStyle=dark?`rgba(70,68,62,${.15+Rr()*.3})`:`rgba(214,210,200,${.25+Rr()*.3})`; g.lineWidth=1+Rr()*(dark?3:2.5);
-        g.beginPath(); g.moveTo(x,y); g.lineTo(x+(Rr()-.5)*14,y+l*.5); g.lineTo(x+(Rr()-.5)*20,y+l); g.stroke(); }
-      for(let k=0;k<300;k++){ g.fillStyle=`rgba(${Rr()<.5?'90,104,66':'84,82,76'},${.1+Rr()*.2})`; g.fillRect(Rr()*w,Rr()*h,2+Rr()*4,2+Rr()*4); } });
-    const rockM=std(cunTex,1,1,{roughness:.95}), rockD=std(cunTex,1,1,{roughness:.95,color:0xcac6be}), rockL=std(cunTex,1,1,{roughness:.9,color:0xdedad2});
-    const rock=(r,sx,sy,sz,x,y,z,m=rockM,ry)=>{ const o=add(new THREE.Mesh(lumpy(new THREE.IcosahedronGeometry(r,2),.72,1.2),m),x,y,z,t); o.scale.set(sx,sy,sz); o.rotation.y=ry??rnd()*6; o.castShadow=true; return o; };
-    // a peak: stacked, tapering, leaning slabs, with ledges that step out (the 層次), returns the ledge points for plants
-    const peak=(x,z,H,r,lean,m)=>{ const ledges=[]; let y=P.wy-.05, px=x, pz=z, rr=r;
-      while(y<P.wy+H-.05){ const seg=Math.min(.42,P.wy+H-y); rock(rr,1.05,seg/rr*.62,.85,px,y+seg*.5,pz,m); 
-        if(rnd()<.85){ const a=rnd()*6.28, lx=px+Math.cos(a)*rr*.85, lz=pz+Math.sin(a)*rr*.7; rock(rr*.55,1.5,.28,1.2,lx,y+seg*.55,lz,rockD); ledges.push([lx,y+seg*.55+rr*.12,lz,a]); }
-        y+=seg*.82; px+=lean[0]*seg; pz+=lean[1]*seg; rr*=.8; }
+    const stoneTex=ctex(256,256,(g,w,h)=>{ g.fillStyle='#5a5852'; g.fillRect(0,0,w,h); const Rr=(k=>()=>(k=(k*48271)%2147483647)/2147483647)(57);
+      for(let k=0;k<900;k++){ const v=Rr(); g.fillStyle=v<.5?`rgba(30,30,28,${.3+Rr()*.4})`:`rgba(120,118,110,${.2+Rr()*.3})`; g.beginPath(); g.ellipse(Rr()*w,Rr()*h,1+Rr()*4,1+Rr()*3,Rr()*3,0,Math.PI*2); g.fill(); }
+      for(let k=0;k<60;k++){ g.strokeStyle=`rgba(25,25,22,${.3+Rr()*.4})`; g.lineWidth=1+Rr()*2; g.beginPath(); let x=Rr()*w, y=Rr()*h; g.moveTo(x,y); for(let s=0;s<5;s++){ x+=(Rr()-.5)*20; y+=8+Rr()*14; g.lineTo(x,y); } g.stroke(); } });
+    const mossTex=ctex(256,256,(g,w,h)=>{ g.fillStyle='#5f7f33'; g.fillRect(0,0,w,h); const Rr=(k=>()=>(k=(k*48271)%2147483647)/2147483647)(23);
+      for(let k=0;k<2400;k++){ const v=Rr(); g.fillStyle=v<.35?`rgba(${108+Rr()*30},${140+Rr()*30},${58+Rr()*20},.6)`:v<.7?`rgba(${52+Rr()*15},${78+Rr()*15},${30+Rr()*10},.6)`:`rgba(${80+Rr()*20},${96+Rr()*18},${40+Rr()*10},.5)`; g.fillRect(Rr()*w,Rr()*h,1+Rr()*3,1+Rr()*3); } });
+    const rockM=std(stoneTex,1,1,{roughness:.95}), mossM=std(mossTex,2,2,{roughness:1}), mossLt=std(mossTex,2,2,{roughness:1,color:0xeef6c8}), wetM=M(0x403e38,.4), caveM=M(0x0b0b0a,1);
+    // the moss: a copy of the upward- and outward-facing faces, lifted a hair off the stone; the wet band: the faces just above the water
+    const capOf=(geo,sx,sy,sz,y0,keep,lift)=>{ const a=geo.attributes.position, out=[]; const v=[V3(),V3(),V3()], n=V3(), e1=V3(), e2=V3();
+      for(let i=0;i<a.count;i+=3){ for(let j=0;j<3;j++) v[j].set(a.getX(i+j),a.getY(i+j),a.getZ(i+j)); e1.subVectors(v[1],v[0]); e2.subVectors(v[2],v[0]); n.crossVectors(e1,e2).normalize();
+        const ny=V3(n.x/sx,n.y/sy,n.z/sz).normalize().y, wy=y0+(v[0].y+v[1].y+v[2].y)/3*sy, hsh=Math.sin(i*12.9898+y0*78.233)*43758.5453%1;
+        if(keep(ny,wy,Math.abs(hsh))) for(let j=0;j<3;j++) out.push(v[j].x+n.x*lift,v[j].y+n.y*lift,v[j].z+n.z*lift); }
+      if(!out.length) return null; const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(out,3)); g.computeVertexNormals();
+      const uv=[]; for(let i=0;i<out.length;i+=3) uv.push(out[i]*3,out[i+2]*3+out[i+1]*2); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); return g; };
+    // smooth shading for the stones: average the face normals of all faces that share a corner
+    const smoothN=g=>{ const a=g.attributes.position, nrm=g.attributes.normal, K=new Map(); for(let i=0;i<a.count;i++){ const k=a.getX(i).toFixed(3)+','+a.getY(i).toFixed(3)+','+a.getZ(i).toFixed(3); let e=K.get(k); if(!e) K.set(k,e=[0,0,0,[]]); e[0]+=nrm.getX(i); e[1]+=nrm.getY(i); e[2]+=nrm.getZ(i); e[3].push(i); }
+      for(const e of K.values()){ const l=Math.hypot(e[0],e[1],e[2])||1; for(const i of e[3]) nrm.setXYZ(i,e[0]/l,e[1]/l,e[2]/l); } nrm.needsUpdate=true; return g; };
+    // a stone: a sphere pushed in and out by a few smooth waves (big planes and hollows), plus a little grain
+    const stoneGeo=(r,det)=>{ const g=new THREE.IcosahedronGeometry(r,det), a=g.attributes.position, W=[0,1,2,3,4].map(i=>({d:V3(rnd()-.5,rnd()-.5,rnd()-.5).normalize(),f:1.5+i*1.3+rnd(),p:rnd()*6,amp:.2/(1+i*.6)})), K=new Map(), v=V3();
+      for(let i=0;i<a.count;i++){ v.set(a.getX(i),a.getY(i),a.getZ(i)); const key=v.x.toFixed(4)+','+v.y.toFixed(4)+','+v.z.toFixed(4); let k=K.get(key);
+        if(k===undefined){ const d=v.clone().normalize(); k=1; for(const w of W) k+=w.amp*Math.sin(d.dot(w.d)*w.f+w.p); k=Math.max(.65,k-Math.max(0,-d.y-.6)*.4)+(rnd()-.5)*.04; K.set(key,k); }
+        a.setXYZ(i,v.x*k,v.y*k,v.z*k); } g.computeVertexNormals(); return g; };
+    const rock=(r,sx,sy,sz,x,y,z,moss=.15,ry)=>{ const geo=smoothN(stoneGeo(r,r>.14?3:2)), o=add(new THREE.Mesh(geo,rockM),x,y,z,t); o.scale.set(sx,sy,sz); o.rotation.y=ry??rnd()*6; o.castShadow=true;
+      const mc=capOf(geo,sx,sy,sz,y,(ny,wy,h)=>wy>P.wy+.05&&ny+(h-.5)*.7>moss,.004); if(mc){ const m=new THREE.Mesh(smoothN(mc),rnd()<.25?mossLt:mossM); m.userData=t; o.add(m); m.receiveShadow=true; }
+      const wc=capOf(geo,sx,sy,sz,y,(ny,wy)=>wy<P.wy+.05&&wy>P.wy-.1&&ny>-.3,.003); if(wc){ const m=new THREE.Mesh(smoothN(wc),wetM); o.add(m); }
+      return o; };
+    const cave=(x,y,z,w,h,face)=>{ // a recess: a dark irregular hollow sunk into the face, a lip of stone and moss round its mouth
+      const c=new THREE.Mesh(lumpy(new THREE.CircleGeometry(1,12),.75,1.1),caveM); c.scale.set(w,h,1); c.position.set(x,y,z-.005); c.rotation.y=face+Math.PI; scene.add(c);
+      const inner=new THREE.Mesh(new THREE.CircleGeometry(1,10),M(0x050505,1)); inner.scale.set(w*.6,h*.6,1); inner.position.set(x,y-h*.1,z-.003); inner.rotation.y=face+Math.PI; scene.add(inner);
+      for(let i=0;i<7;i++){ const a=i/7*6.28, r=rock(.035+rnd()*.02,1.3,.8,.9,x+Math.cos(a)*w*1.05,y+Math.sin(a)*h*1.05,z+.01,.2); } };
+    // a craggy mass: lumps around a core, getting smaller and fewer as it rises; returns ledge points for planting
+    const crag=(x,z,H,r,lean)=>{ const ledges=[]; let y=P.wy-.05, px=x, pz=z, rr=r;
+      while(y<P.wy+H-.04){ const seg=Math.min(.36,P.wy+H-y); rock(rr,1.1,seg/rr*.7,.95,px,y+seg*.5,pz,.05);
+        const n=1+Math.floor(rnd()*2); for(let i=0;i<n;i++){ const a=rnd()*6.28, lx=px+Math.cos(a)*rr*.9, lz=pz+Math.sin(a)*rr*.75, s=rr*(.45+rnd()*.25); rock(s,1.3,.55+rnd()*.5,1.1,lx,y+seg*(.3+rnd()*.5),lz,-.05); ledges.push([lx,y+seg*.55+s*.35,lz,a]); }
+        y+=seg*.78; px+=lean[0]*seg+(rnd()-.5)*.05; pz+=lean[1]*seg+(rnd()-.5)*.04; rr*=.78; }
       return {top:[px,y,pz],ledges}; };
-    // the base: the island's shore of low flat stones all round
-    for(let i=0;i<14;i++){ const a=i/14*6.28+rnd()*.2, x=IS.x+Math.cos(a)*IS.rx*.82, z=IS.z+Math.sin(a)*IS.rz*.82; rock(.2+rnd()*.08,1.4,.42,1.1,x,P.wy-.04,z,i%2?rockD:rockM); }
-    rock(.55,1.35,.45,1.05,IS.x,P.wy-.02,IS.z,rockD);
-    const MAIN=peak(16.12,13.68,1.38,.27,[.04,.06],rockM);        // 主峰
-    const SEC =peak(16.78,13.78,.95,.23,[.06,.04],rockD);         // 次峰, a little behind and to the right
-    const LEFT=peak(15.72,13.42,.66,.2,[-.08,.02],rockM);         // 配峰
-    const FRONT=peak(16.92,13.12,.34,.22,[.04,-.02],rockL);       // 前山, low and flat
-    rock(.2,1.6,.5,1.2,15.95,P.wy+.12,13.1,rockL); rock(.16,1.3,.9,1,16.08,P.wy+.25,13.2);   // a low spur on the left front
-    // 磯石 out in the water
-    rock(.14,1.6,.55,1.2,17.42,P.wy-.02,12.42,rockD); rock(.09,1.3,.9,1,17.5,P.wy+.04,12.5);
-    rock(.11,1.5,.5,1.3,15.38,P.wy-.02,12.62,rockM); rock(.12,1.4,.6,1.2,15.35,P.wy-.02,14.38,rockD);
-    // moss on the ledges and in the hollows (never the peak tops' only green)
-    const moss=M(0x56693c,1); const mossAt=(x,y,z,n=4)=>{ for(let i=0;i<n;i++){ const m=new THREE.Mesh(new THREE.SphereGeometry(.03+rnd()*.03,7,5),moss); m.scale.y=.35; m.position.set(x+(rnd()-.5)*.14,y+rnd()*.02,z+(rnd()-.5)*.12); scene.add(m); } };
-    for(const L of [...MAIN.ledges,...SEC.ledges,...LEFT.ledges,...FRONT.ledges]) mossAt(L[0],L[1],L[2],3);
-    // pines: a curving trunk, horizontal branches, flat dark cloud-pads of needles (黑松)
-    const pine=(x,y,z,s,rot,shape='up',leaf=0x284526)=>{ const g=group(x,y,z,rot); g.scale.setScalar(s);
+    // the shore: low mossy stones round the island, wider and lower on the open (front, east) side
+    for(let i=0;i<16;i++){ const a=i/16*6.28+rnd()*.15, open=Math.max(0,-Math.sin(a))*.5+Math.max(0,Math.cos(a))*.4, x=IS.x+Math.cos(a)*IS.rx*.86, z=IS.z+Math.sin(a)*IS.rz*.86; rock(.17+rnd()*.07+open*.08,1.5,.5,1.2,x,P.wy-.03,z,-.1); }
+    rock(.6,1.3,.5,1,IS.x-.05,P.wy,IS.z+.08,-.2);
+    const MAIN=crag(15.98,13.86,1.22,.33,[.02,.05]);     // 主峰
+    const SEC =crag(16.55,14.0,.9,.26,[.05,.03]);        // 次峰
+    const LEFT=crag(15.58,13.58,.68,.22,[-.05,0]);       // 配峰, toward 南廳
+    const MID =crag(16.72,13.58,.46,.2,[.05,-.03]);      // stepping down toward the east
+    rock(.18,1.6,.7,1.3,17.0,P.wy+.06,13.42,-.15); rock(.14,1.5,.6,1.2,16.85,P.wy+.02,13.2,-.2);   // the low east foot, entering the water
+    rock(.15,1.6,.75,1.2,15.66,P.wy+.1,13.18,-.1);                                                  // the low front-west foot
+    // caves: the big one on the main peak's face is where the water comes out
+    cave(16.2,P.wy+.86,13.47,.09,.11,0); cave(15.66,P.wy+.48,13.3,.06,.05,.3); cave(16.68,P.wy+.55,13.62,.05,.07,-.3); cave(15.95,P.wy+.22,13.17,.045,.035,0);
+    // 磯石 out in the water, mossy on top
+    rock(.13,1.6,.55,1.2,17.45,P.wy-.02,12.5,0); rock(.1,1.4,.6,1.2,15.4,P.wy-.02,12.4,0);
+    // moss cushions in the hollows
+    const cushion=(x,y,z,n=4)=>{ for(let i=0;i<n;i++){ const m=new THREE.Mesh(new THREE.SphereGeometry(.035+rnd()*.035,8,5),rnd()<.4?mossLt:mossM); m.scale.y=.4; m.position.set(x+(rnd()-.5)*.14,y+rnd()*.02,z+(rnd()-.5)*.12); scene.add(m); } };
+    for(const L of [...MAIN.ledges,...SEC.ledges,...LEFT.ledges,...MID.ledges]) cushion(L[0],L[1],L[2],3);
+    for(const C of [MAIN.top,SEC.top,LEFT.top]) cushion(C[0],C[1]-.03,C[2],4);
+
+    /* ---- plants on the rocks, and the things that sway in the wind (SWAY) */
+    const SWAY=[]; const sway=(g,amp=.06)=>{ ZL_DYN.push(g); SWAY.push({g,amp,ph:rnd()*6,rx:g.rotation.x,rz:g.rotation.z}); return g; };
+    const fernLt=new THREE.MeshStandardMaterial({map:fernTex,transparent:true,alphaTest:.45,side:THREE.DoubleSide,roughness:.85,color:0xc4e29a});
+    const fernClump=(x,y,z,s,n=7,droop=.25)=>{ const g=group(x,y,z,rnd()*6); g.scale.setScalar(s);
+      for(let i=0;i<n;i++){ const pl=new THREE.Mesh(new THREE.PlaneGeometry(.13,.42,1,6),i%3?fernLt:fernM); pl.geometry.translate(0,.21,0); const pa=pl.geometry.attributes.position; for(let k=0;k<pa.count;k++){ const v=pa.getY(k)/.42; pa.setZ(k,-droop*v*v); } pl.geometry.computeVertexNormals();
+        pl.rotation.order='YXZ'; pl.rotation.y=i/n*6.28+rnd()*.4; pl.rotation.x=-(.15+rnd()*.55); g.add(pl); } return sway(g,.05); };
+    // 文竹 (asparagus fern): tiers of fine, flat, light-green sprays on thin wiry stems
+    const featherTex=ctex(128,64,(g,w,h)=>{ g.clearRect(0,0,w,h); g.strokeStyle='#6f9a3c'; g.lineWidth=1.2; g.beginPath(); g.moveTo(0,h/2); g.lineTo(w,h/2); g.stroke();
+      for(let i=0;i<220;i++){ const x=Math.random()*w, y=h/2+(Math.random()-.5)*h*.85*(1-Math.abs(x/w-.5)), a=Math.random()*6.28; g.strokeStyle=Math.random()<.5?'#8fbf52':'#a9d466'; g.lineWidth=1; g.beginPath(); g.moveTo(x,y); g.lineTo(x+Math.cos(a)*4,y+Math.sin(a)*4); g.stroke(); } });
+    const featherM=new THREE.MeshStandardMaterial({map:featherTex,transparent:true,alphaTest:.3,side:THREE.DoubleSide,roughness:.8});
+    const feather=(x,y,z,s,tiers=5)=>{ const g=group(x,y,z,rnd()*6); g.scale.setScalar(s); const stemM=M(0x5d7a34,.8);
+      for(let st=0;st<3;st++){ const a=st*2.1+rnd(), lean=.15+rnd()*.2, hgt=.4+rnd()*.35; limb([[0,0,0],[Math.cos(a)*lean*.4,hgt*.5,Math.sin(a)*lean*.4],[Math.cos(a)*lean,hgt,Math.sin(a)*lean]],.004,.003,stemM,g,4);
+        for(let k=0;k<tiers;k++){ const f=(k+1)/(tiers+.5), sp=new THREE.Mesh(new THREE.PlaneGeometry(.26*(1.1-f*.5),.12),featherM); sp.position.set(Math.cos(a)*lean*f,hgt*f,Math.sin(a)*lean*f); sp.rotation.set(-Math.PI/2+(rnd()-.5)*.3,0,a+k*1.3); g.add(sp); } }
+      return sway(g,.08); };
+    // 六月雪 (serissa): a little woody shrub, tiny leaves, white flowers in early summer
+    const serissa=(x,y,z,s)=>{ const g=group(x,y,z,rnd()*6); g.scale.setScalar(s); limb([[0,0,0],[.04,.1,0],[-.02,.2,.02],[.05,.28,0]],.02,.008,barkM,g,5); limb([[.0,.14,0],[-.12,.2,.03],[-.18,.22,0]],.01,.005,barkM,g,4);
+      const pads=[[-.18,.24,0,.12],[.05,.32,0,.14],[.1,.22,.06,.1]]; for(const [a,b,c,d] of pads) pad(a,b,c,d,0x355e2c,g,t,8,.6); blossoms(scatter(pads,40,.03),0xf8f6f0,.012,m=>m>=4&&m<=7,g,'flat'); return g; };
+    // 青楓 (Japanese maple): fine twigs, star leaves in soft tiers; the leaves change colour with the month
+    const MAPLE_C=m=>m>=3&&m<=4?0x9cc75a:m>=5&&m<=9?0x5f8f3c:m===10?0xd08a2a:m===11?0xc8402a:m===12?0xa8301e:0x8a3c26;
+    const mapleM=M(MAPLE_C(month()),.75,{side:THREE.DoubleSide});
+    const maple=(x,y,z,s,rot)=>{ const g=group(x,y,z,rot); g.scale.setScalar(s);
+      limb([[0,0,0],[.06,.18,0],[.02,.4,.03],[.12,.62,0],[.1,.8,-.02]],.035,.01,smoothBarkM,g,6); limb([[.03,.38,.02],[-.2,.52,.05],[-.36,.6,.02]],.016,.006,smoothBarkM,g,5); limb([[.1,.58,0],[.32,.66,-.04],[.42,.74,0]],.014,.005,smoothBarkM,g,5);
+      const leafG=new THREE.CircleGeometry(.03,5); const geos=[]; for(const [cx2,cy,cz2,rad,n] of [[-.34,.6,.02,.2,70],[.4,.74,0,.18,60],[.1,.86,-.02,.22,80],[.05,.62,.12,.15,40]]) for(let i=0;i<n;i++){ const gg=leafG.clone(); const a=rnd()*6.28, rr=rad*Math.sqrt(rnd()); gg.rotateX(-Math.PI/2+(rnd()-.5)*.8); gg.rotateY(rnd()*6); gg.translate(cx2+Math.cos(a)*rr,cy+(rnd()-.5)*.06,cz2+Math.sin(a)*rr*.8); geos.push(gg); }
+      const lv=new THREE.Mesh(mergeGeos(geos),mapleM); lv.castShadow=true; g.add(lv); let tt=0; ZL_ANIM.push(dt=>{ if((tt+=dt)>600){ tt=0; mapleM.color.setHex(MAPLE_C(month())); } }); return sway(g,.025); };
+    // 薜荔 (creeping fig): strands of small round leaves hanging down the rock faces
+    const figM=M(0x3a5a2a,.7,{side:THREE.DoubleSide});
+    const ivy=(x,y,z,len,dx,dz)=>{ const pts=[]; for(let i=0;i<=6;i++){ const f=i/6; pts.push(V3(x+dx*f+(rnd()-.5)*.02,y-len*f,z+dz*f+(rnd()-.5)*.02)); } const c=new THREE.CatmullRomCurve3(pts), geos=[];
+      for(let i=0;i<len*90;i++){ const p=c.getPointAt(i/(len*90)), gg=new THREE.CircleGeometry(.011+rnd()*.007,6); gg.rotateY(rnd()*6); gg.rotateX((rnd()-.5)*1.2); gg.translate(p.x+(rnd()-.5)*.025,p.y,p.z+(rnd()-.5)*.025); geos.push(gg); }
+      const m=new THREE.Mesh(mergeGeos(geos),figM); scene.add(m); };
+    // pines (黑松): a curving trunk, horizontal branches, flat cloud-pads of needles
+    const pine=(x,y,z,s,rot,shape='up',leaf=0x2c4a28)=>{ const g=group(x,y,z,rot); g.scale.setScalar(s);
       const T={leaf,r0:.07,r1:.022,flare:.12,lumps:13,flat:.34,trunk:null,branches:[],pads:[]};
       if(shape==='cliff'){ T.trunk=[[0,0,0],[.12,.08,0],[.3,.05,.02],[.48,-.06,0],[.62,-.22,.03],[.7,-.38,0]];
         T.branches=[[[[.3,.06,0],[.32,.2,-.12],[.28,.28,-.22]],.025,.01],[[[.5,-.06,0],[.58,.04,.14],[.66,.08,.22]],.022,.009]];
         T.pads=[[.28,.3,-.24,.17],[.68,.1,.24,.16],[.72,-.36,0,.2],[.14,.16,.06,.13]]; }
-      else if(shape==='lean'){ T.trunk=[[0,0,0],[.06,.14,0],[.18,.3,.02],[.22,.48,0],[.34,.6,-.02]];
+      else { T.trunk=[[0,0,0],[.06,.14,0],[.18,.3,.02],[.22,.48,0],[.34,.6,-.02]];
         T.branches=[[[[.15,.26,0],[-.05,.36,.06],[-.2,.36,.1]],.025,.01],[[[.22,.44,0],[.42,.5,-.08],[.55,.48,-.1]],.022,.009]];
         T.pads=[[-.2,.38,.1,.17],[.55,.5,-.1,.16],[.34,.66,-.02,.2],[.12,.5,.08,.13]]; }
-      else { T.trunk=[[0,0,0],[-.05,.16,0],[.05,.34,.02],[-.02,.52,0],[.04,.66,0]];
-        T.branches=[[[[0,.3,0],[-.24,.36,.04],[-.36,.34,0]],.024,.01],[[[.03,.46,0],[.24,.52,-.04],[.32,.5,0]],.02,.008]];
-        T.pads=[[-.36,.36,0,.16],[.32,.52,0,.15],[.02,.72,0,.18],[-.12,.56,.1,.12]]; }
       T.pads=T.pads.map(([a,b,c,d])=>[a,b,c,d*1.35]); oldTree(T,g,t); return g; };
-    // a 雀榆 (Chinese elm), lighter, at the back for distance
-    const elm=(x,y,z,s,rot)=>{ const g=group(x,y,z,rot); g.scale.setScalar(s); oldTree({leaf:0x667f55,r0:.06,r1:.02,flare:.1,lumps:12,flat:.55,
-      trunk:[[0,0,0],[.08,.18,0],[-.02,.36,.03],[.06,.5,0]],branches:[[[[.02,.32,0],[-.2,.42,.02],[-.3,.46,0]],.02,.008]],pads:[[-.3,.48,0,.17],[.08,.6,0,.22],[.22,.48,.05,.14]]},g,t); return g; };
-    const ledge=(P,i)=>P.ledges[Math.min(i,P.ledges.length-1)]||[P.top[0],P.top[1]-.2,P.top[2]];
-    { const L=ledge(MAIN,1); pine(L[0]-.06,L[1],L[2]-.05,.95,Math.PI*.82,'cliff'); }        // 懸崖松 on the main peak's shoulder, out over the water to the front-left
-    { const L=ledge(SEC,0);  pine(L[0]+.04,L[1],L[2],.85,-.3,'lean'); }                      // on the second peak, leaning right
-    pine(16.98,P.wy+.3,13.05,.72,.4,'up'); pine(16.74,P.wy+.22,12.98,.52,2.2,'lean');         // 前山 two pines, near and low
-    { const L=ledge(LEFT,0); const g=group(L[0],L[1],L[2],.9); g.scale.setScalar(.58); oldTree(SP.zhenbai,g,t); }   // 真柏 with dead wood on the 配峰
-    elm(16.95,P.wy+.62,14.02,.75,1.2); elm(15.62,P.wy+.3,13.82,.6,-.6);                     // back layer, paler
-    { const L=ledge(MAIN,2); pine(L[0],L[1],L[2],.55,2.6,'lean',0x2f4e2c); }                // a small one high on the main peak, still below its top
-    // ferns, saxifrage and sweet flag at the waterline and in the clefts
-    const ferns=(x,y,z,s)=>{ const f=group(x,y,z,rnd()*6); f.scale.setScalar(s); for(let k=0;k<4;k++){ const pl=new THREE.Mesh(new THREE.PlaneGeometry(.12,.24),fernM); pl.position.y=.08; pl.rotation.set(-.5-rnd()*.5,k*1.6+rnd(),0); f.add(pl); } };
-    for(const [x,z,y] of [[15.82,13.18,.08],[16.32,13.0,.1],[17.12,13.34,.12],[15.9,13.86,.3],[16.55,13.4,.5],[17.0,13.62,.3]]) ferns(x,P.wy+y,z,1+rnd()*.4);
-    const sax=M(0x3f5f35,.8,{side:THREE.DoubleSide}); for(const [x,z,y] of [[16.2,13.1,.05],[16.95,12.95,.06],[15.6,13.25,.04]]){ const g=group(x,P.wy+y,z,0); for(let k=0;k<6;k++){ const l=new THREE.Mesh(new THREE.CircleGeometry(.016+rnd()*.01,8),sax); l.rotation.x=-.5; l.position.set((rnd()-.5)*.1,.01,(rnd()-.5)*.08); l.rotation.z=rnd()*6; g.add(l); } }
-    const flag=M(0x5f8a3a,.7,{side:THREE.DoubleSide}); for(const [x,z] of [[15.75,12.95],[17.2,13.0],[17.45,13.62],[15.62,13.95],[17.48,12.5]]){ const g=group(x,P.wy-.02,z,rnd()*6); for(let k=0;k<11;k++){ const b=new THREE.Mesh(new THREE.PlaneGeometry(.012,.2+rnd()*.12),flag); b.geometry.translate(0,.11,0); b.rotation.set((rnd()-.5)*.5,k*.6,(rnd()-.5)*.5); g.add(b); } }
-    // water lilies in the open water round the island
-    const padM=M(0x3d6b2f,.6,{side:THREE.DoubleSide}); for(const [x,z,r] of [[17.6,12.15,.09],[15.25,12.2,.08],[17.68,14.4,.075],[15.2,13.5,.07],[17.62,13.3,.065]]){ const m=new THREE.Mesh(new THREE.CircleGeometry(r,14,.3,Math.PI*2-.3),padM); m.rotation.x=-Math.PI/2; m.rotation.z=rnd()*6; add(m,x,P.wy+.004,z); }
-    lathe([[0,0],[.025,.01],[.04,.035],[.03,.05]],M(0xf0b8c8,.5),17.6,P.wy+.01,12.15,null,scene,8);
+    const ledge=(C,i)=>C.ledges[Math.min(i,C.ledges.length-1)]||[C.top[0],C.top[1]-.2,C.top[2]];
+    // placing them: the big masses of green low and to the sides, the trees on the shoulders, never on a summit
+    { const L=ledge(MAIN,1); pine(L[0]-.05,L[1],L[2]-.04,.85,Math.PI*.85,'cliff'); }           // 懸崖松 out over the front-west water
+    { const L=ledge(SEC,0); maple(L[0]+.05,L[1]-.02,L[2]+.02,.95,.6); }                         // 青楓 on the second peak's east shoulder
+    { const L=ledge(LEFT,0); const g=group(L[0],L[1],L[2],.9); g.scale.setScalar(.5); oldTree(SP.zhenbai,g,t); }   // 真柏 on the 配峰
+    { const L=ledge(MID,0); pine(L[0],L[1],L[2],.5,.5,'up'); }                                  // a small pine on the step down
+    for(const [x,z,y,s] of [[16.42,13.4,.2,1.25],[15.8,13.32,.18,1.1],[16.95,13.55,.15,1.0],[15.5,13.75,.32,1.0],[16.3,13.9,.62,.85],[16.75,13.88,.42,.9],[15.62,13.95,.55,.8],[17.08,13.72,.1,.95]]) fernClump(x,P.wy+y,z,s);
+    for(const [x,z,y,s] of [[16.5,13.55,.5,1.0],[15.72,13.66,.62,.85],[16.9,13.45,.22,.9],[16.08,13.6,.98,.6]]) feather(x,P.wy+y,z,s);
+    for(const [x,z,y,s] of [[16.6,13.28,.1,.9],[15.86,13.5,.42,.8],[16.4,13.82,.78,.7],[17.12,13.38,.08,.8]]) serissa(x,P.wy+y,z,s);
+    ivy(15.9,P.wy+.9,13.62,.55,-.04,-.1); ivy(16.45,P.wy+.7,13.66,.5,.03,-.12); ivy(15.55,P.wy+.55,13.45,.45,-.05,-.06); ivy(16.78,P.wy+.5,13.5,.42,.06,-.08); ivy(16.95,P.wy+.3,13.95,.3,.08,.04);
+    const sax=M(0x3f5f35,.8,{side:THREE.DoubleSide}); for(const [x,z,y] of [[16.25,13.16,.08],[17.0,13.2,.1],[15.55,13.3,.06]]){ const g=group(x,P.wy+y,z,0); for(let k=0;k<7;k++){ const l=new THREE.Mesh(new THREE.CircleGeometry(.018+rnd()*.01,8),sax); l.rotation.x=-.5; l.position.set((rnd()-.5)*.1,.01,(rnd()-.5)*.08); l.rotation.z=rnd()*6; g.add(l); } }
+    const flag=M(0x5f8a3a,.7,{side:THREE.DoubleSide}); for(const [x,z] of [[15.52,13.12],[17.18,13.25],[17.5,12.55],[15.45,12.45]]){ const g=group(x,P.wy-.02,z,rnd()*6); for(let k=0;k<11;k++){ const b=new THREE.Mesh(new THREE.PlaneGeometry(.012,.22+rnd()*.12),flag); b.geometry.translate(0,.12,0); b.rotation.set((rnd()-.5)*.5,k*.6,(rnd()-.5)*.5); g.add(b); } sway(g,.07); }
+    // water lilies in the open water
+    const padM=M(0x3d6b2f,.6,{side:THREE.DoubleSide}); const LILY=[[17.55,12.2,.09],[15.3,12.15,.08],[17.65,13.1,.075],[16.6,12.3,.065],[17.7,14.3,.07]];
+    for(const [x,z,r] of LILY){ const m=new THREE.Mesh(new THREE.CircleGeometry(r,14,.3,Math.PI*2-.3),padM); m.rotation.x=-Math.PI/2; m.rotation.z=rnd()*6; add(m,x,P.wy+.004,z); }
+    lathe([[0,0],[.025,.01],[.04,.035],[.03,.05]],M(0xf0b8c8,.5),17.55,P.wy+.01,12.2,null,scene,8);
 
-    /* ---- the waterfall: from the col between 主峰 and 次峰, three drops onto ledges and into the pool in front.
+    /* ---- behind the pool: 觀音棕竹 along the 南廳 wall and the 西廂 wall, a quiet green ground for the rocks; the rim softened with moss and ferns */
+    for(const [x,z] of [[14.3,12.3],[14.3,13.45],[14.3,14.6],[15.0,15.3],[15.95,15.32],[16.95,15.3],[17.85,15.32]]){ const g=rhapis(x,z,tag('vgbamboo'),null); g.scale.setScalar(.85+rnd()*.3); sway(g,.03); }
+    OB(13.95,14.65,11.6,15.45);
+    for(const [x,z] of [[14.65,15.15],[18.25,15.15],[14.65,11.55]]) for(let i=0;i<5;i++){ const m=new THREE.Mesh(new THREE.SphereGeometry(.05+rnd()*.05,8,5),rnd()<.4?mossLt:mossM); m.scale.y=.3; m.position.set(x+(x<16?1:-1)*(.08+rnd()*.3),H+.035,z+(z>13?-1:1)*(.05+rnd()*.25)); scene.add(m); }
+    for(let i=0;i<14;i++){ const along=rnd(), m=new THREE.Mesh(new THREE.SphereGeometry(.03+rnd()*.03,8,5),mossM); m.scale.y=.3; m.position.set(P.x0+.1+along*(W-.2),H+.035,P.z1-.06-rnd()*.25); scene.add(m); }
+    fernClump(14.92,H+.02,15.0,1.1,8,.45); fernClump(18.0,H+.02,15.0,1.0,8,.45); fernClump(14.85,H+.02,13.2,.9,7,.45);     // ferns on the rim, arching over into the water
+    rock(.16,1.5,.6,1.3,18.12,H+.02,14.85,.0,.4); rock(.12,1.4,.6,1.2,14.78,H+.02,12.1,.0,1.1);                         // stones sitting across the rim
+    // the water deepens toward the middle; a dark band on the inside of the basin at the waterline
+    { const d=new THREE.Mesh(new THREE.CircleGeometry(1,28),new THREE.MeshBasicMaterial({color:0x14201b,transparent:true,opacity:.55,depthWrite:false})); d.rotation.x=-Math.PI/2; d.scale.set(1.25,1.15,1); d.position.set(cx,.07,cz-.15); scene.add(d);
+      const band=M(0x3b3c35,.6); bx(W-2*R,.07,.01,band,cx,P.wy-.02,P.z0+R+.006); bx(W-2*R,.07,.01,band,cx,P.wy-.02,P.z1-R-.006); bx(.01,.07,D-2*R,band,P.x0+R+.006,P.wy-.02,cz); bx(.01,.07,D-2*R,band,P.x1-R-.006,P.wy-.02,cz); }
+    water.material.color.setHex(0x3f5f52); water.material.opacity=.6;
+
+    /* ---- the waterfall: out of the cave on the main peak, three drops down the front, into the open water.
        each drop is two sheets of streaked water scrolling at different speeds, a white lip where it breaks over the edge,
-       a foamy patch on each ledge, spray (points that fly and fall), a ring of ripples where it hits the pool, and a little mist. */
-    const WF={x:16.47,steps:[[P.wy+1.0,13.66],[P.wy+.62,13.5],[P.wy+.3,13.32],[P.wy,13.06]]};
-    for(let i=0;i<3;i++){ const [y0,z0]=WF.steps[i], [y1,z1]=WF.steps[i+1]; rock(.12,1.8,.32,1.3,WF.x,y1-.03,(z0+z1)/2+.02,rockD,0);   // the ledge each drop lands on
-      rock(.13,.9,(y0-y1)/.13*.55,.9,WF.x-.17,(y0+y1)/2,(z0+z1)/2+.04,rockM); rock(.12,.9,(y0-y1)/.12*.55,.9,WF.x+.17,(y0+y1)/2,(z0+z1)/2+.04,rockD); }   // the cheeks
+       a foamy patch where it lands, spray (points that fly and fall), rings of ripples where it hits the pool, and a little mist. */
+    const WF={x:16.2,hitZ:13.0,steps:[[P.wy+.8,13.5],[P.wy+.5,13.36],[P.wy+.22,13.2],[P.wy,13.02]]};
+    for(let i=0;i<3;i++){ const [y0,z0]=WF.steps[i], [y1,z1]=WF.steps[i+1]; rock(.12,1.8,.32,1.3,WF.x,y1-.03,(z0+z1)/2+.03,.2,0);
+      rock(.12,.9,(y0-y1)/.12*.55,.9,WF.x-.16,(y0+y1)/2,(z0+z1)/2+.05,0); rock(.11,.9,(y0-y1)/.11*.55,.9,WF.x+.16,(y0+y1)/2,(z0+z1)/2+.05,0); }
     const streak=(seed,a)=>{ const tx=ctex(64,256,(g,w,h)=>{ g.clearRect(0,0,w,h); const Rr=(k=>()=>(k=(k*48271)%2147483647)/2147483647)(seed);
-      g.fillStyle=`rgba(200,222,226,${a*.35})`; g.fillRect(4,0,w-8,h);
+      g.fillStyle=`rgba(200,222,226,${a*.16})`; g.fillRect(6,0,w-12,h);
       for(let i=0;i<110;i++){ const x=4+Rr()*(w-8), y=Rr()*h, l=18+Rr()*70; const gr=g.createLinearGradient(0,y,0,y+l); gr.addColorStop(0,'rgba(245,250,250,0)'); gr.addColorStop(.5,`rgba(245,250,250,${a*(.4+Rr()*.6)})`); gr.addColorStop(1,'rgba(245,250,250,0)'); g.fillStyle=gr; g.fillRect(x,y,1+Rr()*2.5,l);
         if(y+l>h){ g.fillRect(x,y-h,1+Rr()*2.5,l); } } }); tx.wrapS=tx.wrapT=THREE.RepeatWrapping; return tx; };
     const falls=[]; const wfMat=(tx,o)=>new THREE.MeshBasicMaterial({map:tx,transparent:true,opacity:o,depthWrite:false,side:THREE.DoubleSide,color:0xe8f3f4});
     for(let i=0;i<3;i++){ const [y0,z0]=WF.steps[i], [y1,z1]=WF.steps[i+1], w=.14+i*.04, len=Math.hypot(y0-y1,(z0-z1)*.3);
       // a slightly bowed sheet: the water leaves the lip, curves out, then drops
       const geo=new THREE.PlaneGeometry(w,len,1,8), a=geo.attributes.position; for(let k=0;k<a.count;k++){ const v=(a.getY(k)+len/2)/len; a.setZ(k,-Math.sin((1-v)*Math.PI*.5)*.05*(1+i*.3)); } geo.computeVertexNormals();
-      for(const [seed,sp,o,dz] of [[11+i,1.6+i*.2,.95,0],[29+i,2.4+i*.25,.7,-.008]]){ const tx=streak(seed,1); tx.repeat.set(1,len*2.2); const m=new THREE.Mesh(geo,wfMat(tx,o)); m.position.set(WF.x,(y0+y1)/2,z0-.06+dz); m.rotation.y=Math.PI; m.rotation.x=Math.atan2((z0-z1)*.3,y0-y1)*0; m.renderOrder=3; scene.add(m); ZL_DYN.push(m); falls.push({tx,sp}); }
-      const lipM=new THREE.Mesh(new THREE.BoxGeometry(w+.02,.012,.05),new THREE.MeshBasicMaterial({color:0xf4f9f9,transparent:true,opacity:.75,depthWrite:false})); lipM.position.set(WF.x,y0+.004,z0-.04); scene.add(lipM); ZL_DYN.push(lipM);
+      for(const [seed,sp,o,dz] of [[11+i,1.6+i*.2,.78,0],[29+i,2.4+i*.25,.5,-.008]]){ const tx=streak(seed,1); tx.repeat.set(1,len*2.2); const m=new THREE.Mesh(geo,wfMat(tx,o)); m.position.set(WF.x,(y0+y1)/2,z0-.06+dz); m.rotation.y=Math.PI; m.rotation.x=Math.atan2((z0-z1)*.3,y0-y1)*0; m.renderOrder=3; scene.add(m); ZL_DYN.push(m); falls.push({tx,sp}); }
+      const lipM=new THREE.Mesh(new THREE.BoxGeometry(w*.9,.008,.03),new THREE.MeshBasicMaterial({color:0xf4f9f9,transparent:true,opacity:.45,depthWrite:false})); lipM.position.set(WF.x,y0+.004,z0-.04); scene.add(lipM); ZL_DYN.push(lipM);
       // foam on the ledge (or the pool) it lands on
       const foamTx=streak(50+i,.8); foamTx.repeat.set(1,.6); const fm=new THREE.Mesh(new THREE.CircleGeometry(.09+i*.03,16),wfMat(foamTx,.7)); fm.rotation.x=-Math.PI/2; fm.position.set(WF.x,y1+.01,z1-.04); scene.add(fm); ZL_DYN.push(fm); falls.push({tx:foamTx,sp:.5,spin:fm}); }
     // the spray: droplets thrown up where each drop lands
@@ -317,7 +380,7 @@
       sprayV[k*3]=(Math.random()-.5)*.35; sprayV[k*3+1]=.25+Math.random()*.45*(s===3?1.2:.8); sprayV[k*3+2]=-.05-Math.random()*.3; sprayL[k]=.3+Math.random()*.5; };
     for(let k=0;k<SPN;k++){ respawn(k); sprayL[k]=Math.random()*.6; }
     const mist=new THREE.Sprite(new THREE.SpriteMaterial({map:ctex(64,64,(g,w,h)=>{ const gr=g.createRadialGradient(32,32,2,32,32,32); gr.addColorStop(0,'rgba(255,255,255,.55)'); gr.addColorStop(1,'rgba(255,255,255,0)'); g.fillStyle=gr; g.fillRect(0,0,w,h); }),transparent:true,depthWrite:false,opacity:.35}));
-    mist.scale.set(.45,.3,1); mist.position.set(WF.x,P.wy+.1,13.0); scene.add(mist); ZL_DYN.push(mist);
+    mist.scale.set(.45,.3,1); mist.position.set(WF.x,P.wy+.1,WF.hitZ); scene.add(mist); ZL_DYN.push(mist);
 
     /* ---- ripples: a pool of rings that spread and fade (where the fall hits, where a koi's mouth breaks the surface, where feed lands) */
     const RIP=[]; for(let i=0;i<28;i++){ const m=new THREE.Mesh(new THREE.RingGeometry(.9,1,28),new THREE.MeshBasicMaterial({color:0xeef6f4,transparent:true,opacity:0,depthWrite:false})); m.rotation.x=-Math.PI/2; m.visible=false; scene.add(m); ZL_DYN.push(m); RIP.push({m,age:9,life:1,size:.1,a:.5}); }
@@ -362,12 +425,12 @@
       for(let c=0;c<2;c++){ const d=buf.getChannelData(c); let b0=0,b1=0,b2=0; for(let i=0;i<n;i++){ const w=Math.random()*2-1; b0=.99765*b0+w*.099; b1=.963*b1+w*.2965; b2=.57*b2+w*1.0527; d[i]=(b0+b1+b2+w*.1848)*.12*(1+.25*Math.sin(i/sr*7.3+c)*Math.sin(i/sr*2.1)); } }
       const src=actx.createBufferSource(); src.buffer=buf; src.loop=true; const hp=actx.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=380; const lp=actx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=3800; lp.Q.value=.4;
       SND.g=actx.createGain(); SND.g.gain.value=0; src.connect(hp).connect(lp).connect(SND.g).connect(actx.destination); src.start(); SND.ok=true; }catch{} };
-    addEventListener('pointerdown',()=>{ if(Math.hypot(ME.x-WF.x,ME.z-13.2)<9) sndStart(); try{ actx&&actx.resume(); }catch{} },true);
+    addEventListener('pointerdown',()=>{ if(Math.hypot(ME.x-WF.x,ME.z-WF.hitZ)<14) sndStart(); try{ actx&&actx.resume(); }catch{} },true);
 
     // night: a warm light hidden at the waterline washing up the rocks, one on the falling water, and a soft glow under the water so the koi show
-    const up=new THREE.SpotLight(0xffd29a,0,4.5,.75,.6,1.5); up.position.set(17.5,P.wy+.08,12.1); up.target.position.set(16.2,P.wy+1.0,13.6); scene.add(up); scene.add(up.target);
-    const up2=new THREE.SpotLight(0xffe2b8,0,3.5,.6,.6,1.5); up2.position.set(15.3,P.wy+.06,12.3); up2.target.position.set(15.9,P.wy+.7,13.5); scene.add(up2); scene.add(up2.target);
-    const fallL=new THREE.SpotLight(0xf2f8ff,0,2.5,.4,.5,1.5); fallL.position.set(WF.x+.1,P.wy+.06,12.5); fallL.target.position.set(WF.x,P.wy+.55,13.45); scene.add(fallL); scene.add(fallL.target);
+    const up=new THREE.SpotLight(0xffd29a,0,4.5,.75,.6,1.5); up.position.set(17.6,P.wy+.08,12.1); up.target.position.set(16.1,P.wy+.9,13.8); scene.add(up); scene.add(up.target);
+    const up2=new THREE.SpotLight(0xffe2b8,0,3.5,.6,.6,1.5); up2.position.set(15.2,P.wy+.06,12.2); up2.target.position.set(15.7,P.wy+.6,13.6); scene.add(up2); scene.add(up2.target);
+    const fallL=new THREE.SpotLight(0xf2f8ff,0,2.5,.4,.5,1.5); fallL.position.set(WF.x+.15,P.wy+.06,12.4); fallL.target.position.set(WF.x,P.wy+.45,13.3); scene.add(fallL); scene.add(fallL.target);
     const under=new THREE.PointLight(0xbfe6dc,0,2.8,1.6); under.position.set(16.45,P.wy-.2,12.4); scene.add(under);
     const glowM=new THREE.MeshBasicMaterial({color:0x9fd2c4,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending});
     const glow=new THREE.Mesh(new THREE.PlaneGeometry(W-2*R-.1,D-2*R-.1),glowM); glow.rotation.x=-Math.PI/2; glow.position.set(cx,.08,cz); scene.add(glow); ZL_DYN.push(glow);
@@ -381,11 +444,11 @@
       for(const f of falls){ f.tx.offset.y=(k*f.sp)%1; if(f.spin) f.spin.rotation.z=k*.6; }
       for(let i=0;i<SPN;i++){ sprayL[i]-=dt; if(sprayL[i]<=0||sprayP[i*3+1]<P.wy){ respawn(i); continue; } sprayV[i*3+1]-=2.6*dt; sprayP[i*3]+=sprayV[i*3]*dt; sprayP[i*3+1]+=sprayV[i*3+1]*dt; sprayP[i*3+2]+=sprayV[i*3+2]*dt; }
       sprayG.attributes.position.needsUpdate=true; mist.material.opacity=.25+.1*Math.sin(k*1.3);
-      if((fallRip-=dt)<=0){ fallRip=.32+rnd()*.2; ripple(WF.x+(rnd()-.5)*.08,13.0+(rnd()-.5)*.05,.06,.5,1.6); }
+      if((fallRip-=dt)<=0){ fallRip=.32+rnd()*.2; ripple(WF.x+(rnd()-.5)*.08,WF.hitZ-.02+(rnd()-.5)*.05,.06,.5,1.6); }
       for(const r of RIP){ if(!r.m.visible) continue; r.age+=dt; const q=r.age/r.life; if(q>=1){ r.m.visible=false; continue; } const s=r.size*(.3+q*2.2); r.m.scale.set(s,s,s); r.m.material.opacity=r.a*(1-q)*(1-q); }
       water.material.normalMap.offset.set(k*.012,k*.008);
       // the sound
-      if(SND.ok){ const d=Math.hypot(ME.x-WF.x,ME.z-13.2); SND.g.gain.value+=(Math.max(0,Math.min(.5,.5*(1-(d-.6)/7)))**1.5-SND.g.gain.value)*Math.min(1,dt*3); }
+      if(SND.ok){ const d=Math.hypot(ME.x-WF.x,ME.z-WF.hitZ); SND.g.gain.value+=(Math.max(0,Math.min(.5,.5*(1-(d-.6)/7)))**1.5-SND.g.gain.value)*Math.min(1,dt*3); }
       // what the person at the pool is doing
       const sp=Math.hypot(ME.x-lastMe.x,ME.z-lastMe.z)/Math.max(dt,.001); lastMe={x:ME.x,z:ME.z};
       if(near<2.2&&((sp>3.2&&sp<9)||ME.jy>0)&&now>MOOD.scare){ MOOD.scare=now+3800; MOOD.calm=now+9000; for(const f of fish){ const dx=f.x-ME.x, dz=f.z-ME.z, d=Math.hypot(dx,dz)||1; [f.tx,f.tz]=clampW(f.x+dx/d*1.6,f.z+dz/d*1.6); f.pause=0; } }
@@ -418,6 +481,81 @@
         if(gulp&&(f.rip-=dt)<=0){ f.rip=.6+rnd()*.5; const hx=f.x+Math.cos(f.h)*.14*f.g.scale.x, hz=f.z+Math.sin(f.h)*.14*f.g.scale.x; ripple(hx,hz,.05,.45,1.1); }
       });
       const nk=nightK(); up.intensity=3*nk; up2.intensity=1.6*nk; fallL.intensity=2.2*nk; under.intensity=1.6*nk*(1+.08*Math.sin(now/900)); glowM.opacity=.22*nk; up.visible=up2.visible=fallL.visible=under.visible=nk>0; });
+    /* ---- 會動、隨季節變的東西：風吹植物擺動；水面漂幾片落葉或花瓣（秋冬青楓紅葉、五到七月六月雪的白花瓣、其他時候兩三片黃綠葉）；
+       五到九月白天一隻蜻蜓在睡蓮和石菖蒲上停停飛飛；白天偶爾一隻白頭翁飛來池邊喝水，有人靠近或跑過就飛走；
+       環境聲（瀏覽器內合成，只在院子裡聽得到）：白天鳥叫、五到十月夜裡蟲鳴、風大時竹葉松濤。 */
+    const gardenK=(x,z)=>{ const dx=Math.max(13.95-x,0,x-25.1), dz=Math.max(4.15-z,0,z-15.45); return Math.max(0,1-Math.hypot(dx,dz)/5); };
+    // floating leaves and petals
+    const leafShape=new THREE.CircleGeometry(.025,5), petalShape=new THREE.CircleGeometry(.009,6);
+    const FLOAT=[]; for(let i=0;i<7;i++){ const m=new THREE.Mesh(leafShape,M(0xc8402a,.7,{side:THREE.DoubleSide})); m.rotation.x=-Math.PI/2; scene.add(m); ZL_DYN.push(m); const [x,z]=ringPt(); FLOAT.push({m,x,z,r:rnd()*6,vx:0,vz:0}); }
+    const floatSeason=()=>{ const m=month(); FLOAT.forEach((f,i)=>{ if(m>=10||m<=2){ f.m.geometry=leafShape; f.m.material.color.setHex([0xc8402a,0xb8301e,0xd07a2a,0x9a3a24][i%4]); f.m.visible=i<6; }
+      else if(m>=5&&m<=7){ f.m.geometry=petalShape; f.m.material.color.setHex(0xf6f4ec); f.m.visible=true; } else { f.m.geometry=leafShape; f.m.material.color.setHex(i%2?0x9aa850:0x7d8f3c); f.m.visible=i<3; } }); };
+    floatSeason();
+    // a dragonfly (薄翅蜻蜓-ish, orange)
+    const DF={g:new THREE.Group(),wings:[],perch:null,t:0,state:'away',from:V3(),to:V3(),p:V3()};
+    { const bM=M(0xc8782a,.5), wM=new THREE.MeshBasicMaterial({color:0xe8eef0,transparent:true,opacity:.35,side:THREE.DoubleSide,depthWrite:false});
+      const body=new THREE.Mesh(new THREE.CylinderGeometry(.003,.0045,.05,6),bM); body.rotation.z=Math.PI/2; DF.g.add(body); const hd=new THREE.Mesh(new THREE.SphereGeometry(.006,8,6),M(0x8a4a20,.4)); hd.position.x=-.028; DF.g.add(hd);
+      for(const [ox,len] of [[-.012,.034],[-.004,.03]]) for(const s of [-1,1]){ const w=new THREE.Mesh(new THREE.PlaneGeometry(.008,len),wM); w.geometry.translate(0,len/2,0); w.rotation.x=-Math.PI/2*s; w.position.set(ox,.002,0); const pv=new THREE.Group(); pv.position.set(ox,.002,0); w.position.set(0,0,0); pv.add(w); pv.userData.s=s; DF.g.add(pv); DF.wings.push(pv); } }
+    DF.g.visible=false; scene.add(DF.g); ZL_DYN.push(DF.g);
+    const DF_PERCH=[...LILY.map(([x,z])=>V3(x,P.wy+.012,z)),V3(15.52,P.wy+.25,13.12),V3(17.18,P.wy+.25,13.25),V3(17.5,P.wy+.25,12.55),V3(15.45,P.wy+.25,12.45)];
+    // a light-vented bulbul (白頭翁) that now and then comes down to the rim to drink
+    const BIRD={g:new THREE.Group(),wings:[],head:null,state:'away',t:0,next:30+rnd()*60,from:V3(),to:V3(),at:V3(),hop:0,drink:0,yaw:0};
+    { const olive=M(0x7b7f5a,.8), belly=M(0xcfcbb6,.85), black=M(0x1a1a18,.6), white=M(0xf2f0ea,.7);
+      const b=new THREE.Mesh(new THREE.SphereGeometry(.04,12,8),olive); b.scale.set(1.5,1,1); BIRD.g.add(b); const bl=new THREE.Mesh(new THREE.SphereGeometry(.036,10,8),belly); bl.scale.set(1.3,.8,.9); bl.position.set(-.005,-.012,0); BIRD.g.add(bl);
+      const tail=new THREE.Mesh(new THREE.BoxGeometry(.07,.006,.03),olive); tail.position.set(.075,.008,0); tail.rotation.z=.2; BIRD.g.add(tail);
+      const head=new THREE.Group(); head.position.set(-.05,.03,0); BIRD.g.add(head); BIRD.head=head; const hs=new THREE.Mesh(new THREE.SphereGeometry(.024,10,8),black); head.add(hs);
+      const nape=new THREE.Mesh(new THREE.SphereGeometry(.014,8,6),white); nape.position.set(.012,.012,0); head.add(nape); const beak=new THREE.Mesh(new THREE.ConeGeometry(.006,.02,6),black); beak.rotation.z=Math.PI/2; beak.position.set(-.03,-.002,0); head.add(beak);
+      for(const s of [-1,1]){ const pv=new THREE.Group(); pv.position.set(-.005,.015,s*.03); const w=new THREE.Mesh(new THREE.SphereGeometry(.035,8,6),olive); w.scale.set(1.4,.2,.9); w.position.set(.01,0,s*.025); pv.add(w); pv.userData.s=s; BIRD.g.add(pv); BIRD.wings.push(pv); }
+      for(const s of [-1,1]){ const leg=new THREE.Mesh(new THREE.CylinderGeometry(.002,.002,.03,4),black); leg.position.set(0,-.045,s*.012); BIRD.g.add(leg); } }
+    BIRD.g.visible=false; scene.add(BIRD.g); ZL_DYN.push(BIRD.g);
+    const ROOFS=[V3(14.3,3.6,15.2),V3(24.7,3.5,4.6),V3(19.6,3.8,15.6),V3(14.4,3.6,4.5)];
+    const rimSpot=()=>rnd()<.6?V3(15.0+rnd()*2.8,H+.06,P.z0+R/2):V3(P.x1-R/2,H+.06,11.9+rnd()*2.9);
+    // ambient sound
+    const AMB={ok:false,master:null,cricket:null,wind:null,next:4};
+    const ambStart=()=>{ if(AMB.ok) return; try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); const T=actx.currentTime;
+      AMB.master=actx.createGain(); AMB.master.gain.value=0; AMB.master.connect(actx.destination);
+      const o=actx.createOscillator(); o.frequency.value=4600; const am=actx.createGain(); am.gain.value=.5; const lfo=actx.createOscillator(); lfo.type='square'; lfo.frequency.value=28; const lg=actx.createGain(); lg.gain.value=.5; lfo.connect(lg).connect(am.gain);
+      AMB.cricket=actx.createGain(); AMB.cricket.gain.value=0; o.connect(am).connect(AMB.cricket).connect(AMB.master); o.start(T); lfo.start(T);
+      const sr=actx.sampleRate, n=sr*3, buf=actx.createBuffer(1,n,sr), d=buf.getChannelData(0); let b0=0,b1=0; for(let i=0;i<n;i++){ const w=Math.random()*2-1; b0=.997*b0+w*.05; b1=.96*b1+w*.2; d[i]=(b0+b1)*.3; }
+      const src=actx.createBufferSource(); src.buffer=buf; src.loop=true; const lp=actx.createBiquadFilter(); lp.type='bandpass'; lp.frequency.value=900; lp.Q.value=.5; AMB.wind=actx.createGain(); AMB.wind.gain.value=0; src.connect(lp).connect(AMB.wind).connect(AMB.master); src.start(T);
+      AMB.ok=true; }catch{} };
+    const chirp=(t0,f0,f1,dur,g=.05)=>{ const o=actx.createOscillator(), v=actx.createGain(); o.frequency.setValueAtTime(f0,t0); o.frequency.exponentialRampToValueAtTime(f1,t0+dur); v.gain.setValueAtTime(.0001,t0); v.gain.exponentialRampToValueAtTime(g,t0+.012); v.gain.exponentialRampToValueAtTime(.0001,t0+dur); o.connect(v).connect(AMB.master); o.start(t0); o.stop(t0+dur+.02); };
+    const song=()=>{ const t0=actx.currentTime+.05, kind=rnd(); if(kind<.5){ chirp(t0,2100,2900,.12); chirp(t0+.16,3100,2400,.1); chirp(t0+.3,2300,3300,.16); chirp(t0+.5,3000,2600,.09,.035); }
+      else if(kind<.8){ for(let i=0;i<4;i++) chirp(t0+i*.11,3600+rnd()*400,3200,.06,.03); } else { chirp(t0,1800,2600,.2,.04); chirp(t0+.26,2600,1900,.18,.035); } };
+    addEventListener('pointerdown',()=>{ if(gardenK(ME.x,ME.z)>0) ambStart(); },true);
+
+    ZL_ANIM.push(dt=>{ dt=Math.min(dt,.1); const k=performance.now()/1000, gk=gardenK(ME.x,ME.z), day=SKY_DAY, mo=month();
+      if(AMB.ok){ const T=actx.currentTime; AMB.master.gain.setTargetAtTime(gk*.6,T,.4);
+        const ck=day<.3&&mo>=5&&mo<=10?1:0, ph=k*1.7%1, pulse=ph<.2||(ph>.28&&ph<.45)?1:0; AMB.cricket.gain.setTargetAtTime(ck*pulse*.035,T,.01);
+        AMB.wind.gain.setTargetAtTime(Math.min(1,Math.max(0,(WIND.speed-2)/8))**1.4*.35*(.7+.3*Math.sin(k*.4)),T,.3);
+        if(day>.6&&gk>0&&(AMB.next-=dt)<=0){ AMB.next=5+rnd()*12; song(); } }
+      if(gk<=0) return;
+      // sway
+      for(const s of SWAY){ const w=Math.min(9,windAt(k,s.ph)), a=s.amp*(.25+w/6); s.g.rotation.x=s.rx+Math.sin(k*1.3+s.ph)*a*.6; s.g.rotation.z=s.rz+Math.sin(k*1.7+s.ph*1.3)*a; }
+      // floating leaves: drift, turn slowly, keep off the island, get pushed by the falling water
+      if((FLOAT.t=(FLOAT.t||0)+dt)>600){ FLOAT.t=0; floatSeason(); }
+      for(const f of FLOAT){ if(!f.m.visible) continue; f.vx+=(Math.sin(k*.21+f.r*3)*.004+(rnd()-.5)*.003)*dt; f.vz+=(Math.cos(k*.17+f.r*2)*.004+(rnd()-.5)*.003)*dt;
+        const dw=Math.hypot(f.x-WF.x,f.z-WF.hitZ); if(dw<.5){ f.vx+=(f.x-WF.x)/dw*.02*dt; f.vz+=(f.z-WF.hitZ)/dw*.02*dt; }
+        f.vx*=.995; f.vz*=.995; [f.x,f.z]=clampW(f.x+f.vx,f.z+f.vz); f.r+=dt*.05; f.m.position.set(f.x,P.wy+.003,f.z); f.m.rotation.z=f.r; }
+      // the dragonfly
+      if(DF.state==='away'){ if(day>.6&&mo>=5&&mo<=9&&rnd()<dt/20){ DF.state='fly'; DF.from.set(IN.x1+.4,P.wy+.9,IN.z0-.3); DF.p.copy(DF.from); DF.to.copy(DF_PERCH[Math.floor(rnd()*DF_PERCH.length)]); DF.t=0; DF.g.visible=true; } }
+      else { DF.t+=dt; if(DF.state==='fly'){ const d=DF.from.distanceTo(DF.to), u=Math.min(1,DF.t/(d/.9+.4)), e=u*u*(3-2*u); DF.p.lerpVectors(DF.from,DF.to,e); DF.p.y+=Math.sin(u*Math.PI)*.15+Math.sin(k*9)*.01*(1-u);
+          DF.g.rotation.y=Math.atan2(-(DF.to.z-DF.from.z),DF.to.x-DF.from.x)+Math.PI; if(u>=1){ DF.state='perch'; DF.t=0; DF.stay=3+rnd()*7; } }
+        else if(DF.state==='perch'){ if(DF.t>DF.stay||Math.hypot(ME.x-DF.p.x,ME.z-DF.p.z)<.6){ DF.from.copy(DF.p); DF.t=0; if(day<.6||rnd()<.12){ DF.state='leave'; DF.to.set(IN.x1+1.5,P.wy+2.2,IN.z0-1); } else { DF.state='fly'; DF.to.copy(DF_PERCH[Math.floor(rnd()*DF_PERCH.length)]); } } }
+        else { const u=Math.min(1,DF.t/2.2); DF.p.lerpVectors(DF.from,DF.to,u); if(u>=1){ DF.state='away'; DF.g.visible=false; } }
+        DF.g.position.copy(DF.p); const fl=DF.state==='perch'?0:Math.sin(k*90)*.6; for(const w of DF.wings) w.rotation.x=w.userData.s*(DF.state==='perch'?.05:.2+fl*.5); }
+      // the bulbul
+      const B=BIRD, meD=Math.hypot(ME.x-B.at.x,ME.z-B.at.z), meSp=Math.hypot(ME.vx||0,ME.vz||0);
+      if(B.state==='away'){ if(day>.55&&(B.next-=dt)<=0){ B.next=60+rnd()*120; B.from.copy(ROOFS[Math.floor(rnd()*ROOFS.length)]); B.to.copy(rimSpot()); if(Math.hypot(ME.x-B.to.x,ME.z-B.to.z)>1.8){ B.state='in'; B.t=0; B.g.visible=true; } } }
+      else { B.t+=dt; let flap=false;
+        if(B.state==='in'||B.state==='out'){ const d=B.from.distanceTo(B.to), u=Math.min(1,B.t/(d/2.4)); const e=B.state==='in'?1-(1-u)*(1-u):u*u; B.at.lerpVectors(B.from,B.to,e); B.at.y+=Math.sin(u*Math.PI)*.4; flap=true;
+          B.yaw=Math.atan2(-(B.to.z-B.from.z),B.to.x-B.from.x)+Math.PI; if(u>=1){ if(B.state==='in'){ B.state='perch'; B.t=0; B.stay=6+rnd()*8; B.drink=0; B.yaw=B.at.x>18?0:Math.PI/2; } else { B.state='away'; B.g.visible=false; } } }
+        else { // on the rim: hop now and then, bend down to the water, look round; leave when someone comes close or runs by
+          if(B.t>B.stay||meD<1.3||(meD<3&&meSp>3)){ B.state='out'; B.t=0; B.from.copy(B.at); B.to.copy(ROOFS[Math.floor(rnd()*ROOFS.length)]); }
+          else { const c=B.t%3; B.head.rotation.z=c<.9?-.9*Math.sin(c/.9*Math.PI):Math.sin(k*2)*.15; B.head.rotation.y=c>1.5?Math.sin(k*1.3)*.6:0; if(c<.05&&B.t>.5) ripple(B.at.x+(B.at.x>18?-.25:0),B.at.z+(B.at.x>18?0:.25),.03,.3,.8);
+            if(rnd()<dt*.25){ B.yaw=(B.at.x>18?0:Math.PI/2)+(rnd()-.5)*1.2; } } }
+        B.g.position.copy(B.at); B.g.rotation.y=B.yaw; const wf=flap?Math.sin(k*28)*.9:0; for(const w of B.wings) w.rotation.x=w.userData.s*(flap?.3+wf:.05); }
+    });
     // sitting on the rim: the front edge and the east edge, facing the water
     if(!SEAT_KIND.poolrim) SEAT_KIND.poolrim={eye:1.08,pitch:-.25,front:false,sink:-.43,label:'小坐',hello:(VRT.vgsit&&VRT.vgsit.body)||'在池邊坐下，看錦鯉。',status:()=>(VRT.vgsit&&VRT.vgsit.title)||'在池邊看錦鯉'};
     for(const x of [15.35,16.45,17.55]){ const si=addSeat(x,P.z0+R/2,Math.PI,'poolrim','池邊'); SEATS[si].ap={x,z:P.z0-.5}; }
@@ -522,7 +660,7 @@
 
   /* ---------- click texts (the back office can override them: texts › vg*) ---------- */
   for(const [key,title,body] of [
-    ['vgpool','假山水池','南廳和西廂牆角一個洗石子大方池，水清見底，池中間一座山：主峰、次峰、配峰高低錯落，懸崖松探出水面，山坳裡三疊瀑布落進池裡，山腰有真柏和雀榆，石縫裡長蕨、虎耳草、石菖蒲。池裡七尾錦鯉。點水面撒一把飼料。'],
+    ['vgpool','假山水池','南廳和西廂牆角一個洗石子大方池，池中間一座青苔包覆的黑石山，有山洞，水從主峰的山洞流出，三疊落進池裡。石上長蕨、文竹、六月雪、一株青楓、懸崖松和真柏，薜荔從石壁垂下來。池裡七尾錦鯉，點水面撒一把飼料。'],
     ['vgzhenbai','真柏','層架上一盆真柏，活的樹皮和白色的枯幹扭在一起往上長。'],
     ['vgquemei','雀梅','一盆雀梅，老幹橫出，小葉密密的。'],
     ['vgjiuli','九里香','層架上一盆九里香，夏秋開白花，香氣淡淡的。'],
@@ -531,6 +669,7 @@
     ['vgfujiancha','福建茶','一盆福建茶，葉子深綠發亮，常年開小白花。'],
     ['vgsit','在池邊看錦鯉','在池邊坐下，看錦鯉。'],
     ['vgfeed','撒飼料','撒了一把飼料，錦鯉都游過來了。'],
+    ['vgbamboo','觀音棕竹','池子後面沿著南廳和西廂的牆種一排觀音棕竹，給假山當底色。'],
     ['vgfeedfar','撒飼料','走近池邊才撒得到。'],
     ['vgkoi1','紅白','白底上幾塊朱紅，錦鯉裡最基本也最耐看的一種。'],
     ['vgkoi2','大正三色','白底紅斑，背上再點幾點墨，頭上沒有黑。'],

@@ -413,6 +413,18 @@ widenHallDoor(axialHalls[1].hall,-entryWall); widenHallDoor(gateHall,entryWall);
 // Taiwan cypress, the grain upright, half-matte like raw lacquer, worn along the edges.
 const DOOR_LEAF=new THREE.MeshStandardMaterial({map:T.doorRed,bumpMap:T.doorRedBump,bumpScale:.9,roughness:.4,metalness:0});
 const DOORS={};
+// 門栓 (the door bar): a crossbar across the leaves, with a locking board (鎖木板) standing up at each end of it. Shut, it
+// sits across both leaves; stored, the whole piece tilts back and rests against the wall beside the door (BAR_TILT).
+const BAR_WOOD=new THREE.MeshStandardMaterial({map:T.wood,color:0x7a5236,roughness:.7});
+const BAR_TILT=.33, BAR_REST_Y=.47;   // radians the stored bar leans toward the wall; height of its centre so the foot touches the floor
+function boardBar(g,span,boardH,pick){
+  const bar=new THREE.Group(); g.add(bar);
+  box(span,.07,.07,BAR_WOOD,0,0,0,bar,pick);                                   // the crossbar
+  for(const s of [-1,1]) box(.09,boardH,.035,BAR_WOOD,s*span/2,0,0,bar,pick); // the two locking boards
+  return bar; }
+function barPlacer(bar,rest,inp){ // t=1: the bar sits across the door; t=0: stored, leaning on the wall beside it
+  return t=>{ bar.position.set(rest.x+(inp.x-rest.x)*t, rest.y+(inp.y-rest.y)*t, rest.z+(inp.z-rest.z)*t);
+    bar.rotation.set(BAR_TILT*(1-t),0,0); }; }
 function buildDoors(g,key,hw=1){
   const pick={type:'door',key}, plank=DOOR_LEAF, iron=new THREE.MeshStandardMaterial({color:0x2a2724,metalness:.6,roughness:.5});
   const leaves=[];
@@ -424,9 +436,10 @@ function buildDoors(g,key,hw=1){
     const plate=cylinder(.03,.03,.01,iron,-side*.86,1.29,.035,pv); plate.rotation.x=Math.PI/2;
     for(let r=0;r<3;r++) for(let c=0;c<3;c++){ const n=new THREE.Mesh(new THREE.SphereGeometry(.012,8,6),iron); n.position.set(-side*(.25+c*.25),.5+r*.85,.032); pv.add(n); }   // door studs
     leaves.push({pv,side}); }
-  // the bar: across both leaves when shut, leaning against the wall when open
-  const bar=box(1.5*hw,.075,.075,new THREE.MeshStandardMaterial({map:T.wood,color:0x7a5236,roughness:.7}),0,1.25,3.89,g,pick);
-  DOORS[key]={leaves,bar,open:true,k:1,barK:0,rest:key==='S'?{x:1.95,y:.82,z:3.78}:{x:1.9,y:.04,z:3.7}};
+  // the 門栓: across both leaves when shut, its two locking boards standing tilted against the wall beside the door when stored
+  const bar=boardBar(g,1.5*hw,.9,pick), restZ=key==='S'?3.78:3.7, restX=key==='S'?1.95:1.9;
+  const barTo=barPlacer(bar,{x:restX,y:BAR_REST_Y,z:restZ},{x:0,y:1.25,z:3.89});
+  DOORS[key]={leaves,bar,open:true,k:1,barK:0,barTo};
 }
 buildDoors(mainHall,'S'); buildDoors(oppositeWing,'N');
 for(const side of [-1,1]) buildDoors(axialHalls[side<0?0:1].hall,side<0?'W':'E',HALL_DOOR);
@@ -434,7 +447,7 @@ DOORS.N.fold=Math.PI-.16;   // 知了間: the leaves fold back flat against the 
 function doorPose(d){ // k: 1 open, 0 shut; barK: 1 bar in, 0 bar stored
   if(d.pose) return d.pose(d);
   for(const {pv,side} of d.leaves) pv.rotation.y=-side*(d.fold||Math.PI/2-.12)*d.k;
-  const b=d.bar, t=d.barK, r=d.rest; b.position.set(r.x*(1-t), r.y+(1.25-r.y)*t, r.z+(3.89-r.z)*t); }
+  d.barTo(d.barK); }
 // Every other opening gets the same two-leaf board door with a bar (門閂) on its inner side (numbers as in the
 // room-and-door plan): the hall and wing doors, the doors between rooms, and the gate in the low front wall.
 // Each door stands in its own group: the wall at local z=0, the inside toward -z; it is shut (and blocks the way)
@@ -450,10 +463,10 @@ function addDoor(key,x,z,rot,half,h,wallT,inside){
     const ring=new THREE.Mesh(new THREE.TorusGeometry(.04,.007,8,18),iron); ring.position.set(-side*(lw-.1),.05+lh*.5,.035); pv.add(ring);
     leaves.push({pv,side}); }
   const by=Math.min(1.2,.05+lh*.5), bl=2*half*.8, inZ=zi-.09;
-  const bar=box(bl,.07,.07,new THREE.MeshStandardMaterial({map:T.wood,color:0x7a5236,roughness:.7}),0,by,inZ,g,pick);
-  const rest={x:half+.12+bl/2,y:.04,z:zi-.3};
+  const bar=boardBar(g,bl,Math.min(.9,lh*.4),pick); bar.position.set(0,by,inZ);
+  const barTo=barPlacer(bar,{x:half+.12+bl/2,y:BAR_REST_Y,z:zi-.12},{x:0,y:by,z:inZ});
   DOORS[key]={leaves,bar,open:true,k:1,barK:0,inside,pose(d){ for(const {pv,side} of d.leaves) pv.rotation.y=-side*(Math.PI/2-.12)*d.k;
-    const t=d.barK; d.bar.position.set(rest.x*(1-t),rest.y+(by-rest.y)*t,rest.z+(inZ-rest.z)*t); }};
+    barTo(d.barK); }};
   const alongZ=Math.abs(Math.sin(rot))>.5;
   DOOR_BLOCKS.push(alongZ?{key,x0:x-.15,x1:x+.15,z0:z-half,z1:z+half}:{key,x0:x-half,x1:x+half,z0:z-.15,z1:z+.15}); }
 { const A=courtAxis, P=Math.PI, inHall=(x0,x1)=>p=>p.x>x0&&p.x<x1&&Math.abs(p.z-A)<5.3;

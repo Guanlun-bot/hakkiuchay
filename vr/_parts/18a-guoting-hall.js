@@ -599,10 +599,8 @@ const KISSA={};
         const nb=6+Math.floor(rnd()*3); for(let b=0;b<nb;b++){ const s=(b/(nb-1)-.5)*2.4, m=new THREE.Mesh(blade,leaf); m.rotation.set(-.9-Math.abs(s)*.25,0,s); m.translateY(.1); fan.add(m); } } }
     OB(x-.22,x+.22,z-.22,z+.22); return g; }
   rhapis(33.06,11.32,.3);
-  // both main doors' bars, which used to lie on the floor along the wall, now stand leaning beside the south frame (z ≈ 8.7)
-  const leanBar=(key,side)=>{ const d=DOORS[key]; if(!(d&&d.bar&&d.pose)) return; const base=d.pose;
-    d.pose=function(dd){ base.call(this,dd); const t=dd.barK, b=dd.bar, Rx=side*1.1, Ry=.75, Rz=-.22; b.position.set(Rx*(1-t),Ry+(1.2-Ry)*t,Rz+(-.27-Rz)*t); b.rotation.z=side*(Math.PI/2-.06)*(1-t); }; d.pose(d); };
-  leanBar('d20',-1); leanBar('d23',1);
+  // both main doors' 門栓 use the shared pose from 01-core.js (boardBar / barPlacer): stored, they lean on the wall beside the frame
+
 
   /* ================= 中央：古銅花臂吊燈 ================= */
   // an antique-bronze chandelier: a ceiling rose and chain, a turned stem, a frosted bowl beneath with a leafy collar, six

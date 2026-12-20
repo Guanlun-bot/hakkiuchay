@@ -159,6 +159,10 @@ button{font-family:var(--f);cursor:pointer}
 .menu li{display:flex;justify-content:space-between;gap:10px;align-items:center}
 .vol{display:flex;align-items:center;gap:8px;font-size:13px;margin:10px 0}
 .vol input{flex:1;accent-color:var(--ink)}
+#chanroom{position:absolute;right:16px;top:64px;width:min(440px,44vw);height:min(640px,72vh);background:var(--hud-bg);color:var(--hud-ink);box-shadow:var(--hud-sh);border-radius:4px;display:flex;flex-direction:column;z-index:20;pointer-events:auto}
+#chanroom .bar{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-bottom:1px solid var(--hud-rule);font-size:13px;letter-spacing:.12em}
+#chanroom .bar a,#chanroom .bar button{font-size:12px;color:var(--hud-ink);border:1px solid var(--hud-rule);background:transparent;border-radius:4px;padding:3px 8px;text-decoration:none;margin-left:6px}
+#chanroom iframe{flex:1;border:0;width:100%;border-radius:0 0 4px 4px;background:#fff}
 #timer{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:var(--hud-bg);color:var(--hud-ink);padding:10px 16px;text-align:center;box-shadow:var(--hud-sh);border-top:3px solid var(--c-talks);border-radius:4px;pointer-events:auto}
 #timer .lab{font-size:12px;color:var(--hud-soft);letter-spacing:.2em}
 #timer .clk{font-size:34px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:.04em;line-height:1.2}
@@ -335,7 +339,11 @@ button{font-family:var(--f);cursor:pointer}
   <div id="timer" class="hide">
     <div class="lab" id="tlab">自習</div>
     <div class="clk" id="tclk">25:00</div>
-    <div class="row"><button class="pri" id="tfocus">專注 25 分</button><button id="tbreak">休息 5 分</button><button id="tup">起身</button></div>
+    <div class="row"><button class="pri" id="tfocus">專注 25 分</button><button id="tbreak">休息 5 分</button><button id="tup">起身</button><button id="tchan" class="hide">禪修室</button></div>
+  </div>
+  <div id="chanroom" class="hide">
+    <div class="bar"><span id="chanroom-title">禪修室</span><span><a id="chanroom-new" href="https://chanroom.pages.dev/" target="_blank" rel="noopener">新分頁開啟</a><button id="chanroom-close">收起</button></span></div>
+    <iframe id="chanroom-frame" title="禪修室" allow="autoplay; fullscreen; clipboard-write"></iframe>
   </div>
   <div id="drink" class="hide"><span id="dname"></span><button id="dsip">喝一口</button><button id="dfin">不喝了</button></div>
   <div id="hint"></div>

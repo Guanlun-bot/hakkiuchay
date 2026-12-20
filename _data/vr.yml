@@ -3853,6 +3853,18 @@ npc:
     when: "禪堂：坐在禪凳上時頭上的狀態"
     a: "禪坐中"
     b: ""
+  - key: chan.room
+    when: "禪堂視窗的標題"
+    a: "禪修室"
+    b: ""
+  - key: chan.close
+    when: "禪堂視窗的收起按鈕"
+    a: "收起"
+    b: ""
+  - key: chan.newtab
+    when: "禪堂視窗的「新分頁開啟」連結"
+    a: "新分頁開啟"
+    b: ""
   - key: pl.road
     when: "地點：門前棧道"
     a: "門前棧道"

@@ -173,6 +173,27 @@ const yard = new THREE.Mesh(new THREE.PlaneGeometry(24,11), std(T.yard,12,5.5));
 const BLOCK={type:'block'};
 const stone = new THREE.MeshStandardMaterial({map:T.granite,bumpMap:T.graniteBump,bumpScale:1.2,color:0xa8a6a1,roughness:.85,metalness:0});
 const trim = new THREE.MeshStandardMaterial({color:0xb4ad98,roughness:.88});
+// 門框、窗框（全宅紅磚牆上的大門與方窗）
+// 洗石子：灰褐水泥底露出 4–9 公釐的小石粒（米、灰、赭、墨混雜），石粒凸、水泥凹，另有淡淡的雨痕與陳年的髒；一張圖鋪 0.5 公尺，四邊相接
+function washedStoneDraw(bump){ return (g,w,h)=>{ g.fillStyle=bump?'#5a5a5a':'#8a8171'; g.fillRect(0,0,w,h); const R=rnd(57), n=78, c=w/n;
+  const C=['#a89c86','#978b77','#b6ab96','#857b6b','#8f7a5e','#7a7369','#5b554d','#a08c70','#c4bba8','#3f3b37'];
+  const wrap=(x,y,r,f)=>{ for(const dx of [-w,0,w]) for(const dy of [-h,0,h]) if(x+dx>-r&&x+dx<w+r&&y+dy>-r&&y+dy<h+r) f(x+dx,y+dy); };
+  for(let a=0;a<n;a++) for(let b=0;b<n;b++){ const x=(a+(b%2)*.5+.5+(R()-.5)*.7)*c, y=(b+.5+(R()-.5)*.7)*c, r=c*(.3+R()*.28), e=.62+R()*.38, t=R()*Math.PI, k=R(), v=R(), col=C[Math.floor(Math.pow(k,1.45)*C.length)];
+    if(v<.05) continue;
+    wrap(x,y,c,(X,Y)=>{ if(bump){ const q=g.createRadialGradient(X,Y,0,X,Y,r); q.addColorStop(0,'#e0e0e0'); q.addColorStop(.6,'#c0c0c0'); q.addColorStop(1,'#606060'); g.fillStyle=q; }
+      else { g.fillStyle='rgba(60,53,44,.38)'; g.beginPath(); g.ellipse(X+.8,Y+1.1,r*1.06,r*e*1.06,t,0,Math.PI*2); g.fill(); g.fillStyle=shade(col,.06+(v-.5)*.1); }
+      g.beginPath(); g.ellipse(X,Y,r,r*e,t,0,Math.PI*2); g.fill(); }); }
+  if(bump) return;
+  for(let i=0;i<34;i++){ const x=R()*w,y=R()*h,r=w*(.08+R()*.16),dk=R()<.65; wrap(x,y,r,(X,Y)=>{ const q=g.createRadialGradient(X,Y,0,X,Y,r); q.addColorStop(0,dk?'rgba(58,50,40,.09)':'rgba(190,178,154,.1)'); q.addColorStop(1,dk?'rgba(44,38,30,0)':'rgba(190,178,154,0)'); g.fillStyle=q; g.fillRect(X-r,Y-r,2*r,2*r); }); } }; }
+const frameM=new THREE.MeshStandardMaterial({map:ctex(1024,1024,washedStoneDraw(false)),bumpMap:ctex(1024,1024,washedStoneDraw(true),{color:false}),bumpScale:.9,roughness:.96});
+let frameSeed=0;
+function frameUV(geo,axis){   // 貼圖照實際尺寸鋪，不隨框長拉伸；axis：框的長向（0 x、1 y、2 z）
+  const P=geo.attributes.position, N=geo.attributes.normal, U=geo.attributes.uv, A=[.5,.5], off=(frameSeed=(frameSeed+.37)%1);
+  for(let i=0;i<P.count;i++){ const p=[P.getX(i),P.getY(i),P.getZ(i)], n=[N.getX(i),N.getY(i),N.getZ(i)].map(Math.abs);
+    const rest=[0,1,2].filter(k=>k!==axis), endGrain=n[axis]>.8, across=n[rest[0]]>n[rest[1]]?rest[1]:rest[0];
+    U.setXY(i,p[endGrain?rest[0]:across]/A[0]+off,p[endGrain?rest[1]:axis]/A[1]+off*1.7); }
+  U.needsUpdate=true; return geo; }
+function frameBar(w,h,d,x,y,z,parent){ const m=box(w,h,d,frameM,x,y,z,parent), s=[w,h,d]; frameUV(m.geometry,s.indexOf(Math.max(...s))); return m; }
 const ridgeClay = new THREE.MeshStandardMaterial({color:0xa06148,roughness:.84});
 const timber = new THREE.MeshStandardMaterial({color:0x583f34,roughness:.8});
 const stonePaving = ctex(512,512,(g,w,h)=>{
@@ -302,8 +323,8 @@ function windowBay(left,right,center,width,z,low,high,parent=mainHall){ WINDOWS.
   for(const [a,b,y0,y1] of [[left,lo,.78,3.26],[hi,right,.78,3.26],[lo,hi,.78,low],[lo,hi,high,3.26]]){
     if(b-a>.001) facadePanel(a,b,y0,y1,z,mBrick((b-a)*.78,(y1-y0)*1.05),parent);
   }
-  for(const x of [lo-.05,hi+.05]) box(.13,high-low+.24,.36,stone,x,(low+high)/2,z,parent);
-  for(const y of [low-.07,high+.07]) box(width+.23,.13,.36,stone,center,y,z,parent);
+  for(const x of [lo-.05,hi+.05]) frameBar(.13,high-low+.24,.36,x,(low+high)/2,z,parent);
+  for(const y of [low-.07,high+.07]) frameBar(width+.23,.13,.36,center,y,z,parent);
   const bars=Math.max(4,Math.round(width/.22));
   for(let i=1;i<bars;i++){
     box(.085,high-low,.13,M.woodDark,lo+i*width/bars,(low+high)/2,z+.025,parent,BLOCK);
@@ -317,8 +338,8 @@ for(const side of [-1,1]){
 }
 facadePanel(-bayEdge,bayEdge,3.26,facadeTop,entryWall,mBrick(bayEdge*2*.78,.45));
 facadePanel(-1,1,2.86,3.26,entryWall,mBrick(1.56,.4));
-for(const x of [-1.08,1.08]) box(.19,2.89,.37,stone,x,1.445,entryWall,mainHall);
-box(2.35,.17,.38,stone,0,2.91,entryWall,mainHall);
+for(const x of [-1.08,1.08]) frameBar(.19,2.89,.37,x,1.445,entryWall,mainHall);
+frameBar(2.35,.17,.38,0,2.91,entryWall,mainHall);
 box(2.05,.3,.26,M.woodDark,0,.15,entryWall,mainHall);
 const porch=new THREE.Mesh(new THREE.PlaneGeometry(6.32,1.12),std(stonePaving,3,1));
 porch.rotation.x=-Math.PI/2;
@@ -388,8 +409,8 @@ function facadeAt(g,sg){ const z=sg*entryWall, gone=[];
     windowBay(iL,iR,side*2.02,1.50,z,1.0,2.33,g); windowBay(oL,oR,side*(6.35+8.12)/2,8.12-6.35,z,1.04,2.37,g);
     facadePanel(oL,oR,3.26,facadeTop,z,mBrick((oR-oL)*.78,.45),g); }
   facadePanel(-bayEdge,bayEdge,3.26,facadeTop,z,mBrick(bayEdge*2*.78,.45),g); facadePanel(-1,1,2.86,3.26,z,mBrick(1.56,.4),g);
-  for(const x of [-1.08,1.08]) box(.19,2.89,.37,stone,x,1.445,z,g);
-  box(2.35,.17,.38,stone,0,2.91,z,g); box(2.05,.3,.26,M.woodDark,0,.15,z,g);
+  for(const x of [-1.08,1.08]) frameBar(.19,2.89,.37,x,1.445,z,g);
+  frameBar(2.35,.17,.38,0,2.91,z,g); box(2.05,.3,.26,M.woodDark,0,.15,z,g);
   const pl=new THREE.Group(); pl.position.set(0,3.34,sg*4.36); if(sg<0) pl.rotation.y=Math.PI; g.add(pl);
   box(1.5,.52,.05,M.woodDark,0,0,0,pl); box(1.36,.38,.02,new THREE.MeshStandardMaterial({color:0x2a201a,roughness:.6}),0,0,.03,pl);
   const porch=new THREE.Mesh(new THREE.PlaneGeometry(6.32,1.12),std(stonePaving,3,1)); porch.rotation.x=-Math.PI/2; porch.position.set(0,.018,sg*4.54); porch.userData={type:'floor'}; g.add(porch); pickables.push(porch);
@@ -406,8 +427,8 @@ function widenHallDoor(g,z){ const D=HALL_DOOR, gone=[];
   const w=1.2, c=(D+bayEdge)/2+.02;
   for(const side of [-1,1]) windowBay(side<0?-bayEdge:D,side<0?-D:bayEdge,side*c,w,z,1.0,2.33,g);
   facadePanel(-D,D,2.86,3.26,z,mBrick(2*D*.78,.4),g);
-  for(const x of [-D-.08,D+.08]) box(.19,2.89,.37,stone,x,1.445,z,g);
-  box(2*D+.35,.17,.38,stone,0,2.91,z,g); box(2*D+.05,.3,.26,M.woodDark,0,.15,z,g); }
+  for(const x of [-D-.08,D+.08]) frameBar(.19,2.89,.37,x,1.445,z,g);
+  frameBar(2*D+.35,.17,.38,0,2.91,z,g); box(2*D+.05,.3,.26,M.woodDark,0,.15,z,g); }
 for(const {hall} of axialHalls) widenHallDoor(hall,entryWall);
 widenHallDoor(axialHalls[1].hall,-entryWall); widenHallDoor(gateHall,entryWall); widenHallDoor(gateHall,-entryWall);
 // Two-leaf board doors with a traditional sliding bar (門閂) on the inside. The leaves: dark cinnabar (暗硃砂) lacquer over

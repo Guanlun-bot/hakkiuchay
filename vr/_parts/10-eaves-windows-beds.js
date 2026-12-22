@@ -70,7 +70,7 @@ function cutWindow(g,wx,wz,width,y0,y1){ g.updateMatrixWorld(true); const L=g.wo
   box(.3,.9,width,brick,x,.45,L.z,g,BLOCK); box(.3,y0-.9,width,white,x,(y0+.9)/2,L.z,g,BLOCK); box(.3,3.68-y1,width,white,x,(y1+3.68)/2,L.z,g,BLOCK);
   return g.localToWorld(new THREE.Vector3(x,0,L.z)); }
 function bambooWindow(wx,wz,nx,w,y0,y1){ const g=new THREE.Group(); g.position.set(wx,0,wz); g.rotation.y=Math.atan2(nx,0)||0; scene.add(g); WINDOWS.push({k:'sq',parent:g,cx:0,z:0,w,y0,y1});
-  const h=y1-y0, D=.38, sd=stone;
+  const h=y1-y0, D=.38, sd=frameM;
   // scrolled band: a flat bar with a raised middle panel and ends that roll over, extruded through the wall
   function band(yBase,up){ const s=new THREE.Shape(), hw=w/2+.32, t=.16, pw=w*.34, ph=.1, sg=up?1:-1;
     const P=(x,y)=>[x,yBase+sg*y];
@@ -78,11 +78,11 @@ function bambooWindow(wx,wz,nx,w,y0,y1){ const g=new THREE.Group(); g.position.s
     s.quadraticCurveTo(...P(hw+.1,t*.5),...P(hw-.02,t+.03)); s.quadraticCurveTo(...P(hw-.12,t+.05),...P(hw-.16,t));
     s.quadraticCurveTo(...P(pw+.2,t-.02),...P(pw+.06,t)); s.lineTo(...P(pw,t+ph)); s.quadraticCurveTo(...P(0,t+ph+.04),...P(-pw,t+ph)); s.lineTo(...P(-pw-.06,t));
     s.quadraticCurveTo(...P(-pw-.2,t-.02),...P(-hw+.16,t)); s.quadraticCurveTo(...P(-hw+.12,t+.05),...P(-hw+.02,t+.03)); s.quadraticCurveTo(...P(-hw-.1,t*.5),...P(-hw,0));
-    const geo=new THREE.ExtrudeGeometry(s,{depth:D,bevelEnabled:true,bevelThickness:.012,bevelSize:.012,bevelSegments:2,curveSegments:10}); geo.translate(0,0,-D/2);
+    const geo=new THREE.ExtrudeGeometry(s,{depth:D,bevelEnabled:true,bevelThickness:.012,bevelSize:.012,bevelSegments:2,curveSegments:10}); geo.translate(0,0,-D/2); frameUV(geo,0);
     const m=new THREE.Mesh(geo,sd); m.castShadow=true; g.add(m); }
   band(y1,true); band(y0,false);
   // side posts with little bottle caps on top
-  for(const sx of [-1,1]){ box(.2,h+.42,D,sd,sx*(w/2+.12),y0-.06+(h+.42)/2-.15,0,g);
+  for(const sx of [-1,1]){ frameBar(.2,h+.42,D,sx*(w/2+.12),y0-.06+(h+.42)/2-.15,0,g);
     const cap=new THREE.Mesh(new THREE.CylinderGeometry(.045,.07,.12,12),sd); cap.position.set(sx*(w/2+.12),y1+.22,0); g.add(cap);
     const knob=new THREE.Mesh(new THREE.SphereGeometry(.05,12,8),sd); knob.position.set(sx*(w/2+.12),y1+.31,0); g.add(knob); }
   // five bamboo bars: joints every so often, a slight swelling at each node

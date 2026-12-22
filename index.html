@@ -1,0 +1,106 @@
+---
+layout: default
+title: 學鳩齋
+nav: home
+---
+{%- assign H = site.data.home -%}
+{%- assign T = site.data.text -%}
+{%- assign S = site.data.site -%}
+{%- assign photos = site.data.photos.photos | where_exp: "p", "p.image" -%}
+<h1 class="sr-only">{{ T.site_name | default: "學鳩齋" }}</h1>
+
+<!-- 照片裱在一整條紙色底帶上 -->
+{% if photos.size > 0 %}
+<section class="mount" aria-label="照片">
+  <div class="mount-inner">
+    <div class="plate" id="plate" aria-roledescription="輪播" aria-label="照片" data-seconds="{{ H.slide_seconds | default: 6 }}">
+      {% for ph in photos %}
+      <figure class="plate-item{% if forloop.first %} is-on{% endif %}" aria-hidden="{% if forloop.first %}false{% else %}true{% endif %}">
+        <img {% if forloop.first %}src="{{ ph.image | relative_url }}" fetchpriority="high"{% else %}data-src="{{ ph.image | relative_url }}"{% endif %} alt="{{ ph.caption | default: '' | escape }}" decoding="async">
+      </figure>
+      {% endfor %}
+    </div>
+    <div class="plate-foot">
+      <span class="plate-cap" id="plate-cap">{{ photos[0].caption }}</span>
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<!-- 照片下方的《莊子》引文 -->
+{% if H.quote and H.quote != "" %}
+<section class="spread">
+  <div class="leaf leaf-plate">
+    <figure class="epigraph">
+      <blockquote>
+        {%- assign qlines = H.quote | newline_to_br | split: "<br />" -%}
+        {%- for l in qlines -%}{%- assign t = l | strip -%}{%- if t != "" -%}<p>{{ t }}</p>{%- endif -%}{%- endfor -%}
+      </blockquote>
+      {% if H.quote_source and H.quote_source != "" %}<figcaption>{{ H.quote_source }}</figcaption>{% endif %}
+    </figure>
+  </div>
+</section>
+{% endif %}
+
+<!-- 書齋＋齋主名片 -->
+{% include home-lower.html %}
+
+
+
+
+{% if photos.size > 1 %}
+<script>
+(function () {
+  const box = document.getElementById("plate");
+  const items = [...box.querySelectorAll(".plate-item")];
+  const caps = {{ photos | map: "caption" | jsonify }};
+  const cap = document.getElementById("plate-cap");
+  const secs = Math.max(2, Number(box.dataset.seconds) || 6) * 1000;
+  /* 播放順序：第一張固定，其餘每次進站隨機排列 */
+  const order = [0], rest = items.map((_, j) => j).slice(1);
+  for (let j = rest.length - 1; j > 0; j--) { const r = Math.floor(Math.random() * (j + 1)); [rest[j], rest[r]] = [rest[r], rest[j]]; }
+  order.push(...rest);
+  let i = 0, timer = null;
+  /* 照片只在輪到它（和下一張）時才下載，手機不會一次載入幾十張 */
+  const load = j => { const im = items[j] && items[j].querySelector("img[data-src]"); if (im) { im.src = im.dataset.src; im.removeAttribute("data-src"); } };
+  function show(k) {
+    i = (k + order.length) % order.length;
+    const cur = order[i];
+    load(cur);
+    const prev = box.querySelector(".plate-item.is-on");
+    if (prev && prev !== items[cur]) { prev.classList.add("was-on"); setTimeout(() => prev.classList.remove("was-on"), 1300); }
+    items.forEach((el, j) => { el.classList.toggle("is-on", j === cur); el.setAttribute("aria-hidden", j === cur ? "false" : "true"); });
+    cap.textContent = caps[cur] || "";
+    load(order[(i + 1) % order.length]);
+  }
+  function play() { stop(); timer = setInterval(() => show(i + 1), secs); }
+  function stop() { if (timer) clearInterval(timer); timer = null; }
+  addEventListener("keydown", e => { if (e.target.closest("input,textarea")) return; if (e.key === "ArrowLeft") { show(i - 1); play(); } if (e.key === "ArrowRight") { show(i + 1); play(); } });
+  let x0 = null;
+  box.addEventListener("touchstart", e => x0 = e.touches[0].clientX, { passive: true });
+  box.addEventListener("touchend", e => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 40) { show(i + (dx < 0 ? 1 : -1)); play(); } x0 = null; });
+  document.addEventListener("visibilitychange", () => document.hidden ? stop() : play());
+  if ("requestIdleCallback" in window) requestIdleCallback(() => load(order[1 % order.length])); else setTimeout(() => load(order[1 % order.length]), 1500);
+  play();
+})();
+</script>
+{% endif %}
+
+{% if photos.size > 0 %}
+<script>
+(function () {
+  const plate = document.getElementById("plate"), foot = document.querySelector(".plate-foot");
+  if (!plate || !foot) return;
+  function align() {
+    const img = plate.querySelector(".plate-item.is-on img") || plate.querySelector("img");
+    if (!img || !img.complete || !img.naturalWidth) return;
+    foot.style.marginLeft = img.offsetLeft + "px";
+    foot.style.maxWidth = img.offsetWidth + "px";
+  }
+  plate.querySelectorAll("img").forEach(im => im.addEventListener("load", align));
+  addEventListener("resize", align);
+  new MutationObserver(align).observe(plate, { subtree: true, attributes: true, attributeFilter: ["class"] });
+  align();
+})();
+</script>
+{% endif %}

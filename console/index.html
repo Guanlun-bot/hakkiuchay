@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#f1efe8">
+<title>學鳩齋總控台</title>
+<link rel="icon" type="image/png" href="/favicon.png?v=2">
+<link rel="apple-touch-icon" href="/assets/img/dove-512.png">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/js-yaml/4.1.0/js-yaml.min.js"></script>
+<style>
+:root{--paper:#f1efe8;--paper-2:#e6e2d6;--card:#f7f6f1;--ink:#3f3a39;--ink-soft:#6e6866;--rule:#d3cec3;--dove:#6c7163;--seal:#a8343a;--ok:#3d6b4f;--warn:#86683c;
+--font:"Noto Serif TC","Songti TC","PMingLiU",serif;--mono:ui-monospace,Menlo,Consolas,monospace;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--paper:#2a2826;--paper-2:#33302d;--card:#2f2c2a;--ink:#e2ddd0;--ink-soft:#aaa49b;--rule:#4a4540;--dove:#a3a894;--seal:#e48f7d;--ok:#86b79a;--warn:#d2b06a;color-scheme:dark}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font);font-size:16px;line-height:1.65}
+a{color:inherit;text-underline-offset:4px;text-decoration-color:var(--rule)}
+a:hover{color:var(--seal)}
+button,input,select,textarea{font:inherit;color:inherit}
+.wrap{max-width:980px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) 18px calc(90px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;gap:14px;border-bottom:1px solid var(--rule);padding-bottom:14px;margin-bottom:18px}
+header img{width:40px;height:40px}
+header h1{font-size:22px;font-weight:600;letter-spacing:.18em;margin:0}
+header .who{margin-left:auto;font-size:13px;color:var(--ink-soft);text-align:right}
+nav.tabs{display:flex;gap:4px;margin-bottom:22px;border-bottom:1px solid var(--rule)}
+nav.tabs button{background:none;border:0;border-bottom:2px solid transparent;padding:8px 14px;cursor:pointer;color:var(--ink-soft);letter-spacing:.1em}
+nav.tabs button.on{color:var(--ink);border-bottom-color:var(--seal)}
+@media (max-width:640px){
+  nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;margin:0;background:var(--paper);border-top:1px solid var(--rule);border-bottom:0;justify-content:space-around;padding:4px 0 calc(4px + env(safe-area-inset-bottom))}
+  nav.tabs button{border-bottom:0;border-top:2px solid transparent;font-size:14px;padding:8px 6px}
+  nav.tabs button.on{border-top-color:var(--seal)}
+  header .who{display:none}
+}
+.view{display:none}.view.on{display:block}
+h2{font-size:17px;font-weight:600;letter-spacing:.12em;margin:26px 0 10px}
+h2:first-child{margin-top:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--rule);border-radius:3px;padding:16px 18px}
+.card h3{margin:0 0 6px;font-size:16px;font-weight:600;letter-spacing:.1em;display:flex;align-items:center;gap:8px}
+.card p{margin:4px 0;font-size:14px;color:var(--ink-soft)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--rule);flex:none}
+.dot.ok{background:var(--ok)}.dot.bad{background:var(--seal)}.dot.wait{background:var(--warn)}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:flex;gap:10px;align-items:baseline;padding:8px 0;border-bottom:1px dashed var(--rule);font-size:14px}
+.list li .t{color:var(--ink-soft);font-size:12px;white-space:nowrap;margin-left:auto}
+.btn{border:1px solid var(--ink-soft);background:transparent;border-radius:2px;padding:6px 14px;cursor:pointer;font-size:14px;white-space:nowrap}
+.btn:hover{border-color:var(--seal);color:var(--seal)}
+.btn.main{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.btn.main:hover{background:var(--seal);border-color:var(--seal);color:var(--paper)}
+.btn.small{padding:2px 8px;font-size:12px}
+.btn.danger{color:var(--seal);border-color:var(--seal)}
+.btn:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.muted{color:var(--ink-soft);font-size:13px}
+.note{font-size:13px;color:var(--ink-soft);border-left:2px solid var(--rule);padding-left:10px;margin:10px 0}
+/* forms */
+.field{margin:0 0 16px}
+.field>label{display:block;font-size:14px;font-weight:600;margin-bottom:4px}
+.field .desc{font-size:12px;color:var(--ink-soft);margin:-2px 0 6px}
+input[type=text],input[type=date],input[type=number],input[type=password],select,textarea{width:100%;background:var(--paper);border:1px solid var(--rule);border-radius:2px;padding:7px 9px}
+textarea{min-height:90px;resize:vertical;line-height:1.7}
+textarea.body{min-height:360px;font-size:15px}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--seal)}
+fieldset{border:1px solid var(--rule);border-radius:2px;padding:12px 14px 2px;margin:0 0 14px}
+legend{font-size:14px;font-weight:600;padding:0 6px}
+.item{border:1px dashed var(--rule);border-radius:2px;padding:10px 12px 4px;margin-bottom:8px;position:relative}
+.item .ctl{display:flex;gap:4px;justify-content:flex-end;margin-bottom:6px}
+.img-row{display:flex;gap:8px;align-items:center}
+.img-row input{flex:1}
+.thumb{max-width:160px;max-height:110px;display:block;margin-top:6px;border:1px solid var(--rule)}
+.chk{display:flex;gap:8px;align-items:center;font-size:14px}
+.editor-bar{position:sticky;top:0;z-index:5;background:var(--paper);padding:10px 0;border-bottom:1px solid var(--rule);margin-bottom:16px}
+.posts li{cursor:pointer}
+.posts li:hover{color:var(--seal)}
+.tag{font-size:11px;border:1px solid var(--rule);border-radius:2px;padding:0 6px;color:var(--ink-soft);white-space:nowrap}
+#toast{position:fixed;left:50%;bottom:calc(80px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:8px 16px;border-radius:2px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:50;max-width:90vw}
+#toast.on{opacity:1}
+.login{max-width:520px}
+.banner{background:var(--paper-2);border-left:3px solid var(--seal);padding:8px 12px;margin:0 0 16px;font-size:14px}
+.banner .row{margin-top:6px}
+.preview{border:1px solid var(--rule);border-radius:2px;padding:14px 18px;min-height:360px;background:var(--card);font-size:16px;line-height:1.9}
+.preview img{max-width:100%;height:auto}
+.preview h1,.preview h2,.preview h3{font-weight:600;letter-spacing:.06em}
+.preview blockquote{margin:0;padding-left:14px;border-left:2px solid var(--rule);color:var(--ink-soft)}
+.preview sup{color:var(--seal)}
+.preview .notes{border-top:1px solid var(--rule);margin-top:24px;padding-top:10px;font-size:14px;color:var(--ink-soft)}
+.tag.draft{color:var(--seal);border-color:var(--seal)}
+pre.log{font-family:var(--mono);font-size:12px;line-height:1.6;white-space:pre-wrap;word-break:break-all;margin:0;max-height:420px;overflow:auto;color:var(--ink-soft)}
+.pc-sum{font-size:13px;color:var(--ink-soft);margin:6px 0 0;padding-left:16px}
+.pc-sum li{margin:2px 0}
+code{font-family:var(--mono);font-size:13px;background:var(--paper-2);padding:1px 5px;border-radius:2px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <img src="/assets/img/dove-mark.png" alt="">
+  <h1>學鳩齋總控台</h1>
+  <div class="who" id="who"></div>
+</header>
+
+<div id="banners"></div>
+<nav class="tabs" id="tabs">
+  <button data-v="overview">總覽</button>
+  <button data-v="hakki">學鳩齋</button>
+  <button data-v="library">書庫</button>
+  <button data-v="chan">禪修室</button>
+  <button data-v="settings">設定</button>
+</nav>
+
+<!-- 總覽 -->
+<section class="view" id="v-overview">
+  <div class="grid" id="sites"></div>
+  <h2>最近修改（學鳩齋）</h2>
+  <div class="card"><ul class="list" id="commits"><li class="muted">—</li></ul></div>
+  <p class="row" style="margin-top:14px"><button class="btn" id="refresh">重新整理</button><span class="muted" id="checked"></span></p>
+</section>
+
+<!-- 學鳩齋 -->
+<section class="view" id="v-hakki">
+  <div id="content-home">
+    <div class="grid">
+      <div class="card"><h3><span class="dot" id="build-dot"></span>網站建置</h3><p id="build-info">—</p>
+        <p class="row" style="margin-top:8px"><a class="btn small" href="/" target="_blank">打開網站</a><button class="btn small" data-act="build">重新建置</button></p></div>
+      <div class="card"><h3>自動流程</h3><ul class="list" id="runs"><li class="muted">—</li></ul></div>
+      <div class="card"><h3><span class="dot" id="notify-dot"></span>電子郵件通知</h3><p id="notify-info">—</p><p class="muted" id="notify-last"></p></div>
+    </div>
+    <h2>文章</h2>
+    <p class="row"><button class="btn main" id="new-post">寫新文章</button><span class="muted" id="posts-note"></span></p>
+    <div class="card"><ul class="list posts" id="posts"><li class="muted">登入後載入</li></ul></div>
+    <div class="card" id="imgcheck" hidden style="margin-top:14px"></div>
+    <h2>網站資料</h2>
+    <div class="card"><ul class="list posts" id="files"></ul></div>
+    <h2>首頁照片</h2>
+    <div class="card">
+      <p class="muted">選照片後會先在瀏覽器縮到長邊 2000 像素再上傳；上傳後約 2～3 分鐘自動加進首頁輪播。</p>
+      <p class="row"><input type="file" id="home-photos" accept="image/*" multiple><button class="btn" id="home-upload">上傳</button></p>
+      <ul class="list" id="home-log"></ul>
+    </div>
+    <h2>維護</h2>
+    <div class="grid">
+      <div class="card"><h3>重新處理照片</h3><p>照片縮圖、轉檔、加進首頁輪播，手動再跑一次。</p><p class="row"><button class="btn" data-act="compress">執行</button></p></div>
+      <div class="card"><h3>取消卡住的發布</h3><p>建置一直失敗、訊息說 in progress deployment 時用。</p>
+        <input type="text" id="stuck-sha" placeholder="卡住那次的 commit 編號"><p class="row" style="margin-top:8px"><button class="btn" data-act="cancel">執行</button></p></div>
+      <div class="card"><h3>其他後台</h3><ul class="list">
+        <li><a href="https://app.pagescms.org" target="_blank" rel="noopener">Pages CMS</a></li>
+        <li><a href="/admin/" target="_blank">Sveltia CMS</a></li>
+        <li><a href="https://github.com/Guanlun-bot/hakkiuchay" target="_blank" rel="noopener">GitHub 儲存庫</a></li>
+        <li><a href="https://claude.ai/artifact/793Srwq4VAGMvmCcsQaVqP" target="_blank" rel="noopener">管理手冊</a></li>
+      </ul></div>
+    </div>
+  </div>
+  <div id="editor" hidden></div>
+</section>
+
+<!-- 書庫 -->
+<section class="view" id="v-library">
+  <p class="note" id="lib-note" hidden></p>
+  <div class="grid" id="lib-pcs"></div>
+  <h2>動作</h2>
+  <div class="grid">
+    <div class="card"><h3>立即更新</h3><p>主電腦 10 分鐘內接手，跑一次夜間作業：登錄新書、上架、更新書目網站。主電腦沒開時，副電腦 15 分鐘後只補傳網站。</p>
+      <p class="row"><button class="btn main" data-lib="run">立即更新</button><button class="btn" data-lib="force">強制重新發布</button></p><p class="muted" id="lib-req"></p></div>
+    <div class="card"><h3>入口</h3><ul class="list">
+      <li><a href="https://otterslibrary.pages.dev/" target="_blank" rel="noopener">書庫網站</a><span class="t">需密碼</span></li>
+      <li><a href="https://www.dropbox.com/home/%E7%8D%BA%E7%A5%AD%E9%AD%9A%E9%9B%BB%E5%AD%90%E6%9B%B8%E5%BA%AB" target="_blank" rel="noopener">Dropbox 書庫資料夾</a><span class="t">新書入庫</span></li>
+      <li><a href="https://dash.cloudflare.com" target="_blank" rel="noopener">Cloudflare</a><span class="t">otterslibrary</span></li>
+      <li><a href="https://claude.ai/artifact/Q9J18sjS5MtXvbf2rnYAb3" target="_blank" rel="noopener">後台工具書</a></li>
+    </ul></div>
+  </div>
+  <h2>夜間紀錄</h2>
+  <div class="card"><pre class="log" id="lib-log">—</pre></div>
+</section>
+
+<!-- 禪修室 -->
+<section class="view" id="v-chan">
+  <div class="grid">
+    <div class="card"><h3><span class="dot" id="chan-dot"></span><a href="https://chanroom.pages.dev/" target="_blank" rel="noopener">禪修室</a></h3><p>Cloudflare Pages · chanroom</p><p id="chan-info">—</p><p id="chan-ver">—</p></div>
+    <div class="card"><h3>發布</h3><p>把儲存庫裡最新的禪修室上傳到網站。由已設好 Cloudflare 的書庫電腦接手，約 10 分鐘內完成。</p>
+      <p class="row"><button class="btn main" id="chan-deploy">發布最新版</button></p><p class="muted" id="chan-req"></p><p id="chan-last"></p></div>
+  </div>
+  <h2>最近修改</h2>
+  <div class="card"><ul class="list" id="chan-commits"><li class="muted">—</li></ul></div>
+  <h2>入口</h2>
+  <div class="card"><ul class="list">
+    <li><a href="https://chanroom.pages.dev/" target="_blank" rel="noopener">禪修室</a></li>
+    <li><a href="https://github.com/Guanlun-bot/hakkiuchay/tree/main/_chanroom" target="_blank" rel="noopener">程式檔案</a><span class="t">_chanroom</span></li>
+    <li><a href="https://dash.cloudflare.com" target="_blank" rel="noopener">Cloudflare</a><span class="t">chanroom</span></li>
+    <li><a href="https://supabase.com/dashboard" target="_blank" rel="noopener">Supabase</a><span class="t">雲端同步</span></li>
+  </ul></div>
+</section>
+
+<!-- 設定 -->
+<section class="view" id="v-settings">
+  <div class="login">
+    <h2>GitHub 金鑰</h2>
+    <p class="muted" id="token-state"></p>
+    <p class="muted" id="token-exp"></p>
+    <div class="field"><label for="exp-date">金鑰到期日</label><div class="desc">到期前兩週，總控台與手機通知會提醒你換金鑰。換了新金鑰記得改這裡。</div>
+      <div class="row"><input type="date" id="exp-date" style="max-width:200px"><button class="btn small" id="save-exp">記下</button></div></div>
+    <div class="field">
+      <label for="token">貼上金鑰</label>
+      <input type="password" id="token" autocomplete="off" placeholder="github_pat_…">
+    </div>
+    <label class="chk" style="margin-bottom:12px"><input type="checkbox" id="remember" checked>記在這台裝置（公用電腦請取消）</label>
+    <p class="row"><button class="btn main" id="save-token">登入</button><button class="btn" id="logout">登出</button></p>
+    <div class="note">
+      金鑰只存在你這台裝置的瀏覽器，不會上傳到網站。做金鑰：<a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">New fine-grained token</a> → Repository access 選 <code>hakkiuchay</code> 與 <code>hakkiuchay-ops</code>（書庫狀態） → Permissions 設定：
+      <br><code>Contents</code> Read and write　<code>Actions</code> Read and write　<code>Pages</code> Read and write
+      <br>Sveltia 後台用的那把若權限夠，也可以直接用。
+    </div>
+  </div>
+</section>
+</div>
+<div id="toast"></div>
+
+<script>
+"use strict";
+const OWNER="Guanlun-bot", REPO="hakkiuchay", OPS="hakkiuchay-ops", BRANCH="main";
+const SITES=[
+  {key:"hakki",name:"學鳩齋",url:location.origin+"/",same:true,host:"GitHub Pages"},
+  {key:"library",name:"獺祭魚書庫",url:"https://otterslibrary.pages.dev/",host:"Cloudflare Pages"},
+  {key:"chan",name:"禪修室",url:"https://chanroom.pages.dev/",host:"Cloudflare Pages"}
+];
+const $=s=>document.querySelector(s);
+const h=(tag,attrs={},...kids)=>{const e=document.createElement(tag);for(const[k,v]of Object.entries(attrs)){if(k==="class")e.className=v;else if(k.startsWith("on"))e.addEventListener(k.slice(2),v);else if(v!==false&&v!=null)e.setAttribute(k,v===true?"":v)}for(const c of kids.flat()){if(c==null||c===false)continue;e.append(c.nodeType?c:document.createTextNode(c))}return e};
+function toast(msg,ms=2600){const t=$("#toast");t.textContent=msg;t.classList.add("on");clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove("on"),ms)}
+const store={get(k){try{return localStorage.getItem(k)||sessionStorage.getItem(k)}catch(e){return null}},
+  set(k,v,keep){try{(keep?localStorage:sessionStorage).setItem(k,v);(keep?sessionStorage:localStorage).removeItem(k)}catch(e){}},
+  del(k){try{localStorage.removeItem(k);sessionStorage.removeItem(k)}catch(e){}}};
+let TOKEN=store.get("hkc_token");
+function ago(iso){if(!iso)return"";const s=(Date.now()-new Date(iso))/1000;if(s<60)return"剛才";if(s<3600)return Math.floor(s/60)+" 分鐘前";if(s<86400)return Math.floor(s/3600)+" 小時前";if(s<86400*30)return Math.floor(s/86400)+" 天前";return new Date(iso).toLocaleDateString("zh-TW")}
+
+/* ---------- GitHub API ---------- */
+async function gh(path,opt={}){
+  if(!TOKEN) throw Object.assign(new Error("請先到「設定」登入"),{status:401});
+  const r=await fetch("https://api.github.com"+path,{...opt,headers:{"Authorization":"Bearer "+TOKEN,"Accept":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28",...(opt.body?{"Content-Type":"application/json"}:{}),...(opt.headers||{})}});
+  if(!r.ok){let m="";try{m=(await r.json()).message}catch(e){}
+    const msg=r.status===401?"金鑰無效或已過期":r.status===403?"金鑰權限不足："+m:r.status===409?"檔案已在別處更新，請重新開啟後再改":r.status===404?"找不到（或金鑰沒有這個權限）":m||("錯誤 "+r.status);
+    throw Object.assign(new Error(msg),{status:r.status})}
+  return r.status===204?null:r.json();
+}
+const enc=s=>{const b=new TextEncoder().encode(s);let x="";for(let i=0;i<b.length;i+=0x8000)x+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(x)};
+const dec=b64=>new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\n/g,"")),c=>c.charCodeAt(0)));
+const cpath=(p,repo=REPO)=>"/repos/"+OWNER+"/"+repo+"/contents/"+p.split("/").map(encodeURIComponent).join("/");
+async function getFile(p,repo=REPO){const j=await gh(cpath(p,repo)+(repo===REPO?"?ref="+BRANCH:""));return{text:dec(j.content),sha:j.sha}}
+async function putFile(p,contentB64,sha,message,repo=REPO){return gh(cpath(p,repo),{method:"PUT",body:JSON.stringify({message,content:contentB64,...(repo===REPO?{branch:BRANCH}:{}),...(sha?{sha}:{})})})}
+async function delFile(p,sha,message){return gh(cpath(p),{method:"DELETE",body:JSON.stringify({message,sha,branch:BRANCH})})}
+
+/* ---------- 金鑰到期 ---------- */
+let TOKEN_EXP=null;
+// GitHub 不讓網頁讀到期時間，所以到期日記在私人儲存庫 config/console.json（每日檢查也會讀它）
+async function loadExpiry(){try{const c=JSON.parse((await getFile("config/console.json",OPS)).text);if(c.token_expires){$("#exp-date").value=c.token_expires;noteExpiry(c.token_expires)}}catch(e){}}
+async function saveExpiry(){const v=$("#exp-date").value;if(!v){toast("請選日期");return}
+  let sha=null,cfg={};try{const r=await getFile("config/console.json",OPS);sha=r.sha;cfg=JSON.parse(r.text)}catch(e){}
+  cfg.token_expires=v;try{await putFile("config/console.json",enc(JSON.stringify(cfg,null,2)+"\n"),sha,"總控台：金鑰到期日 "+v,OPS);TOKEN_EXP=null;document.getElementById("bn-exp")?.remove();noteExpiry(v);toast("已記下")}catch(e){toast(e.message,4000)}}
+function noteExpiry(v){const d=new Date(v+"T00:00:00+08:00");if(isNaN(d))return;TOKEN_EXP=d;
+  const days=Math.ceil((d-Date.now())/86400e3);const ts=$("#token-exp");if(ts)ts.textContent="這把金鑰 "+d.toLocaleDateString("zh-TW")+" 到期（還有 "+days+" 天）。";
+  if(days<=14)banner("exp","GitHub 金鑰再 "+days+" 天到期（"+d.toLocaleDateString("zh-TW")+"）。到期後總控台就不能用，請到 GitHub 金鑰頁按 Regenerate token，再到「設定」貼上新的。",[["前往 GitHub","https://github.com/settings/personal-access-tokens"]])}
+function banner(id,text,links=[]){if(document.getElementById("bn-"+id))return;$("#banners").append(h("div",{class:"banner",id:"bn-"+id},text,links.length?h("div",{class:"row"},links.map(([t,u])=>h("a",{class:"btn small",href:u,target:"_blank",rel:"noopener"},t))):null))}
+
+/* ---------- 分頁 ---------- */
+const views=["overview","hakki","library","chan","settings"];
+const loaded={};
+function show(v){if(!views.includes(v))v=TOKEN?"overview":"settings";
+  document.querySelectorAll(".view").forEach(e=>e.classList.toggle("on",e.id==="v-"+v));
+  document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
+  if(location.hash!=="#"+v)history.replaceState(null,"","#"+v);
+  if(!loaded[v]){loaded[v]=1;
+    if(v==="overview")loadOverview();
+    if(v==="hakki"){loadHakki();if(TOKEN)loadContent();else loaded[v]=0}
+    if(v==="library")loadLibrary();
+    if(v==="chan")loadChan();
+  }
+}
+$("#tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(b)show(b.dataset.v)});
+addEventListener("hashchange",()=>show(location.hash.slice(1)));
+
+/* ---------- 狀態 ---------- */
+async function ping(s){
+  const t0=performance.now();
+  try{const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),10000);
+    const r=await fetch(s.url+(s.same?"?ping="+Date.now():""),{mode:s.same?"same-origin":"no-cors",cache:"no-store",signal:ctl.signal});clearTimeout(to);
+    if(s.same&&!r.ok) return{ok:false,msg:"回應 "+r.status};
+    return{ok:true,ms:Math.round(performance.now()-t0)}}
+  catch(e){return{ok:false,msg:e.name==="AbortError"?"逾時":"連不上"}}
+}
+const siteExtra={};
+async function loadOverview(){
+  const box=$("#sites");box.innerHTML="";
+  for(const s of SITES){
+    const dot=h("span",{class:"dot wait"}),p=h("p",{},"檢查中…"),ex=h("p",{});siteExtra[s.key]=ex;
+    box.append(h("div",{class:"card"},h("h3",{},dot,h("a",{href:"#"+s.key},s.name)),h("p",{},s.host),p,ex,h("p",{class:"row",style:"margin-top:8px"},h("a",{class:"btn small",href:s.url,target:"_blank",rel:"noopener"},"打開"),h("a",{class:"btn small",href:"#"+s.key},"管理"))));
+    ping(s).then(r=>{dot.className="dot "+(r.ok?"ok":"bad");p.textContent=r.ok?"正常開啟 · "+r.ms+" ms":r.msg});
+  }
+  $("#checked").textContent="檢查時間 "+new Date().toLocaleTimeString("zh-TW",{hour:"2-digit",minute:"2-digit"});
+  if(!TOKEN){$("#commits").innerHTML='<li class="muted">登入後才看得到</li>';return}
+  getBuild().then(m=>{siteExtra.hakki.textContent="建置："+m}).catch(e=>{siteExtra.hakki.textContent=e.message});
+  getLibStatus().then(list=>{siteExtra.library.textContent=list.length?libLine(list):"電腦還沒連上總控台"}).catch(e=>{siteExtra.library.textContent=e.status===404?"金鑰還沒加 hakkiuchay-ops":e.message});
+  gh("/repos/"+OWNER+"/"+REPO+"/commits?per_page=8&sha="+BRANCH).then(j=>{
+    const ul=$("#commits");ul.innerHTML="";
+    for(const c of j)ul.append(h("li",{},h("a",{href:c.html_url,target:"_blank",rel:"noopener"},c.commit.message.split("\n")[0]),h("span",{class:"t"},(c.commit.author.name||"")+" · "+ago(c.commit.author.date))))
+  }).catch(e=>{$("#commits").innerHTML="";$("#commits").append(h("li",{class:"muted"},e.message))});
+}
+async function getBuild(){
+  const b=await gh("/repos/"+OWNER+"/"+REPO+"/pages/builds/latest");
+  const map={built:["ok","已上線"],building:["wait","建置中"],queued:["wait","排隊中"],errored:["bad","失敗"]};const m=map[b.status]||["wait",b.status];
+  $("#build-dot").className="dot "+m[0];
+  const txt=m[1]+" · "+ago(b.updated_at||b.created_at)+(b.error&&b.error.message?" · "+b.error.message:"");
+  $("#build-info").textContent=txt;if(b.commit)$("#stuck-sha").placeholder="例如 "+b.commit;
+  return txt;
+}
+async function loadNotify(){
+  const info=$("#notify-info"),last=$("#notify-last"),dot=$("#notify-dot");
+  let url="";try{url=yload((await getFile("_config.yml")).text).notify_url||""}catch(e){}
+  if(!url){info.textContent="尚未啟用（文章下方不顯示訂閱欄）";return}
+  try{const st=await (await fetch(url+(url.includes("?")?"&":"?")+"action=stats",{cache:"no-store"})).json();
+    dot.className="dot "+(st.ready?"ok":"wait");
+    info.textContent="訂閱 "+st.active+" 人"+(st.pending?"，等確認 "+st.pending+" 人":"")+"；今天還能寄 "+st.quota+" 封";
+    last.textContent=st.sending?"正在寄送："+st.sending+"（額度用完，明天自動續寄）":st.last?"上次寄出："+st.last.title+"（"+st.last.count+" 封，"+ago(st.last.at)+"）":"還沒寄過新文章";
+  }catch(e){dot.className="dot bad";info.textContent="連不到通知小程式"}
+}
+function loadHakki(){
+  if(!TOKEN){$("#build-info").textContent="登入後才看得到";$("#runs").innerHTML='<li class="muted">登入後才看得到</li>';return}
+  loadNotify();
+  getBuild().catch(e=>{$("#build-info").textContent=e.message});
+  gh("/repos/"+OWNER+"/"+REPO+"/actions/runs?per_page=6").then(j=>{
+    const ul=$("#runs");ul.innerHTML="";
+    if(!j.workflow_runs.length)ul.append(h("li",{class:"muted"},"沒有紀錄"));
+    for(const r of j.workflow_runs){const st=r.status!=="completed"?["wait","進行中"]:r.conclusion==="success"?["ok","成功"]:r.conclusion==="cancelled"?["","取消"]:r.conclusion==="skipped"?["","略過"]:["bad","失敗"];
+      ul.append(h("li",{},h("span",{class:"dot "+st[0]}),h("a",{href:r.html_url,target:"_blank",rel:"noopener"},r.name),h("span",{class:"tag"},st[1]),h("span",{class:"t"},ago(r.created_at))))}
+  }).catch(e=>{$("#runs").innerHTML="";$("#runs").append(h("li",{class:"muted"},e.message))});
+}
+
+/* ---------- 書庫 ---------- */
+const RES={published:["ok","已更新網站"],nochange:["ok","書目沒有變動"],done:["ok","完成"],skipped:["wait","略過發布"],running:["wait","執行中"],fail:["bad","有失敗"],none:["","還沒有紀錄"]};
+async function getLibStatus(){
+  const list=await gh(cpath("status",OPS)).catch(e=>{if(e.status===404&&/找不到/.test(e.message))return gh("/repos/"+OWNER+"/"+OPS).then(()=>[]);throw e});
+  const files=(list||[]).filter(f=>f.name.endsWith(".json"));
+  // 用 raw 格式讀：超過 1MB 的檔案 contents API 不給內容
+  const out=await Promise.all(files.map(f=>gh(cpath(f.path,OPS),{headers:{Accept:"application/vnd.github.raw+json"}}).catch(()=>null)));
+  return out.filter(Boolean).sort((a,b)=>(b.is_main?1:0)-(a.is_main?1:0));
+}
+function libLine(list){const m=list.find(x=>x.is_main)||list[0];const ln=m.last_night||{};const r=RES[ln.result]||RES.none;
+  return "主電腦 "+(ln.started?ln.started.slice(5,16)+" ":"")+r[1]+(m.inbox_waiting?" · 新書入庫有 "+m.inbox_waiting+" 本待處理":"")}
+async function loadLibrary(){
+  const box=$("#lib-pcs"),note=$("#lib-note");box.innerHTML="";note.hidden=true;
+  if(!TOKEN){note.hidden=false;note.textContent="登入後才看得到書庫狀態。";return}
+  let list;
+  try{list=await getLibStatus()}catch(e){note.hidden=false;note.textContent=e.status===404?"金鑰還沒加私人儲存庫 hakkiuchay-ops：到 GitHub 金鑰設定的 Repository access 把它加進去。":e.message;return}
+  if(!list.length){note.hidden=false;note.textContent="電腦還沒連上總控台：在主電腦與副電腦各點一次「書庫櫃檯\\工具\\設定總控台連線.bat」。"}
+  for(const st of list){
+    const ln=st.last_night||{};const r=RES[ln.result]||RES.none;
+    const stale=(Date.now()-new Date(st.reported_at))>4*3600e3;
+    box.append(h("div",{class:"card"},
+      h("h3",{},h("span",{class:"dot "+r[0]}),(st.is_main?"主電腦 ":"副電腦 ")+st.pc),
+      h("p",{},"最近一次夜間作業："+(ln.started?ln.started.slice(5,16)+" · ":"")+r[1]),
+      h("p",{},"新書入庫待處理："+(st.inbox_waiting||0)+" 本"+(st.pending_move?" · 待上架 "+st.pending_move+" 本":"")),
+      st.catalog_built_at?h("p",{},"書目網頁產生於 "+st.catalog_built_at):null,
+      st.schedule&&st.schedule.next_run?h("p",{},"下次排程 "+st.schedule.next_run.slice(5)):h("p",{},"找不到夜間排程"),
+      h("p",{style:stale?"color:var(--seal)":""},(stale?"電腦可能沒開 · ":"")+"最後回報 "+ago(st.reported_at)),
+      (ln.summary&&ln.summary.length)?h("ul",{class:"pc-sum"},ln.summary.slice(-6).map(t=>h("li",{},t))):null));
+  }
+  const m=list.find(x=>x.is_main)||list[0];$("#lib-log").textContent=m&&m.log_tail?m.log_tail.join("\n"):"—";
+  gh(cpath("requests/library.json",OPS)).then(j=>{const q=JSON.parse(dec(j.content));$("#lib-req").textContent="已送出「"+(q.action==="force"?"強制重新發布":"立即更新")+"」（"+ago(q.requested_at)+"），等電腦接手中…"}).catch(()=>{$("#lib-req").textContent=""});
+}
+document.querySelectorAll("[data-lib]").forEach(b=>b.addEventListener("click",async()=>{
+  b.disabled=true;
+  try{let sha=null;try{sha=(await gh(cpath("requests/library.json",OPS))).sha}catch(e){}
+    const body={action:b.dataset.lib,requested_at:new Date().toISOString(),by:"console"};
+    await putFile("requests/library.json",enc(JSON.stringify(body,null,2)),sha,"總控台："+(body.action==="force"?"強制重新發布":"立即更新"),OPS);
+    toast("已送出，主電腦 10 分鐘內接手");$("#lib-req").textContent="已送出，等電腦接手中…";
+  }catch(e){toast(e.status===404?"金鑰還沒加 hakkiuchay-ops":e.message,4500)}finally{b.disabled=false}
+}));
+
+/* ---------- 禪修室 ---------- */
+const swVer=t=>(t.match(/VERSION\s*=\s*["']([^"']+)/)||[])[1]||"";
+async function loadChan(){
+  const s=SITES.find(x=>x.key==="chan");
+  ping(s).then(r=>{$("#chan-dot").className="dot "+(r.ok?"ok":"bad");$("#chan-info").textContent=r.ok?"正常開啟 · "+r.ms+" ms":r.msg});
+  const live=fetch("https://chanroom.pages.dev/sw.js",{cache:"no-store"}).then(r=>r.text()).then(swVer).catch(()=>"");
+  if(!TOKEN){$("#chan-ver").textContent="登入後可比對版本";return}
+  const repo=getFile("_chanroom/sw.js").then(r=>swVer(r.text)).catch(()=>"");
+  Promise.all([live,repo]).then(([l,r])=>{$("#chan-ver").textContent=!l?"讀不到線上版本":l===r?"線上版本 "+l+"，與儲存庫相同":"線上 "+(l||"?")+"，儲存庫 "+(r||"?")+"：有新版還沒發布";$("#chan-ver").style.color=l&&r&&l!==r?"var(--seal)":""});
+  gh("/repos/"+OWNER+"/"+REPO+"/commits?path=_chanroom&per_page=6&sha="+BRANCH).then(j=>{const ul=$("#chan-commits");ul.innerHTML="";
+    for(const c of j)ul.append(h("li",{},h("a",{href:c.html_url,target:"_blank",rel:"noopener"},c.commit.message.split("\n")[0]),h("span",{class:"t"},(c.commit.author.name||"")+" · "+ago(c.commit.author.date))))}).catch(e=>{$("#chan-commits").innerHTML="";$("#chan-commits").append(h("li",{class:"muted"},e.message))});
+  getLibStatus().then(list=>{
+    const can=list.filter(x=>x.chanroom&&x.chanroom.can_deploy);
+    const last=list.map(x=>x.chanroom&&x.chanroom.last).filter(Boolean).sort((a,b)=>String(b.at).localeCompare(String(a.at)))[0];
+    const el=$("#chan-last");el.innerHTML="";
+    if(last)el.append(h("span",{style:last.result==="ok"?"":"color:var(--seal)"},"上次發布："+last.at.slice(5)+"（"+last.pc+"）"+(last.result==="ok"?"成功":"失敗："+last.message)));
+    if(!can.length){$("#chan-deploy").disabled=true;$("#chan-req").textContent=list.length?"回報中的電腦都還沒有 Cloudflare 授權，無法發布。":"書庫電腦還沒連上總控台，暫時無法發布。"}
+  }).catch(()=>{$("#chan-deploy").disabled=true;$("#chan-req").textContent="讀不到書庫電腦狀態（金鑰要有 hakkiuchay-ops）。"});
+  gh(cpath("requests/chanroom.json",OPS)).then(j=>{$("#chan-req").textContent="已送出發布（"+ago(JSON.parse(dec(j.content)).requested_at)+"），等電腦接手中…"}).catch(()=>{});
+}
+$("#chan-deploy").onclick=async()=>{const b=$("#chan-deploy");b.disabled=true;
+  try{let sha=null;try{sha=(await gh(cpath("requests/chanroom.json",OPS))).sha}catch(e){}
+    await putFile("requests/chanroom.json",enc(JSON.stringify({action:"deploy",requested_at:new Date().toISOString(),by:"console"},null,2)),sha,"總控台：發布禪修室",OPS);
+    toast("已送出，10 分鐘內發布");$("#chan-req").textContent="已送出發布，等電腦接手中…"}catch(e){toast(e.message,4500)}finally{b.disabled=false}};
+$("#refresh").onclick=()=>{loaded.overview=0;show("overview")};
+
+/* ---------- 動作 ---------- */
+document.querySelectorAll("[data-act]").forEach(b=>b.addEventListener("click",async()=>{
+  const act=b.dataset.act;b.disabled=true;
+  try{
+    if(act==="build"){await gh("/repos/"+OWNER+"/"+REPO+"/pages/builds",{method:"POST"});toast("已要求重新建置，約一分鐘後上線")}
+    if(act==="compress"){await gh("/repos/"+OWNER+"/"+REPO+"/actions/workflows/compress-images.yml/dispatches",{method:"POST",body:JSON.stringify({ref:BRANCH})});toast("照片處理已開始，可在「自動流程」看進度");loadHakki()}
+    if(act==="cancel"){const sha=$("#stuck-sha").value.trim();if(!/^[0-9a-f]{7,40}$/i.test(sha)){toast("請填卡住那次的 commit 編號");return}
+      await gh("/repos/"+OWNER+"/"+REPO+"/actions/workflows/cancel-stuck-pages.yml/dispatches",{method:"POST",body:JSON.stringify({ref:BRANCH,inputs:{sha}})});toast("已送出取消，稍後再重新建置")}
+    loaded.overview=0;loaded.hakki=0;
+  }catch(e){toast(e.message,4000)}finally{b.disabled=false}
+}));
+
+/* ---------- 內容：讀後台設定 ---------- */
+let CMS=null;const ydump=o=>jsyaml.dump(o,{schema:jsyaml.CORE_SCHEMA,lineWidth:-1,noRefs:true,skipInvalid:true,quotingType:'"'});
+const yload=t=>jsyaml.load(t,{schema:jsyaml.CORE_SCHEMA})||{};
+async function loadContent(){
+  try{
+    CMS=yload((await getFile(".pages.yml")).text);
+    const files=$("#files");files.innerHTML="";
+    for(const c of CMS.content.filter(c=>c.type==="file"))files.append(h("li",{onclick:()=>openFile(c)},c.label||c.name,h("span",{class:"t"},c.path)));
+    await loadPosts();
+  }catch(e){$("#posts").innerHTML="";$("#posts").append(h("li",{class:"muted"},e.message))}
+}
+const coll=()=>CMS.content.find(c=>c.type==="collection");
+const CATS=()=>{const f=coll().fields.find(f=>f.name==="cat");const o={};((f&&f.options&&f.options.values)||[]).forEach(v=>o[v.name]=v.label);return o};
+async function loadPosts(){
+  const c=coll();const ul=$("#posts");ul.innerHTML="";ul.append(h("li",{class:"muted"},"載入中…"));
+  const list=(await gh(cpath(c.path)+"?ref="+BRANCH)).filter(f=>f.name.endsWith(".md")).sort((a,b)=>b.name.localeCompare(a.name));
+  const cats=CATS();
+  const rows=await Promise.all(list.map(async f=>{try{const{text}=await getFile(f.path);const{data}=splitFM(text);return{f,data,text}}catch(e){return{f,data:{},text:""}}}));
+  ul.innerHTML="";
+  rows.sort((a,b)=>String(b.data.date||b.f.name).localeCompare(String(a.data.date||a.f.name)));
+  for(const{f,data}of rows)ul.append(h("li",{onclick:()=>openPost(f.path)},h("span",{},data.title||f.name),data.published===false?h("span",{class:"tag draft"},"草稿"):null,cats[data.cat]?h("span",{class:"tag"},cats[data.cat]):null,h("span",{class:"t"},String(data.date||"").slice(0,10))));
+  const nd=rows.filter(r=>r.data.published===false).length;
+  $("#posts-note").textContent="共 "+rows.length+" 篇"+(nd?"（草稿 "+nd+" 篇）":"");
+  checkImages(rows).catch(()=>{});
+}
+function splitFM(text){const m=text.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);if(!m)return{data:{},body:text};return{data:yload(m[1]),body:m[2]}}
+
+/* ---------- 內容：欄位產生器 ---------- */
+const empty=v=>v==null||v===""||(Array.isArray(v)&&v.length===0);
+// 寫回欄位：原本沒有這個欄位、而且值是空的或等於預設值，就不寫進檔案，避免每次存檔都多出一堆欄位
+function assign(out,k,v,orig,f){if(!(k in orig)&&(empty(v)||(f&&f.default!==undefined&&v===f.default)))delete out[k];else out[k]=v}
+function mediaPath(sub,name){const inp=(CMS.media&&CMS.media.input)||"assets/uploads",out=(CMS.media&&CMS.media.output)||"/assets/uploads";const rel=(sub?sub+"/":"")+name;return{repo:inp+"/"+rel,url:out+"/"+rel}}
+function safeName(n){const base=n.replace(/\.[^.]+$/,"").normalize("NFKD").replace(/[^\w-]+/g,"-").replace(/-+/g,"-").replace(/^-|-$/g,"").toLowerCase()||"img";return base+"-"+Date.now().toString(36)}
+async function shrink(file,maxLong){
+  if(/gif|svg/.test(file.type))return{blob:file,ext:file.name.split(".").pop().toLowerCase()};
+  const bmp=await createImageBitmap(file).catch(()=>null);if(!bmp)throw new Error("這個格式瀏覽器打不開（HEIC 請先轉 JPG）");
+  const k=Math.min(1,maxLong/Math.max(bmp.width,bmp.height));const c=document.createElement("canvas");c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);
+  const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.drawImage(bmp,0,0,c.width,c.height);
+  const blob=await new Promise(r=>c.toBlob(r,"image/jpeg",.82));return{blob,ext:"jpg"};
+}
+const blobB64=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(",")[1]);r.onerror=rej;r.readAsDataURL(b)});
+async function uploadImage(file,sub,maxLong=1600){
+  const{blob,ext}=await shrink(file,maxLong);const p=mediaPath(sub,safeName(file.name)+"."+ext);
+  await putFile(p.repo,await blobB64(blob),null,"總控台上傳圖片 "+p.repo.split("/").pop());return p.url;
+}
+const imgSrc=v=>!v?"":/^https?:/.test(v)?v:location.origin+v;
+
+function field(f,val,ctx){
+  if(f.hidden)return{el:null,get:()=>val,keepHidden:true};
+  if(f.list&&f.type!=="select"){return listField(f,Array.isArray(val)?val:(empty(val)?[]:[val]),ctx)}
+  const wrap=h("div",{class:"field"});
+  if(f.type!=="object"&&f.type!=="boolean")wrap.append(h("label",{},f.label||f.name+(f.required?"（必填）":"")));
+  if(f.description&&f.type!=="object")wrap.append(h("div",{class:"desc"},f.description));
+  let get;
+  switch(f.type){
+    case"object":{const fs=h("fieldset",{},h("legend",{},f.label||f.name));const o=val&&typeof val==="object"?{...val}:{};const subs=f.fields.map(sf=>[sf.name,field(sf,o[sf.name],ctx)]);
+      subs.forEach(([,s])=>s.el&&fs.append(s.el));wrap.append(fs);
+      get=()=>{const out={...o};for(const[k,s]of subs)assign(out,k,s.get(),o,s.f);return out};break}
+    case"boolean":{const cb=h("input",{type:"checkbox"});cb.checked=val==null?!!f.default:!!val;wrap.append(h("label",{class:"chk"},cb,f.label||f.name));if(f.description)wrap.append(h("div",{class:"desc"},f.description));get=()=>cb.checked;break}
+    case"number":{const o=f.options||{};const i=h("input",{type:"number",min:o.min,max:o.max,step:o.step||"any"});i.value=val??"";wrap.append(i);get=()=>i.value===""?val:Number(i.value);break}
+    case"date":{const i=h("input",{type:"date"});i.value=val?String(val).slice(0,10):"";wrap.append(i);get=()=>i.value;break}
+    case"select":{const opts=(f.options&&f.options.values)||[];const s=h("select",{},h("option",{value:""},"—"),opts.map(o=>typeof o==="object"?h("option",{value:o.name},o.label||o.name):h("option",{value:o},o)));s.value=val??"";wrap.append(s);get=()=>s.value;break}
+    case"text":{const t=h("textarea");t.value=val??"";wrap.append(t);get=()=>{const v=t.value.replace(/\s+$/,"");return v===String(val??"").replace(/\s+$/,"")?(val??""):v};break}
+    case"rich-text":{const t=h("textarea",{class:"body"});t.value=val??"";
+      const fi=h("input",{type:"file",accept:"image/*",multiple:true,hidden:true});
+      fi.onchange=async()=>{for(const file of fi.files){toast("上傳 "+file.name+"…",8000);try{const url=await uploadImage(file,ctx&&ctx.slug?"posts/"+ctx.slug():"");const ins="\n\n!["+file.name.replace(/\.[^.]+$/,"")+"]("+url+")\n\n";const p=t.selectionStart??t.value.length;t.value=t.value.slice(0,p)+ins+t.value.slice(p);toast("已插入圖片")}catch(e){toast(e.message,4000)}}fi.value=""};
+      wrap.append(h("p",{class:"row",style:"margin:0 0 6px"},h("button",{type:"button",class:"btn small",onclick:()=>fi.click()},"插入圖片"),h("span",{class:"muted"},"Markdown 格式；註腳寫 [註1]")),fi,t);get=()=>t.value;break}
+    case"image":{const i=h("input",{type:"text"});i.value=val??"";const th=h("img",{class:"thumb",alt:""});const upd=()=>{th.hidden=!i.value;if(i.value)th.src=imgSrc(i.value)};upd();i.oninput=upd;
+      const fi=h("input",{type:"file",accept:"image/*",hidden:true});
+      fi.onchange=async()=>{const file=fi.files[0];if(!file)return;toast("上傳中…",8000);try{i.value=await uploadImage(file,"",2000);th.src=URL.createObjectURL(file);th.hidden=false;toast("已上傳，記得按儲存")}catch(e){toast(e.message,4000)}fi.value=""};
+      wrap.append(h("div",{class:"img-row"},i,h("button",{type:"button",class:"btn small",onclick:()=>fi.click()},"上傳")),fi,th);get=()=>i.value;break}
+    default:{const i=h("input",{type:"text"});i.value=val??"";if(f.pattern&&f.pattern.regex)i.pattern=f.pattern.regex;wrap.append(i);get=()=>i.value.trim()}
+  }
+  return{el:wrap,get,f};
+}
+function listField(f,arr,ctx){
+  const wrap=h("div",{class:"field"},h("label",{},f.label||f.name));if(f.description)wrap.append(h("div",{class:"desc"},f.description));
+  const box=h("div");const items=[];
+  const single={...f,list:false,label:"",description:""};
+  const add=v=>{const it={};const s=field(single,v,ctx);it.s=s;const el=h("div",{class:"item"},h("div",{class:"ctl"},
+      h("button",{type:"button",class:"btn small",title:"上移",onclick:()=>mv(it,-1)},"↑"),h("button",{type:"button",class:"btn small",title:"下移",onclick:()=>mv(it,1)},"↓"),h("button",{type:"button",class:"btn small danger",title:"移除",onclick:()=>{items.splice(items.indexOf(it),1);el.remove()}},"✕")),s.el);
+    it.el=el;items.push(it);box.append(el)};
+  const mv=(it,d)=>{const i=items.indexOf(it),j=i+d;if(j<0||j>=items.length)return;items.splice(i,1);items.splice(j,0,it);box.innerHTML="";items.forEach(x=>box.append(x.el))};
+  arr.forEach(add);
+  wrap.append(box,h("button",{type:"button",class:"btn small",onclick:()=>add(f.type==="object"?{}:"")},"＋ 新增一項"));
+  return{el:wrap,get:()=>items.map(x=>x.s.get()).filter(v=>!empty(v)&&!(typeof v==="object"&&!Array.isArray(v)&&Object.values(v).every(empty))),f};
+}
+
+/* ---------- 內容：編輯畫面 ---------- */
+function openEditor(title,buildBody,onSave,onDelete){
+  const ed=$("#editor");ed.innerHTML="";$("#content-home").hidden=true;ed.hidden=false;scrollTo(0,0);
+  const save=h("button",{class:"btn main"},"儲存");
+  const bar=h("div",{class:"editor-bar row"},h("button",{class:"btn",onclick:closeEditor},"← 返回"),h("strong",{style:"margin:0 6px"},title),h("span",{style:"flex:1"}),onDelete?h("button",{class:"btn danger",onclick:onDelete},"刪除"):null,save);
+  ed.append(bar);const body=buildBody();ed.append(body);
+  save.onclick=async()=>{save.disabled=true;save.textContent="儲存中…";try{await onSave();toast("已儲存，約一分鐘後上線");closeEditor(true)}catch(e){toast(e.message,4500)}finally{save.disabled=false;save.textContent="儲存"}};
+}
+function closeEditor(reload){$("#editor").hidden=true;$("#editor").innerHTML="";$("#content-home").hidden=false;if(reload===true)loadPosts().catch(()=>{})}
+
+async function openFile(c){
+  try{
+    const{text,sha}=await getFile(c.path);const data=yload(text);const subs=c.fields.map(f=>[f.name,field(f,data[f.name])]);
+    openEditor(c.label||c.name,()=>h("div",{},subs.map(([,s])=>s.el).filter(Boolean)),async()=>{
+      const out={...data};for(const[k,s]of subs)assign(out,k,s.get(),data,s.f);
+      await putFile(c.path,enc(ydump(out)),sha,"總控台修改"+(c.label||c.name));
+    });
+  }catch(e){toast(e.message,4000)}
+}
+const DKEY=p=>"hkc_draft:"+(p||"new");
+const drafts={get(p){try{return JSON.parse(localStorage.getItem(DKEY(p))||"null")}catch(e){return null}},set(p,v){try{localStorage.setItem(DKEY(p),JSON.stringify(v))}catch(e){}},del(p){try{localStorage.removeItem(DKEY(p))}catch(e){}}};
+async function openPost(path,restore){
+  const c=coll();let data={},body="",sha=null;
+  try{if(path){const r=await getFile(path);sha=r.sha;({data,body}=splitFM(r.text))}}catch(e){toast(e.message,4000);return}
+  if(!path){data={date:new Date(Date.now()+8*3600e3).toISOString().slice(0,10)}}
+  const orig=data;
+  const saved=drafts.get(path);
+  if(restore&&saved){data={...data,...saved.data};body=saved.body}
+  const fields=c.fields.filter(f=>f.name!=="body");let slugField;
+  const ctx={slug:()=>(slugField&&slugField.get())||"draft"};
+  const subs=fields.map(f=>{const s=field(f,data[f.name],ctx);if(f.name==="slug")slugField=s;return[f.name,s]});
+  const bodyF=c.fields.find(f=>f.name==="body")||{name:"body",label:"內文",type:"rich-text"};const bodyS=field(bodyF,body,ctx);
+  if(path&&slugField){const inp=slugField.el.querySelector("input");inp.readOnly=true;inp.title="建立後不要再改"}
+  let tm,done=false;
+  const collect=()=>{const out=path?{...orig}:{};for(const[k,s]of subs)assign(out,k,s.get(),orig,s.f);return{out,body:bodyS.get()}};
+  // 預覽
+  const ta=bodyS.el.querySelector("textarea"),pv=h("div",{class:"preview",hidden:true});ta.after(pv);
+  const pbtn=h("button",{type:"button",class:"btn small"},"預覽");
+  pbtn.onclick=async()=>{if(pv.hidden){try{await renderPreview(pv,bodyS.get(),collect().out)}catch(e){toast("預覽載入失敗："+e.message);return}pv.hidden=false;ta.hidden=true;pbtn.textContent="回到編輯"}else{pv.hidden=true;ta.hidden=false;pbtn.textContent="預覽"}};
+  bodyS.el.querySelector(".row").prepend(pbtn);
+  openEditor(path?(data.title||"文章"):"新文章",()=>{
+    const wrap=h("div",{},subs.map(([,s])=>s.el).filter(Boolean),bodyS.el);
+    if(saved&&!restore&&(saved.sha===sha))wrap.prepend(h("div",{class:"banner"},"這篇有 "+ago(new Date(saved.t).toISOString())+"在這台裝置暫存、還沒存檔的內容。",
+      h("div",{class:"row"},h("button",{type:"button",class:"btn small",onclick:()=>openPost(path,true)},"還原暫存"),h("button",{type:"button",class:"btn small",onclick:e=>{drafts.del(path);e.target.closest(".banner").remove()}},"捨棄"))));
+    // 自動暫存：停止打字 1.5 秒後存在這台裝置
+    wrap.addEventListener("input",()=>{clearTimeout(tm);if(done)return;tm=setTimeout(()=>{if(done)return;const{out,body}=collect();drafts.set(path,{t:Date.now(),sha,data:out,body})},1500)});
+    return wrap},async()=>{
+    clearTimeout(tm);const{out,body:bd}=collect();
+    for(const f of fields)if(f.required&&empty(out[f.name]))throw new Error("「"+(f.label||f.name)+"」必填");
+    const slugF=fields.find(f=>f.name==="slug");if(slugF&&slugF.pattern&&!new RegExp(slugF.pattern.regex).test(out.slug))throw new Error(slugF.pattern.message||"網址代稱格式不對");
+    const text="---\n"+ydump(out)+"---\n"+bd.replace(/^\n+/,"");
+    let p=path;
+    if(!p){const d=String(out.date).slice(0,10).split("-");p=c.path+"/"+(c.filename||"{year}-{month}-{day}-{fields.slug}.md").replace("{year}",d[0]).replace("{month}",d[1]).replace("{day}",d[2]).replace(/\{fields\.(\w+)\}/g,(_,k)=>out[k]||"")}
+    await putFile(p,enc(text),sha,(path?"總控台修改文章：":"總控台新增文章：")+out.title+(out.published===false?"（草稿）":""));
+    done=true;clearTimeout(tm);drafts.del(path);
+  },path?async()=>{
+    if(!openPost.armed){openPost.armed=1;toast("再按一次「刪除」確定刪除這篇");setTimeout(()=>openPost.armed=0,4000);return}
+    openPost.armed=0;try{await delFile(path,sha,"總控台刪除文章："+(data.title||path));drafts.del(path);toast("已刪除");closeEditor(true)}catch(e){toast(e.message,4000)}
+  }:null);
+}
+let markedReady=null;
+function loadMarked(){return markedReady||(markedReady=new Promise((res,rej)=>{const sc=document.createElement("script");sc.src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js";sc.onload=res;sc.onerror=()=>{markedReady=null;rej(new Error("連不到預覽元件"))};document.head.append(sc)}))}
+async function renderPreview(el,md,fm){
+  await loadMarked();
+  let html=marked.parse(md.replace(/\[註(\d+)\]/g,"<sup>[$1]</sup>"));
+  html=html.replace(/<script[\s\S]*?<\/script>/gi,"");
+  el.innerHTML="";
+  if(fm.title)el.append(h("h1",{},fm.title));
+  if(fm.subtitle)el.append(h("p",{class:"muted"},fm.subtitle));
+  const box=h("div");box.innerHTML=html;el.append(box);
+  const notes=Array.isArray(fm.notes)?fm.notes:[];
+  if(notes.length)el.append(h("ol",{class:"notes"},notes.map(n=>h("li",{},n))));
+  if(fm.published===false)el.prepend(h("p",{class:"tag draft",style:"display:inline-block"},"草稿：存檔後不會出現在網站上"));
+}
+
+/* ---------- 壞圖檢查 ---------- */
+async function checkImages(rows){
+  const box=$("#imgcheck");
+  const tree=await gh("/repos/"+OWNER+"/"+REPO+"/git/trees/"+BRANCH+"?recursive=1");
+  const have=new Set(tree.tree.map(t=>"/"+t.path));
+  const dataFiles=await Promise.all(CMS.content.filter(c=>c.type==="file").map(c=>getFile(c.path).then(r=>({label:c.label||c.name,text:r.text,path:c.path})).catch(()=>null)));
+  const items=[...rows.map(r=>({label:r.data.title||r.f.name,text:r.text,path:r.f.path})),...dataFiles.filter(Boolean)];
+  const issues=[];
+  for(const it of items){
+    const blobs=(it.text.match(/blob:[^\s)"']+/g)||[]).length;
+    const missing=new Set();
+    for(const m of it.text.matchAll(/(?:\(|"|'|:\s+)(\/assets\/[^\s)"'?#]+)/g)){let p=m[1];try{p=decodeURI(p)}catch(e){}if(!have.has(p))missing.add(p)}
+    if(blobs||missing.size)issues.push({it,blobs,missing:[...missing]});
+  }
+  if(tree.truncated){box.hidden=false;box.innerHTML="";box.append(h("p",{class:"muted"},"儲存庫太大，圖片檢查沒有跑完。"));return}
+  box.innerHTML="";
+  if(!issues.length){box.hidden=true;return}
+  box.hidden=false;
+  box.append(h("h3",{},h("span",{class:"dot bad"}),"有 "+issues.length+" 處的圖片顯示不出來"),
+    h("p",{},"「上傳沒成功」是 Pages CMS 傳大圖失敗留下的暫時連結，檔案不在網站裡，只能重新上傳；「找不到檔案」可能是檔名改過或被刪掉。"),
+    h("ul",{class:"list"},issues.map(x=>h("li",{style:"display:block"},
+      h("a",{href:"#",onclick:e=>{e.preventDefault();x.it.path.startsWith("_posts/")?openPost(x.it.path):openFile(CMS.content.find(c=>c.path===x.it.path))}},x.it.label),
+      x.blobs?h("span",{class:"tag draft",style:"margin-left:8px"},"上傳沒成功 "+x.blobs+" 張"):null,
+      x.missing.length?h("div",{class:"muted"},"找不到檔案："+x.missing.slice(0,3).join("、")+(x.missing.length>3?" 等 "+x.missing.length+" 個":"")):null))));
+}
+$("#new-post").onclick=()=>{if(!TOKEN){show("settings");return}openPost(null)};
+
+/* ---------- 首頁照片 ---------- */
+$("#home-upload").onclick=async()=>{
+  const files=[...$("#home-photos").files];if(!files.length){toast("先選照片");return}
+  const log=$("#home-log");const b=$("#home-upload");b.disabled=true;
+  for(const file of files){const li=h("li",{},file.name,h("span",{class:"t"},"上傳中…"));log.prepend(li);
+    try{const{blob,ext}=await shrink(file,2000);const name=safeName(file.name)+"."+ext;await putFile("assets/uploads/home/"+name,await blobB64(blob),null,"總控台上傳首頁照片 "+name);li.lastChild.textContent="完成"}
+    catch(e){li.lastChild.textContent=e.message}}
+  b.disabled=false;$("#home-photos").value="";toast("上傳完成，2～3 分鐘後會出現在首頁");
+};
+
+/* ---------- 設定 ---------- */
+async function whoami(){
+  const ts=$("#token-state"),who=$("#who");
+  if(!TOKEN){ts.textContent="尚未登入。沒有金鑰時只看得到三站是否正常開啟。";who.textContent="";return}
+  try{const u=await gh("/user");ts.textContent="已登入："+u.login;who.textContent=u.login}
+  catch(e){ts.textContent="已存的金鑰不能用："+e.message;who.textContent=""}
+}
+$("#save-token").onclick=async()=>{const v=$("#token").value.trim();if(!v){toast("請貼上金鑰");return}
+  TOKEN=v;try{await gh("/repos/"+OWNER+"/"+REPO);store.set("hkc_token",v,$("#remember").checked);$("#token").value="";toast("登入成功");for(const k in loaded)delete loaded[k];whoami();loadExpiry();show("overview")}
+  catch(e){TOKEN=store.get("hkc_token");toast(e.message,4000)}};
+$("#logout").onclick=()=>{store.del("hkc_token");TOKEN=null;for(const k in loaded)delete loaded[k];whoami();toast("已登出")};
+
+$("#save-exp").onclick=saveExpiry;
+whoami();if(TOKEN)loadExpiry();show(location.hash.slice(1));
+</script>
+</body>
+</html>

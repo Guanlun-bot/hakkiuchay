@@ -1,0 +1,388 @@
+# 學鳩齋管理後台設定（Pages CMS：https://app.pagescms.org）
+media:
+  input: assets/uploads
+  output: /assets/uploads
+
+content:
+  - name: posts
+    label: 文章
+    type: collection
+    path: _posts
+    filename: "{year}-{month}-{day}-{fields.slug}.md"
+    view:
+      fields: [title, cat, date]
+      primary: title
+      sort: date
+      order: desc
+    fields:
+      - name: title
+        label: 標題
+        type: string
+        required: true
+      - name: subtitle
+        label: 副標題（可留空，例如英文標題）
+        type: string
+      - name: author
+        label: 作者（留空就用基本資料的名字）
+        type: string
+      - name: slug
+        label: 網址代稱
+        type: string
+        required: true
+        description: 只能用英文小寫、數字和連字號，例如 three-speeds。會成為這篇文章網址的一部分，建立後不要再改。
+        pattern:
+          regex: "^[a-z0-9-]+$"
+          message: 只能用英文小寫、數字和連字號（-）
+      - name: cat
+        label: 分類
+        type: select
+        required: true
+        options:
+          values:
+            - name: academic
+              label: 學術
+            - name: study-talks
+              label: 參學瑣談
+            - name: life
+              label: 生活札記
+      - name: date
+        label: 日期
+        type: date
+        required: true
+      - name: published
+        label: 公開（取消勾選＝草稿，不會出現在網站上）
+        type: boolean
+        default: true
+      - name: summary
+        label: 摘要
+        type: text
+        description: 列表上顯示的一兩句話。學術文章會當作摘要放在文章開頭。
+      - name: keywords
+        label: 關鍵詞（學術文章用）
+        type: string
+        list: true
+      - name: source
+        label: 出處（參學瑣談用，例如：讀《論語》、聽講記）
+        type: string
+      - name: body
+        label: 內文
+        type: rich-text
+        description: 要加註腳時，在內文寫 [註1]、[註2]……，再到下方「註釋」依序填寫。
+        options:
+          format: markdown
+          rename: safe
+      - name: notes
+        label: 註釋
+        type: text
+        list: true
+        description: 第一條對應內文的 [註1]，第二條對應 [註2]，依此類推。
+      - name: refs
+        label: 參考書目
+        type: string
+        list: true
+        description: 一條一筆。要分類時，另起一條寫「## 分類名稱」，例如「## 近人專書」。
+
+  - name: photos
+    label: 首頁照片
+    type: file
+    path: _data/photos.yml
+    format: yaml
+    fields:
+      - name: photos
+        label: 照片（可拖曳調整順序）
+        type: object
+        list: true
+        fields:
+          - name: image
+            label: 照片
+            type: image
+            options:
+              rename: safe
+              extensions: [jpg, jpeg, png, webp, gif, JPG, JPEG, PNG, WEBP]
+          - name: caption
+            label: 說明（可留空，放大時顯示在角落）
+            type: string
+
+  - name: site
+    label: 基本資料
+    type: file
+    path: _data/site.yml
+    format: yaml
+    fields:
+      - name: owner
+        label: 名字或字號
+        type: string
+      - name: avatar
+        label: 大頭貼
+        type: image
+      - name: owner_bio
+        label: 自我介紹
+        type: text
+        description: 空一行就是分段。
+      - name: email
+        label: 電子郵件
+        type: string
+        description: 留空就不會顯示。
+      - name: place
+        label: 所在
+        type: string
+        description: 留空就不會顯示。
+      - name: books
+        label: 著作
+        type: object
+        list: true
+        fields:
+          - { name: title, label: 書名, type: string }
+          - { name: editors, label: 作者／主編, type: string }
+          - { name: publisher, label: 出版社, type: string }
+          - { name: year, label: 年份, type: string }
+          - { name: url, label: 連結, type: string }
+          - { name: role, label: 角色（留空＝合著）, type: string }
+      - name: discord
+        label: Discord 連結
+        type: string
+        description: 例如 https://discord.gg/xxxx 。填了才會在關於頁與頁尾顯示。
+      - name: signal
+        label: Signal 群組連結
+        type: string
+        description: 填了才會顯示圖示。
+      - name: tajiyu_url
+        label: 獺祭魚網址
+        type: string
+        description: 填入後，選單上的「獺祭魚」會直接開啟這個網址。
+      - name: chanroom_url
+        label: 禪修室網址
+        type: string
+        description: 留空就不會出現在選單。
+
+  - name: home
+    label: 首頁文字
+    type: file
+    path: _data/home.yml
+    format: yaml
+    fields:
+      - name: quote
+        label: 照片下方引文
+        type: text
+        description: 一行就是一行；留空則不顯示。
+      - name: quote_source
+        label: 題跋出處
+        type: string
+      - name: intro_title
+        label: 介紹區塊標題
+        type: string
+      - name: intro
+        label: 書齋介紹
+        type: text
+        description: 空一行就是分段；留空則不顯示這個區塊。
+      - name: intro_image
+        label: 介紹下方的畫
+        type: image
+      - name: intro_image_caption
+        label: 畫的說明
+        type: string
+      - name: slide_seconds
+        label: 照片輪播秒數
+        type: number
+
+  - name: vr
+    label: 線上書齋
+    type: file
+    path: _data/vr.yml
+    format: yaml
+    fields:
+      - name: couplet
+        label: 知了間對聯
+        type: object
+        description: 換字之後，書法字型會自動補上新字。
+        fields:
+          - { name: upper, label: 上聯（右）, type: string }
+          - { name: lower, label: 下聯（左）, type: string }
+      - name: images
+        label: 畫與圖片（留空就用書齋內建的那張；新圖會置中裁切成原本畫框的比例）
+        type: object
+        fields:
+          - { name: scroll, label: "和室床之間的掛軸（直幅，約 1:2）", type: image }
+          - { name: teapaint, label: "明間中堂畫（直幅，約 1:2）", type: image }
+          - { name: beauty, label: "茶室雨林缸上方的畫（橫幅，約 6:5）", type: image }
+          - { name: screen, label: "茶室屏風（橫幅，約 2.2:1，會分成六扇）", type: image }
+          - { name: dizang, label: "正廳的地藏菩薩畫（直幅，約 0.72:1）", type: image }
+          - { name: damo, label: "禪堂的達摩像掛軸（含裱邊，直幅，約 0.49:1；留空用原圖）", type: image }
+      - name: texts
+        label: 點擊物件跳出的說明
+        type: object
+        list: true
+        fields:
+          - { name: key, label: 代號（程式用，請不要改）, type: string }
+          - { name: title, label: 標題, type: string }
+          - { name: body, label: 內文（空一行就是分段）, type: text }
+      - name: teas
+        label: 茶單（錫罐上的茶名與茶席可選的茶）
+        type: object
+        list: true
+        fields:
+          - { name: name, label: 茶名, type: string }
+          - { name: note, label: 說明（產地・風味）, type: string }
+      - name: incense
+        label: 香爐可選的香（「不點香」會自動放在最後）
+        type: object
+        list: true
+        fields:
+          - { name: name, label: 香名, type: string }
+          - { name: note, label: 說明, type: string }
+      - name: music
+        label: 唱片（可拖曳排序）
+        type: object
+        list: true
+        fields:
+          - { name: title, label: 曲名, type: string }
+          - { name: artist, label: 演出者, type: string }
+          - name: file
+            label: 音檔（上傳 mp3；舊的幾首是 vr/music 裡的檔名）
+            type: file
+      - name: chants
+        label: 正廳唸佛機的佛號（可拖曳排序）
+        type: object
+        list: true
+        fields:
+          - { name: title, label: 名稱（例：南無地藏王菩薩）, type: string }
+          - { name: file, label: 音檔（上傳 mp3）, type: file }
+      - name: films
+        label: 電影院片單（12 號房；影片放在 Cloudflare R2，可拖曳排序）
+        type: object
+        list: true
+        fields:
+          - { name: title, label: 片名, type: string }
+          - { name: url, label: 影片網址（R2 的完整網址，mp4）, type: string }
+          - { name: subs, label: 字幕網址（.srt 或 .vtt，可留空）, type: string }
+      - name: records
+        label: 過廳留聲機的唱片（音樂檔放在 Cloudflare R2；只放公有領域或有權使用的錄音，可拖曳排序）
+        type: object
+        list: true
+        fields:
+          - { name: title, label: 曲名, type: string }
+          - { name: artist, label: 作曲／演奏, type: string }
+          - { name: url, label: 音樂網址（R2 的完整網址，mp3）, type: string }
+      - name: npc
+        label: 宅中人物的台詞、三餐時間與菜單、天氣選單文字、教室黑板與投影的按鈕文字（人物同一情境甲、乙兩句輪流說；留空就用原本的句子）
+        type: object
+        list: true
+        fields:
+          - { name: key, label: 代號（程式用，請不要改）, type: string }
+          - { name: when, label: 情境（說明用）, type: string }
+          - { name: a, label: 甲句, type: text }
+          - { name: b, label: 乙句, type: text }
+      - name: look
+        label: 門口與畫面四角的文字、扮相名稱（衣著、帽冠、面飾、隨身、髮型、氣質、顏色、按鈕；代號請不要改）
+        type: object
+        list: true
+        fields:
+          - { name: key, label: 代號, type: string }
+          - { name: label, label: 顯示文字, type: string }
+      - name: loading
+        label: 進門載入時的小故事（一句一行，依序出現）
+        type: object
+        list: true
+        fields:
+          - { name: line, label: 句子, type: string }
+
+  - name: text
+    label: 網站文字
+    type: file
+    path: _data/text.yml
+    format: yaml
+    fields:
+      - { name: site_name, label: 齋名（頁首左上）, type: string }
+      - { name: nav_home, label: 選單：關於書齋（首頁）, type: string }
+      - { name: nav_tajiyu, label: 選單：獺祭魚, type: string }
+      - { name: nav_chanroom, label: 選單：禪修室, type: string }
+      - { name: nav_vr, label: 頁尾：線上書齋圖示的提示文字（留空就不顯示）, type: string }
+      - { name: footer, label: 頁尾文字（© 年份之後）, type: string }
+      - { name: owner_heading, label: 齋主／聯絡：齋主欄標題, type: string }
+      - { name: contact_heading, label: 齋主／聯絡：聯絡欄標題, type: string }
+      - { name: contact_note, label: 齋主／聯絡：聯絡說明, type: text }
+      - { name: email_label, label: 齋主／聯絡：電子郵件標籤, type: string }
+      - { name: place_label, label: 齋主／聯絡：所在標籤, type: string }
+      - { name: discord_label, label: Discord 標籤, type: string }
+      - { name: subscribe_label, label: "訂閱：頁底的說明", type: string }
+      - { name: subscribe_placeholder, label: "訂閱：信箱欄提示", type: string }
+      - { name: subscribe_button, label: "訂閱：按鈕", type: string }
+      - { name: subscribe_sent, label: "訂閱：送出後", type: string }
+      - { name: subscribe_error, label: "訂閱：失敗時", type: string }
+      - { name: subscribe_page_title, label: "訂閱頁：標題", type: string }
+      - { name: subscribe_working, label: "訂閱頁：處理中", type: string }
+      - { name: subscribe_confirmed, label: "訂閱頁：確認完成", type: string }
+      - { name: subscribe_unsubscribed, label: "訂閱頁：退訂完成", type: string }
+      - { name: subscribe_invalid, label: "訂閱頁：連結失效", type: string }
+      - { name: mail_sender_name, label: "通知信：寄件人名稱", type: string }
+      - { name: mail_confirm_subject, label: "通知信：確認信主旨", type: string }
+      - { name: mail_confirm_body, label: "通知信：確認信內文", type: text }
+      - { name: mail_confirm_button, label: "通知信：確認按鈕", type: string }
+      - { name: mail_confirm_fallback, label: "通知信：按鈕無效時的說明", type: string }
+      - { name: mail_confirm_ignore, label: "通知信：確認信附註", type: string }
+      - { name: mail_post_subject, label: "通知信：新文章主旨（{title} 會換成文章標題）", type: string }
+      - { name: mail_post_read, label: "通知信：閱讀全文連結", type: string }
+      - { name: mail_footer, label: "通知信：頁尾說明", type: string }
+      - { name: mail_unsubscribe, label: "通知信：退訂連結", type: string }
+      - { name: signal_label, label: Signal 標籤, type: string }
+      - { name: empty_category, label: 分類沒有文章時顯示, type: string }
+      - { name: stats_uv, label: 頁尾：造訪人數標籤, type: string }
+      - { name: stats_pv, label: 頁尾：瀏覽次數標籤（留空就不顯示）, type: string }
+      - { name: bg_dial_label, label: 分類背景：透明度滑桿標籤, type: string }
+      - { name: bg_dial_hint, label: 分類背景：滑桿提示文字, type: string }
+      - { name: books_heading, label: 齋主：著作標題, type: string }
+      - { name: books_role, label: 齋主：著作預設角色, type: string }
+      - { name: tajiyu_title, label: 獺祭魚頁標題（未填網址時才會用到）, type: string }
+      - { name: tajiyu_intro, label: 獺祭魚簡介, type: string }
+
+  - name: categories
+    label: 分類名稱
+    type: file
+    path: _data/categories.yml
+    format: yaml
+    fields:
+      - name: academic
+        label: 學術
+        type: object
+        fields:
+          - { name: name, label: 名稱（選單與標題）, type: string }
+          - { name: desc, label: 說明, type: string }
+          - { name: prefix, label: 索書號字頭, type: string }
+          - { name: cover, label: 背景圖片, type: image }
+          - { name: cover_caption, label: 背景圖說明（目前不顯示）, type: string }
+          - { name: bg_whole, label: 背景整幅顯示（直幅畫打勾）, type: boolean }
+          - { name: bg_gray, label: 文字底改成透明灰框（不模糊）, type: boolean }
+          - { name: bg_transparency, label: 文字框透明度（%）, description: 0 為完全不透明；數字越大，越看得到背景畫。原本是 38。, type: number, options: { min: 0, max: 100, step: 1 } }
+          - { name: bg_fill, label: 背景空白處顏色（可留空）, type: string }
+          - { name: color, label: 顏色（勿改）, type: string, hidden: true }
+          - { name: en, label: en, type: string, hidden: true }
+      - name: study-talks
+        label: 參學瑣談
+        type: object
+        fields:
+          - { name: name, label: 名稱（選單與標題）, type: string }
+          - { name: desc, label: 說明, type: string }
+          - { name: prefix, label: 索書號字頭, type: string }
+          - { name: cover, label: 背景圖片, type: image }
+          - { name: cover_caption, label: 背景圖說明（目前不顯示）, type: string }
+          - { name: bg_whole, label: 背景整幅顯示（直幅畫打勾）, type: boolean }
+          - { name: bg_gray, label: 文字底改成透明灰框（不模糊）, type: boolean }
+          - { name: bg_transparency, label: 文字框透明度（%）, description: 0 為完全不透明；數字越大，越看得到背景畫。原本是 38。, type: number, options: { min: 0, max: 100, step: 1 } }
+          - { name: bg_fill, label: 背景空白處顏色（可留空）, type: string }
+          - { name: color, label: 顏色（勿改）, type: string, hidden: true }
+          - { name: en, label: en, type: string, hidden: true }
+      - name: life
+        label: 生活札記
+        type: object
+        fields:
+          - { name: name, label: 名稱（選單與標題）, type: string }
+          - { name: desc, label: 說明, type: string }
+          - { name: prefix, label: 索書號字頭, type: string }
+          - { name: cover, label: 背景圖片, type: image }
+          - { name: cover_caption, label: 背景圖說明（目前不顯示）, type: string }
+          - { name: bg_whole, label: 背景整幅顯示（直幅畫打勾）, type: boolean }
+          - { name: bg_gray, label: 文字底改成透明灰框（不模糊）, type: boolean }
+          - { name: bg_transparency, label: 文字框透明度（%）, description: 0 為完全不透明；數字越大，越看得到背景畫。原本是 38。, type: number, options: { min: 0, max: 100, step: 1 } }
+          - { name: bg_fill, label: 背景空白處顏色（可留空）, type: string }
+          - { name: color, label: 顏色（勿改）, type: string, hidden: true }
+          - { name: en, label: en, type: string, hidden: true }

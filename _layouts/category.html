@@ -1,0 +1,19 @@
+---
+layout: default
+---
+{%- assign c = site.data.categories[page.cat] -%}
+{%- assign posts = site.posts | where: "cat", page.cat -%}
+<div class="wrap" style="--c:{{ c.color }}">
+  <header class="page-head">
+    <h1>{{ c.name }}</h1>
+  </header>
+  <section class="section">
+    {% if posts.size > 0 %}
+    <ul class="list">
+      {% for p in posts %}{% include post-item.html post=p %}{% endfor %}
+    </ul>
+    {% else %}
+    <p class="sample-note">{{ site.data.text.empty_category }}</p>
+    {% endif %}
+  </section>
+</div>

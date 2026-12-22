@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<script>if (location.protocol === "http:" && location.hostname !== "localhost") location.replace("https://" + location.host + location.pathname + location.search + location.hash);</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+/* 依臺北時間：06:00–18:00 白天，其餘夜間。手動切換只維持到下一次日出或日落。 */
+(function () {
+  function taipeiHour() {
+    try { return Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Taipei", hour: "2-digit", hourCycle: "h23" }).format(new Date())); }
+    catch (e) { return (new Date().getUTCHours() + 8) % 24; }
+  }
+  function autoTheme() { var h = taipeiHour(); return (h >= 6 && h < 18) ? "light" : "dark"; }
+  function nextBoundary() {
+    var now = Date.now(), h = taipeiHour(), m = new Date().getUTCMinutes();
+    var target = (h < 6) ? 6 : (h < 18 ? 18 : 30);
+    return now + ((target - h) * 60 - m) * 60000;
+  }
+  var t = autoTheme();
+  try {
+    var o = JSON.parse(localStorage.getItem("xj-theme") || "null");
+    if (o && o.until > Date.now()) t = o.theme; else localStorage.removeItem("xj-theme");
+  } catch (e) {}
+  document.documentElement.setAttribute("data-theme", t);
+  window.XJTheme = { autoTheme: autoTheme, nextBoundary: nextBoundary };
+})();
+</script>
+{%- assign ptitle = page.title -%}{%- if page.layout == "category" -%}{%- assign ptitle = site.data.categories[page.cat].name -%}{%- endif -%}
+<title>{% if ptitle and ptitle != site.title %}{{ ptitle }}｜{% endif %}{{ site.data.text.site_name | default: "學鳩齋" }}</title>
+{% if page.summary %}<meta name="description" content="{{ page.summary | strip_html | escape }}">{% endif %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="icon" type="image/png" sizes="64x64" href="{{ '/favicon.png' | relative_url }}?v=2">
+<link rel="icon" type="image/png" sizes="192x192" href="{{ '/assets/img/dove-icon-192.png' | relative_url }}">
+<link rel="apple-touch-icon" href="{{ '/assets/img/dove-512.png' | relative_url }}">
+<meta property="og:image" content="{{ '/assets/img/dove-512.png' | absolute_url }}">
+<link rel="stylesheet" href="{{ '/assets/site.css' | relative_url }}?v={{ site.time | date: '%s' }}">
+<script type="speculationrules">{"prerender":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":"/admin/*"}}]},"eagerness":"moderate"}]}</script>
+<script defer src="https://events.vercount.one/js"></script>
+</head>
+{%- assign bgc = site.data.categories[page.cat] -%}
+<body{% if bgc.cover and bgc.cover != "" %} class="has-bg{% if bgc.bg_whole %} bg-whole{% endif %}{% if bgc.bg_gray %} bg-gray{% endif %}" style="--bgimg:url('{{ bgc.cover | relative_url }}'){% if bgc.bg_fill and bgc.bg_fill != "" %};--bgfill:{{ bgc.bg_fill }}{% endif %}{% if bgc.bg_ratio %};--ar:{{ bgc.bg_ratio }}{% endif %}{% if bgc.bg_transparency != nil and bgc.bg_transparency != "" %};--bga:{{ 100 | minus: bgc.bg_transparency | at_least: 0 | at_most: 100 }}%{% endif %}"{% endif %}>
+{% assign S = site.data.site %}{% assign T = site.data.text %}{% assign CATS = site.data.categories %}
+{% assign nav = page.nav | default: page.cat %}
+<div id="progress" aria-hidden="true"></div>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="{{ '/' | relative_url }}"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">{{ T.site_name | default: "學鳩齋" }}</span></a>
+    <div class="top-right">
+    <nav aria-label="主選單">
+      <ul id="nav">
+        <li><a href="{{ '/' | relative_url }}"{% if nav == 'home' %} aria-current="page"{% endif %}>{{ T.nav_home | default: "關於書齋" }}</a></li>
+        <li><a href="{{ '/academic/' | relative_url }}"{% if nav == 'academic' %} aria-current="page"{% endif %}>{{ CATS.academic.name }}</a></li>
+        <li><a href="{{ '/study-talks/' | relative_url }}"{% if nav == 'study-talks' %} aria-current="page"{% endif %}>{{ CATS['study-talks'].name }}</a></li>
+        <li><a href="{{ '/life/' | relative_url }}"{% if nav == 'life' %} aria-current="page"{% endif %}>{{ CATS.life.name }}</a></li>
+        {% if S.tajiyu_url and S.tajiyu_url != "" %}
+        <li><a href="{{ S.tajiyu_url }}" target="_blank" rel="noopener">{{ T.nav_tajiyu | default: "獺祭魚" }}<span class="ext" aria-hidden="true">↗</span></a></li>
+        {% else %}
+        <li><a href="{{ '/tajiyu/' | relative_url }}"{% if nav == 'tajiyu' %} aria-current="page"{% endif %}>{{ T.nav_tajiyu | default: "獺祭魚" }}<span class="ext" aria-hidden="true">↗</span></a></li>
+        {% endif %}
+        {% if S.chanroom_url and S.chanroom_url != "" %}<li><a href="{{ S.chanroom_url }}" target="_blank" rel="noopener">{{ T.nav_chanroom | default: "禪修室" }}<span class="ext" aria-hidden="true">↗</span></a></li>{% endif %}
+      </ul>
+    </nav>
+    <div class="top-btns">
+    {% if bgc.cover and bgc.cover != "" %}
+    <div class="candle-wrap">
+      <button class="candle-btn" id="candle-btn" type="button" aria-expanded="false" aria-controls="candle-pop" aria-label="{{ T.bg_dial_hint | default: '調整背景畫作的透明度' }}" title="{{ T.bg_dial_hint | default: '調整背景畫作的透明度' }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="flame" d="M12 3c1.5 1.8 2 3 2 4a2 2 0 0 1-4 0c0-1 .5-2.2 2-4z"/><rect x="9" y="11" width="6" height="9.5" rx="1"/></svg>
+      </button>
+      <div class="candle-pop" id="candle-pop" hidden><input type="range" id="bg-dial" min="0" max="95" step="1" aria-label="{{ T.bg_dial_hint | default: '調整背景畫作的透明度' }}"></div>
+    </div>
+    {% endif %}
+    <button class="theme-toggle" id="theme-toggle" type="button" aria-label="切換白天／夜間模式">
+      <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 14.6A8 8 0 0 1 9.4 4.5a8 8 0 1 0 10.1 10.1z"/></svg>
+    </button>
+    </div>
+    </div>
+  </div>
+</header>
+
+<div class="stage"><main id="app">{% if bgc.cover and bgc.cover != "" %}<div class="paper" aria-hidden="true"></div>{% endif %}
+{{ content }}
+</main></div>
+
+<footer>
+  <div class="wrap">
+    <span>© {{ site.time | date: "%Y" }} {{ T.footer | default: T.site_name }}</span>
+    <span class="foot-stats" aria-live="polite">{{ T.stats_uv | default: "造訪人數" }} <span id="vercount_value_site_uv">—</span>{% if T.stats_pv and T.stats_pv != "" %}<span class="foot-sep">・</span>{{ T.stats_pv }} <span id="vercount_value_site_pv">—</span>{% endif %}</span>
+    <span class="foot-icons">{% if T.nav_vr and T.nav_vr != "" %}<a class="foot-icon" href="{{ '/vr/' | relative_url }}" aria-label="{{ T.nav_vr }}" title="{{ T.nav_vr }}">{% include icon-game.svg %}</a>{% endif %}{% include subscribe.html %}{% if S.discord and S.discord != "" %}<a class="foot-icon" href="{{ S.discord }}" target="_blank" rel="noopener" aria-label="{{ T.discord_label | default: 'Discord' }}" title="{{ T.discord_label | default: 'Discord' }}">{% include icon-discord.svg %}</a>{% endif %}{% if S.signal and S.signal != "" %}<a class="foot-icon" href="{{ S.signal }}" target="_blank" rel="noopener" aria-label="{{ T.signal_label | default: 'Signal' }}" title="{{ T.signal_label | default: 'Signal' }}">{% include icon-signal.svg %}</a>{% endif %}</span>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var btn = document.getElementById("theme-toggle"), root = document.documentElement;
+  function label() {
+    var dark = root.getAttribute("data-theme") === "dark";
+    btn.setAttribute("aria-label", dark ? "切換成白天模式" : "切換成夜間模式");
+    btn.title = dark ? "切換成白天模式" : "切換成夜間模式";
+  }
+  label();
+  btn.addEventListener("click", function () {
+    var next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    var reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (document.startViewTransition && !reduce) {
+      var r = btn.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+      root.style.setProperty("--rx", x + "px"); root.style.setProperty("--ry", y + "px");
+      root.style.setProperty("--rr", Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) + "px");
+      root.classList.add("theme-reveal");
+      var vt = document.startViewTransition(function () { root.setAttribute("data-theme", next); });
+      vt.finished.finally(function () { root.classList.remove("theme-reveal"); });
+    } else {
+      root.classList.add("theme-fade");
+      root.setAttribute("data-theme", next);
+      setTimeout(function () { root.classList.remove("theme-fade"); }, 600);
+    }
+    try {
+      if (next === XJTheme.autoTheme()) localStorage.removeItem("xj-theme");
+      else localStorage.setItem("xj-theme", JSON.stringify({ theme: next, until: XJTheme.nextBoundary() }));
+    } catch (e) {}
+    label();
+  });
+  /* 頁面開著時，到了日出或日落自動換 */
+  setInterval(function () {
+    var manual = false;
+    try { var o = JSON.parse(localStorage.getItem("xj-theme") || "null"); manual = !!(o && o.until > Date.now()); } catch (e) {}
+    if (!manual && root.getAttribute("data-theme") !== XJTheme.autoTheme()) {
+      root.classList.add("theme-fade"); root.setAttribute("data-theme", XJTheme.autoTheme());
+      setTimeout(function () { root.classList.remove("theme-fade"); }, 700); label();
+    }
+  }, 60000);
+})();
+
+(function () {
+  /* 首頁大照片剛好填滿頁首以下 */
+  const hd = document.querySelector("header.top");
+  const setH = () => document.documentElement.style.setProperty("--hh", hd.offsetHeight + "px");
+  setH(); addEventListener("resize", setH);
+
+  /* 手機：往下讀時頁首收起，往上捲就出來 */
+  const narrow = matchMedia("(max-width: 720px)");
+  let lastY = scrollY, ticking = false;
+  addEventListener("scroll", () => {
+    if (ticking) return; ticking = true;
+    requestAnimationFrame(() => {
+      ticking = false;
+      const y = scrollY, dy = y - lastY;
+      const pop = document.getElementById("candle-pop");
+      if (!narrow.matches || (pop && !pop.hidden)) { hd.classList.remove("is-tucked"); lastY = y; return; }
+      if (y < 120 || dy < -6) hd.classList.remove("is-tucked");
+      else if (dy > 6) hd.classList.add("is-tucked");
+      if (Math.abs(dy) > 6) lastY = y;
+    });
+  }, { passive: true });
+
+  /* 閱讀進度 */
+  const bar = document.getElementById("progress");
+  if (document.querySelector(".article")) {
+    const up = () => { const m = document.documentElement.scrollHeight - innerHeight; bar.style.transform = "scaleX(" + (m > 0 ? Math.min(1, scrollY / m) : 0).toFixed(4) + ")"; };
+    addEventListener("scroll", up, { passive: true }); up();
+  }
+})();
+(function () {
+  /* 閱讀者自行調整背景透明度：蠟燭鍵彈出橫式滑桿；數值越大，紙面越透、畫越清楚；記在這台瀏覽器 */
+  const dial = document.getElementById("bg-dial"), btn = document.getElementById("candle-btn"), pop = document.getElementById("candle-pop");
+  if (!dial) return;
+  const body = document.body, key = "xj-bg-clear";
+  const base = parseFloat(getComputedStyle(body).getPropertyValue("--bga")) || (body.classList.contains("bg-gray") ? 62 : 74);
+  const paper = document.querySelector(".paper");
+  let raf = 0, want = 0;
+  const paint = () => { raf = 0; if (paper) paper.style.opacity = ((100 - want) / 100).toFixed(3); btn.style.setProperty("--flame", (.3 + want / 95 * .7).toFixed(2)); };
+  const apply = v => { want = v; if (!raf) raf = requestAnimationFrame(paint); };
+  let v = 100 - base;
+  try { const saved = localStorage.getItem(key); if (saved !== null) v = +saved; } catch (e) {}
+  dial.value = v; apply(v);
+  dial.addEventListener("input", () => { apply(+dial.value); try { localStorage.setItem(key, dial.value); } catch (e) {} });
+  const close = () => { pop.hidden = true; btn.setAttribute("aria-expanded", "false"); };
+  btn.addEventListener("click", e => { e.stopPropagation(); const open = pop.hidden; pop.hidden = !open; btn.setAttribute("aria-expanded", String(open)); if (open) dial.focus(); });
+  pop.addEventListener("click", e => e.stopPropagation());
+  document.addEventListener("click", close);
+  document.addEventListener("keydown", e => { if (e.key === "Escape") close(); });
+})();
+</script>
+</body>
+</html>

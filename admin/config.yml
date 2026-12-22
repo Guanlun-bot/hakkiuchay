@@ -1,0 +1,316 @@
+# 學鳩齋後台（Sveltia CMS）。照片在你的瀏覽器裡先縮到長邊 2000 像素、轉成 WebP，再上傳。
+app_title: 學鳩齋後台
+backend:
+  name: github
+  repo: Guanlun-bot/hakkiuchay
+  branch: main
+  auth_methods: [token]
+  commit_messages:
+    create: "新增 {{collection}}：{{slug}}"
+    update: "修改 {{collection}}：{{slug}}"
+    delete: "刪除 {{collection}}：{{slug}}"
+    uploadMedia: "上傳 {{path}}"
+    deleteMedia: "刪除 {{path}}"
+media_folder: assets/uploads
+public_folder: /assets/uploads
+media_libraries:
+  default:
+    config:
+      slugify_filename: true
+      transformations:
+        raster_image:
+          format: webp
+          quality: 82
+          width: 2000
+          height: 2000
+
+collections:
+  - name: posts
+    label: 文章
+    label_singular: 文章
+    folder: _posts
+    create: true
+    slug: "{{year}}-{{month}}-{{day}}-{{fields.slug}}"
+    summary: "{{title}}（{{date}}）"
+    sortable_fields:
+      fields: [date, title]
+      default:
+        field: date
+        direction: descending
+    view_groups:
+      - label: 分類
+        field: cat
+    fields:
+      - { name: title, label: 標題, widget: string }
+      - { name: subtitle, label: 副標題（可留空）, widget: string, required: false }
+      - { name: author, label: 作者（留空就用基本資料的名字）, widget: string, required: false }
+      - name: slug
+        label: 網址代稱
+        widget: string
+        hint: 只能用英文小寫、數字和連字號，例如 three-speeds。建立後不要再改。
+        pattern: ["^[a-z0-9-]+$", "只能用英文小寫、數字和連字號（-）"]
+      - name: cat
+        label: 分類
+        widget: select
+        options:
+          - { label: 學術, value: academic }
+          - { label: 參學瑣談, value: study-talks }
+          - { label: 生活札記, value: life }
+      - { name: date, label: 日期, widget: datetime, format: YYYY-MM-DD, time_format: false }
+      - { name: published, label: 公開（取消勾選＝草稿，不會出現在網站上）, widget: boolean, default: true, required: false }
+      - { name: summary, label: 摘要, widget: text, required: false, hint: 列表上顯示的一兩句話。學術文章會當作摘要放在文章開頭。 }
+      - { name: keywords, label: 關鍵詞（學術文章用）, widget: list, required: false }
+      - { name: source, label: 出處（參學瑣談用）, widget: string, required: false }
+      - { name: body, label: 內文, widget: markdown, hint: "要加註腳時，在內文寫 [註1]、[註2]……，再到下方「註釋」依序填寫。" }
+      - name: notes
+        label: 註釋
+        widget: list
+        required: false
+        field: { name: note, label: 註, widget: text }
+      - name: refs
+        label: 參考書目
+        widget: list
+        required: false
+        field: { name: ref, label: 書目, widget: string }
+
+  - name: settings
+    label: 照片與基本資料
+    files:
+      - name: photos
+        label: 首頁照片
+        file: _data/photos.yml
+        fields:
+          - name: photos
+            label: 照片（可拖曳調整順序）
+            widget: list
+            summary: "{{fields.caption}}"
+            fields:
+              - { name: image, label: 照片, widget: image }
+              - { name: caption, label: 說明（可留空）, widget: string, required: false }
+      - name: site
+        label: 基本資料
+        file: _data/site.yml
+        fields:
+          - { name: owner, label: 名字或字號, widget: string }
+          - { name: avatar, label: 大頭貼, widget: image, required: false }
+          - { name: owner_bio, label: 自我介紹, widget: text, required: false }
+          - { name: email, label: 電子郵件, widget: string, required: false }
+          - { name: place, label: 所在, widget: string, required: false }
+          - name: books
+            label: 著作
+            widget: list
+            required: false
+            fields:
+              - { name: title, label: 書名, widget: string }
+              - { name: editors, label: 作者／主編, widget: string, required: false }
+              - { name: publisher, label: 出版社, widget: string, required: false }
+              - { name: year, label: 年份, widget: string, required: false }
+              - { name: url, label: 連結, widget: string, required: false }
+              - { name: role, label: 角色（留空＝合著）, widget: string, required: false }
+          - { name: discord, label: Discord 連結, widget: string, required: false, hint: 填了才會在關於頁與頁尾顯示 }
+          - { name: signal, label: Signal 群組連結, widget: string, required: false }
+          - { name: tajiyu_url, label: 獺祭魚網址, widget: string, required: false }
+          - { name: chanroom_url, label: 禪修室網址, widget: string, required: false }
+      - name: home
+        label: 首頁文字
+        file: _data/home.yml
+        fields:
+          - { name: quote, label: 照片下方引文, widget: text, required: false, hint: 一行就是一行；留空則不顯示 }
+          - { name: quote_source, label: 題跋出處, widget: string, required: false }
+          - { name: intro_title, label: 介紹區塊標題, widget: string, required: false }
+          - { name: intro, label: 書齋介紹, widget: text, required: false, hint: 空一行就是分段；留空則不顯示 }
+          - { name: intro_image, label: 介紹下方的畫, widget: image, required: false }
+          - { name: intro_image_caption, label: 畫的說明, widget: string, required: false }
+          - { name: slide_seconds, label: 照片輪播秒數, widget: number, value_type: int, min: 2, required: false }
+      - name: vr
+        label: 線上書齋
+        file: _data/vr.yml
+        fields:
+          - name: couplet
+            label: 知了間對聯
+            widget: object
+            fields:
+              - { name: upper, label: 上聯（右）, widget: string }
+              - { name: lower, label: 下聯（左）, widget: string }
+          - name: images
+            label: 畫與圖片（留空就用內建的那張；新圖會置中裁切成原本畫框的比例）
+            widget: object
+            fields:
+              - { name: scroll, label: "和室床之間的掛軸（直幅，約 1:2）", widget: image, required: false }
+              - { name: teapaint, label: "明間中堂畫（直幅，約 1:2）", widget: image, required: false }
+              - { name: beauty, label: "茶室雨林缸上方的畫（橫幅，約 6:5）", widget: image, required: false }
+              - { name: screen, label: "茶室屏風（橫幅，約 2.2:1，會分成六扇）", widget: image, required: false }
+              - { name: dizang, label: "正廳的地藏菩薩畫（直幅，約 0.72:1）", widget: image, required: false }
+              - { name: damo, label: "禪堂的達摩像掛軸（含裱邊，直幅，約 0.49:1；留空用原圖）", widget: image, required: false }
+          - name: texts
+            label: 點擊物件跳出的說明
+            widget: list
+            summary: "{{fields.title}}"
+            fields:
+              - { name: key, label: 代號（程式用，請不要改）, widget: string }
+              - { name: title, label: 標題, widget: string }
+              - { name: body, label: 內文（空一行就是分段）, widget: text, required: false }
+          - name: teas
+            label: 茶單
+            widget: list
+            summary: "{{fields.name}}"
+            fields:
+              - { name: name, label: 茶名, widget: string }
+              - { name: note, label: 說明, widget: string, required: false }
+          - name: incense
+            label: 香爐可選的香（「不點香」會自動放在最後）
+            widget: list
+            summary: "{{fields.name}}"
+            fields:
+              - { name: name, label: 香名, widget: string }
+              - { name: note, label: 說明, widget: string, required: false }
+          - name: music
+            label: 唱片
+            widget: list
+            summary: "{{fields.title}}"
+            fields:
+              - { name: title, label: 曲名, widget: string }
+              - { name: artist, label: 演出者, widget: string, required: false }
+              - { name: file, label: 音檔（mp3）, widget: file }
+          - name: chants
+            label: 正廳唸佛機的佛號
+            widget: list
+            summary: "{{fields.title}}"
+            fields:
+              - { name: title, label: 名稱, widget: string }
+              - { name: file, label: 音檔（mp3）, widget: file }
+          - name: films
+            label: 電影院片單（12 號房；影片放在 Cloudflare R2）
+            widget: list
+            required: false
+            summary: "{{fields.title}}"
+            fields:
+              - { name: title, label: 片名, widget: string }
+              - { name: url, label: 影片網址（R2 的完整網址，mp4）, widget: string }
+              - { name: subs, label: 字幕網址（.srt 或 .vtt，可留空）, widget: string, required: false }
+          - name: records
+            label: 過廳留聲機的唱片（音樂檔放在 Cloudflare R2；只放公有領域或有權使用的錄音）
+            widget: list
+            required: false
+            summary: "{{fields.title}}"
+            fields:
+              - { name: title, label: 曲名, widget: string }
+              - { name: artist, label: 作曲／演奏, widget: string, required: false }
+              - { name: url, label: 音樂網址（R2 的完整網址，mp3）, widget: string }
+          - name: npc
+            label: 宅中人物的台詞、三餐時間與菜單、天氣選單文字、教室黑板與投影的按鈕文字（人物同一情境甲、乙兩句輪流說；留空就用原本的句子）
+            widget: list
+            summary: "{{fields.when}}"
+            fields:
+              - { name: key, label: 代號（程式用，請不要改）, widget: string }
+              - { name: when, label: 情境（說明用）, widget: string, required: false }
+              - { name: a, label: 甲句, widget: text, required: false }
+              - { name: b, label: 乙句, widget: text, required: false }
+          - name: look
+            label: 門口與畫面四角的文字、扮相名稱（衣著、帽冠、面飾、隨身、髮型、氣質、顏色、按鈕；代號請不要改）
+            widget: list
+            summary: "{{fields.key}}：{{fields.label}}"
+            fields:
+              - { name: key, label: 代號, widget: string }
+              - { name: label, label: 顯示文字, widget: string }
+          - name: loading
+            label: 進門載入時的小故事（一句一行，依序出現）
+            widget: list
+            summary: "{{fields.line}}"
+            fields:
+              - { name: line, label: 句子, widget: string }
+      - name: text
+        label: 網站文字
+        file: _data/text.yml
+        fields:
+          - { name: site_name, label: 齋名（頁首左上）, widget: string }
+          - { name: nav_home, label: 選單：關於書齋（首頁）, widget: string }
+          - { name: nav_tajiyu, label: 選單：獺祭魚, widget: string }
+          - { name: nav_chanroom, label: 選單：禪修室, widget: string, required: false }
+          - { name: nav_vr, label: 頁尾：線上書齋圖示的提示文字（留空就不顯示）, widget: string, required: false }
+          - { name: footer, label: 頁尾文字, widget: string }
+          - { name: owner_heading, label: 齋主／聯絡：齋主欄標題, widget: string }
+          - { name: contact_heading, label: 齋主／聯絡：聯絡欄標題, widget: string }
+          - { name: contact_note, label: 齋主／聯絡：聯絡說明, widget: text, required: false }
+          - { name: email_label, label: 齋主／聯絡：電子郵件標籤, widget: string }
+          - { name: place_label, label: 齋主／聯絡：所在標籤, widget: string }
+          - { name: stats_uv, label: 頁尾：造訪人數標籤, widget: string, required: false }
+          - { name: stats_pv, label: 頁尾：瀏覽次數標籤（留空就不顯示）, widget: string, required: false }
+          - { name: bg_dial_label, label: 分類背景：透明度滑桿標籤, widget: string, required: false }
+          - { name: bg_dial_hint, label: 分類背景：滑桿提示文字, widget: string, required: false }
+          - { name: books_heading, label: 齋主：著作標題, widget: string, required: false }
+          - { name: books_role, label: 齋主：著作預設角色, widget: string, required: false }
+          - { name: discord_label, label: Discord 標籤, widget: string, required: false }
+          - { name: signal_label, label: Signal 標籤, widget: string, required: false }
+          - { name: empty_category, label: 分類沒有文章時顯示, widget: string }
+          - { name: tajiyu_title, label: 獺祭魚頁標題, widget: string, required: false }
+          - { name: tajiyu_intro, label: 獺祭魚簡介, widget: string, required: false }
+          - { name: subscribe_label, label: "訂閱：頁底的說明", widget: string, required: false }
+          - { name: subscribe_placeholder, label: "訂閱：信箱欄提示", widget: string, required: false }
+          - { name: subscribe_button, label: "訂閱：按鈕", widget: string, required: false }
+          - { name: subscribe_sent, label: "訂閱：送出後", widget: string, required: false }
+          - { name: subscribe_error, label: "訂閱：失敗時", widget: string, required: false }
+          - { name: subscribe_page_title, label: "訂閱頁：標題", widget: string, required: false }
+          - { name: subscribe_working, label: "訂閱頁：處理中", widget: string, required: false }
+          - { name: subscribe_confirmed, label: "訂閱頁：確認完成", widget: string, required: false }
+          - { name: subscribe_unsubscribed, label: "訂閱頁：退訂完成", widget: string, required: false }
+          - { name: subscribe_invalid, label: "訂閱頁：連結失效", widget: string, required: false }
+          - { name: mail_sender_name, label: "通知信：寄件人名稱", widget: string, required: false }
+          - { name: mail_confirm_subject, label: "通知信：確認信主旨", widget: string, required: false }
+          - { name: mail_confirm_body, label: "通知信：確認信內文", widget: text, required: false }
+          - { name: mail_confirm_button, label: "通知信：確認按鈕", widget: string, required: false }
+          - { name: mail_confirm_fallback, label: "通知信：按鈕無效時的說明", widget: string, required: false }
+          - { name: mail_confirm_ignore, label: "通知信：確認信附註", widget: string, required: false }
+          - { name: mail_post_subject, label: "通知信：新文章主旨（{title} 會換成文章標題）", widget: string, required: false }
+          - { name: mail_post_read, label: "通知信：閱讀全文連結", widget: string, required: false }
+          - { name: mail_footer, label: "通知信：頁尾說明", widget: string, required: false }
+          - { name: mail_unsubscribe, label: "通知信：退訂連結", widget: string, required: false }
+      - name: categories
+        label: 分類名稱
+        file: _data/categories.yml
+        fields:
+          - name: academic
+            label: 學術
+            widget: object
+            fields:
+              - { name: name, label: 名稱（選單與標題）, widget: string }
+              - { name: desc, label: 說明, widget: string, required: false }
+              - { name: prefix, label: 索書號字頭, widget: string }
+              - { name: cover, label: 背景圖片, widget: image, required: false }
+              - { name: cover_caption, label: 背景圖說明（目前不顯示）, widget: string, required: false }
+              - { name: bg_whole, label: 背景整幅顯示（直幅畫打勾）, widget: boolean, required: false }
+              - { name: bg_gray, label: 文字底改成透明灰框（不模糊）, widget: boolean, required: false }
+              - { name: bg_transparency, label: 文字框透明度（%）, hint: 0 為完全不透明；數字越大，越看得到背景畫。原本是 38。, widget: number, value_type: int, min: 0, max: 100, required: false }
+              - { name: bg_fill, label: 背景空白處顏色（可留空）, widget: string, required: false }
+              - { name: color, label: 顏色, widget: hidden }
+              - { name: en, label: en, widget: hidden }
+          - name: study-talks
+            label: 參學瑣談
+            widget: object
+            fields:
+              - { name: name, label: 名稱（選單與標題）, widget: string }
+              - { name: desc, label: 說明, widget: string, required: false }
+              - { name: prefix, label: 索書號字頭, widget: string }
+              - { name: cover, label: 背景圖片, widget: image, required: false }
+              - { name: cover_caption, label: 背景圖說明（目前不顯示）, widget: string, required: false }
+              - { name: bg_whole, label: 背景整幅顯示（直幅畫打勾）, widget: boolean, required: false }
+              - { name: bg_gray, label: 文字底改成透明灰框（不模糊）, widget: boolean, required: false }
+              - { name: bg_transparency, label: 文字框透明度（%）, hint: 0 為完全不透明；數字越大，越看得到背景畫。原本是 38。, widget: number, value_type: int, min: 0, max: 100, required: false }
+              - { name: bg_fill, label: 背景空白處顏色（可留空）, widget: string, required: false }
+              - { name: color, label: 顏色, widget: hidden }
+              - { name: en, label: en, widget: hidden }
+          - name: life
+            label: 生活札記
+            widget: object
+            fields:
+              - { name: name, label: 名稱（選單與標題）, widget: string }
+              - { name: desc, label: 說明, widget: string, required: false }
+              - { name: prefix, label: 索書號字頭, widget: string }
+              - { name: cover, label: 背景圖片, widget: image, required: false }
+              - { name: cover_caption, label: 背景圖說明（目前不顯示）, widget: string, required: false }
+              - { name: bg_whole, label: 背景整幅顯示（直幅畫打勾）, widget: boolean, required: false }
+              - { name: bg_gray, label: 文字底改成透明灰框（不模糊）, widget: boolean, required: false }
+              - { name: bg_transparency, label: 文字框透明度（%）, hint: 0 為完全不透明；數字越大，越看得到背景畫。原本是 38。, widget: number, value_type: int, min: 0, max: 100, required: false }
+              - { name: bg_fill, label: 背景空白處顏色（可留空）, widget: string, required: false }
+              - { name: color, label: 顏色, widget: hidden }
+              - { name: en, label: en, widget: hidden }

@@ -279,7 +279,7 @@ const SHOJI={open:true,k:1,leaves:[]};
 function zlBlocked(x,z){ return false; }
 const IRS=ZP.irori, IY=JR.rise;
 const TXu=(ux)=>JR.tat.x1-ux*JR.u, TZu=(uz)=>JR.tat.z1-uz*JR.u;
-const IRC={x:TXu(1.5), z:TZu(4.5)};
+const IRC={x:TXu(1.5), z:TZu(3.5)};   // straight in from the doorway; the only place that lets the mats be laid without a cross (see mats)
 { const R=JR.rise, T=TATAMI;
   // 土間: stone floor, the 沓脱石 and a wooden 式台 at the doorway
   const dW=JR.dama.x1-JR.dama.x0, dD=ZP.back-16.05;
@@ -294,17 +294,17 @@ const IRC={x:TXu(1.5), z:TZu(4.5)};
   box(.08,R,T.z1-T.z0,darkWood,T.x0+.04,R/2,(T.z0+T.z1)/2);
   if(JR.tat.x0>T.x0+.08) box(JR.tat.x0-(T.x0+.08),tH,T.z1-T.z0,hinoki,(T.x0+.08+JR.tat.x0)/2,R-tH/2,(T.z0+T.z1)/2);   // 板の間 (itama) wooden border flush with tatami
   const pickTop=new THREE.Mesh(new THREE.PlaneGeometry(T.x1-T.x0,T.z1-T.z0),new THREE.MeshBasicMaterial({visible:false})); pickTop.rotation.x=-Math.PI/2; pickTop.position.set((T.x0+T.x1)/2,R+.001,(T.z0+T.z1)/2); pickTop.userData={type:'floor'}; scene.add(pickTop); pickables.push(pickTop);
-  // authentic Japanese shūgi-jiki layout matching photo (two 2x1 mats along tokonoma/地袋, pinwheel center, 0.002m tight seams, dark heri)
+  // authentic Japanese shūgi-jiki layout matching photo (mats along the tokonoma, never end-on to it; 0.002m tight seams, dark heri)
   const tex=(full)=>ctex(256,full?512:256,(g,w,h)=>{ g.fillStyle='#c4b678'; g.fillRect(0,0,w,h);
     for(let y=0;y<h;y+=2){ g.fillStyle=y%4===0?'rgba(138,126,68,.30)':'rgba(230,220,156,.26)'; g.fillRect(0,y,w,1); }
     for(let x=0;x<w;x+=8){ g.fillStyle='rgba(95,88,42,.07)'; g.fillRect(x,0,1,h); }
-    if(full){
+    { // the heri down both long sides; the half mat has them too
       g.fillStyle='#141923'; g.fillRect(0,0,15,h); g.fillRect(w-15,0,15,h);
       g.fillStyle='rgba(55,70,96,.30)'; for(let y=4;y<h;y+=8){ g.fillRect(4,y,7,2); g.fillRect(w-11,y,7,2); }
     }
     g.strokeStyle='rgba(40,35,18,.55)'; g.lineWidth=2; g.strokeRect(1,1,w-2,h-2); });
   const fullMat=new THREE.MeshStandardMaterial({map:tex(true),roughness:.93}), halfMat=new THREE.MeshStandardMaterial({map:tex(false),roughness:.93}), edgeMat=new THREE.MeshStandardMaterial({color:0x9e9654,roughness:.95});
-  const mats=[[0,0,2,1],[2,0,2,1],[0,1,1,2],[1,1,2,1],[1,2,2,1],[3,1,1,2],[0,3,2,1],[2,3,2,1],[0,4,1,2],[2,4,1,2],[3,4,1,2],[1,5,1,2],[0,6,1,2],[2,6,2,1],[1,7,1,1],[2,7,2,1]];   // shūgi-jiki: no four corners meet; (1,4) is the irori
+  const mats=[[0,0,2,1],[2,0,2,1],[0,1,1,1],[1,1,2,1],[3,1,1,2],[0,2,2,1],[2,2,1,2],[0,3,1,2],[3,3,1,2],[1,4,2,1],[0,5,2,1],[2,5,2,1],[0,6,1,2],[1,6,2,1],[3,6,1,2],[1,7,2,1]];   // shūgi-jiki: no four corners meet, the first row lies along the tokonoma, the mat at the step lies along the doorway; (1,3) is the irori
   for(const [ux,uz,w,h] of mats){ const x0=TXu(ux+w), x1=TXu(ux), z0=TZu(uz+h), z1=TZu(uz); const W=x1-x0, Dd=z1-z0, full=w*h===2;
     const topMat=full?fullMat:halfMat, boxMats=[edgeMat,edgeMat,topMat,edgeMat,edgeMat,edgeMat];
     const m=new THREE.Mesh(W>Dd?new THREE.BoxGeometry(Dd-.002,tH,W-.002):new THREE.BoxGeometry(W-.002,tH,Dd-.002),boxMats);
@@ -315,16 +315,24 @@ const IRC={x:TXu(1.5), z:TZu(4.5)};
   box(.025,.905,ZP.back-ZP.front,tsuchi,ZP.left-.013,.4525,(ZP.back+ZP.front)/2);               // left wall dado
   box(ZP.left-JR.dama.x0,.905,.025,tsuchi,(ZP.left+JR.dama.x0)/2,.4525,ZP.front+.013);          // front wall dado
   for(const [z0,z1] of [[ZP.front,ZR.door.z0],[ZR.door.z1,ZP.back]]) box(.02,.905,z1-z0,tsuchi,ZR.wallX+ZR.wallT/2+.01,.4525,(z0+z1)/2);
-  const nag=R+1.8+.06; box(ZP.left-JR.tat.x0,.09,.04,darkWood,(ZP.left+JR.tat.x0)/2,nag+.045,ZP.back-.03); box(.04,.09,ZP.back-JR.tat.z0,darkWood,ZP.left-.03,nag+.045,(ZP.back+JR.tat.z0)/2);
-  box(.03,.06,JR.tat.z1-JR.tat.z0,darkWood,ZP.left-.03,R+.03,(JR.tat.z1+JR.tat.z0)/2);   // 疊寄 (stops before tokonoma/地袋)
+  const nag=R+1.86, zN=JR.tat.z1; box(.04,.09,zN-ZP.front,darkWood,ZP.left-.03,nag+.045,(zN+ZP.front)/2);   // 長押: the side wall, stopping at the alcove (the front wall's is with the closet, below)
+  // 小壁: white plaster between the 長押 and the wall head, over the brick
+  const kokabe=new THREE.MeshStandardMaterial({color:0xece4d2,roughness:.95,side:THREE.DoubleSide}), k0=nag+.09, k1=3.68;
+  box(.025,k1-k0,ZP.back-ZP.front,kokabe,ZP.left-.013,(k0+k1)/2,(ZP.back+ZP.front)/2);
+  { const wx0=4.56, wx1=5.69, top=2.5, x0=JR.dama.x0, L=ZP.left, z=ZP.front+.013;   // round the head of the window's stone frame
+    box(wx0-x0,top-k0,.025,kokabe,(x0+wx0)/2,(k0+top)/2,z); box(L-wx1,top-k0,.025,kokabe,(wx1+L)/2,(k0+top)/2,z); box(L-x0,k1-top,.025,kokabe,(x0+L)/2,(top+k1)/2,z); }
+  box(ZP.left-JR.tat.x0,.5,.025,tsuchi,(ZP.left+JR.tat.x0)/2,nag+.25,ZP.back-.013); box(.03,.5,ZP.back-zN,tsuchi,ZP.left-.013,nag+.25,(ZP.back+zN)/2);   // inside the alcove the earthen wall goes on up behind the 落掛
+  for(const u of [4,8]) box(.05,k1-R,.11,darkWood,ZP.left-.025,(R+k1)/2,TZu(u)+(u===8?.055:0));   // 柱 on the side wall, two mats apart
+  box(.03,.028,JR.tat.z1-JR.tat.z0,darkWood,ZP.left-.04,R-.0125,(JR.tat.z1+JR.tat.z0)/2);   // 疊寄: level with the mats
   // tokonoma (1 ken) behind the mats with a 床柱, 落掛 and the small wall above; a 床脇 with shelves beside it
-  const tx1=JR.tat.x1, tx0=tx1-2*JR.u, zf=JR.tat.z1, zb=ZP.back-.03, toY=R+1.78;
+  const tx1=JR.tat.x1, tx0=tx1-2*JR.u, zf=JR.tat.z1, zb=ZP.back-.03, toY=nag+.24+.03;   // 落掛: eight 寸 above the 長押
   box(tx1-tx0,.12,zb-zf,new THREE.MeshStandardMaterial({color:0x4a2e1c,roughness:.3}),(tx0+tx1)/2,R+.06,(zf+zb)/2,scene,BLOCK);
   box(tx1-tx0,.13,.05,new THREE.MeshStandardMaterial({color:0x111010,roughness:.25}),(tx0+tx1)/2,R+.065,zf+.025);
   box(.04,CEIL-R,zb-zf,tsuchi,tx0,(R+CEIL)/2,(zf+zb)/2);                                     // 袖壁 between toko and 床脇
-  cylinder(.06,.065,CEIL-R,new THREE.MeshStandardMaterial({color:0x8a6a48,roughness:.6}),tx0,(R+CEIL)/2,zf);      // 床柱
+  const headZ=z=>roofUnder(z-19.6)-.02, HF=headZ(zf), HB=headZ(ZP.back);   // the alcove's small walls run up to the roof
+  cylinder(.06,.065,HF-R,new THREE.MeshStandardMaterial({color:0x8a6a48,roughness:.6}),tx0,(R+HF)/2,zf);      // 床柱
   box(tx1-tx0,.08,.06,darkWood,(tx0+tx1)/2,toY,zf);                                          // 落掛
-  box(ZP.left-JR.tat.x0,CEIL-toY-.04,.03,new THREE.MeshStandardMaterial({color:0xece4d2,roughness:.95,side:THREE.DoubleSide}),(ZP.left+JR.tat.x0)/2,(toY+.04+CEIL)/2,zf);   // 小壁 over toko and 床脇
+  box(ZP.left-JR.tat.x0+.04,HF-toY-.04,.03,kokabe,(ZP.left+JR.tat.x0-.04)/2,(toY+.04+HF)/2,zf);   // 小壁 over toko and 床脇
   { const wx0=JR.tat.x0, wx1=tx0-.02, cx=(wx0+wx1)/2, W=wx1-wx0, d=zb-zf, cz=(zf+zb)/2, sh=new THREE.MeshStandardMaterial({color:0x3a2416,roughness:.42}), fus=new THREE.MeshStandardMaterial({color:0x8fa396,roughness:.92});
     box(W,.32,d,sh,cx,R+.16,cz,scene,BLOCK); for(const s of [-1,1]){ box(W/2-.01,.24,.005,fus,cx+s*W/4,R+.16,zf-.003); cylinder(.014,.014,.006,darkWood,cx+s*W/4+(s>0?-W/6:W/6),R+.16,zf-.006).rotation.x=Math.PI/2; }   // 地袋
     box(W*.55,.03,d-.05,sh,wx0+W*.55/2,R+.95,cz); box(W*.55,.03,d-.05,sh,wx1-W*.55/2,R+1.1,cz); box(.02,.15,.02,sh,cx,R+1.03,zf+.08);   // 違い棚
@@ -340,9 +348,11 @@ const IRC={x:TXu(1.5), z:TZu(4.5)};
       for(let i=0;i<=8;i++){ const a=Math.PI*.14+i*(Math.PI*.72)/8; const r=new THREE.Mesh(new THREE.BoxGeometry(.004,.145,.003),ribM); r.position.set(Math.cos(a)*.072,Math.sin(a)*.072,-.002); r.rotation.z=a-Math.PI/2; fan.add(r); }
       cylinder(.005,.005,.008,new THREE.MeshStandardMaterial({color:0xc8a44a,metalness:.7,roughness:.3}),0,.008,0,fan).rotation.x=Math.PI/2; } }
   box(.04,CEIL-R,zb-zf+.03,tsuchi,JR.tat.x0-.02,(R+CEIL)/2,(zf+zb+.03)/2,scene,BLOCK);   // closes the 床脇 end toward the step
+  { const s=new THREE.Shape(); s.moveTo(-zf,CEIL); s.lineTo(-zf,HF); s.lineTo(-ZP.back,HB); s.lineTo(-ZP.back,CEIL); s.closePath();   // and above it, up to the slope of the roof
+    const m=new THREE.Mesh(new THREE.ExtrudeGeometry(s,{depth:.04,bevelEnabled:false}),kokabe); m.rotation.y=Math.PI/2; m.position.x=JR.tat.x0-.04; scene.add(m); }
   OB(JR.tat.x0,tx1,zf,ZP.back);
   const tex2=vrTex('scroll','scroll-tea.jpg',640/1274); tex2.colorSpace=THREE.SRGBColorSpace; tex2.anisotropy=MAXANI;
-  const sw=.62, sh=sw*1274/640, sx=(tx0+tx1)/2+.1, sy=R+.12+.14+sh/2, wz=ZP.back-.05;
+  const sw=.62, sh=sw*1274/640, sx=(tx0+tx1)/2, sy=R+.12+.14+sh/2, wz=ZP.back-.05;
   const pic=new THREE.Mesh(new THREE.PlaneGeometry(sw,sh),new THREE.MeshStandardMaterial({map:tex2,roughness:.9})); pic.position.set(sx,sy,wz-.006); pic.rotation.y=Math.PI; pic.userData={type:'cicada'}; scene.add(pic); pickables.push(pic);
   for(const dy of [sh/2,-sh/2]) cylinder(.014,.014,sw+.08,darkWood,sx,sy+dy,wz-.012).rotation.z=Math.PI/2;
   cylinder(.002,.002,toY-.1-(sy+sh/2),M.ink,sx,(toY-.1+sy+sh/2)/2,wz-.01);
@@ -371,7 +381,7 @@ const irori=(()=>{ const g=new THREE.Group(); g.position.set(IRC.x,IY,IRC.z); sc
   const light=new THREE.PointLight(0xff7a2a,0,4.5,2); light.position.set(0,.2,0); g.add(light);
   const top=ZP.jizaiTop-IY;
   const bamboo=new THREE.MeshStandardMaterial({color:0x5a4628,roughness:.5});
-  cylinder(.024,.024,1.1,bamboo,0,top-.55,0,g);
+  cylinder(.024,.024,1.1,bamboo,0,top-.55,0,g); box(.2,.06,.06,darkWood,.07,top-.05,0,g);   // pegged to the side of the tie beam
   const fish=new THREE.Mesh(new THREE.SphereGeometry(.065,16,10),new THREE.MeshStandardMaterial({color:0x4a2c18,roughness:.4})); fish.scale.set(1.7,.7,.35); fish.position.set(0,top-1.1,0); g.add(fish);
   const tail=new THREE.Mesh(new THREE.ConeGeometry(.045,.08,4),fish.material); tail.rotation.z=Math.PI/2; tail.position.set(-.14,top-1.1,0); tail.scale.z=.35; g.add(tail);
   cylinder(.007,.007,top-1.1-.5,ironBlack,0,(top-1.1+.5)/2,0,g);

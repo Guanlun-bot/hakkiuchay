@@ -205,9 +205,9 @@ const TASKS={
   巡宅:{spots:[P(39.2,9.8),P(20,9.8),P(0,5.6),P(-3,19.9),P(10.6,21.4)],act:'idle',dur:9000},
   對菜單:{spots:[P(44.2,-1.6)],act:'book',dur:60000,face:()=>NPC.huo},
   考背書:{spots:[P(1.6,2.0)],act:'book',dur:60000,face:P(0,2.8)},
-  // free time: out of the gate along the road to the jetty and the banyan and back; round the courts and the garden; tea in
+  // free time: out of the gate along the dikes to the river and back; round the courts and the garden; tea in
   // the 過廳 (a sofa if one is free, standing at the bar if not); a prayer in the 正廳; the children's bath (inside, out of sight)
-  散步:{spots:[P(52.6,9.8),P(70,9.8),P(83,9.8),P(91.5,9.0),P(83,15.4),P(70,11.2)],act:'idle',dur:22000},
+  散步:{spots:[P(52.6,9.8),P(67,3.8),P(83,3.8),P(108,3.8),P(83,15.8),P(67,15.8)],act:'idle',dur:22000},
   散步園子:{spots:[P(20.4,9.8),P(18.8,11.4),P(10,9.8),P(.4,9.8),P(-4.71,20.52),P(20,13.9),P(17.36,8.38),P(18,11.2),P(22.8,6.4),P(22.8,13.2),P(36.2,9.8),P(5.5,9.8)],act:'idle',dur:18000},   // the courts, the 二進 garden (the pool, the banyan, the shelves)
   下午茶:{tea:true}, 洗澡:{bath:true},
   唸經:{spots:[P(-11.0,9.8)],act:'bai',dur:60000,face:P(-13.8,9.8)},

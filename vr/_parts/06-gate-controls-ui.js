@@ -328,7 +328,7 @@ function gridPath(a,b){ const h=.15, pad=8, x0=Math.min(a.x,b.x)-pad, z0=Math.mi
 function exitPts(z){ const back=[{x:15.0,z:courtAxis},{x:12.7,z:courtAxis}];
   return z==='F'?[...back,doorPoint('E',6.6),doorPoint('E',4.8)]:z==='C'?[]:[doorPoint(z,6.6),doorPoint(z,4.8)]; }
 function route(a,b){ if(window.__stnRoute){ const sr=window.__stnRoute(a,b); if(sr) return sr; } const LO=window.__landOut;
-  if(LO&&(LO(a)||LO(b))){ const gate={x:52.6,z:courtAxis}, out={x:55,z:courtAxis};
+  if(LO&&(LO(a)||LO(b))){ const gate={x:52.6,z:courtAxis}, out={x:54.4,z:courtAxis};
     if(LO(a)&&LO(b)) return window.__landRoute(a,b);
     if(LO(b)) return route(a,gate).concat([out]).concat(window.__landRoute(out,b));
     return window.__landRoute(a,out).concat([gate]).concat(route(gate,b)); }

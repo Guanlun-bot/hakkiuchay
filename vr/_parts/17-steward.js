@@ -15,7 +15,7 @@ const PLACES=[
   ['court2',3,P(20.4,9.8)],['garden',3,P(18.8,11.4)],['cls',3,P(23,19.6)],['cine',3,P(14.56,20.5)],['nt',3,P(9.8,9.8)],['prep',3,P(9.8,-.6)],['store',3,P(10.4,20.4),{notour:1}],
   ['court3',4,P(.4,9.8)],['lib',4,P(0,0)],['mid3',4,P(0,19.6)],['tea',4,P(-5,19.6)],['wa',4,P(5,19.6)],
   ['zt',4,P(-10.6,9.8)],['dfE',4,P(-11,0),{boss:1,notour:1}],['dfW',4,P(-11,19.6),{boss:1,notour:1}],
-  ['road',5,P(70,9.8),{notour:1}],['dock',5,P(89.5,9.8),{notour:1}],
+  ['road',5,P(67,3.8),{notour:1}],['dock',5,P(108,3.8),{notour:1}],
 ].map(([id,g,p,o])=>Object.assign({id,g,x:p.x,z:p.z},o||{}));
 const PL=Object.fromEntries(PLACES.map(p=>[p.id,p]));
 const TOUR=['gate','well','dine','kit','bath','gt','gramo','court2','garden','cls','cine','nt','prep','court3','zt','lib','mid3','tea','wa'];

@@ -4,7 +4,7 @@
    拿掉前的完整版本在分支 archive/douan-land-2026-12-23。這裡只留稻田與河。
    The house stands in rice fields on the bank of 大陂溪. Within LAND.FIELD the paddies are cut by raised dikes you can walk;
    beyond it the same plain of rice is only painted, out to the horizon. A narrow packed-earth path separates the walls from
-   the nearest paddies, a boardwalk runs from the front court to the jetty. The rice always carries ears, its colour follows
+   the nearest paddies, the dikes run from the front court to the river. The rice always carries ears, its colour follows
    the month; it waves in the live wind. */
 // Render the outdoor scenery at reduced resolution from the mirrored viewpoint.
 const outdoorReflection={
@@ -61,22 +61,16 @@ const RIVER_HALF_WIDTH=9;
 const LAND=(()=>{
   const C={x:19,z:9.8}, BLOCK={x0:-15.6,x1:46.9,z0:-6.6,z1:26.2}, FORE={x0:46.9,x1:53.55,z0:-4.55,z1:24.15};   // the front court with its low walls: the paths outside stop at the wall
   const YARD={x0:BLOCK.x0-1.4,x1:FORE.x1+1.4,z0:BLOCK.z0-1.4,z1:BLOCK.z1+1.4}, FIELD={x0:-195,x1:250,z0:-185,z1:205}, DIKE={dx:16,dz:12,ox:3,oz:3.8,w:.45};
-  const ROAD={x0:53,x1:92,z:9.8,w:2.1}, DOCK={x0:86.5,x1:106,z0:6.6,z1:13};
-  const PONDS=[];
   const GY=-.18, WATER_Y=-.125;   // shallow standing water sits just above the paddy soil
   const inBlock=(x,z)=>x>BLOCK.x0&&x<BLOCK.x1&&z>BLOCK.z0&&z<BLOCK.z1, inFore=(x,z)=>x>FORE.x0&&x<FORE.x1&&z>FORE.z0&&z<FORE.z1;
   const DRY={x0:25.2,x1:33.8,z0:26.2,z1:31};   // the laundry's drying yard behind the west wing (LDRY.yard)
   const inYard=(x,z)=>((x>YARD.x0&&x<YARD.x1&&z>YARD.z0&&z<YARD.z1)||(x>DRY.x0&&x<DRY.x1&&z>DRY.z0&&z<DRY.z1))&&!inBlock(x,z)&&!inFore(x,z);
-  const onRoad=(x,z)=>x>ROAD.x0&&x<ROAD.x1&&Math.abs(z-ROAD.z)<ROAD.w, onDock=(x,z)=>x>DOCK.x0&&x<DOCK.x1&&z>DOCK.z0&&z<DOCK.z1;
-  // each pond's outline wanders: a radius that changes with the angle (a few slow waves), so no pond is a circle
-  PONDS.forEach((p,i)=>{ const k=[[.17,.1,.06],[.14,.12,.05],[.2,.08,.07]][i%3], f=[1.3+i,2.1+i*.7,.4+i*1.9]; p.edge=a=>p.r*(1+k[0]*Math.sin(2*a+f[0])+k[1]*Math.sin(3*a+f[1])+k[2]*Math.sin(5*a+f[2])); });
-  const inPond=(x,z)=>PONDS.some(p=>{ const dx=x-p.x, dz=z-p.z, d=Math.hypot(dx,dz); return d<p.r*1.4&&d<p.edge(Math.atan2(dz,dx)); });
   const inField=(x,z)=>x>FIELD.x0&&x<FIELD.x1&&z>FIELD.z0&&z<FIELD.z1;
   const dikeX=x=>{ const u=((x-DIKE.ox)%DIKE.dx+DIKE.dx)%DIKE.dx; return Math.min(u,DIKE.dx-u); }, dikeZ=z=>{ const u=((z-DIKE.oz)%DIKE.dz+DIKE.dz)%DIKE.dz; return Math.min(u,DIKE.dz-u); };
-  const onDike=(x,z)=>inField(x,z)&&!inBlock(x,z)&&!inPond(x,z)&&!noRice(x,z)&&!EXR.some(r=>x>r.x0&&x<r.x1&&z>r.z0&&z<r.z1)&&(dikeX(x)<DIKE.w||dikeZ(z)<DIKE.w);
+  const onDike=(x,z)=>inField(x,z)&&!inBlock(x,z)&&!noRice(x,z)&&!EXR.some(r=>x>r.x0&&x<r.x1&&z>r.z0&&z<r.z1)&&(dikeX(x)<DIKE.w||dikeZ(z)<DIKE.w);
   const gatePass=(x,z)=>x>BLOCK.x1-.5&&x<FORE.x1+1&&Math.abs(z-9.8)<1.65;
   const eavePass=(x,z)=>inFore(x,z)&&Math.abs(z-9.8)<1.8;
-  const walk=(x,z)=>(inBlock(x,z)&&gatePass(x,z))||(!inBlock(x,z)&&(!inFore(x,z)||eavePass(x,z))&&(inYard(x,z)||onRoad(x,z)||onDock(x,z)||onDike(x,z)||onLevee(x,z)||gatePass(x,z)||eavePass(x,z)));
+  const walk=(x,z)=>(inBlock(x,z)&&gatePass(x,z))||(!inBlock(x,z)&&(!inFore(x,z)||eavePass(x,z))&&(inYard(x,z)||onDike(x,z)||onLevee(x,z)||gatePass(x,z)||eavePass(x,z)));
   
   // the river through the fields, drawn once into top-down masks (2 px a metre) so the rice, the dikes, the ground and the
   // walking can look it up cheaply: water = the bed; noRice = the bed and a grass bank on each side; the bank is walkable (onLevee).
@@ -94,12 +88,9 @@ const LAND=(()=>{
   // the grass bank along the river (between the paddies and the water) is a path: walk along the river, keep 0.6 m off the water
   const onLevee=(x,z)=>noRice(x,z)&&!inRiver(x,z)&&!inRiver(x+.6,z)&&!inRiver(x-.6,z)&&!inRiver(x,z+.6)&&!inRiver(x,z-.6);
   const EXCL=[], EXR=[], inExcl=(x,z)=>EXCL.some(e=>(x-e.x)**2+(z-e.z)**2<e.r*e.r)||EXR.some(r=>x>r.x0&&x<r.x1&&z>r.z0&&z<r.z1);
-  const paddy=(x,z)=>!inExcl(x,z)&&inField(x,z)&&!inYard(x,z)&&!inBlock(x,z)&&!inFore(x,z)&&!onRoad(x,z)&&!onDock(x,z)&&!inPond(x,z)&&!noRice(x,z)&&dikeX(x)>DIKE.w+.15&&dikeZ(z)>DIKE.w+.15&&x<262;
-  return {C,BLOCK,FORE,YARD,FIELD,DIKE,ROAD,DOCK,PONDS,GY,walk,paddy,inPond,inYard,onRoad,onDock,inRiver,EXCL,EXR,inExcl,LEVEE,MASK,noRice,onLevee};
+  const paddy=(x,z)=>!inExcl(x,z)&&inField(x,z)&&!inYard(x,z)&&!inBlock(x,z)&&!inFore(x,z)&&!noRice(x,z)&&dikeX(x)>DIKE.w+.15&&dikeZ(z)>DIKE.w+.15&&x<262;
+  return {C,BLOCK,FORE,YARD,FIELD,DIKE,GY,walk,paddy,inYard,inRiver,EXCL,EXR,inExcl,LEVEE,MASK,noRice,onLevee};
 })();
-// the trees round the house stand on their own ground: no paddy or dike under them (the 茄苳 by the bamboo, the mangoes)
-const TREES={qd:[], mango:[[-16.6,1.2],[-16.6,18.6],[6,-7.6],[33,-7.6],[12,27.3],[69,13.4],[77,6.2]]};
-for(const [x,z] of TREES.qd) LAND.EXCL.push({x,z,r:2.2}); for(const [x,z] of TREES.mango) LAND.EXCL.push({x,z,r:1.6});
 {
 const RAND=(()=>{ let s=20261118; return ()=>{ s=(s*1664525+1013904223)>>>0; return s/4294967296; }; })();
 const hash2=(x,z)=>{ const h=Math.sin(x*127.1+z*311.7)*43758.5453; return h-Math.floor(h); };
@@ -233,8 +224,8 @@ const HAZE_GLSL='{ float hz=1.-exp(-length(vWP-cameraPosition)/1500.); outgoingL
       diffuseColor.rgb=mix(meadow,field,inF)*(1.-.48*shade);
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.19,.34,.29),riv);
       pAdd=(waterSky(vWP,V,n,.025)*F*(1.-shade*.3)+waterGlint(V,n)*(1.-shade)*.6)*wet*inF*(1.-riv);`).replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=pAdd;').replace('#include <opaque_fragment>',HAZE_GLSL+'\n#include <opaque_fragment>'); };
-  m.polygonOffset=true; m.polygonOffsetFactor=3; m.polygonOffsetUnits=400;   // kept behind the water so it never shows through far away
-  const F0=LAND.FIELD, ground=new THREE.Mesh(new THREE.PlaneGeometry(12000,12000),m); ground.rotation.x=-Math.PI/2; ground.position.set((F0.x0+F0.x1)/2,LAND.GY,(F0.z0+F0.z1)/2); ground.receiveShadow=true; ground.userData={type:'floor'}; pickables.push(ground); scene.add(ground); ZL_DYN.push(ground); }
+  m.polygonOffset=true; m.polygonOffsetFactor=3; m.polygonOffsetUnits=400;   // kept behind the water so it never shows through far away The ground is cut into 500 m squares: as one 12 km square its depth was too coarse close by and hid the dikes
+  const F0=LAND.FIELD, ground=new THREE.Mesh(new THREE.PlaneGeometry(12000,12000,24,24),m); ground.rotation.x=-Math.PI/2; ground.position.set((F0.x0+F0.x1)/2,LAND.GY,(F0.z0+F0.z1)/2); ground.receiveShadow=true; ground.userData={type:'floor'}; pickables.push(ground); scene.add(ground); ZL_DYN.push(ground); }
 // the dikes: walkable earthen berms with sloped sides, uneven edges, and a soft grassy crown
 { const F=LAND.FIELD, D=LAND.DIKE, pos=[], col=[], idx=[], green=new THREE.Color(), brown=new THREE.Color(0x715d3d), grassA=new THREE.Color(0x607a3b), grassB=new THREE.Color(0x82944b);
   const ridge=(x0,z0,x1,z1)=>{ const len=Math.hypot(x1-x0,z1-z0); if(len<.7) return; const dx=(x1-x0)/len,dz=(z1-z0)/len,nx=-dz,nz=dx, rows=Math.max(1,Math.ceil(len/1.8)), base=pos.length/3, profile=[[-.68,0],[-.39,.11],[-.20,.18],[.20,.18],[.39,.11],[.68,0]], seed=x0*3.7+z0*5.1;
@@ -245,64 +236,18 @@ const HAZE_GLSL='{ float hz=1.-exp(-length(vWP-cameraPosition)/1500.); outgoingL
     }
   };
   const cut=(a0,a1,fn,add)=>{ let start=null; const step=.5; for(let a=a0;a<=a1;a+=step){ const ok=fn(a); if(ok&&start===null) start=a; if((!ok||a+step>a1)&&start!==null){ add(start,ok?a:a-step); start=null; } } };
-  for(let x=Math.ceil((F.x0-D.ox)/D.dx)*D.dx+D.ox;x<F.x1;x+=D.dx) cut(F.z0,F.z1,z=>!(z>LAND.YARD.z0&&z<LAND.YARD.z1&&x>LAND.YARD.x0&&x<LAND.YARD.x1)&&!LAND.inYard(x,z)&&!LAND.inPond(x,z)&&!LAND.onRoad(x,z)&&!LAND.inRiver(x,z)&&!LAND.noRice(x,z)&&!LAND.inExcl(x,z),(a,b)=>ridge(x,a,x,b));
-  for(let z=Math.ceil((F.z0-D.oz)/D.dz)*D.dz+D.oz;z<F.z1;z+=D.dz) cut(F.x0,F.x1,x=>!(z>LAND.YARD.z0&&z<LAND.YARD.z1&&x>LAND.YARD.x0&&x<LAND.YARD.x1)&&!LAND.inYard(x,z)&&!LAND.inPond(x,z)&&!LAND.inRiver(x,z)&&!LAND.noRice(x,z)&&!LAND.inExcl(x,z),(a,b)=>ridge(a,z,b,z));
+  for(let x=Math.ceil((F.x0-D.ox)/D.dx)*D.dx+D.ox;x<F.x1;x+=D.dx) cut(F.z0,F.z1,z=>!(z>LAND.YARD.z0&&z<LAND.YARD.z1&&x>LAND.YARD.x0&&x<LAND.YARD.x1)&&!LAND.inYard(x,z)&&!LAND.inRiver(x,z)&&!LAND.noRice(x,z)&&!LAND.inExcl(x,z),(a,b)=>ridge(x,a,x,b));
+  for(let z=Math.ceil((F.z0-D.oz)/D.dz)*D.dz+D.oz;z<F.z1;z+=D.dz) cut(F.x0,F.x1,x=>!(z>LAND.YARD.z0&&z<LAND.YARD.z1&&x>LAND.YARD.x0&&x<LAND.YARD.x1)&&!LAND.inYard(x,z)&&!LAND.inRiver(x,z)&&!LAND.noRice(x,z)&&!LAND.inExcl(x,z),(a,b)=>ridge(a,z,b,z));
   const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3)); geo.setIndex(idx); geo.computeVertexNormals();
   const berm=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide})); berm.receiveShadow=true; scene.add(berm); }
-// the 曬穀場 round the house, the road to the jetty, the jetty
+// the 曬穀場 round the house
 { const Y=LAND.YARD, B=LAND.BLOCK, earth=new THREE.MeshLambertMaterial({color:0xb5a07a});
   const rect=(x0,x1,z0,z1)=>[[x0,z0],[x1,z0],[x1,z1],[x0,z1]].map(([x,z])=>new THREE.Vector2(x,-z));
   const sh=new THREE.Shape(rect(Y.x0,Y.x1,Y.z0,Y.z1));
   sh.holes.push(new THREE.Path(rect(B.x0+.3,B.x1-.3,B.z0+.3,B.z1-.3).reverse()));
   const yg=new THREE.ShapeGeometry(sh); yg.rotateX(-Math.PI/2);
   { const Dy=LDRY.yard, dg=new THREE.Mesh(new THREE.PlaneGeometry(Dy.x1-Dy.x0,Dy.z1-Dy.z0),earth); dg.rotation.x=-Math.PI/2; dg.position.set((Dy.x0+Dy.x1)/2,-.03,(Dy.z0+Dy.z1)/2); dg.userData={type:'floor'}; pickables.push(dg); scene.add(dg); }   // the drying yard
-  const yard=new THREE.Mesh(yg,earth); yard.position.y=-.027; yard.receiveShadow=true; yard.userData={type:'floor'}; pickables.push(yard); scene.add(yard);
-  const R=LAND.ROAD;
-  const boardwalk=new THREE.Group(); boardwalk.name='宅前木板棧道';
-  const plankWood=new THREE.MeshStandardMaterial({color:0x806044,roughness:.78});
-  const darkWood=new THREE.MeshStandardMaterial({color:0x4c3828,roughness:.86});
-  const length=R.x1-R.x0, width=R.w*2;
-  const walkDeck=new THREE.Mesh(new THREE.BoxGeometry(length,.16,width),plankWood);
-  walkDeck.position.set((R.x0+R.x1)/2,-.02,R.z);
-  walkDeck.receiveShadow=true; walkDeck.castShadow=true; walkDeck.userData={type:'floor'};
-  boardwalk.add(walkDeck); pickables.push(walkDeck);
-  for(let x=R.x0+.12;x<R.x1-.08;x+=.72){
-    const plank=new THREE.Mesh(new THREE.BoxGeometry(.66,.035,width-.08),plankWood);
-    plank.position.set(x,.067,R.z); plank.receiveShadow=true; boardwalk.add(plank);
-    for(const side of [-1,1]){
-      const nail=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,.009,8),darkWood);
-      nail.rotation.x=Math.PI/2; nail.position.set(x-.22,.087,R.z+side*(width/2-.22)); boardwalk.add(nail);
-    }
-  }
-  for(const z of [R.z-width/2+.15,R.z+width/2-.15]){
-    const beam=new THREE.Mesh(new THREE.BoxGeometry(length,.12,.14),darkWood);
-    beam.position.set((R.x0+R.x1)/2,-.16,z); boardwalk.add(beam);
-    for(let x=R.x0+.6;x<R.x1;x+=3.2){
-      const pile=new THREE.Mesh(new THREE.CylinderGeometry(.11,.14,.75,8),darkWood);
-      pile.position.set(x,-.42,z); pile.castShadow=true; boardwalk.add(pile);
-    }
-  }
-  boardwalk.traverse(o=>{if(o.isMesh&&o.userData.type!=='floor')o.userData={type:'floor'};});
-  scene.add(boardwalk);
-  // ---- path lights along the boardwalk from the low gate to the jetty: small round in-ground lights set flush in the
-  //      planks, in pairs facing each other across the walk; a low, warm glow (about 2700 K). None inside the court.
-  //      They come on at dusk with the lanterns.
-  { const steelM=new THREE.MeshStandardMaterial({color:0x9a9d9f,roughness:.35,metalness:.8}), lensM=new THREE.MeshStandardMaterial({color:0x6a5a48,roughness:.2,emissive:0xffa956,emissiveIntensity:0}),
-      poolT=textCanvas(128,128,(g,w,h)=>{ const gr=g.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2); gr.addColorStop(0,'rgba(255,190,120,.8)'); gr.addColorStop(.3,'rgba(255,170,95,.28)'); gr.addColorStop(1,'rgba(255,160,90,0)'); g.fillStyle=gr; g.fillRect(0,0,w,h); }),
-      poolM=new THREE.MeshBasicMaterial({map:poolT,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-2});
-    const y0=.0845, x0=R.x0+1.5, x1=LAND.DOCK.x0-1.2, n=Math.max(2,Math.round((x1-x0)/4.5)+1), pts=[];
-    for(let i=0;i<n;i++){ const x=x0+i*(x1-x0)/(n-1); for(const sd of [-1,1]) pts.push([x,R.z+sd*(R.w-.32)]); }
-    const N=pts.length, rim=new THREE.CylinderGeometry(.065,.065,.008,20), lens=new THREE.CircleGeometry(.045,20), pool=new THREE.PlaneGeometry(1.1,1.1); lens.rotateX(-Math.PI/2); pool.rotateX(-Math.PI/2);
-    const IM=[new THREE.InstancedMesh(rim,steelM,N),new THREE.InstancedMesh(lens,lensM,N),new THREE.InstancedMesh(pool,poolM,N)], m=new THREE.Matrix4();
-    pts.forEach(([x,z],i)=>{ m.makeTranslation(x,y0+.003,z); IM[0].setMatrixAt(i,m); m.makeTranslation(x,y0+.0075,z); IM[1].setMatrixAt(i,m); m.makeTranslation(x,y0+.009,z); IM[2].setMatrixAt(i,m); });
-    for(const im of IM){ im.instanceMatrix.needsUpdate=true; im.userData={type:'pathlight'}; scene.add(im); } pickables.push(IM[0],IM[1]);
-    ZL_ANIM.push(()=>{ const k=SKY_DAY<.35?1:SKY_DAY<.6?(.6-SKY_DAY)/.25:0; poolM.opacity=.5*k; lensM.emissiveIntensity=1.2*k; lensM.color.setHex(k>.1?0xffd9a8:0x6a5a48); }); }
-  const D=LAND.DOCK, wood=new THREE.MeshLambertMaterial({color:0x6e5238});
-  const deck=new THREE.Mesh(new THREE.BoxGeometry(D.x1-D.x0,.12,D.z1-D.z0),wood); deck.position.set((D.x0+D.x1)/2,-.06,(D.z0+D.z1)/2); deck.userData={type:'floor'}; pickables.push(deck); scene.add(deck);
-  for(let x=D.x0+.3;x<D.x1;x+=1.5) for(const z of [D.z0+.2,D.z1-.2]){ const p=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,1.4,8),wood); p.position.set(x,-.5,z); scene.add(p); }
-  for(let x=D.x0+.4;x<D.x1;x+=.45){ const pl=new THREE.Mesh(new THREE.BoxGeometry(.04,.005,D.z1-D.z0-.1),new THREE.MeshLambertMaterial({color:0x4e3a28})); pl.position.set(x,.003,(D.z0+D.z1)/2); scene.add(pl); }
-  const post=new THREE.Mesh(new THREE.BoxGeometry(.12,1.6,.12),wood); post.position.set(D.x0+.4,.8,D.z1-.3); scene.add(post);
-  const sign=new THREE.Mesh(new THREE.PlaneGeometry(.5,.8),new THREE.MeshLambertMaterial({map:textCanvas(64,104,(g,w,h)=>{ g.fillStyle='#d8bf94'; g.fillRect(0,0,w,h); g.fillStyle='#3a2a1e'; g.font='700 30px "Noto Serif TC",serif'; g.textAlign='center'; g.fillText('渡',w/2,46); g.fillText('頭',w/2,86); })})); sign.position.set(D.x0+.4,1.3,D.z1-.23); scene.add(sign); sign.userData={type:'jetty'}; pickables.push(sign); }
+  const yard=new THREE.Mesh(yg,earth); yard.position.y=-.027; yard.receiveShadow=true; yard.userData={type:'floor'}; pickables.push(yard); scene.add(yard); }
 // ---- the water: 大陂溪 and the brooks as strips along their courses, each at its own height, shallow at both banks;
 // 斗灣潭 over the grid of its bed (11 m at the deepest); the sea off the coast. The ripples drift downstream, the boats
 // leave wakes, the hills and the sky stand in it.
@@ -391,8 +336,6 @@ const HAZE_GLSL='{ float hz=1.-exp(-length(vWP-cameraPosition)/1500.); outgoingL
       if(RAND()>=(inF?.4:far<2500?.14:0)) continue;
       const r=(width+.2+RAND()*1.2)*side;
       const x=p.x+nx*r, z=p.z+nz*r, height=.55+RAND()*.85;
-      const dock=LAND.DOCK;
-      if(x<dock.x1+.65&&x>dock.x0&&z>dock.z0-.6&&z<dock.z1+.6) continue;
       reeds.push([x,z,height,inF?-.14:p.y-.05]);
     } } });
   const rm=new THREE.InstancedMesh(rg,new THREE.MeshLambertMaterial({color:0xffffff}),Math.max(1,reeds.length));
@@ -405,62 +348,14 @@ const HAZE_GLSL='{ float hz=1.-exp(-length(vWP-cameraPosition)/1500.); outgoingL
   scene.add(rm); reflect(rm);
 }
 cliffShadows.value.forEach(s=>s.set(1e5,1e5,1,1));   // no crags to shade the fields
-// ---- 阿財's round outside: the jetty for water, the road, the dike up to the banyan; a chopping stump with split wood
-//      under the tree, and his pole and buckets set down beside it while he works
+// ---- 阿財's chopping stump by the wall, with split wood, and his pole and buckets set down beside it while he works
 { const C=CAI, st=new THREE.MeshLambertMaterial({color:0x6e5a42}), cut=new THREE.MeshLambertMaterial({color:0xc9a878}), wd=new THREE.MeshLambertMaterial({color:0x7b5b3e});
   const sp=new THREE.Mesh(new THREE.CylinderGeometry(.3,.34,.42,12),st); sp.position.set(C.stump.x,.21,C.stump.z); scene.add(sp);
   const top=new THREE.Mesh(new THREE.CircleGeometry(.29,14),cut); top.rotation.x=-Math.PI/2; top.position.set(C.stump.x,.425,C.stump.z); scene.add(top);
   for(let i=0;i<9;i++){ const l=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,.5,6),i%3?st:cut); l.rotation.z=Math.PI/2; l.rotation.y=.6; l.position.set(C.stump.x+.75+(i%3)*.02,.07+Math.floor(i/3)*.11,C.stump.z-.45+(i%3)*.13); scene.add(l); }
-  const g=new THREE.Group(); g.position.set(C.tree.x-.6,0,C.tree.z-.2); g.visible=false; scene.add(g); C.set=g;
+  const g=new THREE.Group(); g.position.set(C.tree.x,0,C.tree.z-1.3); g.visible=false; scene.add(g); C.set=g;
   for(const dz of [-.55,.55]){ const b=new THREE.Mesh(new THREE.CylinderGeometry(.14,.12,.3,12),wd); b.position.set(0,.15,dz); g.add(b); const w=new THREE.Mesh(new THREE.CircleGeometry(.125,12),new THREE.MeshLambertMaterial({color:0x5f8f86})); w.rotation.x=-Math.PI/2; w.position.set(0,.28,dz); g.add(w); }
   const pl=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,1.7,6),wd); pl.rotation.x=Math.PI/2; pl.position.set(.25,.03,0); g.add(pl); }
-// ---- the 茄苳 by the jetty: a tall straight trunk of
-{
-// reddish-brown bark that flakes in patches, a few big limbs from about five metres, a high, open, irregular crown of light
-// green; some twelve metres in all
-function qiedongTree(x,z,S=1){ const flk=textCanvas(128,256,(g,w,h)=>{ g.fillStyle='#6e4330'; g.fillRect(0,0,w,h); for(let i=0;i<160;i++){ const c=90+Math.random()*70|0; g.fillStyle=`rgba(${c+40},${c},${c-30},${.25+Math.random()*.35})`; g.beginPath(); g.ellipse(Math.random()*w,Math.random()*h,4+Math.random()*10,6+Math.random()*16,Math.random()*.6,0,6.3); g.fill(); }
-      for(let i=0;i<40;i++){ g.strokeStyle='rgba(40,22,14,.35)'; g.lineWidth=1+Math.random()*2; g.beginPath(); const xx=Math.random()*w; g.moveTo(xx,0); g.lineTo(xx+(Math.random()-.5)*10,h); g.stroke(); } });
-  flk.wrapS=flk.wrapT=THREE.RepeatWrapping; flk.repeat.set(2,3);
-  const bk=new THREE.MeshLambertMaterial({map:flk,color:0xc89a80}), lf=[0x5f8c3c,0x6e9a46,0x557f36,0x7aa452].map(c=>new THREE.MeshLambertMaterial({color:c})), tree=new THREE.Group(); tree.position.set(x,-.18,z); scene.add(tree);
-  const tr=new THREE.Mesh(new THREE.CylinderGeometry(.36,.62,6.2,12),bk); tr.position.y=3.1; tr.rotation.z=.04; tree.add(tr);
-  for(let i=0;i<5;i++){ const r=new THREE.Mesh(new THREE.CylinderGeometry(.12,.3,1.4,6),bk); const a=i/5*6.28+.4; r.position.set(Math.cos(a)*.5,.3,Math.sin(a)*.5); r.rotation.set(Math.sin(a)*.9,0,-Math.cos(a)*.9); tree.add(r); }   // root flare
-  const ends=[]; [[0,5.2,.5,3.4],[1.3,5.6,.6,3.0],[2.5,5.0,.55,3.2],[3.8,5.8,.5,2.8],[5.1,5.4,.62,3.3],[.7,6.1,.3,3.6]].forEach(([a,y,tilt,len])=>{
-    const L=new THREE.Group(); L.position.set(0,y,0); L.rotation.set(Math.sin(a)*tilt,0,-Math.cos(a)*tilt); tree.add(L);
-    const c=new THREE.Mesh(new THREE.CylinderGeometry(.09,.2,len,7),bk); c.position.y=len/2; L.add(c); L.updateMatrixWorld(true); ends.push(new THREE.Vector3(0,len,0).applyMatrix4(L.matrix)); });
-  const crown=new THREE.IcosahedronGeometry(1,1); let ci=0;
-  for(const e of ends) for(let i=0;i<4;i++){ const c=new THREE.Mesh(crown,lf[(ci++)%lf.length]); c.position.set(e.x+(RAND()-.5)*2.6,e.y+(RAND()-.2)*1.6,e.z+(RAND()-.5)*2.6); c.scale.set(1.5+RAND()*1.1,1+RAND()*.6,1.5+RAND()*1.1); c.rotation.set(RAND(),RAND(),RAND()); tree.add(c); }
-  for(let i=0;i<4;i++){ const c=new THREE.Mesh(crown,lf[i%lf.length]); c.position.set((RAND()-.5)*2,10.4+RAND()*1.2,(RAND()-.5)*2); c.scale.set(1.6,1.1,1.6); tree.add(c); }
-  tree.scale.setScalar(S); tree.rotation.y=x*.37+z*.11; tree.traverse(o=>{ if(o.isMesh){ o.castShadow=true; o.userData={type:'qiedong'}; pickables.push(o); } }); }
-qiedongTree(84,18,1); for(const [x,z,S] of TREES.qd) qiedongTree(x,z,S);
-// ---- mango trees: round the 曬穀場 and along the boardwalk to the jetty. A straight trunk forking into a few limbs, a dense
-//      round crown of long dark leaves in clusters; by Taipei's month: pale flower sprays in February–March, small green
-//      fruit in April–May, the crown hung with ripe yellow mangoes in June–July (pick one: it is in your hand; take it to
-//      火師 for mango ice), leaves only the rest of the year
-const MANGO={fruit:[], picked:new Set((()=>{ try{ const o=JSON.parse(localStorage.getItem('hkMango')||'{}'); return o.d===new Date(Date.now()+8*3600e3).toISOString().slice(0,10)?o.p:[]; }catch{ return []; } })())};
-{ const mo=new Date(Date.now()+8*3600e3).getUTCMonth()+1, flower=mo===2||mo===3, green=mo===4||mo===5, ripe=mo===6||mo===7;
-  const bark=new THREE.MeshLambertMaterial({color:0x5b4a3c}), leafM=[0x2c5222,0x34602a,0x264a1e].map(c=>new THREE.MeshLambertMaterial({color:c,flatShading:true})),
-    flM=new THREE.MeshLambertMaterial({color:0xe6d9a0}), fruitM=new THREE.MeshLambertMaterial({color:ripe?0xf2b33a:0x8fb04a}), blushM=new THREE.MeshLambertMaterial({color:0xd8582a});
-  const crownG=new THREE.IcosahedronGeometry(1,1); { const P=crownG.attributes.position; for(let i=0;i<P.count;i++){ const x=P.getX(i),y=P.getY(i),z=P.getZ(i), k=1+.12*Math.sin(x*7+z*5)*Math.cos(y*6); P.setXYZ(i,x*k,y*k,z*k); } crownG.computeVertexNormals(); }
-  const fruitG=new THREE.SphereGeometry(1,10,8); fruitG.scale(.8,1.25,.8);
-  TREES.mango.forEach(([x,z],ti)=>{ const g=new THREE.Group(); g.position.set(x,LAND.GY,z); g.rotation.y=ti*1.7; scene.add(g); const S=.9+((ti*37)%10)/40; g.scale.setScalar(S);
-    const tr=new THREE.Mesh(new THREE.CylinderGeometry(.18,.26,2.4,9),bark); tr.position.y=1.2; g.add(tr);
-    for(let k=0;k<4;k++){ const a=k/4*6.28+.3, L=new THREE.Mesh(new THREE.CylinderGeometry(.07,.13,2.0,7),bark); L.position.set(Math.cos(a)*.35,3.0,Math.sin(a)*.35); L.rotation.set(Math.sin(a)*.5,0,-Math.cos(a)*.5); g.add(L); }
-    const tip=[]; for(let i=0;i<12;i++){ const a=i/12*6.28+(i%3)*.3, r=1.3+(i%4)*.35, y=3.6+((i*7)%5)*.45; const c=new THREE.Mesh(crownG,leafM[i%3]); c.position.set(Math.cos(a)*r,y,Math.sin(a)*r); c.scale.setScalar(1.25+((i*13)%7)/10); g.add(c); tip.push(c.position.clone()); }
-    for(let i=0;i<3;i++){ const c=new THREE.Mesh(crownG,leafM[i%3]); c.position.set((i-1)*.6,5.6+i%2*.4,(i%2-.5)*.6); c.scale.setScalar(1.6); g.add(c); }
-    const n=ripe?26:green?18:flower?16:0;
-    for(let i=0;i<n;i++){ const a=i*2.39996, y=3.3+((i*5)%9)*.28, r=2.35-Math.abs(y-4.5)*.25;
-      if(flower){ const f=new THREE.Mesh(new THREE.ConeGeometry(.12,.38,6),flM); f.position.set(Math.cos(a)*r,y+.25,Math.sin(a)*r); f.rotation.x=Math.PI; g.add(f); continue; }
-      const st=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,.3,4),bark); st.position.set(Math.cos(a)*r,y,Math.sin(a)*r); g.add(st);
-      const f=new THREE.Mesh(fruitG,fruitM); f.scale.setScalar(ripe?.075:.05); f.position.set(Math.cos(a)*r,y-.2,Math.sin(a)*r); g.add(f);
-      if(ripe&&i%2){ const b=new THREE.Mesh(fruitG,blushM); b.scale.setScalar(.045); b.position.copy(f.position).add(new THREE.Vector3(Math.cos(a)*.04,.03,Math.sin(a)*.04)); g.add(b); f.userData.blush=b; }
-      const id=ti*100+i; if(ripe){ f.userData={type:'mango',id,blush:f.userData.blush}; pickables.push(f); MANGO.fruit.push(f); if(MANGO.picked.has(id)){ f.visible=false; st.visible=false; if(f.userData.blush) f.userData.blush.visible=false; } } }
-    g.traverse(o=>{ if(o.isMesh&&!o.userData.type){ o.userData={type:'mangotree'}; pickables.push(o); } }); }); }
-window.__mangoAct=u=>{ const f=MANGO.fruit.find(q=>q.userData.id===u.id); if(!f||!f.visible) return true;
-  f.getWorldPosition(_mgp); if(Math.hypot(_mgp.x-ME.x,_mgp.z-ME.z)>4.5){ toast(NT('mango.far'),2200); return true; }
-  f.visible=false; if(f.userData.blush) f.userData.blush.visible=false; MANGO.picked.add(u.id); try{ localStorage.setItem('hkMango',JSON.stringify({d:new Date(Date.now()+8*3600e3).toISOString().slice(0,10),p:[...MANGO.picked]})); }catch{}
-  const i=SNACKS.findIndex(x=>x[2]==='mango'); if(window.__cineBt>=0&&window.__cineDrink) window.__cineDrink.put(); setSnack(i); FOOD.biteK=''; toast(NT('mango.pick'),3000); return true; };
-const _mgp=new THREE.Vector3();
-}
 // ---- rice close by: thousands of clumps round you, swaying in waves with the wind (one instanced draw)
 { const blades=[], pan=[], ys=[]; const addQuad=(x0,y0,z0,x1,y1,z1,w,isPan)=>{ const dx=x1-x0, dz=z1-z0, L=Math.hypot(dx,dz)||1, px=-dz/L*w/2, pz=dx/L*w/2; const v=[x0-px,y0,z0-pz, x0+px,y0,z0+pz, x1+px,y1,z1+pz, x0-px,y0,z0-pz, x1+px,y1,z1+pz, x1-px,y1,z1-pz]; blades.push(...v); for(let k=0;k<6;k++){ pan.push(isPan?1:0); } };
   for(let i=0;i<11;i++){ const a=i/11*6.28+((i*7)%3)*.2, r=.05, lean=.16+((i*13)%5)*.03, tx=Math.cos(a)*lean, tz=Math.sin(a)*lean, h=.92+((i*37)%7)*.025; addQuad(Math.cos(a)*r,0,Math.sin(a)*r,tx*.55,h*.6,tz*.55,.022,false); addQuad(tx*.55,h*.6,tz*.55,tx,h,tz,.016,false); }

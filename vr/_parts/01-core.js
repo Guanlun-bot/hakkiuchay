@@ -392,9 +392,10 @@ function facadeAt(g,sg){ const z=sg*entryWall, gone=[];
   box(2.35,.17,.38,stone,0,2.91,z,g); box(2.05,.3,.26,M.woodDark,0,.15,z,g);
   const pl=new THREE.Group(); pl.position.set(0,3.34,sg*4.36); if(sg<0) pl.rotation.y=Math.PI; g.add(pl);
   box(1.5,.52,.05,M.woodDark,0,0,0,pl); box(1.36,.38,.02,new THREE.MeshStandardMaterial({color:0x2a201a,roughness:.6}),0,0,.03,pl);
-  const porch=new THREE.Mesh(new THREE.PlaneGeometry(6.32,1.12),std(stonePaving,3,1)); porch.rotation.x=-Math.PI/2; porch.position.set(0,.018,sg*4.54); porch.userData={type:'floor'}; g.add(porch); pickables.push(porch); }
+  const porch=new THREE.Mesh(new THREE.PlaneGeometry(6.32,1.12),std(stonePaving,3,1)); porch.rotation.x=-Math.PI/2; porch.position.set(0,.018,sg*4.54); porch.userData={type:'floor'}; g.add(porch); pickables.push(porch);
+  return pl; }
 facadeAt(axialHalls[1].hall,-1);   // 南廳, toward the 第二進
-facadeAt(gateHall,-1);             // 過廳 (once the 門廳), toward the 第一進
+const gatePlaque=facadeAt(gateHall,-1);   // its blank board becomes 本來庵 in buildPlaques(); 過廳 (once the 門廳), toward the 第一進
 // The three halls on the axis (正廳, 南廳, 過廳) are the side-wing build squeezed to 0.64 of its length, which also squeezed
 // their doors to 1.28 m. Rebuild each hall door at the 1.84 m of the wing doors: take out the door bay (inner windows,
 // door frame, lintel, sill) and build it again with a wider opening; the inner windows narrow a little to fit beside it.

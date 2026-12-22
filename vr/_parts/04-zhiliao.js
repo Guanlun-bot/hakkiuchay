@@ -333,6 +333,7 @@ const IRC={x:TXu(1.5), z:TZu(3.5)};   // straight in from the doorway; the only 
   cylinder(.06,.065,HF-R,new THREE.MeshStandardMaterial({color:0x8a6a48,roughness:.6}),tx0,(R+HF)/2,zf);      // 床柱
   box(tx1-tx0,.08,.06,darkWood,(tx0+tx1)/2,toY,zf);                                          // 落掛
   box(ZP.left-JR.tat.x0+.04,HF-toY-.04,.03,kokabe,(ZP.left+JR.tat.x0-.04)/2,(toY+.04+HF)/2,zf);   // 小壁 over toko and 床脇
+  box(tx0-JR.tat.x0+.04,.08,.03,kokabe,(tx0+JR.tat.x0-.04)/2,toY,zf);   // the small wall comes down to the head of the 天袋
   { const wx0=JR.tat.x0, wx1=tx0-.02, cx=(wx0+wx1)/2, W=wx1-wx0, d=zb-zf, cz=(zf+zb)/2, sh=new THREE.MeshStandardMaterial({color:0x3a2416,roughness:.42}), fus=new THREE.MeshStandardMaterial({color:0x8fa396,roughness:.92});
     box(W,.32,d,sh,cx,R+.16,cz,scene,BLOCK); for(const s of [-1,1]){ box(W/2-.01,.24,.005,fus,cx+s*W/4,R+.16,zf-.003); cylinder(.014,.014,.006,darkWood,cx+s*W/4+(s>0?-W/6:W/6),R+.16,zf-.006).rotation.x=Math.PI/2; }   // 地袋
     box(W*.55,.03,d-.05,sh,wx0+W*.55/2,R+.95,cz); box(W*.55,.03,d-.05,sh,wx1-W*.55/2,R+1.1,cz); box(.02,.15,.02,sh,cx,R+1.03,zf+.08);   // 違い棚

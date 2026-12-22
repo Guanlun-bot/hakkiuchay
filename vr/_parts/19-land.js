@@ -17,11 +17,11 @@ function reflectOutdoors(){
   const R=outdoorReflection, time=performance.now();
   camera.updateMatrixWorld(); const eye=camera.getWorldPosition(R.eye||(R.eye=new THREE.Vector3()));   // the camera rides in the player's rig
   const visible=window.__entered&&eye.y>-.06&&window.__landOut&&window.__landOut(eye);
-  if(!visible||renderer.xr.isPresenting){ R.strength.value=0; return; }
+  if(!visible){ R.strength.value=0; return; }
   if(typeof FPS!=='undefined'&&FPS.v<34){ R.strength.value=0; return; }
-  if(time-R.last<(isTouch?520:340)) return;
+  if(time-R.last<340) return;
   if(!R.target){
-    R.target=new THREE.WebGLRenderTarget(isTouch?192:320,isTouch?108:180,{depthBuffer:true,stencilBuffer:false,samples:0});
+    R.target=new THREE.WebGLRenderTarget(320,180,{depthBuffer:true,stencilBuffer:false,samples:0});
     R.texture.value=R.target.texture;
   }
   const mirror=R.camera;
@@ -41,9 +41,8 @@ function reflectOutdoors(){
   mirror.updateMatrixWorld();
   R.matrix.multiplyMatrices(mirror.projectionMatrix,mirror.matrixWorldInverse);
   const previous=renderer.getRenderTarget(), planes=renderer.clippingPlanes;
-  const shadows=renderer.shadowMap.enabled, xr=renderer.xr.enabled;
+  const shadows=renderer.shadowMap.enabled;
   try{
-    renderer.xr.enabled=false;
     renderer.shadowMap.enabled=false;
     renderer.clippingPlanes=R.clip;
     renderer.setRenderTarget(R.target);
@@ -54,7 +53,6 @@ function reflectOutdoors(){
     renderer.setRenderTarget(previous);
     renderer.clippingPlanes=planes;
     renderer.shadowMap.enabled=shadows;
-    renderer.xr.enabled=xr;
   }
 }
 const RIVER_HALF_WIDTH=9;

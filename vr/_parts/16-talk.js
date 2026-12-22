@@ -56,7 +56,7 @@ function talkMenu(id){ const n=NPC[id], boss=isBoss(), back=[NT('ui.back'),()=>t
   if(id==='he') top.unshift(['逗她',()=>npcChoices('he',[1,2,3,4,5].map(k=>[NT('he.t'+k,1),()=>tease(k)]).concat([back]))]);
   if(boss&&ORDERS[id]) top.push([NT('ui.order'),()=>npcChoices(id,ORDERS[id]().concat([back]))]);
   npcChoices(id,top); }
-window.__npcTalk2=id=>{ const n=NPC[id], VRm=renderer.xr.isPresenting;
+window.__npcTalk2=id=>{ const n=NPC[id];
   if(id==='li'&&n.pose==='pray'){ say2('li','li.pray'); return true; }
   if(id==='xu'&&n.lead){ npcChoices(id,[[NT('ui.stop'),()=>leadEnd(true)]]); return true; }
   if(id==='chun'&&n.carry==='cake'){ npcSay(id,npcLine('chun.tray')); return true; }
@@ -64,7 +64,6 @@ window.__npcTalk2=id=>{ const n=NPC[id], VRm=renderer.xr.isPresenting;
   if(id==='yu'&&!NS.first){ NS.first=true; npcSave(); npcSay(id,npcLine('yu.first')); }
   else if(id==='xu'&&!NS.talked.xu){ NS.talked.xu=true; npcSave(); npcSay(id,npcLine('xu.first')); }
   else greet(id);
-  if(VRm){ if(id==='xu') leadStart(); return true; }
   talkMenu(id); return true; };
 // ---- two of them meeting: a short exchange, now and then, when you are near enough to hear
 const PAIRS=[['shui','cai'],['huo','cai'],['chun','he'],['li','he'],['xu','fu'],['xu','lai'],['yu','xu'],['lai','huo'],['lai','he']].map(([a,b])=>({a,b,next:0,i:0}));
@@ -201,7 +200,7 @@ ZL_ANIM.push(dt=>{ dt=dt||.016; const w=performance.now()/1000, k=Math.min(1,dt*
   const sh=B0.shower; for(const R of sh.rain){ R.d.visible=sh.on; if(sh.on){ const ph=(w*2.2+R.ph)%1; R.d.position.set(R.x,2.85-ph*2.7,R.z); } }
   sh.fog.forEach((F,i)=>{ const ph=(w*.2+F.ph)%1; F.s.position.set(sh.x+Math.sin(i*2+w*.3)*.3,.15+ph*.6,sh.z+Math.cos(i*1.6+w*.25)*.3); F.s.material.opacity=sh.on?(1-ph)*.18*Math.min(1,ph*4):0; F.s.scale.setScalar(.5+ph*.6); });
   // the vanity mirror (on the changing room's front wall) reflects while you stand in the changing room
-  const Mi=B0.mirror; if(Mi&&!renderer.xr.isPresenting&&VIEW.mode==='walk'&&ME.x>41.9&&ME.x<43.6&&ME.z>Mi.at&&ME.z<18.9&&Math.abs(ME.x-Mi.cx)<2.4){ Mi.t=(Mi.t||0)+dt; if(Mi.t>.05){ Mi.t=0;
+  const Mi=B0.mirror; if(Mi&&VIEW.mode==='walk'&&ME.x>41.9&&ME.x<43.6&&ME.z>Mi.at&&ME.z<18.9&&Math.abs(ME.x-Mi.cx)<2.4){ Mi.t=(Mi.t||0)+dt; if(Mi.t>.05){ Mi.t=0;
     camera.updateMatrixWorld(); const Pp=new THREE.Vector3().setFromMatrixPosition(camera.matrixWorld), Dv=new THREE.Vector3(0,0,-1).transformDirection(camera.matrixWorld), U=new THREE.Vector3(0,1,0).transformDirection(camera.matrixWorld);
     Pp.z=2*Mi.at-Pp.z; Dv.z=-Dv.z; U.z=-U.z; const c=Mi.cam; c.fov=62; c.aspect=1.6; c.near=.05; c.far=30; c.position.copy(Pp); c.up.copy(U); c.lookAt(Pp.clone().add(Dv)); c.updateProjectionMatrix(); c.updateMatrixWorld();
     Mi.mat.uniforms.tm.value.set(.5,0,0,.5, 0,.5,0,.5, 0,0,.5,.5, 0,0,0,1).multiply(c.projectionMatrix).multiply(c.matrixWorldInverse);
@@ -219,7 +218,7 @@ ZL_ANIM.push(dt=>{ dt=dt||.016; const w=performance.now()/1000, k=Math.min(1,dt*
       const busy=sitting(D.si)||(D.still||0)>.6; if(D.ind){ D.busy=busy; } const want=(D.open&&!busy)?-D.side*1.3:0; D.pv.rotation.y+=(want-D.pv.rotation.y)*k; if(D.ind){ const red=D.busy||!D.open; D.ind.color.setHex(red?0xb8322f:0x2f8a4a); D.ind.emissive.setHex(red?0x8a1a14:0x1a6a30); } }
     for(const S3 of WC.slides){ const want=S3.z0+.88*S3.open; S3.g.position.z+=(want-S3.g.position.z)*k; }
     // the mirror reflects only while you stand near it: the scene drawn again from the far side of the glass
-    const Mi=WC.mirror; if(Mi&&!renderer.xr.isPresenting&&VIEW.mode==='walk'&&Math.hypot(ME.x-39.2,ME.z-Mi.z)<3.6){ Mi.t=(Mi.t||0)+dt; if(Mi.t>.05){ Mi.t=0;
+    const Mi=WC.mirror; if(Mi&&VIEW.mode==='walk'&&Math.hypot(ME.x-39.2,ME.z-Mi.z)<3.6){ Mi.t=(Mi.t||0)+dt; if(Mi.t>.05){ Mi.t=0;
       camera.updateMatrixWorld(); const P=new THREE.Vector3().setFromMatrixPosition(camera.matrixWorld), Dv=new THREE.Vector3(0,0,-1).transformDirection(camera.matrixWorld), U=new THREE.Vector3(0,1,0).transformDirection(camera.matrixWorld);
       P.z=2*Mi.z-P.z; Dv.z=-Dv.z; U.z=-U.z; const c=Mi.cam; c.fov=60; c.aspect=1; c.near=.05; c.far=40; c.position.copy(P); c.up.copy(U); c.lookAt(P.clone().add(Dv)); c.updateProjectionMatrix(); c.updateMatrixWorld();
       Mi.mat.uniforms.tm.value.set(.5,0,0,.5, 0,.5,0,.5, 0,0,.5,.5, 0,0,0,1).multiply(c.projectionMatrix).multiply(c.matrixWorldInverse);

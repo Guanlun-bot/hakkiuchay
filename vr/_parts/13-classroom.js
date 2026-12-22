@@ -77,7 +77,7 @@ let CLS_YT=null;   // the classroom's YouTube screen (made in 13y-youtube.js)
   function shell(title){ if(document.pointerLockElement) document.exitPointerLock(); ui.className=''; ui.innerHTML=''; const box=document.createElement('div'); box.className='box'; const bar=document.createElement('div'); bar.className='bar';
     const t=document.createElement('span'); t.className='t'; t.textContent=title; bar.append(t); box.append(bar); ui.append(box); ui.onpointerdown=e=>{ if(e.target===ui) close(); }; return {box,bar}; }
   // -- blackboard editor
-  function openBoard(){ if(renderer.xr.isPresenting){ toast(NT('cls.vr',0)); return; } mode='board'; const {box,bar}=shell(NT('cls.board',0));
+  function openBoard(){ mode='board'; const {box,bar}=shell(NT('cls.board',0));
     const tools=grp(), cols=grp(), wid=grp(), act=grp(), io=grp();
     const tb={pen:btn(NT('cls.pen',0),()=>setTool('pen')),eraser:btn(NT('cls.pen',1),()=>setTool('eraser')),text:btn(NT('cls.text',0),()=>setTool('text'))};
     tools.append(tb.pen,tb.eraser,tb.text);
@@ -175,7 +175,7 @@ let CLS_YT=null;   // the classroom's YouTube screen (made in 13y-youtube.js)
     if(d.page!=null){ PJ.page=d.page|0; PJ.total=d.total|0; if(PJ.src&&d.img) PJ.src=null; } refreshPanel(); }
   let laserAt=0; function laserSend(p){ const now=performance.now(); if(p&&now-laserAt<66) return; laserAt=now; send({o:'lz',p:p?[Math.round(p[0]*1e3),Math.round(p[1]*1e3)]:null}); }
   let panelRefs=null;
-  function openProj(){ if(renderer.xr.isPresenting){ toast(NT('cls.vr',0)); return; } mode='proj'; const {box,bar}=shell(NT('cls.proj',0));
+  function openProj(){ mode='proj'; const {box,bar}=shell(NT('cls.proj',0));
     const sp=document.createElement('span'); sp.className='sp'; bar.append(sp,btn(NT('cls.ui',1),close));
     const r1=document.createElement('div'); r1.className='row'; const fi=document.createElement('input'); fi.type='file'; fi.accept='.pdf,.ppt,.pptx,image/*'; fi.hidden=true;
     const st=document.createElement('span'); st.className='note'; st.style.margin='0';

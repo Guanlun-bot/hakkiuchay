@@ -3026,10 +3026,6 @@ npc:
     when: "全鄉地圖：傳送按鈕"
     a: "傳送到這裡"
     b: ""
-  - key: tmap.btn
-    when: "手機上開地圖的按鈕"
-    a: "地圖"
-    b: ""
   - key: tmap.groups
     when: "全鄉地圖右邊名單的分組（逗號分開：聚落、廟宇與教會、車站、名勝）"
     a: "聚落,廟宇與教會,車站,名勝"
@@ -3066,10 +3062,6 @@ npc:
     when: "想降落但下面是水或屋頂時"
     a: "這裡不能降落（水上或屋頂），飛到地面上再降。"
     b: ""
-  - key: fly.btn
-    when: "手機上的飛行按鈕（甲＝飛行，乙＝降落）"
-    a: "飛行"
-    b: "降落"
   - key: twp.house
     when: "地名：學鳩齋（許宅）（甲＝地圖上的名字，乙＝點它時的一句介紹）"
     a: "學鳩齋（許宅）"
@@ -3537,10 +3529,6 @@ npc:
     when: "投影面板下方的說明（甲）"
     a: "投影的畫面大家都看得到；只有開檔的人能翻頁（← → 也可以）。PPTX 只顯示文字與圖片。勾雷射筆後，在上面的畫面移動滑鼠。"
     b: ""
-  - key: cls.vr
-    when: "戴 VR 眼鏡點黑板或筆電時的提示（甲）"
-    a: "請在電腦或手機上操作。"
-    b: ""
   - key: yt.url
     when: "投影面板：YouTube 那一列的標題（甲）、送出鈕（乙）"
     a: "YouTube 網址"
@@ -3579,7 +3567,7 @@ npc:
     b: ""
   - key: yt.hint
     when: "投影面板下方，接在投影說明後面"
-    a: "YouTube 影片在場每個人都能播放、暫停、快轉，大家看到同一段；音量各自調。戴 VR 頭盔時看不到影片。"
+    a: "YouTube 影片在場每個人都能播放、暫停、快轉，大家看到同一段；音量各自調。"
     b: ""
   - key: h.title
     when: "許總管面板的標題；乙＝許總管對話選單裡打開面板的按鈕"
@@ -5506,6 +5494,8 @@ look:
     label: "進門"
   - key: "ui.change"
     label: "換好了"
+  - key: "ui.pcOnly"
+    label: "線上書齋只有電腦版，請用電腦開啟"
   - key: "ui.failed"
     label: "載入失敗，點此重新整理"
   - key: "ui.keys"
@@ -5560,8 +5550,6 @@ look:
     label: "第三人稱 (V)"
   - key: "hud.entry"
     label: "入口視角"
-  - key: "hud.vr"
-    label: "進入 VR"
   - key: "chat.all"
     label: "全齋"
   - key: "chat.jin"
@@ -5593,7 +5581,7 @@ look:
   - key: "help.title"
     label: "操作說明"
   - key: "help.keys"
-    label: "Tab 選單｜WASD 移動｜Shift 奔跑｜空白鍵 跳躍｜Z 蹲下｜E 互動・入座｜V 第三人稱｜右鍵＋滾輪 放大｜左鍵 互動・揮拳｜M 麥克風｜C 抽菸｜G 微動作｜N 全鄉地圖（點地方可傳送）｜空白鍵連按兩下 飛行（空白鍵上升、Z 下降）｜X 許總管｜H 操作說明｜Enter 聊天｜Esc 釋放滑鼠｜VR 手把扳機 指向互動・搖桿 移動"
+    label: "Tab 選單｜WASD 移動｜Shift 奔跑｜空白鍵 跳躍｜Z 蹲下｜E 互動・入座｜V 第三人稱｜右鍵＋滾輪 放大｜左鍵 互動・揮拳｜M 麥克風｜C 抽菸｜G 微動作｜N 全鄉地圖（點地方可傳送）｜空白鍵連按兩下 飛行（空白鍵上升、Z 下降）｜X 許總管｜H 操作說明｜Enter 聊天｜Esc 釋放滑鼠"
   - key: "map.title"
     label: "宅院平面・點一下就過去"
   - key: "map.close"

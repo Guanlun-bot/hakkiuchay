@@ -19,7 +19,7 @@ function playPunch(){
 }
 const punchRay=new THREE.Raycaster();
 function tryPunchCharacter(){
-  if(VIEW.mode!=='walk'||renderer.xr.isPresenting||punchCooldown>0||!others.size) return;
+  if(VIEW.mode!=='walk'||punchCooldown>0||!others.size) return;
   punchRay.setFromCamera(new THREE.Vector2(0,0),camera);
   punchRay.far=2.8;
   const cands=[];

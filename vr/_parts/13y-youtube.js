@@ -6,7 +6,7 @@
 // anything standing in front of the screen still hides it. Everyone in the room may play, pause and skip; the state
 // (video, playing, position) goes to everyone in the house and a newcomer gets it with the room's snapshot. Each viewer
 // streams the video for themselves while inside the room (the player is made when they come in and taken away when they
-// leave) and keeps their own volume. Not in a VR headset (the layer is not part of the headset's picture).
+// leave) and keeps their own volume.
 const YT_SCREENS=[];
 const ytFmt=s=>{ s=Math.max(0,Math.floor(s||0)); const h=Math.floor(s/3600), m=Math.floor(s%3600/60), x=s%60; return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0'); };
 function ytParse(u){ u=String(u||'').trim(); if(/^[\w-]{11}$/.test(u)) return {id:u,t:0};
@@ -28,7 +28,7 @@ function ytCss(){ return YTL.css||(YTL.css=import('https://cdn.jsdelivr.net/npm/
   document.body.prepend(d); YTL.R.setSize(innerWidth,innerHeight); addEventListener('resize',()=>YTL.R.setSize(innerWidth,innerHeight)); YTL.S=new THREE.Scene(); }).catch(e=>{ YTL.css=null; throw e; })); }
 // after each picture of the house: move every player onto its screen
 { const draw=renderer.render.bind(renderer);
-  renderer.render=function(s,c){ draw(s,c); if(s!==scene||c!==camera||renderer.getRenderTarget()!==null||renderer.xr.isPresenting||!YTL.R) return;
+  renderer.render=function(s,c){ draw(s,c); if(s!==scene||c!==camera||renderer.getRenderTarget()!==null||!YTL.R) return;
     let any=false; for(const Y of YT_SCREENS) any=Y.place()||any; YTL.R.domElement.style.display=any?'':'none'; if(any) YTL.R.render(YTL.S,camera); }; }
 const YT_HOLE=new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:0,blending:THREE.NoBlending,depthWrite:true});
 
@@ -68,7 +68,7 @@ function ytScreen(o){
   function checkSound(){ const p=S.pl; if(!p||!S.ok||!S.play) return; try{ const st=p.getPlayerState(); if(st!==1&&st!==3){ p.mute(); p.playVideo(); S.muted=true; toast(NT('yt.muted',0),6000); } }catch{} }
   addEventListener('pointerdown',()=>{ if(S.muted&&S.pl){ try{ S.pl.unMute(); }catch{} push(); S.muted=false; } },true);
   function drop(){ try{ S.pl&&S.pl.destroy(); }catch{} if(S.obj) YTL.S.remove(S.obj); if(S.el) S.el.remove(); S.pl=S.el=S.obj=null; S.ok=false; S.cur=''; S.muted=false; }
-  const want=()=>!!S.vid&&o.inRoom()&&!renderer.xr.isPresenting;
+  const want=()=>!!S.vid&&o.inRoom();
   ZL_ANIM.push(dt=>{ const w=want(); if(w&&!S.pl) make(); else if(!w&&S.pl) drop(); const vis=!!S.obj&&o.ready(); if(vis!==o.hole.visible){ o.hole.visible=vis; push(); }
     if(S.pl&&S.ok&&(S.chk+=dt||.016)>2){ S.chk=0; try{ if(S.pl.getPlayerState()===0&&S.play){ const d=S.pl.getDuration(); if(d&&pos()>=d-.5){ S.t=d; S.play=false; S.at=performance.now(); } } }catch{} push(); } });
   const Y={S,state,take,act,on:()=>!!S.vid,clear:()=>act({vid:'',play:false,t:0}),

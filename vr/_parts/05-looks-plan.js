@@ -316,7 +316,7 @@ ZL_ANIM.push(dt=>{ const now=Date.now();
   // mine
   const t=mySmoke?(now-mySmoke)/1000:-1; if(mySmoke&&t>=SMOKE_T){ mySmoke=0; pushPresence(); toast('菸抽完了，捻熄在菸灰缸裡。'); }
   camera.getWorldPosition(_mouth.p); _mouth.p.y-=.08; _mouth.f.set(-Math.sin(ME.yaw),0,-Math.cos(ME.yaw)); _mouth.p.addScaledVector(_mouth.f,.15);
-  const showFP=VIEW.mode!=='plan'&&!VIEW.thirdPerson&&!renderer.xr.isPresenting;
+  const showFP=VIEW.mode!=='plan'&&!VIEW.thirdPerson;
   setSmokeType(FP_SMOKE,mySmokeType); FP_SMOKE.R.visible=showFP; poseSmoke(FP_SMOKE,showFP?t:-1,dt,_mouth);
   const sb=$('#bSmoke'); if(sb){ sb.classList.toggle('on',!!mySmoke); }
   // everyone else: cigarette by the right hand, raised toward the mouth on a draw

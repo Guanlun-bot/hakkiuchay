@@ -1,131 +1,4 @@
 // {% raw %}
-/* ---------------- VR ---------------- */
-const vrBtn=$('#bVR');
-let xrOK=false, enteringVR=false, vrCard=null, snapHeld=false;
-(async()=>{
-  try { xrOK=!!(navigator.xr && await navigator.xr.isSessionSupported('immersive-vr')); }
-  catch { xrOK=false; }
-  if(!xrOK) vrBtn.textContent='VR 操作說明';
-})();
-function clearTravel(){
-  ME.path=[]; ME.faceTo=null; ME.afterArrive=null; ME.targetYaw=null;
-  keys.clear();
-}
-vrBtn.onclick=async()=>{
-  if(!xrOK){
-    showText('進入 VR','<p>請用支援 WebXR 的頭盔瀏覽器直接開啟 HTTPS 網頁。</p><p>板機指地面瞬移、指書架看書、指椅子就座。搖桿左右轉向，按卡片可關閉。</p>');
-    return;
-  }
-  if(enteringVR || renderer.xr.isPresenting) return;
-  enteringVR=true;
-  let session;
-  try {
-    session=await navigator.xr.requestSession('immersive-vr',{requiredFeatures:['local-floor']});
-    renderer.xr.setReferenceSpaceType('local-floor');
-    await renderer.xr.setSession(session);
-    clearTravel(); snapHeld=false;
-    $('#hud').classList.add('hide'); closePanel(); closeReader();
-    session.addEventListener('end',()=>{
-      closeVRCard();
-      $('#hud').classList.remove('hide');
-      camera.position.set(0,ME.eye,0);
-    },{once:true});
-  } catch(e) {
-    if(session) await session.end().catch(()=>{});
-    toast('無法進入 VR：'+(e.message||e));
-  } finally { enteringVR=false; }
-};
-const controllers=[];
-const tmpM=new THREE.Matrix4();
-const headOffset=new THREE.Vector3();
-function offsetFromRig(){
-  headOffset.setFromMatrixPosition(renderer.xr.getCamera().matrixWorld);
-  headOffset.x-=rig.position.x; headOffset.z-=rig.position.z;
-  return headOffset;
-}
-function closeVRCard(){
-  if(!vrCard) return;
-  scene.remove(vrCard);
-  vrCard.geometry.dispose(); vrCard.material.map.dispose(); vrCard.material.dispose();
-  vrCard=null;
-}
-function vrPick(controller){
-  controller.updateWorldMatrix(true,false);
-  tmpM.extractRotation(controller.matrixWorld);
-  ray.ray.origin.setFromMatrixPosition(controller.matrixWorld);
-  ray.ray.direction.set(0,0,-1).applyMatrix4(tmpM);
-  ray.far=30;
-  return ray.intersectObjects(vrCard?[...pickables,vrCard]:pickables,false)[0];
-}
-for(let i=0;i<2;i++){
-  const controller=renderer.xr.getController(i);
-  const line=new THREE.Line(
-    new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3(0,0,-1)]),
-    new THREE.LineBasicMaterial({color:0xffe2a8})
-  );
-  controller.add(line); rig.add(controller); controllers.push({controller,line});
-  controller.addEventListener('select',()=>{
-    const h=vrPick(controller);
-    if(!h) return;
-    if(h.object===vrCard){ closeVRCard(); return; }
-    let u=h.object.userData;
-    if(u.type==='floor' && walkable(h.point.x,h.point.z)){
-      standUp(); clearTravel(); closeVRCard();
-      const offset=offsetFromRig();
-      ME.x=h.point.x-offset.x; ME.z=h.point.z-offset.z;
-      pushPresence();
-    } else if(u.type==='seat'){
-      const gsi=groupSeat(u,h.point); if(gsi==null){ vrShow('座位使用中',NT('bath.full')); return; }
-      u={...u,si:gsi}; const seat=SEATS[u.si];
-      if(occupied(u.si)){ vrShow('座位使用中','請選另一張椅子。'); return; }
-      standUp(); clearTravel();
-      const offset=offsetFromRig();
-      ME.seat=u.si; ME.x=seat.x-offset.x; ME.z=seat.z-offset.z;
-      $('#timer').classList.remove('hide'); updateTimerUI(); pushPresence();
-      vrShow(seatLabel(u.si),'點選地面即可起身並移動。');
-    } else if(u.type==='shelf' || u.type==='case'){
-      const shelf=caseObjs[u.ci], {W,H,layout}=shelf.info;
-      const px=h.uv.x*W, py=(1-h.uv.y)*H;
-      const match=u.type==='shelf' && [...layout].find(([,r])=>px>=r.x0&&px<=r.x1&&py>=r.y0-6&&py<=r.y1+4);
-      if(match){
-        const [i]=match; highlight(i);
-        const b=BOOKS[i]; vrShow(b[0],b.slice(1,6).filter(Boolean).join('\n'));
-      } else {
-        const ids=CASES[u.ci].cats.flatMap(([,list])=>list);
-        vrShow(CASES[u.ci].label,ids.length?'共 '+ids.length+' 冊。指向書脊查看書目。':'這座書架尚未匯入書目。');
-      }
-    } else if(u.type==='post'){
-      const p=POSTS[u.pi];
-      vrShow(p.title,(p.summary||p.body||'').slice(0,130));
-    } else if(u.type==='cab'){
-      const c=CAB[u.ci];
-      vrShow(c.name,postsBy(c.cat).length?'指向櫃中的書冊查看文章摘要。':'這個櫃子目前沒有文章。');
-    } else if(u.type==='hou') vrShow(HOU.term+HOU.hou||'節候',HOU.yu);
-    else if(u.type==='quote') vrShow(D.quote_src,D.quote);
-    else if(u.type==='about') vrShow('學鳩齋',D.intro.split('\n\n')[0]);
-    else if(u.type==='zhiliao') vrShow('知了間','左手榻榻米圍著囲炉裏，右手是福建工夫茶席。');
-    else if(u.type==='gffan') fanFire();
-    else if(u.type==='modern'){ startMD(); vrShow('當代茶席','點爐泡'+TEAS[myTea][0]+'。'); }
-    else if(u.type==='gongfu'){ startGF(); vrShow('工夫茶','起炭泡'+TEAS[myTea][0]+'。'); }
-    else if(u.type==='irori'){ startIR(); vrShow('囲炉裏','用蓋碗泡'+TEAS[myTea][0]+'。'); }
-    else if(u.type==='tin'){ if(u.t>=0) pickTea(u.t); vrShow('錫茶罐','手邊這罐：'+TEAS[myTea][0]); }
-    else if(u.type==='inst'){ const I=INST[u.k]; I.pluck?pluck(TUNE[u.k][0]):bow(TUNE[u.k][0]); vrShow(I.name,'內弦 '+noteOf(TUNE[u.k][0]).name); }
-    else if(u.type==='wash') wash();
-    else if(u.type==='shoji') toggleShoji();
-    else if(u.type==='snack'){ const i=Math.floor(Math.random()*SNACKS.length); setSnack(i); vrShow('矮櫃','摸出'+SNACKS[i][0]+'。'); }
-  });
-}
-function vrShow(title,body){ closeVRCard();
-  const tex=textCanvas(1024,640,(g,w,h)=>{ g.fillStyle='rgba(241,239,232,.96)'; g.fillRect(0,0,w,h); g.fillStyle='#a8343a'; g.fillRect(0,0,12,h); g.fillStyle='#3f3a39'; g.font=F(700,48); let y=80; const wrap=(t,fs,lh)=>{ g.font=F(fs>40?700:400,fs); for(const para of t.split('\n')){ let line=''; for(const ch of para){ if(g.measureText(line+ch).width>w-90){ g.fillText(line,50,y); y+=lh; line=ch; } else line+=ch; } g.fillText(line,50,y); y+=lh; } };
-    g.save(); g.beginPath(); g.rect(40,25,w-80,h-110); g.clip();
-    wrap(title,48,64); y+=16; wrap(body,32,46); g.restore();
-    g.font=F(400,28); g.fillText('板機點卡片關閉',50,h-40); });
-  vrCard=new THREE.Mesh(new THREE.PlaneGeometry(1.0,0.625),new THREE.MeshBasicMaterial({map:tex,transparent:true})); const view=renderer.xr.getCamera();
-  const cam=new THREE.Vector3().setFromMatrixPosition(view.matrixWorld);
-  const forward=new THREE.Vector3(0,0,-1).applyQuaternion(new THREE.Quaternion().setFromRotationMatrix(view.matrixWorld));
-  vrCard.position.copy(cam).addScaledVector(forward,1.3);
-  vrCard.lookAt(cam); scene.add(vrCard); }
-
 /* ---------------- loop ---------------- */
 const clock=new THREE.Clock(); const fwd=new THREE.Vector3(); let presT=0;
 function step(dt){
@@ -133,9 +6,9 @@ function step(dt){
   // keyboard
   let mx=0,mz=0; if(keys.has('w')||keys.has('arrowup')) mz-=1; if(keys.has('s')||keys.has('arrowdown')) mz+=1; if(keys.has('a')) mx-=1; if(keys.has('d')) mx+=1;
   if(keys.has('arrowleft')) ME.yaw+=dt*1.8; if(keys.has('arrowright')) ME.yaw-=dt*1.8;
-  const sprinting=keys.has('shift')||NET.run;
+  const sprinting=keys.has('shift');
   if(mx||mz){ const len=Math.hypot(mx,mz)||1; const nx=mx/len, nz=mz/len; const sp=ME.fly?(sprinting?60:14)*dt:(ME.crouch?1.1:sprinting?4.4:2.2)*dt*FOOD.speed(); const s=Math.sin(ME.yaw), c=Math.cos(ME.yaw); const dx=(nx*c+nz*s)*sp, dz=(-nx*s+nz*c)*sp; if(ME.fly){ ME.x+=dx; ME.z+=dz; } else tryMove(dx,dz); }
-  else if(ME.path.length){ const t=ME.path[0]; const dx=t.x-ME.x, dz=t.z-ME.z, d=Math.hypot(dx,dz); const sp=(ME.crouch?1.2:NET.run?4.4:2.4)*dt*FOOD.speed();
+  else if(ME.path.length){ const t=ME.path[0]; const dx=t.x-ME.x, dz=t.z-ME.z, d=Math.hypot(dx,dz); const sp=(ME.crouch?1.2:2.4)*dt*FOOD.speed();
     const want=Math.atan2(-dx,-dz); if(d>0.4 && !ME.faceTo){ let dy=want-ME.yaw; dy=Math.atan2(Math.sin(dy),Math.cos(dy)); ME.yaw+=dy*Math.min(1,dt*3.2); }
     if(d<=sp){ ME.x=t.x; ME.z=t.z; ME.path.shift(); if(!ME.path.length){ if(ME.faceTo){ const f=ME.faceTo; ME.targetYaw=Math.atan2(-(f.x-ME.x),-(f.z-ME.z)); ME.targetPitch=Math.atan2(f.y-ME.eye,Math.hypot(f.x-ME.x,f.z-ME.z)); ME.faceTo=null; } const a=ME.afterArrive; ME.afterArrive=null; a&&a(); } }
     else if(ME.fly){ const f=Math.min(d,sp*6); ME.x+=dx/d*f; ME.z+=dz/d*f; } else { const ok=tryMove(dx/d*sp,dz/d*sp); if(!ok){ ME.path=[]; ME.afterArrive=null; } } }
@@ -157,7 +30,7 @@ function step(dt){
   if(ME.fly&&window.__flyStep){ window.__flyStep(dt); ME.eye=ME.fy; ME.eb=ME.fy; ME.jv=0; ME.jy=0; }
   applyCamera();
   // Zoom FOV lerp
-  if(VIEW.mode!=='walk'||renderer.xr.isPresenting){ targetFov=baseFov; isRightMouseDown=false; }
+  if(VIEW.mode!=='walk'){ targetFov=baseFov; isRightMouseDown=false; }
   else if(!isRightMouseDown&&targetFov<baseFov){ targetFov+=(baseFov-targetFov)*Math.min(1,dt*6.5); if(Math.abs(baseFov-targetFov)<0.05) targetFov=baseFov; }
   if(Math.abs(camera.fov-targetFov)>0.02){ camera.fov+=(targetFov-camera.fov)*Math.min(1,dt*14); camera.updateProjectionMatrix(); }
   else if(camera.fov!==targetFov){ camera.fov=targetFov; camera.updateProjectionMatrix(); }
@@ -166,7 +39,7 @@ function step(dt){
   if(punchAnimTimer>0) punchAnimTimer=Math.max(0,punchAnimTimer-dt);
   {
     const holdingBottle=window.__cineBt>=0, holdingDrink=myDrink>=0&&ME.seat<0&&!holdingBottle, holdingSnack=mySnack>=0&&ME.seat<0&&!holdingBottle, holdingSmoke=mySmoke>0;
-    const showHand=VIEW.mode==='walk'&&!VIEW.thirdPerson&&!renderer.xr.isPresenting&&(holdingBottle||holdingDrink||holdingSnack||holdingSmoke||punchAnimTimer>0);
+    const showHand=VIEW.mode==='walk'&&!VIEW.thirdPerson&&(holdingBottle||holdingDrink||holdingSnack||holdingSmoke||punchAnimTimer>0);
     fpHands.g.visible=showHand;
     if(showHand){
       fpHands.cup.visible=holdingDrink;
@@ -183,7 +56,7 @@ function step(dt){
   // Third-person local player avatar
   if(!ME.av){ ME.av=makeAvatar(myColor,myLook); ME.av.g.visible=false; ME.av.tag.visible=false; }
   {
-    const show3P=VIEW.mode==='walk'&&VIEW.thirdPerson&&!renderer.xr.isPresenting;
+    const show3P=VIEW.mode==='walk'&&VIEW.thirdPerson;
     ME.av.g.visible=show3P;
     if(show3P){
       const st=ME.seat>=0&&SEATS[ME.seat]?SEATS[ME.seat]:null, spot=st&&SEAT_SPOT[st.kind];
@@ -274,28 +147,6 @@ function step(dt){
   // seat cushions show occupancy
   presT+=dt; if(presT>0.12){ presT=0; pushPresence(); }
   tickExtras(dt); tickLights(dt);
-  // XR snap turn
-  if(renderer.xr.isPresenting){
-    const axes=Array.from(renderer.xr.getSession().inputSources,src=>src.gamepad?.axes?.[2]||0);
-    const turn=axes.find(axis=>Math.abs(axis)>0.7);
-    if(turn && !snapHeld){
-      const offset=offsetFromRig();
-      const angle=-Math.sign(turn)*Math.PI/6;
-      const x=offset.x, z=offset.z;
-      ME.x+=x-(x*Math.cos(angle)+z*Math.sin(angle));
-      ME.z+=z-(-x*Math.sin(angle)+z*Math.cos(angle));
-      ME.yaw+=angle; snapHeld=true;
-    } else if(axes.every(axis=>Math.abs(axis)<0.3)) snapHeld=false;
-    scene.updateMatrixWorld();
-    for(const {controller,line} of controllers){
-      if(!controller.visible) continue;
-      const hit=vrPick(controller);
-      line.scale.z=hit?.distance||6;
-      const valid=hit && hit.object.userData.type!=='block' &&
-        (hit.object.userData.type!=='floor'||walkable(hit.point.x,hit.point.z));
-      line.material.color.setHex(valid?0xa8e6ac:0xffe2a8);
-    }
-  }
 }
 function tryMove(dx,dz){ if(walkable(ME.x+dx,ME.z+dz)){ ME.x+=dx; ME.z+=dz; return true; } if(walkable(ME.x+dx,ME.z)){ ME.x+=dx; return true; } if(walkable(ME.x,ME.z+dz)){ ME.z+=dz; return true; } return false; }
 /* ---------------- performance: merge static meshes, share a small pool of point lights ---------------- */

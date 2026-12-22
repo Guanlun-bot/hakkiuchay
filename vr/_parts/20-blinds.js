@@ -17,7 +17,9 @@ function buildBlinds(){ try{
   const bindM=new THREE.MeshStandardMaterial({color:0x7a4a2a,roughness:.85}), rollM=new THREE.MeshStandardMaterial({color:0x4f321d,roughness:.6}), headM=new THREE.MeshStandardMaterial({color:0x6e4226,roughness:.9});
   scene.updateMatrixWorld(true);
   // only the house's own pieces: the township's ground, water and roads are huge and would make every ray slow
-  const solids=[], _bs=new THREE.Sphere(), BS=new Map();   /* userData is often shared between pieces, so the spheres live here */ scene.traverse(o=>{ if(!o.isMesh||!o.visible||o.userData.blind) return; const g=o.geometry; if(!g.boundingSphere) g.computeBoundingSphere(); _bs.copy(g.boundingSphere).applyMatrix4(o.matrixWorld);
+  const solids=[], _bs=new THREE.Sphere(), BS=new Map();   /* userData is often shared between pieces, so the spheres live here */ scene.traverse(o=>{ if(!o.isMesh||!o.visible||o.userData.blind) return; const g=o.geometry; if(!g.boundingSphere) g.computeBoundingSphere();
+    if(g.type==='PlaneGeometry'&&g.boundingSphere.radius<.5) return;   // a leaf of a potted plant outside a window does not wall it up
+    _bs.copy(g.boundingSphere).applyMatrix4(o.matrixWorld);
     if(_bs.radius<120&&Math.hypot(_bs.center.x-19,_bs.center.z-10)<_bs.radius+60){ solids.push(o); BS.set(o,o.isInstancedMesh?(o.computeBoundingSphere(),o.boundingSphere.clone().applyMatrix4(o.matrixWorld)):_bs.clone()); } });
   let near=solids;   // per window: only what lies within reach of its rays
   const rc=new THREE.Raycaster(), UP=new THREE.Vector3(0,1,0);
@@ -67,16 +69,17 @@ function buildBlinds(){ try{
   // they let every one down, each window as they reach it on their walk (see 傭人作息; b.off is when, from the start of
   // the round). Someone's own choice holds until the next round.
   const sched=(i,t)=>{ const b=BLINDS[i], mm=tpMin(t-(b.off||0)), down=asleepAt(mm)?1:0; return {down,since:t-minsSince(mm,down?DAY.sleep%1440:DAY.wake)*60000}; };
-  let lastRound=null;
+  let lastRound=null, filmAt=0;   // filmAt: when the film now playing started; the cinema's blinds come down then, unless someone has worked them since
+  const wantOf=(i,b,t)=>{ const S=sched(i,t); return filmAt&&b.cine&&!(b.v&&b.at>filmAt)?1:b.v&&b.at>S.since?b.on:S.down; };
   let lastT=performance.now(); const wp=new THREE.Vector3();
-  ZL_ANIM.push(()=>{ if(!BLINDS.length) return; const now=performance.now(), dt=Math.min(.25,(now-lastT)/1000); lastT=now; const film=!!(window.__cine&&window.__cine.S.p), wall=wallNow();
+  ZL_ANIM.push(()=>{ if(!BLINDS.length) return; const now=performance.now(), dt=Math.min(.25,(now-lastT)/1000); lastT=now; const film=!!(window.__cine&&window.__cine.S.p), wall=wallNow(); if(!film) filmAt=0; else if(!filmAt) filmAt=wall;
     if(window.__entered) staffRoutes(); const round=asleepAt(tpMin(wall))?'down':'up'; if(lastRound&&round!==lastRound&&window.__entered) toast(NT('blind.npc',round==='up'?0:1),6000); lastRound=round;
-    for(const [i,b] of BLINDS.entries()){ const S=sched(i,wall), base=b.v&&b.at>S.since?b.on:S.down, want=b.cine&&film?1:base; if(b.k===want&&b.ok) continue; b.ok=true;
+    for(const [i,b] of BLINDS.entries()){ const want=wantOf(i,b,wall); if(b.k===want&&b.ok) continue; b.ok=true;
       b.k+=Math.sign(want-b.k)*Math.min(Math.abs(want-b.k),dt*.5);
       const yb=b.top-b.k*b.H, r=.012+.028*(1-b.k), len=Math.max(.02,b.chord(Math.min(b.top-.001,Math.max(-b.top+.001,yb))));
       for(const ro of b.rolls){ ro.position.set(0,yb,.012+r); ro.scale.set(r,len,r); }
       b.g.updateMatrixWorld(true); wp.set(0,yb,0); b.g.localToWorld(wp); b.plane.constant=-wp.y; for(const sl of b.slats) sl.visible=b.k>.005; } });
-  window.__blindAct=u=>{ const b=BLINDS[u.i]; if(!b) return; const S=sched(u.i,wallNow()), cur=b.v&&b.at>S.since?b.on:S.down; b.on=cur?0:1; b.v++; b.id=MY_PID; b.at=wallNow(); b.ok=false; send({o:'set',i:u.i,on:b.on,v:b.v,id:b.id,at:b.at}); toast(NT('blind.msg',b.on?0:1),2000); };
+  window.__blindAct=u=>{ const b=BLINDS[u.i]; if(!b) return; b.on=wantOf(u.i,b,wallNow())?0:1; b.v++; b.id=MY_PID; b.at=wallNow(); b.ok=false; send({o:'set',i:u.i,on:b.on,v:b.v,id:b.id,at:b.at}); toast(NT('blind.msg',b.on?0:1),2000); };
   const snapFor=new Map();
   window.__blindHello=()=>send({o:'hi'});
   window.__blindRecv=(d,from)=>{ if(!d||d.k!=='blind') return;

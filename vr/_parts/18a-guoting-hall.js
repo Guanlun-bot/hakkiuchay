@@ -578,7 +578,7 @@ const KISSA={};
       const band=Cy(.071,.071,.025,mat(0x1a1612,.6),0,.025,0,hat,28); const dent=new THREE.Mesh(new THREE.BoxGeometry(.012,.01,.09),straw); dent.position.set(0,.118,0); hat.add(dent); }
     OB(32.88,33.24,8.1,8.46); }
 
-  /* ================= 東門：一盆觀音棕竹；門閂靠牆立 ================= */
+  /* ================= 東門：一盆觀音棕竹 ================= */
   // 觀音棕竹 in a dark green glazed pot on a brass stand: a clump of slender canes, fans of narrow leaves at the top
   const potGlaze=new THREE.MeshStandardMaterial({roughness:.18,map:textCanvas(256,128,(c,w,h)=>{ const g=c.createLinearGradient(0,0,0,h); g.addColorStop(0,'#2e4a36'); g.addColorStop(.6,'#1e3628'); g.addColorStop(1,'#16261c'); c.fillStyle=g; c.fillRect(0,0,w,h);
     for(let i=0;i<40;i++){ const x=R()*w, len=10+R()*50; c.strokeStyle=`rgba(${80+R()*40|0},${120+R()*40|0},${90+R()*30|0},.35)`; c.lineWidth=2+R()*3; c.beginPath(); c.moveTo(x,0); c.lineTo(x+R()*4-2,len); c.stroke(); }
@@ -599,7 +599,6 @@ const KISSA={};
         const nb=6+Math.floor(rnd()*3); for(let b=0;b<nb;b++){ const s=(b/(nb-1)-.5)*2.4, m=new THREE.Mesh(blade,leaf); m.rotation.set(-.9-Math.abs(s)*.25,0,s); m.translateY(.1); fan.add(m); } } }
     OB(x-.22,x+.22,z-.22,z+.22); return g; }
   rhapis(33.06,11.32,.3);
-  // both main doors' 門栓 use the shared pose from 01-core.js (boardBar / barPlacer): stored, they lean on the wall beside the frame
 
 
   /* ================= 中央：古銅花臂吊燈 ================= */

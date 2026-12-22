@@ -284,8 +284,6 @@ const NPCS=[
   {id:'he', look:{fem:1,top:0xb39a7c,low:0x4a4038,hair:0x16130f,braid:1,thin:1,h:1.0}, home:{x:36.2,z:5.3}, tool:'broom'},
   {id:'fu', look:{top:0x6d7f97,low:0x262422,hair:0x1a1714,thin:1,h:.8,w:.86,kid:1}, home:{x:3,z:1}, tool:'duster'},
   {id:'lai', look:{top:0xb59a5e,low:0x3a332c,hair:0x1a1714,dark:1,h:.76,w:.88,kid:1}, home:{x:0,z:2.8}, tool:'broom'},
-  // 渡船頭站's station master: his own day at the station (window.__extPlan), not the house's
-  {id:'zhan', ext:1, look:{top:0x1f2a44,low:0x1f2a44,hair:0x1c1a18,hat:'cap',thin:1,h:1.0}, home:{x:-117.6,z:12.3}, tool:'broom'},
 ];
 const NPC={};
 for(const d of NPCS){ const g=npcFigure(d.look); scene.add(g); NPC_DYN.push(g);

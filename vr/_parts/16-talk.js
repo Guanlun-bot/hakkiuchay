@@ -57,7 +57,6 @@ function talkMenu(id){ const n=NPC[id], boss=isBoss(), back=[NT('ui.back'),()=>t
   if(boss&&ORDERS[id]) top.push([NT('ui.order'),()=>npcChoices(id,ORDERS[id]().concat([back]))]);
   npcChoices(id,top); }
 window.__npcTalk2=id=>{ const n=NPC[id], VRm=renderer.xr.isPresenting;
-  if(id==='zhan'&&window.__stnTalk) return window.__stnTalk();
   if(id==='li'&&n.pose==='pray'){ say2('li','li.pray'); return true; }
   if(id==='xu'&&n.lead){ npcChoices(id,[[NT('ui.stop'),()=>leadEnd(true)]]); return true; }
   if(id==='chun'&&n.carry==='cake'){ npcSay(id,npcLine('chun.tray')); return true; }

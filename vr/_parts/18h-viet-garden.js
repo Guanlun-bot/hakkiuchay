@@ -12,7 +12,7 @@
   const cyl=(r1,r2,h,m,x,y,z,tag,p=scene,seg=14)=>add(new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,seg),m),x,y,z,tag,p);
   const bx=(w,h,d,m,x,y,z,tag,p=scene)=>add(new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m),x,y,z,tag,p);
   const lathe=(pts,m,x,y,z,tag,p=scene,seg=24)=>add(new THREE.Mesh(new THREE.LatheGeometry(pts.map(([a,b])=>new THREE.Vector2(a,b)),seg),m),x,y,z,tag,p);
-  const rnd=(s=>()=>(s=(s*16807)%2147483647)/2147483647)(4242);
+  let rndS=4242; const rnd=()=>(rndS=(rndS*16807)%2147483647)/2147483647;
   const V3=(x,y,z)=>new THREE.Vector3(x,y,z);
   const month=()=>Number(new Date().toLocaleString('en-US',{timeZone:'Asia/Taipei',month:'numeric'}));
   const lumpy=(g,a0,a1)=>{ const a=g.attributes.position, K=new Map(); for(let i=0;i<a.count;i++){ const key=a.getX(i).toFixed(3)+','+a.getY(i).toFixed(3)+','+a.getZ(i).toFixed(3); if(!K.has(key)) K.set(key,a0+rnd()*(a1-a0)); const k=K.get(key); a.setXYZ(i,a.getX(i)*k,a.getY(i)*k,a.getZ(i)*k); } g.computeVertexNormals(); return g; };
@@ -342,9 +342,83 @@
     for(const [x,z,r] of LILY){ const m=new THREE.Mesh(new THREE.CircleGeometry(r,14,.3,Math.PI*2-.3),padM); m.rotation.x=-Math.PI/2; m.rotation.z=rnd()*6; add(m,x,P.wy+.004,z); }
     lathe([[0,0],[.025,.01],[.04,.035],[.03,.05]],M(0xf0b8c8,.5),17.55,P.wy+.01,12.2,null,scene,8);
 
+    /* ---- 池後的背景（試做，還沒選定）：網址加 ?rock=a｜b｜c 看三種樣子，不加就是現況。
+       a 竹林：沿兩面牆一道連續的竹叢，外高內低，前面一層矮灌木和蕨
+       b 粉牆：池後一道 L 型白灰矮牆當底，牆前幾竿疏竹、兩塊立石
+       c 遠山：池後牆角疊一列高的遠山石，往兩邊低下去，石後襯竹、石腳有蕨
+       每叢竹併成兩個網格（竿、葉），其餘不動的由 optimizeScene() 併掉 */
+    const BACK=(m=>m&&'abc'.includes(m)?m:'')(new URLSearchParams(location.search).get('rock')||'');
+    const bakeGeos=(geos,mat,p,cast=true)=>{ const m=new THREE.Mesh(mergeGeos(geos),mat); m.castShadow=cast; m.receiveShadow=true; p.add(m); for(const g of geos) g.dispose(); return m; };
+    function backdrop(kind){
+      const bambooTex=ctex(256,256,(g,w,h)=>{ g.clearRect(0,0,w,h); const Rr=(k=>()=>(k=(k*48271)%2147483647)/2147483647)(19);
+        g.strokeStyle='#6d7a3c'; g.lineWidth=2.5; g.beginPath(); g.moveTo(w/2,h); g.quadraticCurveTo(w*.54,h*.5,w*.47,h*.1); g.stroke();
+        for(let i=0;i<46;i++){ const y=h*(.08+.8*Rr()), x=w*(.5+(Rr()-.5)*.08), a=(Rr()<.5?-1:1)*(.35+Rr()*1.0), l=70+Rr()*50, wd=9+Rr()*5, c=Rr();
+          g.save(); g.translate(x,y); g.rotate(a); g.fillStyle=c<.35?'#42602f':c<.7?'#567a3c':c<.92?'#74934c':'#9a9850'; g.beginPath(); g.moveTo(0,0); g.quadraticCurveTo(wd,-l*.35,0,-l); g.quadraticCurveTo(-wd,-l*.35,0,0); g.fill(); g.restore(); } });
+      const lm=c=>new THREE.MeshStandardMaterial({map:bambooTex,color:c,emissive:c,emissiveMap:bambooTex,emissiveIntensity:0,alphaTest:.35,side:THREE.DoubleSide,roughness:.75});
+      const LV={}; Object.assign(LV,{dark:lm(0x8c9f8c),mid:lm(0xc2cfae)}); const culmM=M(0x7c8a44,.6);
+      ZL_ANIM.push(()=>{ const e=.03+.13*Math.min(1,SKY_DAY); for(const k in LV) LV[k].emissiveIntensity=e; });
+      // one clump of bamboo: thin culms that lean out and nod at the tip, sprays of narrow leaves from the lower third up
+      const bamboo=(x,z,h,n,rx,rz,tone,bare=.25,lean=[0,0])=>{ const g=group(x,0,z,0), cg=[], lg=[], up=V3(0,1,0);
+        for(let i=0;i<n;i++){ const a=rnd()*6.28, q=Math.sqrt(rnd()), bx0=Math.cos(a)*q*rx, bz0=Math.sin(a)*q*rz, H1=h*(.72+rnd()*.32), dx=(Math.cos(a)*.1+(rnd()-.5)*.16)*h*.5+lean[0], dz=(Math.sin(a)*.05+(rnd()-.5)*.1)*h*.5+lean[1];
+          const c=new THREE.CatmullRomCurve3([V3(bx0,0,bz0),V3(bx0+dx*.12,H1*.45,bz0+dz*.12),V3(bx0+dx*.45,H1*.85,bz0+dz*.45),V3(bx0+dx,H1,bz0+dz)]);
+          cg.push(new THREE.TubeGeometry(c,8,.008+rnd()*.005,5,false));
+          const m=Math.round(H1*(11+rnd()*3)); for(let k=0;k<m;k++){ const f=bare+(1-bare)*(k+rnd()*.6)/m, p=c.getPointAt(Math.min(1,f)), s=.4+rnd()*.2, gg=new THREE.PlaneGeometry(s,s,1,2), pa=gg.attributes.position;
+            gg.translate(0,s*.48,0); for(let v=0;v<pa.count;v++){ const t=pa.getY(v)/s; pa.setZ(v,-s*.3*t*t); }
+            gg.rotateX(-1.0-rnd()*1.25); gg.rotateY(rnd()*6.28); gg.computeVertexNormals(); gg.translate(p.x,p.y,p.z);
+            const na=gg.attributes.normal; for(let v=0;v<na.count;v++){ const nn=V3(na.getX(v),na.getY(v),na.getZ(v)); if(nn.y<0) nn.negate(); nn.lerp(up,.45).normalize(); na.setXYZ(v,nn.x,nn.y,nn.z); } lg.push(gg); } }
+        bakeGeos(cg,culmM,g); bakeGeos(lg,LV[tone],g); g.children.forEach(m=>m.userData=tag('vgbamboo')); pickables.push(...g.children); return sway(g,.012); };
+      // low, dark, rounded shrubs that hide the feet of the bamboo
+      const shrub=(x,z,s,c=0x35592c)=>{ const g=group(x,0,z,rnd()*6); pad(0,s*.45,0,s,c,g,t,12,.85); pad(0,s*.75,0,s*.75,c,g,t,8,.8); };
+      // 遠山石: tall split stones, grey and only thinly mossed, so they read as further away than the green hill in the pool
+      const farTex=ctex(256,256,(g,w,h)=>{ g.fillStyle='#7f827c'; g.fillRect(0,0,w,h); const Rr=(k=>()=>(k=(k*48271)%2147483647)/2147483647)(83);
+        for(let k=0;k<700;k++){ const v=Rr(); g.fillStyle=v<.5?`rgba(66,68,64,${.08+Rr()*.16})`:`rgba(168,170,160,${.08+Rr()*.16})`; g.beginPath(); g.ellipse(Rr()*w,Rr()*h,3+Rr()*14,4+Rr()*22,(Rr()-.5)*.9,0,7); g.fill(); }
+        for(let k=0;k<46;k++){ g.strokeStyle=`rgba(44,46,43,${.25+Rr()*.4})`; g.lineWidth=.8+Rr()*1.8; g.beginPath(); let x=Rr()*w, y=Rr()*h; g.moveTo(x,y); for(let q=0;q<4;q++){ x+=(Rr()-.5)*26; y+=8+Rr()*18; g.lineTo(x,y); } g.stroke(); } });
+      const farM=std(farTex,1,1,{roughness:1}), farMoss=std(mossTex,2,2,{roughness:1,color:0xa9bba2});
+      const peak=(x,z,h,r,ry,base=0,moss=.5)=>{ const geo=new THREE.IcosahedronGeometry(1,5), a=geo.attributes.position, S=[rnd()*9,rnd()*9,rnd()*9];
+        for(let i=0;i<a.count;i++){ let px=a.getX(i), py=a.getY(i), pz=a.getZ(i); const an=Math.atan2(pz,px), u=(py+1)/2;       // u: 0 foot – 1 summit
+          const top=1-.3*Math.max(0,Math.sin(an+S[1]))-.16*Math.max(0,Math.sin(an*2+S[2]));                    // the summit is broken off at a slant
+          const taper=1-.42*Math.pow(u,1.6), ribs=1+.17*Math.sin(an*2+S[0]+u*2.2)+.1*Math.sin(an*5+S[1]+Math.sin(u*6)*1.2)+.045*Math.sin(an*11-u*5+S[2]), steps=1+.1*Math.sin(u*9+an*1.7+S[2])+.05*Math.sin(u*21-an*2+S[0]);
+          const rad=Math.pow(Math.max(0,1-py*py),.22)/Math.max(.001,Math.hypot(px,pz)), k=rad*taper*ribs*steps; if(u>.55) py-=(u-.55)*1.6*(1-top);
+          a.setXYZ(i,px*k,py,pz*k); }
+        geo.computeVertexNormals(); smoothN(geo); { const p2=geo.attributes.position, uv=geo.attributes.uv; for(let i=0;i<p2.count;i++) uv.setXY(i,(Math.atan2(p2.getZ(i),p2.getX(i)))*.6,p2.getY(i)*h*.45); }
+        for(let i=0;i<a.count;i+=3){ const uv=geo.attributes.uv, u0=[0,1,2].map(j=>uv.getX(i+j)); if(Math.max(...u0)-Math.min(...u0)>1.8) for(let j=0;j<3;j++) if(u0[j]<0) uv.setX(i+j,u0[j]+3.77); }
+        const o=add(new THREE.Mesh(geo,farM),x,base+h/2-.04,z,t); o.scale.set(r*1.15,h/2,r); o.rotation.y=ry;
+        const mc=capOf(geo,r*1.15,h/2,r,base+h/2,(ny,wy,hs)=>ny+(hs-.5)*.35>moss,.012); if(mc){ const m=new THREE.Mesh(smoothN(mc),farMoss); m.receiveShadow=true; o.add(m); } return o; };
+
+      if(kind==='a'){
+        // back row tall and dark, front row lower and lighter: one unbroken screen, highest in the corner
+        for(const [x,z,h] of [[14.2,12.05,1.8],[14.2,12.75,2.25],[14.2,13.55,2.55],[14.2,14.35,2.8],[14.35,15.2,2.95]]) bamboo(x,z,h,15,.18,.42,'dark',.18,[.06,-.02]);
+        for(const [x,h] of [[15.25,2.8],[16.1,2.5],[16.95,2.15],[17.75,1.8]]) bamboo(x,15.2,h,15,.42,.05,'dark',.18,[0,-.12]);
+        for(const [x,z,h] of [[14.48,12.55,1.35],[14.48,13.9,1.65],[14.6,15.1,1.9]]) bamboo(x,z,h,9,.1,.38,'mid',.15,[.08,0]);
+        for(const [z,s] of [[11.8,.28],[12.35,.33],[12.95,.27],[13.5,.34],[14.1,.29],[14.65,.34]]) shrub(14.5,z,s,z*10%2<1?0x35592c:0x476f35);
+      }
+      if(kind==='b'){
+        const lime=std(ctex(512,512,(g,w,h)=>{ g.fillStyle='#e6e1d5'; g.fillRect(0,0,w,h); const Rr=(k=>()=>(k=(k*48271)%2147483647)/2147483647)(41);
+          for(let k=0;k<240;k++){ g.fillStyle=Rr()<.5?`rgba(200,192,176,${.05+Rr()*.12})`:`rgba(246,243,236,${.06+Rr()*.14})`; g.beginPath(); g.ellipse(Rr()*w,Rr()*h,20+Rr()*60,8+Rr()*30,Rr()*3,0,7); g.fill(); } }),1,1,{roughness:.95});
+        const capT=M(0x9a5238,.8), foot=M(0x7d7a72,.95), HH=1.9, x0=14.16, z1=15.23;
+        bx(.12,HH,z1-11.5,lime,x0,HH/2,(z1+11.5)/2,t); bx(18.3-x0,HH,.1,lime,(18.3+x0)/2,HH/2,z1,t);
+        bx(.15,.32,z1-11.5,foot,x0,.16,(z1+11.5)/2); bx(18.3-x0,.32,.13,foot,(18.3+x0)/2,.16,z1);
+        bx(.26,.05,z1-11.4,capT,x0,HH+.025,(z1+11.4)/2); bx(18.4-x0,.05,.2,capT,(18.4+x0)/2,HH+.025,z1-.02); bx(.14,.05,z1-11.4,capT,x0,HH+.07,(z1+11.4)/2); bx(18.4-x0,.05,.11,capT,(18.4+x0)/2,HH+.07,z1);
+        bamboo(14.42,14.75,2.5,8,.1,.3,'mid',.3,[.12,-.05]); bamboo(14.42,12.15,1.7,5,.08,.2,'mid',.35,[.1,0]); bamboo(17.6,15.1,1.95,5,.2,.05,'mid',.35,[0,-.1]);
+        peak(14.55,13.75,1.35,.22,.4); peak(14.5,13.35,.8,.17,1.6); shrub(14.48,13.0,.2); shrub(14.5,14.2,.22,0x476f35);
+      }
+      if(kind==='c'){
+        // the range: highest in the corner, stepping down along both walls, sitting on and behind the back rim
+        for(const [x,z,h,r,ry] of [[14.5,14.98,2.35,.48,.3],[15.05,15.12,1.85,.36,1.9],[14.56,14.32,1.85,.42,2.6],[15.6,15.2,1.35,.32,.8],[14.6,13.66,1.4,.38,4.1],[16.12,15.2,.98,.28,3.3],[14.58,13.08,1.05,.32,1.2],[16.6,15.18,.72,.22,5.0],[14.55,12.58,.72,.25,.2],[14.92,14.62,.98,.24,3.7]]) peak(x,z,h,r,ry);
+        for(const [x,z,h,n] of [[14.12,14.3,2.75,14],[14.12,13.4,2.5,15],[14.14,12.6,2.15,15],[14.14,12.15,1.65,8],[14.15,15.25,3.0,16]]) bamboo(x,z,h,n,.1,.45,'dark',.5,[-.04,0]);
+        for(const [x,h,n] of [[15.1,2.85,14],[15.9,2.6,15],[16.75,2.2,15],[17.5,1.75,9]]) bamboo(x,15.22,h,n,.45,.04,'dark',.42,[0,0]);
+        for(const [z,s] of [[12.45,.27],[12.0,.23]]) shrub(14.5,z,s,z>12.2?0x35592c:0x476f35);
+        for(const [x,z,s] of [[14.95,14.72,1.0],[15.75,14.95,.9],[14.82,13.6,.85],[16.75,14.98,.85],[14.8,13.05,.8]]) fernClump(x,H+.03,z,s,7,.45);
+        // a breath of mist between the pool's hill and the range
+        const mm=new THREE.SpriteMaterial({map:ctex(128,64,(g,w,h)=>{ const gr=g.createRadialGradient(64,32,2,64,32,32); gr.addColorStop(0,'rgba(236,242,240,.5)'); gr.addColorStop(1,'rgba(236,242,240,0)'); g.setTransform(2,0,0,1,-64,0); g.fillStyle=gr; g.fillRect(0,0,w,h); g.setTransform(1,0,0,1,0,0); }),transparent:true,depthWrite:false,opacity:.3});
+        for(const [x,z,y,w] of [[15.15,14.6,.95,1.5],[15.9,14.85,.75,1.2],[14.9,13.7,.75,1.1]]){ const m=new THREE.Sprite(mm); m.scale.set(w,.38,1); m.position.set(x,y,z); scene.add(m); ZL_DYN.push(m); }
+      }
+    }
+
     /* ---- behind the pool: 觀音棕竹 along the 南廳 wall and the 西廂 wall, a quiet green ground for the rocks; the rim softened with moss and ferns */
-    for(const [x,z] of [[14.3,12.3],[14.3,13.45],[14.3,14.6],[15.0,15.3],[15.95,15.32],[16.95,15.3],[17.85,15.32]]){ const g=rhapis(x,z,tag('vgbamboo'),null); g.scale.setScalar(.85+rnd()*.3); sway(g,.03); }
+    for(const [x,z] of [[14.3,12.3],[14.3,13.45],[14.3,14.6],[15.0,15.3],[15.95,15.32],[16.95,15.3],[17.85,15.32]]){ const g=rhapis(x,z,tag('vgbamboo'),null); g.scale.setScalar(.85+rnd()*.3); if(BACK) scene.remove(g); else sway(g,.03); }
     OB(13.95,14.65,11.6,15.45);
+    if(BACK){ const keepS=rndS; rndS=777; backdrop(BACK); rndS=keepS; }
     for(const [x,z] of [[14.65,15.15],[18.25,15.15],[14.65,11.55]]) for(let i=0;i<5;i++){ const m=new THREE.Mesh(new THREE.SphereGeometry(.05+rnd()*.05,8,5),rnd()<.4?mossLt:mossM); m.scale.y=.3; m.position.set(x+(x<16?1:-1)*(.08+rnd()*.3),H+.035,z+(z>13?-1:1)*(.05+rnd()*.25)); scene.add(m); }
     for(let i=0;i<14;i++){ const along=rnd(), m=new THREE.Mesh(new THREE.SphereGeometry(.03+rnd()*.03,8,5),mossM); m.scale.y=.3; m.position.set(P.x0+.1+along*(W-.2),H+.035,P.z1-.06-rnd()*.25); scene.add(m); }
     fernClump(14.92,H+.02,15.0,1.1,8,.45); fernClump(18.0,H+.02,15.0,1.0,8,.45); fernClump(14.85,H+.02,13.2,.9,7,.45);     // ferns on the rim, arching over into the water

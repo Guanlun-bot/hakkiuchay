@@ -619,7 +619,7 @@ window.__ZT=ZT; window.__inZT=p=>p.x>-13.8&&p.x<-5.8&&p.z>4.68&&p.z<14.92;
       if(d.o==='pj'){ if(d.for&&snapFor.has(d.for)){ clearTimeout(snapFor.get(d.for)); snapFor.delete(d.for); } if(d.for&&d.for!==MY_PID) return; if(d.yt) FY.take(d.yt); take(d); }
       if(d.o==='yt') FY.take(d,from); }; }
   let refs=null;
-  function openProj(){ const C=window.__cls; if(!C||!C.shell) return; if(renderer.xr.isPresenting){ toast(NT('cls.vr',0)); return; }
+  function openProj(){ const C=window.__cls; if(!C||!C.shell) return;
     const {box,bar}=C.shell(NT('ft.proj',0)); C.setMode('ftproj');
     const sp=document.createElement('span'); sp.className='sp'; bar.append(sp,C.btn(NT('cls.ui',1),()=>{ refs=null; C.close(); }));
     const r1=document.createElement('div'); r1.className='row'; const fi=document.createElement('input'); fi.type='file'; fi.accept='.pdf,.pptx,image/*'; fi.hidden=true;

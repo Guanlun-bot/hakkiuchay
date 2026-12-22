@@ -64,9 +64,7 @@ const TMAP=(()=>{ let open=false, fr=null, timer=0; const SRC=new URL('douan-map
   const st=document.createElement('style'); st.textContent=`#tmap{position:fixed;inset:4vh 4vw;z-index:55;display:none;flex-direction:column;background:var(--paper,#f4f1ea);color:var(--ink,#2b2622);border:1px solid rgba(0,0,0,.25);box-shadow:0 10px 40px rgba(0,0,0,.35);font-family:"Noto Serif TC",serif}
     #tmap.on{display:flex} #tmap .tm-head{display:flex;align-items:baseline;gap:1em;padding:.5em .9em;border-bottom:1px solid rgba(0,0,0,.15)} #tmap .tm-head b{font-size:1.1em;letter-spacing:.15em} #tmap .tm-head span{font-size:.8em;opacity:.7;flex:1}
     #tmap .tm-x{font:inherit;background:none;border:1px solid rgba(0,0,0,.3);padding:.15em .8em;cursor:pointer;color:inherit}
-    #tmap .tm-body{flex:1;display:flex;min-height:0} #tmap iframe{flex:1;width:100%;height:100%;border:0;background:#d9d3c0}
-    @media (max-width:700px){ #tmap{inset:0} }
-    #flybtns{position:fixed;left:10px;bottom:150px;z-index:40;display:flex;flex-direction:column;gap:6px} #flybtns button{font:14px "Noto Serif TC",serif;padding:.45em .7em;background:rgba(244,241,234,.85);border:1px solid rgba(0,0,0,.25);color:#2b2622}`;
+    #tmap .tm-body{flex:1;display:flex;min-height:0} #tmap iframe{flex:1;width:100%;height:100%;border:0;background:#d9d3c0}`;
   document.head.appendChild(st);
   const send=()=>{ if(!open||!fr||!fr.contentWindow) return; try{ fr.contentWindow.postMessage({type:'hakkiuchay:player',x:+ME.x.toFixed(1),z:+ME.z.toFixed(1),yaw:+(ME.yaw||0).toFixed(3)},location.origin); }catch{} };
   addEventListener('message',e=>{ if(!fr||e.source!==fr.contentWindow||e.origin!==location.origin) return; const m=e.data||{};
@@ -90,7 +88,7 @@ const FLY={last:0,up:false,down:false};
 const setFly=on=>{ if(!!on===ME.fly) return;
   if(on){ if(ME.seat>=0) standUp(); ME.fly=true; ME.fy=(ME.eye||floorY(ME.x,ME.z)+1.6)+.4; ME.jv=0; ME.jy=0; if(ME.crouch) ME.crouch=false; toast(NT('fly.on'),5000); }
   else { if(!walkable(ME.x,ME.z)){ toast(NT('fly.nofloor'),3500); return; } ME.fly=false; ME.eb=ME.fy; toast(NT('fly.off'),2000); }
-  flyBtns(); pushPresence(true); };
+  pushPresence(true); };
 window.__setFly=setFly;
 addEventListener('keydown',e=>{ if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT'||e.target.tagName==='TEXTAREA') return; if(!window.__entered) return;
   if(e.key===' '){ const now=e.timeStamp||performance.now(); if(!e.repeat&&now-FLY.last<320){ FLY.last=0; FLY.up=false; setFly(!ME.fly); e.preventDefault(); e.stopImmediatePropagation(); return; } if(!e.repeat) FLY.last=now;
@@ -100,16 +98,9 @@ addEventListener('keydown',e=>{ if(e.target.tagName==='INPUT'||e.target.tagName=
 addEventListener('keyup',e=>{ if(e.key===' ') FLY.up=false; if(e.key.toLowerCase()==='z') FLY.down=false; });
 addEventListener('blur',()=>{ FLY.up=FLY.down=false; });
 window.__flyStep=dt=>{ const v=(keys.has('shift')?40:8)*dt; if(FLY.up) ME.fy+=v; if(FLY.down) ME.fy-=v; const fl=floorY(ME.x,ME.z)+.9; if(ME.fy<fl) ME.fy=fl; if(ME.fy>3500) ME.fy=3500; };
-// phones: buttons for the map and for flying (hold ▲ ▼ to climb and sink)
-const FB=document.createElement('div'); FB.id='flybtns'; if(isTouch) document.body.appendChild(FB);
-function flyBtns(){ if(!isTouch) return; FB.innerHTML=`<button type="button" data-k="map">${esc(NT('tmap.btn')||'地圖')}</button><button type="button" data-k="fly">${esc(NT('fly.btn',ME.fly?1:0)||'飛行')}</button>`+(ME.fly?`<button type="button" data-k="up">▲</button><button type="button" data-k="down">▼</button>`:''); }
-FB.addEventListener('click',e=>{ const k=e.target.dataset&&e.target.dataset.k; if(k==='map') TMAP.toggle(); if(k==='fly') setFly(!ME.fly); });
-for(const [ev,on] of [['pointerdown',true],['pointerup',false],['pointerleave',false],['pointercancel',false]]) FB.addEventListener(ev,e=>{ const k=e.target.dataset&&e.target.dataset.k; if(k==='up') FLY.up=on; if(k==='down') FLY.down=on; });
-flyBtns(); FB.style.display='none';
-// each frame: the buttons only once inside; the sky's sun and moon go with the eye; the near plane opens out up high
+// each frame: the sky's sun and moon go with the eye; the near plane opens out up high
 const _sd=new THREE.Vector3(), _cp=new THREE.Vector3(); let nearNow=camera.near;
-ZL_ANIM.push(()=>{ FB.style.display=window.__entered&&!renderer.xr.isPresenting?'flex':'none';
-  camera.getWorldPosition(_cp);
+ZL_ANIM.push(()=>{ camera.getWorldPosition(_cp);
   _sd.copy(daylight.position).sub(daylight.target.position).normalize(); sunDisk.position.copy(_sd).multiplyScalar(86).add(_cp);
   if(moon.userData.lastSet&&moon.position.equals(moon.userData.lastSet)) _sd.copy(moon.position).sub(moon.userData.lastCam); else _sd.copy(moon.position).sub(skyCenter);
   const mr=_sd.length()||1; _sd.multiplyScalar(1/mr); moon.position.copy(_sd).multiplyScalar(mr).add(_cp); moon.userData.lastSet=moon.position.clone(); moon.userData.lastCam=_cp.clone();

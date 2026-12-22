@@ -144,7 +144,7 @@ addEventListener('resize',()=>{ camera.aspect=innerWidth/innerHeight; baseFov=fo
 
 /* ---------------- boot ---------------- */
 canvas.focus();
-toast(isTouch?'拖曳看四周・右下角：聊天、跑、跳、蹲':'點畫面鎖定視角・滑鼠轉頭・右鍵+滾輪放大・左鍵互動/揮拳・V 第三人稱・W A S D 移動・Shift 跑・空白鍵跳・Z 蹲・M 麥克風・C 抽菸・Enter 聊天'+(myName==='訪客'?'・按「名字・裝扮」讓同伴認得你':''),9000);
+toast('點畫面鎖定視角・滑鼠轉頭・右鍵+滾輪放大・左鍵互動/揮拳・V 第三人稱・W A S D 移動・Shift 跑・空白鍵跳・Z 蹲・M 麥克風・C 抽菸・Enter 聊天'+(myName==='訪客'?'・按「名字・裝扮」讓同伴認得你':''),9000);
 renderPeople();
 $('#bPlan').onclick=()=>setView('plan'); $('#bSmoke').onclick=()=>toggleSmoke(); $('#bThird').onclick=()=>toggleThirdPerson(); $('#bEntry').onclick=()=>setView('entry');
 $('#pzIn').onclick=()=>planZoom(.8); $('#pzOut').onclick=()=>planZoom(1.25); $('#pTop').onclick=()=>{ VIEW.theta=Math.PI/2; VIEW.phi=.001; }; $('#pWalk').onclick=()=>setView('walk');

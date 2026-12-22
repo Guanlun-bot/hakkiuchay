@@ -83,7 +83,7 @@ const planClip=[new THREE.Plane(new THREE.Vector3(0,-1,0),2.35)];
 const planFill=new THREE.AmbientLight(0xfff1dc,0); scene.add(planFill);
 function setView(mode){ closePanel(); if(mode!=='plan'&&PLAN_FOG){ PLAN_FOG=false; updateSky(); }
   if(mode==='plan'){ if(document.pointerLockElement===canvas) document.exitPointerLock(); if(ME.seat>=0) standUp(); ME.path=[]; VIEW.mode='plan'; VIEW.theta=Math.PI/2; VIEW.phi=.001; VIEW.r=62; VIEW.target.set(19.6,0,courtAxis); PLAN_FOG=true; updateSky(); renderer.clippingPlanes=planClip; planFill.intensity=1.1; $('#planbar').classList.remove('hide');
-    toast(isTouch?'俯視平面：拖曳旋轉・按＋－縮放':'俯視平面：拖曳旋轉・滾輪縮放・按 W A S D 回到行走',8000); }
+    toast('俯視平面：拖曳旋轉・滾輪縮放・按 W A S D 回到行走',8000); }
   else { VIEW.mode='walk'; renderer.clippingPlanes=[]; planFill.intensity=0; $('#planbar').classList.add('hide'); }
   if(mode==='entry'){ if(ME.seat>=0) standUp(); ME.path=[]; { let x=51.3, z=courtAxis; for(let k=0;k<30;k++){ const xx=50.5+Math.random()*1.6, zz=courtAxis+(Math.random()-.5)*6; if(walkable(xx,zz)){ x=xx; z=zz; break; } } ME.x=x; ME.z=z; } ME.yaw=Math.PI/2; ME.pitch=-.02; ME.targetYaw=null; pushPresence();
     toast((VRT.entry&&String(VRT.entry.body||'').trim())||'學鳩齋門前。走過第一進的埕，穿過過廳是第二進，再往北穿過南廳就是第三進：東廂學鳩齋、西廂知了間，正面是龍江衍派正廳。按「宅院平面」看大家在哪。',9000); } }
@@ -92,19 +92,18 @@ function applyCamera(){
     rig.position.set(t.x+VIEW.r*sp*Math.sin(VIEW.theta),0,t.z+VIEW.r*sp*Math.cos(VIEW.theta)); rig.rotation.y=VIEW.theta;
     camera.position.set(0,VIEW.r*Math.cos(VIEW.phi),0); camera.rotation.set(-(Math.PI/2-VIEW.phi),0,0); return; }
   rig.position.set(ME.x,0,ME.z); rig.rotation.y=ME.yaw;
-  const bob=(!renderer.xr.isPresenting&&ME.seat<0&&!(ME.jy>0))?(ME.bobY||0):0;
-  if(!renderer.xr.isPresenting){
-    if(VIEW.thirdPerson){
-      const dist=2.25, p=Math.max(-0.55,Math.min(0.85,ME.pitch));
-      const camY=Math.max(0.45,ME.eye+0.42-Math.sin(p)*1.25+bob);
-      const camZ=Math.max(0.9,Math.cos(p)*dist);
-      camera.position.set(0,camY,camZ);
-      camera.rotation.set(p*0.65-0.12,0,0);
-    } else {
-      camera.position.set(0,ME.eye+bob,0); camera.rotation.set(ME.pitch,0,0);
-    }
-  } }
-function planDrag(dx,dy){ const k=isTouch?.006:.0042; VIEW.theta-=dx*k; VIEW.phi=Math.max(.001,Math.min(1.3,VIEW.phi+dy*k)); }
+  const bob=(ME.seat<0&&!(ME.jy>0))?(ME.bobY||0):0;
+  if(VIEW.thirdPerson){
+    const dist=2.25, p=Math.max(-0.55,Math.min(0.85,ME.pitch));
+    const camY=Math.max(0.45,ME.eye+0.42-Math.sin(p)*1.25+bob);
+    const camZ=Math.max(0.9,Math.cos(p)*dist);
+    camera.position.set(0,camY,camZ);
+    camera.rotation.set(p*0.65-0.12,0,0);
+  } else {
+    camera.position.set(0,ME.eye+bob,0); camera.rotation.set(ME.pitch,0,0);
+  }
+}
+function planDrag(dx,dy){ const k=.0042; VIEW.theta-=dx*k; VIEW.phi=Math.max(.001,Math.min(1.3,VIEW.phi+dy*k)); }
 function planZoom(f){ VIEW.r=Math.max(4,Math.min(44,VIEW.r*f)); }
 
 
@@ -356,11 +355,11 @@ function sit(si){ const s=SEATS[si]; if(occupied(si)&&!(window.__npcYield&&windo
 
 /* ---------------- input ---------------- */
 const keys=new Set();
-addEventListener('keydown',e=>{ if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT') return; if(e.key==='Enter'&&!e.repeat){ e.preventDefault(); openChat(); return; } if(e.key===' '){ e.preventDefault(); if(!e.repeat) doJump(); return; } if(e.key.toLowerCase()==='e'&&!e.repeat){ if(panel.classList.contains('open')||!$('#reader').classList.contains('hide')){ closePanel(); closeReader(); if(ctrlMode==='fps'&&!locked()&&VIEW.mode==='walk'&&!renderer.xr.isPresenting) try{ canvas.requestPointerLock?.()?.catch(()=>{}); }catch{} } else if(VIEW.mode==='walk'&&window.__entered&&!renderer.xr.isPresenting){ applyCamera(); camera.updateWorldMatrix(true,false); click(innerWidth/2,innerHeight/2); } return; } if(e.key.toLowerCase()==='z'&&!e.repeat){ toggleCrouch(); return; } if(e.key.toLowerCase()==='v'&&!e.repeat){ toggleThirdPerson(); return; } if(e.key.toLowerCase()==='c'&&!e.repeat){ toggleSmoke(); return; } if(e.key.toLowerCase()==='m'&&!e.repeat){ window.__toggleVoiceMic?.(); return; } if(e.key==='F2'){ e.preventDefault(); toggleDiag(); return; } keys.add(e.key.toLowerCase()); if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(e.key.toLowerCase())){ if(VIEW.mode==='plan') setView('walk'); ME.path=[]; if(ME.seat>=0) standUp(); } if(e.key==='Escape'){ closePanel(); closeReader(); } });
+addEventListener('keydown',e=>{ if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT') return; if(e.key==='Enter'&&!e.repeat){ e.preventDefault(); openChat(); return; } if(e.key===' '){ e.preventDefault(); if(!e.repeat) doJump(); return; } if(e.key.toLowerCase()==='e'&&!e.repeat){ if(panel.classList.contains('open')||!$('#reader').classList.contains('hide')){ closePanel(); closeReader(); if(ctrlMode==='fps'&&!locked()&&VIEW.mode==='walk') try{ canvas.requestPointerLock?.()?.catch(()=>{}); }catch{} } else if(VIEW.mode==='walk'&&window.__entered){ applyCamera(); camera.updateWorldMatrix(true,false); click(innerWidth/2,innerHeight/2); } return; } if(e.key.toLowerCase()==='z'&&!e.repeat){ toggleCrouch(); return; } if(e.key.toLowerCase()==='v'&&!e.repeat){ toggleThirdPerson(); return; } if(e.key.toLowerCase()==='c'&&!e.repeat){ toggleSmoke(); return; } if(e.key.toLowerCase()==='m'&&!e.repeat){ window.__toggleVoiceMic?.(); return; } if(e.key==='F2'){ e.preventDefault(); toggleDiag(); return; } keys.add(e.key.toLowerCase()); if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(e.key.toLowerCase())){ if(VIEW.mode==='plan') setView('walk'); ME.path=[]; if(ME.seat>=0) standUp(); } if(e.key==='Escape'){ closePanel(); closeReader(); } });
 addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
 addEventListener('blur',()=>{ keys.clear(); isRightMouseDown=false; });
 const aim=document.getElementById('aim');
-/* ---- the four-corner HUD: the almanac folds open for the lights and weather; on phones the actions fold into one button;
+/* ---- the four-corner HUD: the almanac folds open for the lights and weather;
    晝／夜: by default the colours follow the time of day in Taipei; pressing the button sets day or night (sky, lamps and
    the HUD) for this visit only */
 var SKY_FORCE=null;
@@ -385,7 +384,7 @@ var SKY_FORCE=null;
 const locked=()=>document.pointerLockElement===canvas;
 document.addEventListener('pointerlockchange',()=>{ drag=null; keys.clear(); aim.hidden=!locked(); });
 document.addEventListener('mousemove',e=>{
-  if(!locked()||VIEW.mode!=='walk'||renderer.xr.isPresenting) return;
+  if(!locked()||VIEW.mode!=='walk') return;
   ME.targetYaw=null;
   ME.yaw-=e.movementX*.0025;
   ME.pitch=Math.max(-1.25,Math.min(1.2,ME.pitch-e.movementY*.0025));
@@ -397,17 +396,17 @@ for(const id of ['bName','voice-toggle','voice-mute']){
 let drag=null;
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
 canvas.addEventListener('pointerdown',e=>{ canvas.focus();
-  if(e.pointerType==='mouse'&&e.button===2&&VIEW.mode==='walk'&&window.__entered&&!renderer.xr.isPresenting){
+  if(e.pointerType==='mouse'&&e.button===2&&VIEW.mode==='walk'&&window.__entered){
     isRightMouseDown=true;
     if(locked()&&myDrink>=0&&!(mySip&&(Date.now()-mySip.a)<2000)) takeSip();
     return;
   }
-  if(e.pointerType==='mouse'&&e.button===0&&VIEW.mode==='walk'&&window.__entered&&!renderer.xr.isPresenting){
+  if(e.pointerType==='mouse'&&e.button===0&&VIEW.mode==='walk'&&window.__entered){
     if(locked()){ applyCamera(); camera.updateWorldMatrix(true,false); tryPunchCharacter(); return; }
     if(ctrlMode==='fps'&&canvas.requestPointerLock){ try{ canvas.requestPointerLock()?.catch(()=>{}); return; }catch{} }
   }
   drag={id:e.pointerId,x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,t:performance.now()}; canvas.setPointerCapture(e.pointerId); });
-canvas.addEventListener('pointermove',e=>{ if(locked()) return; if(!drag||drag.id!==e.pointerId) { hover(e); return; } const dx=e.clientX-drag.x, dy=e.clientY-drag.y; drag.x=e.clientX; drag.y=e.clientY; if(VIEW.mode==='plan'){ planDrag(dx,dy); return; } const k=isTouch?0.006:0.0042; ME.yaw+=dx*k; ME.pitch=Math.max(-1.25,Math.min(1.2,ME.pitch+dy*k)); });
+canvas.addEventListener('pointermove',e=>{ if(locked()) return; if(!drag||drag.id!==e.pointerId) { hover(e); return; } const dx=e.clientX-drag.x, dy=e.clientY-drag.y; drag.x=e.clientX; drag.y=e.clientY; if(VIEW.mode==='plan'){ planDrag(dx,dy); return; } const k=0.0042; ME.yaw+=dx*k; ME.pitch=Math.max(-1.25,Math.min(1.2,ME.pitch+dy*k)); });
 canvas.addEventListener('pointerup',e=>{ if(e.button===2) isRightMouseDown=false; if(!drag||drag.id!==e.pointerId) return; const moved=Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy); const dt=performance.now()-drag.t; drag=null; if(moved<8&&dt<600) click(e.clientX,e.clientY); });
 canvas.addEventListener('pointercancel',()=>{ drag=null; isRightMouseDown=false; });
 const ray=new THREE.Raycaster(); const ndc=new THREE.Vector2();
@@ -416,7 +415,7 @@ const aimAction=document.getElementById('aim-action');
 const aimLabels={kissa:'使用',npc:'交談',seat:'入座',door:'操作門扇',shoji:'開關障子',shelf:'看書',case:'看書',post:'閱讀文章',irori:'使用囲炉裏',gongfu:'泡工夫茶',modern:'使用茶席',coffee:'點咖啡',record:'操作唱片機',vivlamp:'調整雨林燈管亮度'};
 let nextAimCheck=0;
 function updateAimHint(){
-  if(!locked()||VIEW.mode!=='walk'||renderer.xr.isPresenting||utility.open||panel.classList.contains('open')||!document.getElementById('reader').classList.contains('hide')){
+  if(!locked()||VIEW.mode!=='walk'||utility.open||panel.classList.contains('open')||!document.getElementById('reader').classList.contains('hide')){
     aimAction.hidden=true; return;
   }
   const now=performance.now();
@@ -428,13 +427,13 @@ function updateAimHint(){
   aimAction.hidden=!label;
   if(label&&aimAction.textContent!=='按 E '+label) aimAction.textContent='按 E '+label;
 }
-function hover(e){ if(isTouch) return; const h=pickAt(e.clientX,e.clientY); const t=h&&h.object.userData.type; canvas.style.cursor=(t&&t!=='block')?'pointer':'grab'; }
+function hover(e){ const h=pickAt(e.clientX,e.clientY); const t=h&&h.object.userData.type; canvas.style.cursor=(t&&t!=='block')?'pointer':'grab'; }
 const marker=new THREE.Mesh(new THREE.RingGeometry(0.16,0.22,32),new THREE.MeshBasicMaterial({color:0xfff0c8,transparent:true,opacity:0,depthWrite:false})); marker.rotation.x=-Math.PI/2; scene.add(marker);
 function click(cx,cy){ const h=pickAt(cx,cy); if(!h) return;
   act(h); }
 canvas.addEventListener('wheel',e=>{
   if(VIEW.mode==='plan'){ e.preventDefault(); planZoom(Math.exp(e.deltaY*.0012)); return; }
-  if(VIEW.mode==='walk'&&isRightMouseDown&&!renderer.xr.isPresenting){
+  if(VIEW.mode==='walk'&&isRightMouseDown){
     e.preventDefault();
     const step=Math.min(12,Math.max(4,Math.abs(e.deltaY)*0.06));
     if(e.deltaY<0) targetFov=Math.max(minFov,targetFov-step);
@@ -549,7 +548,7 @@ function showBook(i){ const b=BOOKS[i]; const body=openPanel('獺祭魚書庫',`
   ${(()=>{ const q=encodeURIComponent((b[0]+' '+(b[1]||'')).trim()), qt=encodeURIComponent(b[0]);
     return [['Google 圖書（試閱）','https://www.google.com/search?tbm=bks&q='+q],['Internet Archive（公版、借閱）','https://archive.org/search?query='+qt],['博客來','https://search.books.com.tw/search/query/key/'+qt],['獺祭魚書庫（你的電子書）','https://otterslibrary.pages.dev/']]
       .map(([n,u])=>`<a class="btn" href="${u}" target="_blank" rel="noopener">${n}</a>`).join(''); })()}</div>`);
-  body.querySelector('#goBook').onclick=()=>{ walkToBook(i); if(isTouch) closePanel(); };
+  body.querySelector('#goBook').onclick=()=>{ walkToBook(i); };
   body.querySelector('#sameShelf').onclick=()=>showCase(bookIndex.get(i).ci); }
 function bindList(el){ el.addEventListener('click',e=>{ const li=e.target.closest('li[data-b]'); if(li){ const i=+li.dataset.b; showBook(i); walkToBook(i); } }); }
 function showCase(ci){ const C=CASES[ci]; const all=C.cats.flatMap(([n,l])=>l); const subs=[...new Set(all.map(i=>BOOKS[i][5]||BOOKS[i][4]))];
@@ -569,7 +568,7 @@ function showCab(ci){ const c=CAB[ci]; const body=openPanel(c.name,`<ul class="l
 function showPosts(){ const body=openPanel('學鳩齋文章',CAB.map(c=>`<div class="sec" style="border-color:${c.col}">${c.name}</div><ul class="list">${postItems(c.cat)}</ul>`).join('')+`<p class="meta" style="margin-top:14px">櫃子在書齋東牆。文章來自學鳩齋網站，網站更新後重新產生這一頁就會同步。</p>`);
   body.onclick=e=>{ const li=e.target.closest('li[data-p]'); if(li) openReader(+li.dataset.p); }; }
 function showSeats(){ const rows=SEATS.map((s,i)=>{ const who=occupant(i); return `<li data-s="${i}"><div class="bt">${esc(seatLabel(i))}</div><div class="ba">${who?esc(who)+' 坐著':'空位'}</div></li>`; }).join('');
-  const body=openPanel('找位子',`<p class="meta">坐下後可以開始 25 分鐘專注計時，在齋裡的人會看到彼此在專注還是休息。</p><ul class="list">${rows}</ul>`); body.querySelector('.list').onclick=e=>{ const li=e.target.closest('li[data-s]'); if(li){ sit(+li.dataset.s); if(isTouch) closePanel(); } }; }
+  const body=openPanel('找位子',`<p class="meta">坐下後可以開始 25 分鐘專注計時，在齋裡的人會看到彼此在專注還是休息。</p><ul class="list">${rows}</ul>`); body.querySelector('.list').onclick=e=>{ const li=e.target.closest('li[data-s]'); if(li){ sit(+li.dataset.s); } }; }
 $('#bBooks').onclick=showSearch; $('#bPosts').onclick=showPosts; $('#bSeat').onclick=showSeats;
 $('#bName').onclick=()=>{ if(window.__openGate){ window.__openGate(); return; } const body=openPanel('改名',`<input class="srch" maxlength="12" value="${esc(myName)}"><button class="btn pri">好</button>`); const inp=body.querySelector('input'); body.querySelector('button').onclick=()=>{ myName=(inp.value.trim()||'訪客').slice(0,12); LS.set('hk-name',myName); pushPresence(); renderPeople(); closePanel(); }; };
 

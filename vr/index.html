@@ -150,7 +150,6 @@ button{font-family:var(--f);cursor:pointer}
 #bar button:hover{border-color:var(--hud-soft)}
 #bar button.on{background:var(--hud-on);color:var(--hud-on-ink);border-color:var(--hud-on)}
 #bar button:disabled{opacity:.5;cursor:default}
-@media (max-width:760px){ #utility-body{max-height:calc(100vh - 140px)} }
 #planbar{position:absolute;right:14px;bottom:70px;display:flex;flex-direction:column;gap:6px;pointer-events:auto}
 #planbar button{background:var(--hud-bg);border:1px solid var(--hud-rule);color:var(--hud-ink);font-size:14px;padding:7px 12px;border-radius:4px;box-shadow:var(--hud-sh)}
 #hint{opacity:0;position:absolute;left:50%;bottom:64px;transform:translateX(-50%);background:rgba(30,26,23,.78);color:#efe8da;font-size:13px;padding:8px 14px;border-radius:4px;line-height:1.7;text-align:center;max-width:92vw;pointer-events:none;transition:opacity .4s}
@@ -165,7 +164,6 @@ button{font-family:var(--f);cursor:pointer}
 #timer .row{display:flex;gap:6px;margin-top:6px;justify-content:center}
 #timer button{font-size:13px;padding:5px 10px;border:1px solid var(--hud-rule);background:transparent;color:var(--hud-ink);border-radius:4px}
 #timer button.pri{background:var(--c-talks);color:#fff;border-color:var(--c-talks)}
-@media (max-width:640px){#brand .n{font-size:21px}#hint{bottom:110px}}
 /* side panel */
 #panel{position:fixed;right:0;top:0;bottom:0;width:min(400px,100vw);background:var(--paper);z-index:20;box-shadow:-6px 0 24px rgba(0,0,0,.3);display:flex;flex-direction:column;transform:translateX(105%);transition:transform .35s cubic-bezier(.22,.61,.36,1)}
 #panel.open{transform:none}
@@ -208,7 +206,6 @@ button{font-family:var(--f);cursor:pointer}
 #reader .notes{border-top:1px solid var(--rule);margin-top:30px;padding-top:14px;font-size:13.5px;line-height:1.8;color:#555}
 #reader .notes li{margin-bottom:6px}
 #reader a{color:var(--c-academic)}
-@media (max-width:640px){#brand .n{font-size:21px}#people{font-size:12px;min-width:0;top:107px;right:auto;left:14px;padding:6px 10px}#people .st{margin-left:10px}#bar button{padding:8px 10px;font-size:13px}#hint{bottom:110px}}
 #aim{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);color:white;text-shadow:0 0 3px black;pointer-events:none;z-index:5;font:22px monospace}
 #aim-action{position:absolute;top:100%;left:50%;transform:translateX(-50%);white-space:nowrap;background:#29231ee8;padding:4px 8px;border-radius:3px;font:14px system-ui}
 /* voice hud & lobby room */
@@ -257,11 +254,11 @@ button{font-family:var(--f);cursor:pointer}
 (()=>{ const K=window.HK_LOOK, LS={get:k=>{ try{ return localStorage.getItem(k); }catch{ return null; } }};
   // texts the back office can change (_data/vr.yml › look); these are the defaults
   const UI={'ui.mode':'模式','ui.solo':'單人','ui.multi':'多人','ui.ctrl':'鼠標','ui.fps':'FPS','ui.hand':'手模式','ui.room':'房間','ui.copy':'複製邀請連結','ui.copied':'已複製連結',
-    'ui.name':'名字','ui.namePh':'怎麼稱呼你','ui.nameNeed':'請先取個名字','ui.color':'衣色','ui.hair':'髮色','ui.random':'隨機扮相','ui.enter':'進門','ui.change':'換好了','ui.failed':'載入失敗，點此重新整理',
+    'ui.name':'名字','ui.namePh':'怎麼稱呼你','ui.nameNeed':'請先取個名字','ui.color':'衣色','ui.hair':'髮色','ui.random':'隨機扮相','ui.enter':'進門','ui.change':'換好了','ui.pcOnly':'線上書齋只有電腦版，請用電腦開啟','ui.failed':'載入失敗，點此重新整理',
     'ui.keys':'進門後｜WASD 移動｜Shift 跑｜空白鍵 跳｜Z 蹲｜V 第三人稱｜M 麥克風｜C 抽菸｜Enter 聊天',
     'hud.menu':'選單','hud.day':'晝','hud.night':'夜','hud.light':'燈光','hud.ctemp':'色溫','hud.here':'在齋','hud.voice':'加入語音 (M)','hud.mute':'靜音','hud.vol':'語音音量','hud.settings':'設定','hud.audio':'音效',
     'hud.audioOn':'全部音效（含腳步聲）','hud.audioAmb':'只留互動提示（無腳步聲）','hud.audioOff':'全部靜音','hud.mouse':'鼠標','hud.fps':'FPS（鎖定視角）','hud.hand':'手模式（自由拖曳）','hud.acts':'動作',
-    'hud.plan':'宅院平面','hud.books':'找書','hud.posts':'文章','hud.seat':'找位子','hud.name':'名字・裝扮','hud.smoke':'抽菸 (C)','hud.third':'第三人稱 (V)','hud.entry':'入口視角','hud.vr':'進入 VR'};
+    'hud.plan':'宅院平面','hud.books':'找書','hud.posts':'文章','hud.seat':'找位子','hud.name':'名字・裝扮','hud.smoke':'抽菸 (C)','hud.third':'第三人稱 (V)','hud.entry':'入口視角'};
   for(const k of Object.keys(UI)) K.labels[k]=UI[k];
   let LOADING=['玉姨把門埕最後一撮落葉掃到牆邊','許總管翻開冊子，看今天有誰要來','阿春在備茶處燒水，擦乾茶盤','火師生起灶火，蒸籠冒出第一縷白煙','阿財把柴挑進灶腳，順手掩上後門','水生叔給含笑澆了水','書架上的書一本本歸位','壁燈點上了，請進'];
   const T=k=>K.labels[k]||k;
@@ -304,7 +301,8 @@ button{font-family:var(--f);cursor:pointer}
   const ov=$('#loading-overlay'), lt=$('#ltxt'), lb=$('#lbar'); let li=-1, lastP=0;
   window.__loadStep=p=>{ p=Math.max(lastP,Math.min(1,p)); lastP=p; lb.style.transform=`scaleX(${p})`; const i=Math.min(LOADING.length-1,Math.floor(p*LOADING.length)); if(i!==li){ li=i; lt.textContent=LOADING[i]; } };
   window.__loadDone=()=>{ window.__loadStep(1); setTimeout(()=>ov.classList.remove('on'),450); };
-  function go(){ G.name=inp.value.trim(); if(!G.name){ inp.focus(); inp.classList.add('need'); inp.placeholder=T('ui.nameNeed'); return; }
+  const pcOnly=matchMedia('(pointer:coarse) and (hover:none)').matches;
+  function go(){ if(pcOnly) return; G.name=inp.value.trim(); if(!G.name){ inp.focus(); inp.classList.add('need'); inp.placeholder=T('ui.nameNeed'); return; }
     G.room=roomInp.value.trim().toUpperCase().slice(0,16)||'HAKKIUCHAY-01';
     if(window.__houseReady&&window.__enterHouse){ window.__enterHouse(); return; }
     window.__wantEnter=true; btn.disabled=true; li=-1; lastP=0; window.__loadStep(.02); ov.classList.add('on'); setTimeout(()=>window.__loadHouse?.(),650); }
@@ -316,11 +314,12 @@ button{font-family:var(--f);cursor:pointer}
     for(let r=0;r*bh<H;r++){ const off=r%2?bw/2:0; for(let x=-off;x<W;x+=bw){ const h=8+R()*10|0, l=34+R()*10|0, s=48+R()*14|0; g.fillStyle=`hsl(${h} ${s}% ${l}%)`; g.fillRect(x+m/2,r*bh+m/2,bw-m,bh-m);
       for(let i=0;i<14;i++){ g.fillStyle=`rgba(${R()<.5?'40,12,6':'230,170,140'},${.06+R()*.1})`; g.fillRect(x+m/2+R()*(bw-m-4),r*bh+m/2+R()*(bh-m-2),2+R()*5,1+R()*2); } } }
     document.getElementById('gate').style.setProperty('--brick',`url(${c.toDataURL('image/jpeg',.82)})`); }
-  if(matchMedia('(pointer:coarse)').matches) document.body.classList.add('touch');
-  build(); if(!G.name) setTimeout(()=>inp.focus(),50);
+  // computers only: a phone or tablet gets one line instead of the form
+  if(pcOnly){ $('#gsub').dataset.t='ui.pcOnly'; for(const s of ['.gcard','.gkeys']) $('#gate '+s).classList.add('hide'); }
+  build(); if(!G.name&&!pcOnly) setTimeout(()=>inp.focus(),50);
   // the back office: renamed items, the loading story
   fetch('gate.json').then(r=>r.ok?r.json():null).then(j=>{ if(!j) return;
-    if(j.sub) $('#gsub').textContent=j.sub;
+    if(j.sub&&!pcOnly) $('#gsub').textContent=j.sub;
     for(const e of Array.isArray(j.look)?j.look:[]) if(e&&e.key&&String(e.label||'').trim()) K.labels[e.key]=String(e.label).trim();
     const L=(Array.isArray(j.loading)?j.loading:[]).map(x=>String(x&&x.line||x||'').trim()).filter(Boolean); if(L.length) LOADING=L;
     build(); }).catch(()=>{});
@@ -362,7 +361,6 @@ button{font-family:var(--f);cursor:pointer}
     <button id="bSmoke" data-t="hud.smoke">抽菸 (C)</button>
     <button id="bThird" data-t="hud.third">第三人稱 (V)</button>
     <button id="bEntry" data-t="hud.entry">入口視角</button>
-    <button id="bVR" data-t="hud.vr">進入 VR</button>
   </div></div>
   </div></details>
   <div id="planbar" class="hide"><button id="pzIn">＋</button><button id="pzOut">－</button><button id="pTop">回到正上方</button><button id="pWalk">回到行走</button></div>

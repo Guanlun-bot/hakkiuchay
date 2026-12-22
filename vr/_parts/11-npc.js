@@ -44,7 +44,7 @@ const NPC_TXT={
   'cls.notext':['黑板上沒有打字的內容。','文字已下載，也複製到剪貼簿。'],'cls.texthint':['在教室的人都看得到黑板。打字：點黑板上的位置再輸入，Enter 寫上去、Shift+Enter 換行、Esc 取消。大家離開後黑板就清空。',''],
   'cls.proj':['投影',''],'cls.file':['開啟檔案（PDF、圖片、PPTX）','載入網址'],'cls.nav':['上一頁','下一頁'],'cls.screen':['放下布幕','收起布幕'],'cls.screened':['布幕放下了。','布幕收起來了。'],
   'cls.laser':['雷射筆','停止投影'],'cls.loading':['讀取中…',''],'cls.err':['這個檔案讀不出來。','舊式 .ppt 無法讀取，請另存成 PDF 或 PPTX。'],'cls.urlerr':['這個網址不讓別的網站讀取，請先下載再開啟。',''],
-  'cls.projhint':['投影的畫面大家都看得到；只有開檔的人能翻頁（← → 也可以）。PPTX 只顯示文字與圖片。勾雷射筆後，在上面的畫面移動滑鼠。',''],'cls.vr':['請在電腦或手機上操作。',''],'yt.url':["YouTube 網址","播放"],'yt.play':["播放","暫停"],'yt.skip':["倒退 10 秒","快轉 10 秒"],'yt.vol':["音量",""],'yt.stop':["收起影片",""],'yt.bad':["這不是 YouTube 的影片網址。",""],'yt.noembed':["這支影片的上傳者不允許在別的網站播放。","影片讀不出來。"],'yt.muted':["瀏覽器擋住了聲音，點一下畫面就有聲音。",""],'yt.start':["布幕上開始放 YouTube 影片了。",""],'yt.hint':["YouTube 影片在場每個人都能播放、暫停、快轉，大家看到同一段；音量各自調。戴 VR 頭盔時看不到影片。",""],
+  'cls.projhint':['投影的畫面大家都看得到；只有開檔的人能翻頁（← → 也可以）。PPTX 只顯示文字與圖片。勾雷射筆後，在上面的畫面移動滑鼠。',''],'yt.url':["YouTube 網址","播放"],'yt.play':["播放","暫停"],'yt.skip':["倒退 10 秒","快轉 10 秒"],'yt.vol':["音量",""],'yt.stop':["收起影片",""],'yt.bad':["這不是 YouTube 的影片網址。",""],'yt.noembed':["這支影片的上傳者不允許在別的網站播放。","影片讀不出來。"],'yt.muted':["瀏覽器擋住了聲音，點一下畫面就有聲音。",""],'yt.start':["布幕上開始放 YouTube 影片了。",""],'yt.hint':["YouTube 影片在場每個人都能播放、暫停、快轉，大家看到同一段；音量各自調。",""],
   'who.yu':['林玉','玉姨'],'who.xu':['許文欽','許總管'],'who.chun':['陳春','阿春'],'who.shui':['吳水生','水生叔'],'who.huo':['黃金火','火師'],'who.cai':['蔡進財','阿財'],
   'yu.first':['您是來吃茶的？前頭廊下那位是許總管。慢一步，門檻有點高。','頭一回來吧？先到前廊找許總管。門檻高，腳抬一下。'],
   'yu.again':['您又來啦。裡頭請。','我才把門埕掃好。來，這邊走。'],
@@ -109,10 +109,10 @@ const NPC_TXT={
 /*HTXT*/Object.assign(NPC_TXT,{"pl.gramo":["留聲機", "過廳東南角沙發旁的留聲機，點一下可以挑唱片，宅裡的人聽到的是同一張。"]});
 // 全鄉地圖、飛行、傳送門與地名（21-tmap-fly、18z-township）
 Object.assign(NPC_TXT,{
-  'tmap.title':['斗安鄉全圖','點地圖或右邊的地名，按「傳送」就穿過去；滾輪縮放、拖曳移動，N 或 Esc 關閉。'],'tmap.close':['關閉',''],'tmap.go':['傳送到這裡',''],'tmap.btn':['地圖',''],
+  'tmap.title':['斗安鄉全圖','點地圖或右邊的地名，按「傳送」就穿過去；滾輪縮放、拖曳移動，N 或 Esc 關閉。'],'tmap.close':['關閉',''],'tmap.go':['傳送到這裡',''],
   'tmap.groups':['聚落,廟宇與教會,車站,名勝',''],'tmap.scale':['公尺,公里',''],'tmap.elev':['海拔 {高} 公尺',''],'tmap.spot':['這裡',''],'tmap.far':['那裡沒有站得住的地方，換個地方試試。',''],
   'tp.arrive':['穿過傳送門，到了{地}。',''],
-  'fly.on':['飛起來了：空白鍵上升、Z 下降、Shift 加速；連按兩下空白鍵降落。',''],'fly.off':['降落。',''],'fly.nofloor':['這裡不能降落（水上或屋頂），飛到地面上再降。',''],'fly.btn':['飛行','降落'],
+  'fly.on':['飛起來了：空白鍵上升、Z 下降、Shift 加速；連按兩下空白鍵降落。',''],'fly.off':['降落。',''],'fly.nofloor':['這裡不能降落（水上或屋頂），飛到地面上再降。',''],
   'twp.house':['學鳩齋（許宅）','許海潮的宅院，在渡頭站北邊、斗安大橋旁，大門朝東北望著大陂溪往海口。'],
   'twp.dou':['斗安','鄉治。老街沿河階崖頂，新街往西北到斗安驛，兩旁都是老街屋。'],'twp.hsl':['和尚崙','河階上階 70 公尺，湧安禪寺、鳳梨祖師堂、林和尚塔墓。'],
   'twp.gp':['公埔','舊湖床低溼地，糖廠舊址今為文化園區。'],'twp.zhl':['彰化寮','1959 年八七水災後彰化災民東遷所建。'],'twp.fw':['福尾','沖積扇端 70 公尺，福興宮、伯公崗。'],
@@ -451,18 +451,17 @@ let teaArriveAt=performance.now()+45000;
 /* ---- talking ---- */
 function npcTalk(id){ const n=NPC[id]; if(!n||!n.g.visible) return; if(n.lie&&!n.follow){ toast(NT('staff.sleep',Math.random()<.5?0:1),3000); return; } if(n.look||n.pose==='ssit'){ npcSay(id,NT('staff.bath',n.look==='soak'?1:0)); return; }
   n.talk=performance.now()+9000; npcFace(n,ME); if(window.__npcTalk2&&window.__npcTalk2(id)) return; n.talk=performance.now()+9000; npcFace(n,ME); autoMute=performance.now()+20000; closeChoices();
-  const c=NS.cake.st, say=k=>npcSay(id,npcLine(k)), VRm=renderer.xr.isPresenting;
+  const c=NS.cake.st, say=k=>npcSay(id,npcLine(k));
   if(id==='yu'){ if(NS.tea.st==='arrived') return say('yu.tea'); if(raining()) return say('yu.rain'); if(n.act==='sweep') return say('yu.sweep'); if(!NS.first){ NS.first=true; npcSave(); return say('yu.first'); } return say('yu.again'); }
   if(id==='xu'){ if(!NS.talked.xu){ NS.talked.xu=true; npcSave(); say('xu.first'); }
     if(n.lead){ return npcChoices(id,[[NT('ui.stop'),()=>leadEnd(true)]]); }
-    if(VRm) return leadStart();
     return npcChoices(id,[[NT('ui.lead'),leadStart],[NT('ui.find'),findMenu],[NT('ui.today'),()=>say(c===5?'xu.today':'xu.todayWait')],[NT('ui.self'),()=>{ say('xu.self'); }],[NT('ui.book'),npcBookList]]); }
   if(id==='chun'){ if(n.carry==='cake') return say('chun.tray');
     const opts=[[NT('ui.tea'),()=>say(myMD&&Date.now()-(myMD.at||0)>8000?'chun.served':'chun.ask')],[NT('ui.cake'),()=>say(c===5?'chun.cake':'chun.steaming')]];
     if(n.act==='write') opts.push([NT('ui.write'),()=>say('chun.writing')]);
-    say(n.act==='write'||n.act==='prep'?(myMD?'chun.served':'chun.ask'):'chun.ask'); if(!VRm) npcChoices(id,opts); return; }
+    say(n.act==='write'||n.act==='prep'?(myMD?'chun.served':'chun.ask'):'chun.ask'); npcChoices(id,opts); return; }
   if(id==='shui'){ say(n.act==='prune'?'shui.prune':'shui.water');
-    if(!VRm) npcChoices(id,[[NT('ui.hanxiao'),()=>say(hanxiaoBloom()?'shui.bloom':'shui.bud')],[NT('ui.prune'),()=>say('shui.prune')]]); return; }
+    npcChoices(id,[[NT('ui.hanxiao'),()=>say(hanxiaoBloom()?'shui.bloom':'shui.bud')],[NT('ui.prune'),()=>say('shui.prune')]]); return; }
   if(id==='huo'&&mySnack>=0&&SNACKS[mySnack]&&SNACKS[mySnack][2]==='mango'){ setSnack(-1); say('huo.mango'); orderSnack('mangoice','chun'); return; }
   if(id==='huo'){ if(n.act==='mill') return say('huo.mill'); if(c===0) return say('huo.noWood'); if(c===1||c===2) return say('huo.steaming'); if(c===3) return say('huo.handoff'); if(c===4) return say('huo.sent');
     return say(Date.now()-NS.cake.t<8*60000?'huo.sent':'huo.rest'); }
@@ -621,7 +620,7 @@ function tickNPC1(dt){ const now=performance.now(), nowMs=Date.now();
     if(window.__staffPose) window.__staffPose(n,P,dt,w); else n.g.position.y=0;
     npcJoints(n,P,dt);
     // the guest is close and looking at this person: offer to talk
-    if(n.g.visible&&dist<2.6&&renderer.xr&&!renderer.xr.isPresenting){ const dot=((n.x-ME.x)*fx+(n.z-ME.z)*fz)/Math.max(.01,dist); if(dot>.8&&dist<bestD){ best=id; bestD=dist; } }
+    if(n.g.visible&&dist<2.6){ const dot=((n.x-ME.x)*fx+(n.z-ME.z)*fz)/Math.max(.01,dist); if(dot>.8&&dist<bestD){ best=id; bestD=dist; } }
     npcProximity(n,dist,now); }
   hintFor=best; if(best&&!panel.classList.contains('open')){ const t=NT('ui.hint').replace('{稱呼}',npcName(best)); if(npcHint.textContent!==t) npcHint.textContent=t; npcHint.style.display='block'; } else npcHint.style.display='none';
   if(boxFor&&Math.hypot(ME.x-NPC[boxFor].x,ME.z-NPC[boxFor].z)>5) closeChoices(); }

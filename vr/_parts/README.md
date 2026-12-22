@@ -12,7 +12,7 @@
 | `06-gate-controls-ui.js` | 門口、每格畫面、兩個預設視角、咖啡、唱片、導航尋路、輸入、四角面板、閱讀器、計時器 |
 | `07-network-voice.js` | 多人連線（學鳩齋伺服器、Supabase、本機 server.py）與語音 |
 | `08-chat-map-gestures.js` | 聊天、操作說明、小地圖、手勢、提示訊息 |
-| `09-vr-loop-perf.js` | VR 模式、主迴圈、效能（合併網格、燈光池） |
+| `09-vr-loop-perf.js` | 主迴圈、效能（合併網格、燈光池） |
 | `10-eaves-windows-beds.js` | 屋簷、石框竹節窗、22／26 號房的床 |
 | `11-npc.js` | 宅中人物：地點、道具、人物模型、字幕、對話框 |
 | `12-kitchen-dining.js` | 灶腳與飯廳、三餐；檔尾是教室的房間本體 |

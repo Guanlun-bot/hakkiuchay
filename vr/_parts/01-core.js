@@ -176,10 +176,18 @@ const trim = new THREE.MeshStandardMaterial({color:0xb4ad98,roughness:.88});
 // 門框、窗框的木料：檜木照片紋理，貼圖照實際尺寸（公尺）鋪，木紋順著木料的長向走，不會隨料長拉伸
 const FRAME_KIND='terrazzo';
 const FRAME_LOOK={hinoki:{color:0x8c8078,wood:1},tea:{color:0x5f5049,wood:1},granite:{color:0xc9c6be,wood:0},terrazzo:{color:0xffffff,wood:0},red:{color:0xffffff,wood:1}}[FRAME_KIND];
-// 洗石子：米灰水泥底，密密的小石粒，沒有大塊的紋路
-function washedStoneDraw(g,w,h){ g.fillStyle='#b9ad98'; g.fillRect(0,0,w,h); const R=rnd(57), C=['#d8cdb8','#a3967f','#8b8172','#c9bca4','#e6ddcb','#75695b'];
-  for(let i=0;i<9000;i++){ g.fillStyle=C[Math.floor(R()*C.length)]; g.globalAlpha=.45+R()*.4; g.beginPath(); g.ellipse(R()*w,R()*h,.8+R()*1.5,.7+R()*1.1,R()*3,0,Math.PI*2); g.fill(); } g.globalAlpha=1; }
-const frameM=FRAME_KIND==='terrazzo' ? new THREE.MeshStandardMaterial({map:ctex(512,512,washedStoneDraw),roughness:.9})
+// 洗石子：灰褐水泥底露出 4–9 公釐的小石粒（米、灰、赭、墨混雜），石粒凸、水泥凹，另有淡淡的雨痕與陳年的髒；一張圖鋪 0.5 公尺，四邊相接
+function washedStoneDraw(bump){ return (g,w,h)=>{ g.fillStyle=bump?'#5a5a5a':'#8a8171'; g.fillRect(0,0,w,h); const R=rnd(57), n=78, c=w/n;
+  const C=['#a89c86','#978b77','#b6ab96','#857b6b','#8f7a5e','#7a7369','#5b554d','#a08c70','#c4bba8','#3f3b37'];
+  const wrap=(x,y,r,f)=>{ for(const dx of [-w,0,w]) for(const dy of [-h,0,h]) if(x+dx>-r&&x+dx<w+r&&y+dy>-r&&y+dy<h+r) f(x+dx,y+dy); };
+  for(let a=0;a<n;a++) for(let b=0;b<n;b++){ const x=(a+(b%2)*.5+.5+(R()-.5)*.7)*c, y=(b+.5+(R()-.5)*.7)*c, r=c*(.3+R()*.28), e=.62+R()*.38, t=R()*Math.PI, k=R(), v=R(), col=C[Math.floor(Math.pow(k,1.45)*C.length)];
+    if(v<.05) continue;
+    wrap(x,y,c,(X,Y)=>{ if(bump){ const q=g.createRadialGradient(X,Y,0,X,Y,r); q.addColorStop(0,'#e0e0e0'); q.addColorStop(.6,'#c0c0c0'); q.addColorStop(1,'#606060'); g.fillStyle=q; }
+      else { g.fillStyle='rgba(60,53,44,.38)'; g.beginPath(); g.ellipse(X+.8,Y+1.1,r*1.06,r*e*1.06,t,0,Math.PI*2); g.fill(); g.fillStyle=shade(col,.06+(v-.5)*.1); }
+      g.beginPath(); g.ellipse(X,Y,r,r*e,t,0,Math.PI*2); g.fill(); }); }
+  if(bump) return;
+  for(let i=0;i<34;i++){ const x=R()*w,y=R()*h,r=w*(.08+R()*.16),dk=R()<.65; wrap(x,y,r,(X,Y)=>{ const q=g.createRadialGradient(X,Y,0,X,Y,r); q.addColorStop(0,dk?'rgba(58,50,40,.09)':'rgba(190,178,154,.1)'); q.addColorStop(1,dk?'rgba(44,38,30,0)':'rgba(190,178,154,0)'); g.fillStyle=q; g.fillRect(X-r,Y-r,2*r,2*r); }); } }; }
+const frameM=FRAME_KIND==='terrazzo' ? new THREE.MeshStandardMaterial({map:ctex(1024,1024,washedStoneDraw(false)),bumpMap:ctex(1024,1024,washedStoneDraw(true),{color:false}),bumpScale:.9,roughness:.96})
   : FRAME_KIND==='red' ? new THREE.MeshStandardMaterial({map:ctex(256,512,grainDraw('#7a2021','40,8,8','160,70,60',67,{lines:120})),roughness:.55})
   : FRAME_LOOK.wood
   ? (()=>{ const t=new THREE.TextureLoader().load('hinoki-grain.jpg'); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=MAXANI; t.wrapS=t.wrapT=THREE.RepeatWrapping; return new THREE.MeshStandardMaterial({map:t,color:FRAME_LOOK.color,roughness:.62}); })()

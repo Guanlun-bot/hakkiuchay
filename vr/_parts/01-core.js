@@ -174,9 +174,14 @@ const BLOCK={type:'block'};
 const stone = new THREE.MeshStandardMaterial({map:T.granite,bumpMap:T.graniteBump,bumpScale:1.2,color:0xa8a6a1,roughness:.85,metalness:0});
 const trim = new THREE.MeshStandardMaterial({color:0xb4ad98,roughness:.88});
 // 門框、窗框的木料：檜木照片紋理，貼圖照實際尺寸（公尺）鋪，木紋順著木料的長向走，不會隨料長拉伸
-const FRAME_KIND='hinoki';
-const FRAME_LOOK={hinoki:{color:0x8c8078,wood:1},tea:{color:0x5f5049,wood:1},granite:{color:0xc9c6be,wood:0}}[FRAME_KIND];
-const frameM=FRAME_LOOK.wood
+const FRAME_KIND='terrazzo';
+const FRAME_LOOK={hinoki:{color:0x8c8078,wood:1},tea:{color:0x5f5049,wood:1},granite:{color:0xc9c6be,wood:0},terrazzo:{color:0xffffff,wood:0},red:{color:0xffffff,wood:1}}[FRAME_KIND];
+// 洗石子：米灰水泥底，密密的小石粒，沒有大塊的紋路
+function washedStoneDraw(g,w,h){ g.fillStyle='#b9ad98'; g.fillRect(0,0,w,h); const R=rnd(57), C=['#d8cdb8','#a3967f','#8b8172','#c9bca4','#e6ddcb','#75695b'];
+  for(let i=0;i<9000;i++){ g.fillStyle=C[Math.floor(R()*C.length)]; g.globalAlpha=.45+R()*.4; g.beginPath(); g.ellipse(R()*w,R()*h,.8+R()*1.5,.7+R()*1.1,R()*3,0,Math.PI*2); g.fill(); } g.globalAlpha=1; }
+const frameM=FRAME_KIND==='terrazzo' ? new THREE.MeshStandardMaterial({map:ctex(512,512,washedStoneDraw),roughness:.9})
+  : FRAME_KIND==='red' ? new THREE.MeshStandardMaterial({map:ctex(256,512,grainDraw('#7a2021','40,8,8','160,70,60',67,{lines:120})),roughness:.55})
+  : FRAME_LOOK.wood
   ? (()=>{ const t=new THREE.TextureLoader().load('hinoki-grain.jpg'); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=MAXANI; t.wrapS=t.wrapT=THREE.RepeatWrapping; return new THREE.MeshStandardMaterial({map:t,color:FRAME_LOOK.color,roughness:.62}); })()
   : new THREE.MeshStandardMaterial({map:T.granite,bumpMap:T.graniteBump,bumpScale:.8,color:FRAME_LOOK.color,roughness:.85});
 let frameSeed=0;

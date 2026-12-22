@@ -171,7 +171,7 @@ const ZP={
   front:15.6, back:23.6, left:7.36, right:-7.36,      // hall inner faces
   corridorX:0,                                         // the entrance axis: door, 玄關桌 and scroll line up on it
   tatami:2.73, tatamiRise:.15, tokoDepth:.6,           // a real 四疊半 (3 x 0.91 m) and its tokonoma behind
-  irori:.62, jizaiTop:3.45,
+  irori:.424,                                          // a tea hearth (炉): one shaku four sun square
   genkan:{w:.93,d:.3,h:.8},
   display:{cx:-4.815,w:4.19,d:.45,h:1.8}, _d0:{d:.4,h:1.9},
   modern:{cx:-4.95,cz:21.95,w:2.5,d:.95,h:.72}, modernChairH:.45,
@@ -276,7 +276,7 @@ const CIN={x0:12.24,x1:16.88,z0:15.6,z1:23.6,xc:14.56,rz:17.6,sz:17.9,rh:.45,sh:
     {c:0x9fb54a,k:'bottle',glass:true,cap:0x3f8a3a},{c:0xf0961e,k:'box'},{c:0xb7c98a,k:'can'},{c:0xf2eee4,k:'box'},{c:0xd8eef8,k:'bottle',glass:true,cap:0x3a7ad0}]};
 function floorY(x,z){ if(window.__caveFloor){ const y=window.__caveFloor(x,z); if(y!=null) return y; } if(typeof TWP!=='undefined'&&TWP.floorY){ const y=TWP.floorY(x,z); if(y!=null) return y; } if(x>CIN.x0&&x<CIN.x1&&z>CIN.z0&&z<CIN.sz) return z<CIN.rz?CIN.rh:CIN.sh; if(x>CLS_PLAT.x0&&x<CLS_PLAT.x1&&z>CLS_PLAT.z0&&z<CLS_PLAT.z1) return CLS_PLAT.h; return (x>TATAMI.x0&&x<TATAMI.x1&&z>TATAMI.z0&&z<TATAMI.z1)?TATAMI.h:0; }
 const SHOJI={open:true,k:1,leaves:[]};
-function zlBlocked(x,z){ return false; }
+function zlBlocked(x,z){ return SHOJI.k<.6&&Math.abs(x-JR.dama.x1-.04)<.22&&z>TZu(5.5)&&z<TZu(1.5); }   // the closed shoji
 const IRS=ZP.irori, IY=JR.rise;
 const TXu=(ux)=>JR.tat.x1-ux*JR.u, TZu=(uz)=>JR.tat.z1-uz*JR.u;
 const IRC={x:TXu(1.5), z:TZu(3.5)};   // straight in from the doorway; the only place that lets the mats be laid without a cross (see mats)
@@ -309,6 +309,8 @@ const IRC={x:TXu(1.5), z:TZu(3.5)};   // straight in from the doorway; the only 
     const topMat=full?fullMat:halfMat, boxMats=[edgeMat,edgeMat,topMat,edgeMat,edgeMat,edgeMat];
     const m=new THREE.Mesh(W>Dd?new THREE.BoxGeometry(Dd-.002,tH,W-.002):new THREE.BoxGeometry(W-.002,tH,Dd-.002),boxMats);
     if(W>Dd) m.rotation.y=Math.PI/2; m.position.set((x0+x1)/2,R-tH/2,(z0+z1)/2); scene.add(m); }
+  { const u=JR.u/2-.001, plain=new THREE.MeshStandardMaterial({color:0xc4b678,roughness:.93});   // 炉畳: the half mat the hearth is cut in
+    for(const q of [-1,1]){ box(u*2,tH,u-half,plain,IRC.x,R-tH/2,IRC.z+q*(u+half)/2); box(u-half,tH,IRS,plain,IRC.x+q*(u+half)/2,R-tH/2,IRC.z); } }
   // plaster walls and 長押 inside the washitsu (and over the 土間), so no brick shows in the Japanese room
   const tsuchi=new THREE.MeshStandardMaterial({color:0xcdb994,roughness:.97}), CEIL=R+2.35;
   box(ZP.left-JR.dama.x0,.905,.025,tsuchi,(ZP.left+JR.dama.x0)/2,.4525,ZP.back-.013);          // back wall dado
@@ -366,13 +368,13 @@ const IRC={x:TXu(1.5), z:TZu(3.5)};   // straight in from the doorway; the only 
   for(let i=0;i<4;i++){ const p=c.getPoint(.3+i*.2); const l=new THREE.Mesh(new THREE.SphereGeometry(.03,8,6),leafM); l.scale.set(1.6,.25,.8); l.position.copy(p); l.rotation.y=i; scene.add(l); }
   const fl=c.getPoint(1); for(let i=0;i<6;i++){ const pt=new THREE.Mesh(new THREE.SphereGeometry(.026,8,6),petal); pt.scale.set(1,.45,.8); const a=i/6*Math.PI*2; pt.position.set(fl.x+Math.cos(a)*.02,fl.y,fl.z+Math.sin(a)*.02); scene.add(pt); }
 }
-// (no shoji or ceiling: the raised floor is one open field of tatami behind the step)
-function shojiPose(){ const D=JR.shojiDoor, k=SHOJI.k; for(const L of SHOJI.leaves){ const closed=L.i===0?D.z0+L.lw/2-.01:D.z1-L.lw/2+.01, open=D.z1+L.lw/2-.04+L.i*.0; L.g.position.z=closed+(open-closed)*k; } }
+// (the shoji along the step and the battened ceiling are built with the closet, below)
+function shojiPose(){ for(const L of SHOJI.leaves) L.g.position.z=TZu(L.u+L.dir*SHOJI.k); }   // the two middle leaves slide behind the outer ones
 shojiPose();
 function toggleShoji(){ const open=!SHOJI.open; myDoors={...myDoors,Z:[open?1:0,Date.now()]}; pushPresence(); SHOJI.open=open; noiseBurst(.5,600,.8,.05); toast(open?'拉開障子。':'拉上障子。'); }
 function tickShoji(dt){ const want=doorState('Z'); SHOJI.open=want; const t=want?1:0; if(SHOJI.k!==t){ SHOJI.k+=Math.sign(t-SHOJI.k)*Math.min(Math.abs(t-SHOJI.k),dt*1.6); shojiPose(); } }
 // irori: thick wooden frame, ash bed in the pit, charcoal, jizai-kagi from the ceiling, Nanbu tetsubin
-const irori=(()=>{ const g=new THREE.Group(); g.position.set(IRC.x,IY,IRC.z); scene.add(g); const pick={type:'irori'}; const half=IRS/2, fw=.12;
+const irori=(()=>{ const g=new THREE.Group(); g.position.set(IRC.x,IY,IRC.z); scene.add(g); const pick={type:'irori'}; const half=IRS/2, fw=.036;
   const frame=new THREE.MeshStandardMaterial({color:0x3a2416,roughness:.35});
   for(const s of [-1,1]){ box(IRS,.1,fw,frame,0,.0,s*(half-fw/2),g,pick); box(fw,.1,IRS-2*fw,frame,s*(half-fw/2),0,0,g,pick); }
   for(const s of [-1,1]){ box(IRS-2*fw,.3,.02,darkWood,0,-.2,s*(half-fw-.01),g); box(.02,.3,IRS-2*fw,darkWood,s*(half-fw-.01),-.2,0,g); }
@@ -380,13 +382,7 @@ const irori=(()=>{ const g=new THREE.Group(); g.position.set(IRC.x,IY,IRC.z); sc
   const R=rnd(5); const coals=[];
   for(let i=0;i<10;i++){ const c=new THREE.Mesh(new THREE.BoxGeometry(.07+R()*.05,.045,.05),ember); c.position.set((R()-.5)*.26,-.07,(R()-.5)*.26); c.rotation.y=R()*3; g.add(c); coals.push(c); }
   const light=new THREE.PointLight(0xff7a2a,0,4.5,2); light.position.set(0,.2,0); g.add(light);
-  const top=ZP.jizaiTop-IY;
-  const bamboo=new THREE.MeshStandardMaterial({color:0x5a4628,roughness:.5});
-  cylinder(.024,.024,1.1,bamboo,0,top-.55,0,g); box(.2,.06,.06,darkWood,.07,top-.05,0,g);   // pegged to the side of the tie beam
-  const fish=new THREE.Mesh(new THREE.SphereGeometry(.065,16,10),new THREE.MeshStandardMaterial({color:0x4a2c18,roughness:.4})); fish.scale.set(1.7,.7,.35); fish.position.set(0,top-1.1,0); g.add(fish);
-  const tail=new THREE.Mesh(new THREE.ConeGeometry(.045,.08,4),fish.material); tail.rotation.z=Math.PI/2; tail.position.set(-.14,top-1.1,0); tail.scale.z=.35; g.add(tail);
-  cylinder(.007,.007,top-1.1-.5,ironBlack,0,(top-1.1+.5)/2,0,g);
-  const pot=new THREE.Group(); pot.position.set(0,.25,0); g.add(pot);
+  const pot=new THREE.Group(); pot.position.set(0,-.02,0); g.add(pot);   // on the trivet, sunk in the hearth
   const body=lathe([[0,0],[.06,0],[.11,.03],[.135,.07],[.13,.11],[.09,.15],[.05,.16],[0,.16]],ironBlack,32); body.userData=pick; pot.add(body); pickables.push(body);
   const boss=new THREE.SphereGeometry(.007,6,4); for(let r=0;r<3;r++) for(let i=0;i<28;i++){ const a=i/28*Math.PI*2+(r%2)*.11, rad=[.133,.128,.112][r], y=[.07,.1,.125][r]; const b=new THREE.Mesh(boss,ironBlack); b.position.set(Math.cos(a)*rad,y,Math.sin(a)*rad); pot.add(b); }
   pot.add(lathe([[0,.18],[.02,.178],[.05,.165],[.055,.158]],ironBlack)); cylinder(.012,.016,.02,ironBlack,0,.188,0,pot);
@@ -394,7 +390,7 @@ const irori=(()=>{ const g=new THREE.Group(); g.position.set(IRC.x,IY,IRC.z); sc
   const bail=new THREE.Mesh(new THREE.TorusGeometry(.12,.008,8,28,Math.PI),ironBlack); bail.position.set(0,.16,0); pot.add(bail);
   const steam=[]; for(let i=0;i<6;i++){ const s=new THREE.Sprite(steamMatBase.clone()); s.material.opacity=0; g.add(s); steam.push({sp:s,t:i/6}); }
   OB(IRC.x-half+.1,IRC.x+half-.1,IRC.z-half+.1,IRC.z+half-.1);
-  return {coals,light,steam,spout:new THREE.Vector3(.22,.25+.16,0),fire:0}; })();
+  return {coals,light,steam,spout:new THREE.Vector3(.22,.14,0),fire:0}; })();
 const VIV={on:false,level:0,lights:[],mat:null};   // the rainforest tank light, switched/dimmed by anyone in the room
 
 // zabuton round the hearth, a tray, two andon, the instruments on the left wall
@@ -906,6 +902,37 @@ await __yield(0.68);
     panels.push({m:piv,ph:i*1.3}); }
   ZL_ANIM.push(dt=>{ const dist=Math.hypot(ME.x-nx,ME.z-(D.z0+D.z1)/2), amp=.03+.3*Math.max(0,1-dist/.9); for(const p of panels){ p.ph+=dt*(1.4+amp*4); p.m.rotation.x=Math.sin(p.ph)*amp; } });
 }
+
+// ---- washitsu as a formal 座敷: shoji along the step, a battened ceiling, a 平書院 beside the alcove
+{ const R=JR.rise, x=JR.dama.x1+.04, y1=R+1.8, nag=R+1.86, CEIL=R+2.35, zf=JR.tat.z1, zF=ZP.front, T=TATAMI;
+  const kokabe=new THREE.MeshStandardMaterial({color:0xece4d2,roughness:.95,side:THREE.DoubleSide}), wood=new THREE.MeshStandardMaterial({color:0x5a3d26,roughness:.6});
+  // one sheet of paper and lattice for every leaf: a low board at the foot, four by six panes above
+  const lattice=(foot)=>ctex(256,512,(g,w,h)=>{ g.fillStyle='#efe7d4'; g.fillRect(0,0,w,h); g.fillStyle='#5a3d26'; const b=foot?h*.8:h;
+    for(let i=1;i<4;i++) g.fillRect(w*i/4-2,0,4,b); for(let i=1;i<6;i++) g.fillRect(0,b*i/6-2,w,4); if(foot) g.fillRect(0,b,w,h-b);
+    g.fillRect(0,0,w,14); g.fillRect(0,h-14,w,14); g.fillRect(0,0,12,h); g.fillRect(w-12,0,12,h); });
+  const paper=(foot)=>{ const t=lattice(foot); return new THREE.MeshStandardMaterial({map:t,emissive:0xffffff,emissiveMap:t,emissiveIntensity:.12,roughness:.9}); }, leafM=paper(true), H=y1-R-.01;
+  const leaf=(lw,dx)=>{ const m=new THREE.Mesh(new THREE.BoxGeometry(.028,H,lw),[leafM,leafM,wood,wood,wood,wood]); m.position.set(x+dx,R+H/2,0); m.userData={type:'shoji'}; scene.add(m); pickables.push(m); return m; };
+  for(const [a,b] of [[0,.75],[.75,1.5],[5.5,6.25],[6.25,7]]) leaf((b-a)*JR.u+.01,a%1.5&&a!==5.5?.017:-.017).position.z=TZu((a+b)/2);
+  for(const u of [2,5]) leaf(JR.u+.02,-.017).position.z=TZu(u);
+  for(const [u,dir] of [[3,-1],[4,1]]){ const g=leaf(JR.u+.02,.017); SHOJI.leaves.push({g,u,dir}); ZL_DYN.push(g); }
+  shojiPose();
+  const zEnd=TZu(7);   // past the last leaf, an earthen wall down to the closet
+  box(.05,y1-R,zEnd-zF,new THREE.MeshStandardMaterial({color:0xcdb994,roughness:.97}),x,(R+y1)/2,(zEnd+zF)/2,scene,BLOCK);
+  OB(x-.05,x+.05,zF,TZu(5.5)); OB(x-.05,x+.05,TZu(1.5),ZP.back); OB(x-.05,x+.05,TZu(5.5),TZu(4.5)-.02); OB(x-.05,x+.05,TZu(2.5)+.02,TZu(1.5));
+  box(.09,.06,zf-zF,wood,x,y1+.03,(zf+zF)/2); for(const s of [-1,1]) box(.03,.09,zf-zF,darkWood,x+s*.05,nag+.045,(zf+zF)/2);   // 鴨居 and 長押
+  for(const u of [0,1.5,5.5,7]) box(.1,CEIL-R,.1,wood,x,(R+CEIL)/2,TZu(u));
+  { const s=new THREE.Shape(), a=zF-19.6, b=ZP.back-19.6; s.moveTo(a,y1+.06); s.lineTo(zf-19.6,y1+.06); s.lineTo(zf-19.6,CEIL); s.lineTo(b,CEIL); for(let i=16;i>=0;i--){ const z=a+(b-a)*i/16; s.lineTo(z,roofUnder(z)); } s.closePath();   // 小壁, on up to the roof
+    const m=new THREE.Mesh(new THREE.ExtrudeGeometry(s,{depth:.03,bevelEnabled:false}),kokabe); m.rotation.y=-Math.PI/2; m.position.set(x+.015,0,19.6); scene.add(m); }
+  // 竿縁天井: boards running away from the alcove, battens parallel to it
+  const bt=ctex(512,64,(g,w,h)=>{ g.fillStyle='#b8925f'; g.fillRect(0,0,w,h); for(let i=0;i<40;i++){ g.fillStyle=`rgba(90,60,30,${.04+(i*7%10)/90})`; g.fillRect((i*83)%w,0,1+i%3,h); } g.fillStyle='rgba(40,24,12,.6)'; g.fillRect(0,0,3,h); });
+  bt.wrapS=bt.wrapT=THREE.RepeatWrapping; bt.repeat.set((T.x1-x)/.43,1);
+  box(T.x1-x,.02,zf-zF,new THREE.MeshStandardMaterial({map:bt,roughness:.75}),(T.x1+x)/2,CEIL+.03,(zf+zF)/2);
+  for(let z=zf-JR.u/2;z>zF+.1;z-=JR.u/2) box(T.x1-x,.03,.03,wood,(T.x1+x)/2,CEIL+.005,z);
+  for(const z of [zf-.035,zF+.05]) box(T.x1-x,.05,.05,wood,(T.x1+x)/2,CEIL,z); for(const xx of [x+.05,T.x1-.05]) box(.05,.05,zf-zF,wood,xx,CEIL,(zf+zF)/2);   // 廻り縁
+  // 平書院: a papered window in the side wall, at right angles to the end of the alcove
+  const z1=zf-.06, z0=z1-1.3, yb=R+.42, wx=ZP.left-.045, sm=paper(false); sm.emissiveIntensity=.3;
+  for(let i=0;i<2;i++) box(.02,y1-yb,.65,sm,wx,(yb+y1)/2,z0+.325+i*.65);
+  box(.09,.05,1.36,wood,wx,yb-.025,(z0+z1)/2); box(.07,.06,1.36,wood,wx,y1+.03,(z0+z1)/2); for(const z of [z0-.03,z1+.03]) box(.07,y1-yb,.06,wood,wx,(yb+y1)/2,z); }
 
 // ---- tea room back wall: a six-fold ink-landscape screen across the whole wall, flat against it, raised on its frame legs
 { const xa=-2.72-.02, xb=ZP.right+ZP.display.d+.02, cx=(xa+xb)/2, n=6, gap=.012, pw=(xa-xb-gap*(n-1))/n, fw=.045, fd=.04, lift=.2, ar=2048/948;

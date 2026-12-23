@@ -2190,19 +2190,39 @@ const TREEADD=[];
   let q=null,qd=9;FARM.concat(STR.map(e=>e[0])).forEach(L=>{if(!L.some(p=>Math.abs(p[0]-b[0])<.06&&Math.abs(p[1]-b[1])<.06))return;const r=pd(b,L);if(r.d<qd){qd=r.d;q=r.foot}});b._f=q});
  NB.forEach(b=>{let l=7;if(b[4]===X){let bd=9;BL.forEach(o=>{const a=BADDR.get(o),m=a&&a.full.match(/西福村(\d+)鄰/);if(!m)return;const d=Math.hypot(o[0]-b[0],o[1]-b[1]);if(d<bd){bd=d;l=+m[1]}})}const a=BADDR.get(b);a.full=a.full.replace(/^(斗安鄉..村)/,'$1'+l+'鄰');b._n=l});
  NB.forEach(b=>{const i=BL.length;BL.push(b);
-  /* 門口小路 */
-  if(/^(shy|shy2|farm|tem)$/.test(b[2])&&b._f){const d=M.d(b,b._f),w=b[6].h/2;if(d>w+.004&&d<.06){const u=[(b._f[0]-b[0])/d,(b._f[1]-b[1])/d];STR.push([[[b[0]+u[0]*w*.95,b[1]+u[1]*w*.95],[b._f[0],b._f[1]]],.0022,'path'])}}
   const L=HDB['0'][i]||[],h=L[0]&&L[0].m[0],own=EOWN[i],o0=own?own.filter(r=>r[0]<=2000).pop():null,sm=b[4]===S,c={vil:vil(b),tag:b[4],lin:b._n,_i:i};
   if(b[2]==='tem'){const t=/漳安宮/.test(b[4]);HHV[i]=Object.assign(c,t?TEMPLE26.a:TEMPLE26.b,{kind:'單位'})}
   else if(/^(shed|bar)$/.test(b[2])){let of=N0,bd=9;NB.forEach((q,k)=>{if(!/^(shy2?|farm|row)$/.test(q[2]))return;const d=Math.hypot(q[0]-b[0],q[1]-b[1]);if(d<bd){bd=d;of=N0+k}});const k=b[2]==='bar'?'菸樓':'倉庫・工具間';c.of=of;HHV[i]=Object.assign(c,{kind:'附屬',what:k,size:0,notes:[k+'，屬同一戶']});const Q=HHV[of];Object.assign(HHV[i],{eth:Q.eth,head:Q.head,owner:Q.owner,born:Q.born})}
   else HHV[i]=Object.assign(c,{kind:'戶',eth:sm?'漳州裔':'北路客',head:h?h[0]:null,born:h?h[1]:null,size:h?L[0].m.length:0,owner:o0?o0[1]:(h?h[0]:'不詳'),notes:h?[]:['無人居住']});
   delete b._l;delete b._f;delete b._n;
+ });
+ /* 門口小路：從禾埕正前方出來，繞過房子和樹，接到最近的巷路；已經有的小路可以共用。
+    兩庄裡外原有的房子也一起補上 */
+ {const DEP={shy:.012,shy2:.013,farm:.01},box=(b,x,y,m)=>{const f=[Math.cos(b[3]),Math.sin(b[3])],dx=x-b[0],dy=y-b[1],u=dx*f[0]+dy*f[1],v=-dx*f[1]+dy*f[0],w=(b[6]&&b[6].w||.012)/2+m,h=(b[6]&&b[6].h||.012)/2+m;return Math.abs(v)<w&&Math.abs(u)<h?[u,v]:null};
+  const G=.002,near2=b=>b[0]>2.5&&b[0]<3.07&&b[1]>2.43&&b[1]<3.06||b[0]>-.15&&b[0]<.61&&b[1]>1.4&&b[1]<1.95,todo=BL.filter((b,i)=>(i>=N0||near2(b))&&/^(shy2?|farm|row|tem)$/.test(b[2])),nets=STR.filter(e=>e[2]!=='path'&&e[2]!=='water').map(e=>e[0]).concat(FARM,ROADS.map(r=>r[1]));
+  todo.map(b=>{const f=[Math.cos(b[3]),Math.sin(b[3])],d=(DEP[b[2]]||b[6].h/2)+.003,s=[b[0]+f[0]*d,b[1]+f[1]*d];return{b,f,d,s}}).forEach(o=>{const{b,f,s}=o,W=.076,n=Math.round(2*W/G)+1,x0=s[0]-W,y0=s[1]-W,id=(i,j)=>i*n+j;
+   const seg=[];nets.forEach(L=>{for(let i=1;i<L.length;i++){const p=L[i-1],q=L[i];if(Math.max(p[0],q[0])>x0&&Math.min(p[0],q[0])<x0+2*W&&Math.max(p[1],q[1])>y0&&Math.min(p[1],q[1])<y0+2*W)seg.push([p,q])}});
+   const on=(x,y)=>{let r=null,rd=.0016;seg.forEach(g=>{const dx=g[1][0]-g[0][0],dy=g[1][1]-g[0][1],t=Math.max(0,Math.min(1,((x-g[0][0])*dx+(y-g[0][1])*dy)/(dx*dx+dy*dy||1e-12))),q=[g[0][0]+dx*t,g[0][1]+dy*t],d=Math.hypot(q[0]-x,q[1]-y);if(d<rd){rd=d;r=q}});return r};
+   const nb=BL.filter(q=>Math.abs(q[0]-s[0])<W+.03&&Math.abs(q[1]-s[1])<W+.03),tr=TREE.filter(q=>Math.abs(q[0]-s[0])<W+.02&&Math.abs(q[1]-s[1])<W+.02).concat(BAM.filter(q=>Math.abs(q[0]-s[0])<W+.02&&Math.abs(q[1]-s[1])<W+.02));
+   const C=new Float32Array(n*n);for(let i=0;i<n;i++)for(let j=0;j<n;j++){const x=x0+i*G,y=y0+j*G;let c=1;if(nb.some(q=>box(q,x,y,q===b?.0012:.0025)))c=1e6;else{if(nb.some(q=>box(q,x,y,.006)))c+=.5;if(tr.some(t=>Math.hypot(t[0]-x,t[1]-y)<t[2]))c+=4;if(/mtn|bed|pond/.test(M.lu(x,y)))c=1e6}C[id(i,j)]=c}
+   const m=(n-1)/2,D=new Float32Array(n*n).fill(1e9),P=new Int32Array(n*n).fill(-1),Q=[[0,id(m,m)]];D[id(m,m)]=0;C[id(m,m)]=1;let end=-1,hit=null;const done=new Set();
+   while(Q.length){let k=0;for(let i=1;i<Q.length;i++)if(Q[i][0]<Q[k][0])k=i;const[d,u]=Q.splice(k,1)[0];if(done.has(u))continue;done.add(u);const i=Math.floor(u/n),j=u%n,h=on(x0+i*G,y0+j*G);if(h){end=u;hit=h;break}
+    for(let a=-1;a<2;a++)for(let c=-1;c<2;c++){const p=i+a,q=j+c;if(!a&&!c||p<0||q<0||p>=n||q>=n)continue;const v=id(p,q);if(C[v]>=1e6)continue;const nd=d+C[v]*Math.hypot(a,c);if(nd<D[v]-1e-6){D[v]=nd;P[v]=u;Q.push([nd,v])}}}
+   if(end<0){console.warn('沒有接到路',b[0],b[1],b[2]);return}
+   let L=[hit];for(let u=P[end];u>=0;u=P[u])L.push([x0+Math.floor(u/n)*G,y0+(u%n)*G]);L.reverse();
+   /* 拉直、磨圓 */
+   const free=(p,q)=>{const k=Math.ceil(M.d(p,q)/.001);for(let i=0;i<=k;i++){const x=p[0]+(q[0]-p[0])*i/k,y=p[1]+(q[1]-p[1])*i/k;if(nb.some(t=>box(t,x,y,t===b?.001:.002))||tr.some(t=>Math.hypot(t[0]-x,t[1]-y)<t[2]*.8))return false}return true};
+   const T=[L[0]];for(let i=0;i<L.length-1;){let j=L.length-1;while(j>i+1&&!free(L[i],L[j]))j--;T.push(L[j]);i=j}
+   let R=T;for(let k=0;k<2&&R.length>2;k++){const O=[R[0]];for(let i=0;i<R.length-1;i++){const p=R[i],q=R[i+1];if(i)O.push([p[0]*.75+q[0]*.25,p[1]*.75+q[1]*.25]);if(i<R.length-2)O.push([p[0]*.25+q[0]*.75,p[1]*.25+q[1]*.75])}O.push(R[R.length-1]);R=O}
+   R.unshift([b[0]+f[0]*.002,b[1]+f[1]*.002]);b._p=R;STR.push([R,.0028,'path']);nets.push(R.slice(1))})}
+ NB.forEach(b=>{
   /* 屋後的竹叢、果樹 */
   const f=[Math.cos(b[3]),Math.sin(b[3])],s=[-f[1],f[0]],r=M.h(b[0]*31,b[1]*17),T=(u,v,z,t)=>{const x=b[0]-f[0]*u+s[0]*v,y=b[1]-f[1]*u+s[1]*v;if(/mtn|bed|pond/.test(M.lu(x,y))||NB.some(q=>q!==b&&Math.hypot(q[0]-x,q[1]-y)<.016+z*.5)||STR.some(e=>Math.abs(e[0][0][0]-x)<.3&&Math.abs(e[0][0][1]-y)<.35&&pd([x,y],e[0]).d<z*.7+.002))return;TREEADD.push([x,y,z,t])};
   if(/^(shy|shy2|farm)$/.test(b[2])){if(r<.4){[-1,0,1].forEach(v=>T(.021,v*.009,.0042,r<.2?'lgn':'mgo'));T(.029,0,.0042,'lgn')}else if(r<.6)for(let k=0;k<5;k++)T(.02+.003*(k%2),(k-2)*.006,.003,'ban2');else if(r<.9){T(.022,-.008,.008,'bam');T(.023,.007,.0085,'bam')}}
   if(/漳安宮/.test(b[4]))TREEADD.push([.108,1.557,.011,'ban']);if(/土地公/.test(b[4]))T(.012,.004,.008,'gm')});
  /* 庄外圍的刺竹：山腳那一面有山擋著，只圍北邊溪岸和南邊田頭 */
  [[-.14,1.565],[-.118,1.561],[-.095,1.557],[-.075,1.552],[-.052,1.546],[.02,1.77],[.028,1.79],[.032,1.812],[.04,1.835],[.055,1.852],[2.79,2.59],[2.815,2.592],[2.946,2.72],[2.95,2.705]].forEach(([x,y])=>{if(M.lu(x,y)!=='mtn')TREEADD.push([x,y,.0075,'bam'])});
+ window.DOORS=BL.filter(b=>b._p).map(b=>{const r=[BL.indexOf(b),b._p];delete b._p;return r});
  TREE.push(...TREEADD);
  /* 房子和門前的草地底色 */
  smInit();BL.slice(N0).forEach(b=>{const r=Math.hypot(b[6].w,b[6].h)/2+(/^(farm|shed|bar)$/.test(b[2])?.008:.012);for(let i=Math.floor((b[0]-r)/SMC);i<=Math.floor((b[0]+r)/SMC);i++)for(let j=Math.floor((b[1]-r)/SMC);j<=Math.floor((b[1]+r)/SMC);j++)if(Math.hypot((i+.5)*SMC-b[0],(j+.5)*SMC-b[1])<=r)SMK.add(i*100003+j)});

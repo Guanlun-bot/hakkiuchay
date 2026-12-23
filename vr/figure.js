@@ -1,0 +1,265 @@
+/* 學鳩齋線上書齋：訪客人物（門口的預覽與宅內的第三人稱共用同一份）
+   window.HK_FIGURE(THREE) → {build, tick, food, …}。扮相代號見 look.js。
+   A figure faces −z, about 1.7 m tall, its feet at y 0. Joints: hips → knees → ankles, shoulders → elbows → hands with
+   fingers; what is held hangs on a hand. build() makes one, tick() poses it every frame from a plain state object. */
+window.HK_FIGURE=THREE=>{
+const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z), clamp=(v,a,b)=>Math.min(b,Math.max(a,v)), lerp=(a,b,k)=>a+(b-a)*k, TAU=Math.PI*2;
+const ss=(x,a,b)=>{ const t=clamp((x-a)/(b-a),0,1); return t*t*(3-2*t); };
+const Col=c=>new THREE.Color(c), shade=(c,k)=>Col(c).multiplyScalar(k), tint=(c,k)=>Col(c).lerp(Col(0xf4efe4),k);
+
+/* ---------- hair: one closed shell from the crown down to a hairline drawn all the way round the head, so no gap can show.
+   front/side/nape: how far down (radians from the crown) the hair comes; part, sweep: the parting; drop, from: long hair and
+   where along the side it starts to fall */
+const HAIRS={
+  crew:{front:.92,side:1.42,nape:2.42,vol:.007}, part:{front:1,side:1.5,nape:2.5,vol:.02,part:.45,sweep:.2},
+  curl:{front:1.12,side:1.55,nape:2.55,vol:.024,curl:1}, back:{front:.84,side:1.45,nape:2.5,vol:.015,lift:.012},
+  bob:{front:1.16,side:1.6,nape:2.1,vol:.016,drop:.15,from:1.12,bang:1}, long:{front:.98,side:1.6,nape:2.1,vol:.014,drop:.33,from:1.2,part:0,sweep:.16},
+  wavy:{front:.98,side:1.6,nape:2.1,vol:.02,drop:.27,from:1.15,part:.3,sweep:.18,wave:1}, pony:{front:.92,side:1.46,nape:2.55,vol:.01,pony:1,part:.3,sweep:.05},
+  bun:{front:.9,side:1.44,nape:2.55,vol:.01,bun:1}};
+let strandT=null; const strands=()=>{ if(strandT) return strandT; const c=document.createElement('canvas'); c.width=512; c.height=64; const g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,512,64); let s=7; const R=()=>(s=(s*16807)%2147483647)/2147483647;
+  for(let i=0;i<420;i++){ g.fillStyle=`rgba(${R()<.6?'0,0,0':'255,255,255'},${.05+R()*.13})`; g.fillRect(R()*512,0,1+R()*2.4,64); } strandT=new THREE.CanvasTexture(c); strandT.wrapS=THREE.RepeatWrapping; strandT.colorSpace=THREE.SRGBColorSpace; return strandT; };
+// under a hat the hair is pressed flat and its top is left off
+function hair(id,col,hat){ const o=HAIRS[id]||HAIRS.crew, G=new THREE.Group(), m=new THREE.MeshStandardMaterial({color:col,roughness:.62,map:strands(),side:THREE.DoubleSide}), R=.106, NA=72, NV=34, pos=[], uv=[], idx=[], vol=hat?Math.min(o.vol,.005):o.vol;
+  const lim=a=>{ const b=Math.abs(a); let f=o.front; if(o.part!=null){ const d=a-o.part; f+=o.sweep*(1-Math.exp(-(d*d)/.12))-.05; } if(o.bang) f+=.03*Math.sin(a*26); if(id==='crew') f+=.02*Math.sin(a*19); if(o.curl) f+=.07*Math.sin(a*11);
+    let t=lerp(f,o.side+.18,ss(b,.72,1.12)); t=lerp(t,o.side-.12,ss(b,1.28,1.5)); return lerp(t,o.nape-.16*(1-ss(b,2.1,2.8)),ss(b,1.68,2)); };
+  for(let j=0;j<=NV;j++) for(let i=0;i<=NA;i++){ const a=-Math.PI+i/NA*TAU, b=Math.abs(a), v=j/NV, dk=o.drop?ss(b,o.from,o.from+.22):0, th=v*lim(a);
+    let r=R+vol*Math.pow(Math.max(0,Math.cos(th*.72)),.6)*(1-Math.pow(v,5)*.75)+.0015;
+    if(!hat){ if(o.lift) r+=o.lift*Math.exp(-((th-.6)**2)/.08)*Math.max(0,Math.cos(a)); if(o.curl) r+=.006*Math.sin(a*13+th*9)*Math.sin(th*15)*ss(v,.08,.3); if(o.part!=null) r-=.006*Math.exp(-((a-o.part)**2)/.004)*(1-v)*ss(v,.1,.3); }
+    let rr=r*Math.sin(th), y=r*Math.cos(th);
+    if(dk>0){ const rad=R+vol*.75, arc=rad*Math.PI/2, s=v*(arc+o.drop); let r1,y1; if(s<arc){ r1=rad*Math.sin(s/rad); y1=rad*Math.cos(s/rad); } else { const d=(s-arc)/o.drop; r1=rad+(id==='bob'?.006*Math.sin(d*Math.PI)-.012*d*d:-.004*d+.0024*d*d+.05*ss(d,.15,.62)*ss(b,1.9,2.5)); y1=arc-s; if(o.wave) r1+=.009*Math.sin(d*13+a*3)*d; }
+      rr=lerp(rr,r1,dk); y=lerp(y,y1,dk); }
+    pos.push(Math.sin(a)*rr,y+.006,-Math.cos(a)*rr*1.04+.006); uv.push(i/NA*2,v); }
+  for(let j=0;j<NV;j++) for(let i=0;i<NA;i++){ const p=j*(NA+1)+i, q=p+NA+1; idx.push(p,q,p+1,p+1,q,q+1); }
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.setIndex(idx); g.computeVertexNormals(); const M=new THREE.Mesh(g,m); M.castShadow=true; G.add(M);
+  if(o.pony){ const pts=[[0,0],[.02,-.006],[.032,-.07],[.03,-.17],[.017,-.25],[0,-.28]].reverse().map(p=>new THREE.Vector2(...p)), t=new THREE.Group(); t.position.set(0,-.035,.118); t.rotation.x=-.14; G.add(t);
+    const k=new THREE.Mesh(new THREE.LatheGeometry(new THREE.SplineCurve(pts).getPoints(18).map(p=>(p.x=Math.max(0,p.x),p)),14),m); k.castShadow=true; t.add(k); const tie=new THREE.Mesh(new THREE.TorusGeometry(.018,.006,6,14),mat(0x6e4a3c)); tie.rotation.x=Math.PI/2; tie.position.y=-.006; t.add(tie); G.userData.tail=t; }
+  if(o.bun&&hat!=='full'){ const k=new THREE.Mesh(new THREE.SphereGeometry(.047,18,12),m); k.scale.set(1,.86,1); if(hat) k.position.set(0,-.05,.125); else k.position.set(0,.112,.075); k.castShadow=true; G.add(k); }
+  return G; }
+
+const mat=(c,r=.86,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:r,...o});
+const SKIN=mat(0xddb593,.72), METAL=mat(0x3a332d,.4,{metalness:.4}), GOLD=mat(0xc3a061,.32,{metalness:.8}), CREAM=0xf1ede4, SOLE=mat(0xf4f1ea,.8);
+
+/* ---------- the wardrobe: c the chosen colour, w the colour chosen for trousers or skirt */
+const LONG=['robe','qipao','aoqun'];
+const WEAR={
+  tee:(c,w,f)=>({top:c,low:w,ex:.014,short:1,neck:'crew',hem:.84}),
+  overshirt:(c,w)=>({outer:1,top:c,inner:CREAM,low:w,neck:'crew',open:.36,ex:.004,roll:1,hem:.83}),
+  hoodie:(c,w)=>({top:c,low:w,ex:.02,neck:'hood',hem:.86}),
+  knit:(c,w)=>({top:c,low:w,neck:'shirt',collar:CREAM,ex:.008,hem:.86,shoe:0x3a2c24,sole:0x2a2320}),
+  shirt:(c,w)=>({top:tint(c,.55),low:w,neck:'shirt',placket:0xf6f3ec,ex:.022,wide:1,hem:.82}),
+  cardigan:(c,w,f)=>({outer:1,top:c,inner:CREAM,low:w,neck:'crew',open:.34,hem:.88,...(f?{skirt:.34,shoe:0x5a4335,sole:0x3a2c24}:{})}),
+  dress:(c)=>({top:c,low:c,dress:1,skirt:.42,neck:'crew',short:1,ex:.006,hem:.9}),
+  linen:(c,w)=>({top:tint(c,.6),low:w,neck:'mandarin',knots:shade(c,.75),ex:.014,wide:1,hem:.8,shoe:0x3a332e,sole:0x2a2522}),
+  robe:(c)=>({top:c,low:c,dress:1,skirt:.1,slim:1,neck:'mandarin',lap:shade(c,.7),ex:.014,hem:.86,shoe:0x25211f,sole:0xe9e4d8}),
+  zhongshan:(c)=>({top:c,low:shade(c,.8),neck:'shirt',placket:shade(c,.5),pockets:shade(c,.86),ex:.012,hem:.83,shoe:0x25211f,sole:0x1d1a18}),
+  qipao:(c)=>({top:c,low:c,dress:1,skirt:.3,slim:2,neck:'mandarin',lap:shade(c,.55),short:1,ex:.002,hem:.9,shoe:0x3a2c28,sole:0x2a2220}),
+  aoqun:(c,w)=>({top:tint(c,.35),low:shade(c,.7),skirt:.14,neck:'mandarin',knots:shade(c,.6),bell:1,ex:.014,hem:.82,shoe:0x25211f,sole:0xe9e4d8})};
+
+function build(look,color,{arms=false}={}){ color=Col(color).lerp(Col(0xa39a8d),.16); const L=look, fem=L.g==='f', o=(WEAR[L.o]||WEAR.tee)(color,L.lc||'#3f4247',fem), g=new THREE.Group(), F=new THREE.Group(), H=new THREE.Group(); g.add(F,H);
+  const sh=fem?.158:.185, wa=fem?.122:.152, hip=fem?.152:.158, dz=.77, ex=o.ex||0, hem=o.hem, top=mat(o.top), low=mat(o.low), mm=new Map(), M_=(c,r)=>{ const k=Col(c).getHex()+'|'+r; if(!mm.has(k)) mm.set(k,mat(c,r)); return mm.get(k); };
+  const P={g,F,H,look:L,o,fem,arm:[],el:[],hand:[],leg:[],kn:[],an:[],hipY:.88};
+  const add=(ge,m,x,y,z,p=F)=>{ const k=new THREE.Mesh(ge,m); k.position.set(x,y,z); k.castShadow=true; p.add(k); return k; };
+  const lat=(pts,m,p=F,open=0)=>{ if(pts[0][1]>pts[pts.length-1][1]) pts=[...pts].reverse(); const c=new THREE.SplineCurve(pts.map(q=>new THREE.Vector2(...q))).getPoints(26).map(q=>(q.x=Math.max(0,q.x),q)); if(open) m.side=THREE.DoubleSide; const k=add(new THREE.LatheGeometry(c,30,Math.PI+open,TAU-2*open),m,0,0,0,p); k.scale.z=dz; return k; };
+  if(!arms){
+    // ---- trunk: an inner layer, or an open outer one over it
+    const body=(e,h,b=0)=>[[hip+e+b,h],[lerp(hip,wa,.22)+e+b*.5,(h+1.04)/2],[wa+e*1.2+.01,1.06],[sh-.012+e,1.24],[sh-.004+e,1.335],[sh-.045+e*.7,1.382],[.088+e*.5,1.405],[.056+e*.35,1.425]];
+    lat(body(o.outer?0:ex,o.outer?.84:hem),o.outer?M_(o.inner,.86):top); if(o.outer) lat(body(.02+ex,hem,.006),top,F,o.open);
+    if(!o.dress) add(new THREE.CylinderGeometry(hip-.012,hip-.001,.12,28),low,0,.862,0).scale.z=dz;
+    const fz=y=>{ const e=(o.outer?.02:0)+ex, w=y<1.06?lerp(hip,wa,ss(y,.86,1.06)):lerp(wa,sh-.012,ss(y,1.06,1.24)); return -(w+e+.004)*dz-.004; };
+    // ---- collars and fastenings
+    const ring=(y,r,t,m)=>{ const k=add(new THREE.TorusGeometry(r,t,8,26),m,0,y,0); k.rotation.x=Math.PI/2; k.scale.y=dz+.12; return k; };
+    if(o.neck==='crew') ring(1.422,.057,.008,M_(shade(o.outer?o.inner:o.top,.92),.86));
+    if(o.neck==='shirt'){ const cm=M_(o.collar||shade(o.top,1.03),.86); for(const s of [-1,1]){ const k=add(new THREE.BoxGeometry(.062,.034,.008),cm,s*.032,1.412,-.062); k.rotation.set(-.5,s*.35,s*.52); } const b=add(new THREE.TorusGeometry(.056,.013,8,20,Math.PI*1.3),cm,0,1.428,.004); b.rotation.set(Math.PI/2,0,-Math.PI*.15); b.scale.y=.86; }
+    if(o.neck==='hood'){ const h=ring(1.415,.075,.026,M_(shade(o.top,.93),.86)); h.rotation.x=Math.PI/2-.28; h.position.z=.012; add(new THREE.SphereGeometry(.088,18,12),M_(shade(o.top,.93),.86),0,1.36,.095).scale.set(1,.85,.42); for(const s of [-1,1]) add(new THREE.CylinderGeometry(.003,.003,.12,6),M_(0xeeeae0,.86),s*.03,1.315,-(sh+ex)*dz*.93-.004); }
+    if(o.neck==='mandarin') add(new THREE.CylinderGeometry(.052,.057,.042,22),M_(shade(o.top,.93),.86),0,1.432,0);
+    if(o.placket) for(let i=0;i<5;i++) add(new THREE.SphereGeometry(.0055,8,6),M_(o.placket,.6),0,1.34-i*.09,fz(1.34-i*.09));
+    if(o.knots) for(let i=0;i<4;i++){ const y=1.35-i*.105; add(new THREE.CapsuleGeometry(.0045,.05,3,8),M_(o.knots,.8),0,y,fz(y)-.002).rotation.z=Math.PI/2; }
+    if(o.pockets) for(const s of [-1,1]) for(const [y,h] of [[1.235,.06],[.94,.08]]){ const k=add(new THREE.BoxGeometry(.066,h,.006),M_(o.pockets,.86),s*.078,y,fz(y)*.9); k.rotation.y=s*-.36; }
+    // the side-fastening front of a gown: from the neck across to under the right arm
+    if(o.lap){ const n=7, lm=M_(o.lap,.8); for(let i=0;i<n;i++){ const t=(i+.5)/n, y=1.405-.17*t*t-.02*t, a=1.02*t, r=(y>1.24?sh-.004-Math.max(0,y-1.335)*1.1:sh-.012)+ex+.004, k=add(new THREE.CapsuleGeometry(.0042,.026,3,6),lm,Math.sin(a)*r,y,-Math.cos(a)*r*dz-.003); k.rotation.order='YXZ'; k.rotation.y=-a*.8; k.rotation.z=Math.PI/2-.25-.75*t; } }
+    // ---- head
+    const head=new THREE.Group(); head.position.set(0,1.56,0); F.add(head); P.head=head; add(new THREE.CylinderGeometry(.04,.046,.12,18),SKIN,0,1.445,0);
+    const hd=add(new THREE.SphereGeometry(.105,28,20),SKIN,0,0,0,head); { const p=hd.geometry.attributes.position; for(let i=0;i<p.count;i++){ const y=p.getY(i); if(y<0){ p.setX(i,p.getX(i)*(1-.2*Math.pow(-y/.105,1.6))); if(p.getZ(i)>0) p.setZ(i,p.getZ(i)*(1-.12*(-y/.105))); p.setY(i,y*1.1); } p.setX(i,p.getX(i)*.96); } hd.geometry.computeVertexNormals(); }
+    const eyes=new THREE.Group(); eyes.position.y=.002; head.add(eyes); P.eyes=eyes; const dark=M_(0x2b211c,.5), hm=M_(L.hc,.9), lip=M_(0xa9685a,.8);
+    for(const s of [-1,1]){ add(new THREE.SphereGeometry(.0105,12,8),dark,s*.036,0,-.0985,eyes).scale.set(1,1.1,.5); const b=add(new THREE.CapsuleGeometry(.0028,.022,3,6),hm,s*.037,.031,-.098,head); b.rotation.z=Math.PI/2+s*.03; add(new THREE.SphereGeometry(.02,10,8),SKIN,s*.101,-.006,.006,head).scale.set(.45,1.1,.8); }
+    add(new THREE.SphereGeometry(.0115,10,8),SKIN,0,-.018,-.106,head).scale.set(.8,1,.8);
+    { const k=new THREE.Group(); k.position.set(0,-.053,-.0935); head.add(k); add(new THREE.CapsuleGeometry(.0028,.02,3,8),lip,0,0,0,k).rotation.z=Math.PI/2; for(const s of [-1,1]) add(new THREE.SphereGeometry(.0026,6,5),lip,s*.0125,.0015,.001,k); P.lips=k; }
+    const hat=L.h!=='none', hr=hair(L.hs,L.hc,hat?(L.h==='beanie'||L.h==='bucket'?'full':'hat'):false); head.add(hr); P.tail=hr.userData.tail||null;
+    // ---- face
+    if(['round','gold','shades'].includes(L.f)){ const gm=L.f==='gold'?GOLD:METAL, r=L.f==='shades'?.023:.021; for(const s of [-1,1]){ add(new THREE.TorusGeometry(r,L.f==='round'?.0026:.0018,6,22),gm,s*.036,0,-.108,head); if(L.f==='shades') add(new THREE.CircleGeometry(r,20),M_(0x1d1c1e,.2),s*.036,0,-.1085,head).rotation.y=Math.PI; add(new THREE.BoxGeometry(.002,.003,.1),gm,s*.078,.004,-.06,head).rotation.y=s*.38; } add(new THREE.BoxGeometry(.03,.0025,.0025),gm,0,.004,-.109,head); }
+    if(L.f==='mous') for(const s of [-1,1]){ const k=add(new THREE.CapsuleGeometry(.004,.016,3,6),hm,s*.012,-.0385,-.099,head); k.rotation.z=Math.PI/2+s*.28; }
+    if(L.f==='beard'){ const b=add(new THREE.SphereGeometry(.1085,26,10,0,TAU,1.9,.98),hm,0,0,0,head), p=b.geometry.attributes.position; for(let i=0;i<p.count;i++){ const y=p.getY(i); p.setX(i,p.getX(i)*(1-.2*Math.pow(Math.max(0,-y)/.105,1.6))*.965); if(p.getZ(i)>.012) p.setZ(i,.012); p.setY(i,y*1.1); if(p.getZ(i)<-.05&&Math.abs(p.getX(i))<.03&&y>-.062) p.setY(i,-.066); } b.geometry.computeVertexNormals(); b.material.side=THREE.DoubleSide; }
+    // ---- hats
+    const cap=(r,th,m,y=.012,rx=0)=>{ const k=add(new THREE.SphereGeometry(r,26,12,0,TAU,0,th),m,0,y,.006,head); k.rotation.x=rx; m.side=THREE.DoubleSide; return k; };
+    if(L.h==='cap'){ const cm=mat(shade(color,.72)); cap(.119,1.42,cm,.014,.06); const s=new THREE.Shape(); s.absellipse(0,0,.1,.12,0,Math.PI); const v=add(new THREE.ExtrudeGeometry(s,{depth:.006,bevelEnabled:false,curveSegments:16}),cm,0,.036,-.072,head); v.rotation.x=-Math.PI/2-.14; v.scale.set(.95,.72,1); add(new THREE.SphereGeometry(.007,8,6),cm,0,.133,.0,head); }
+    if(L.h==='bucket'){ const cm=mat(tint(color,.35),.95,{side:THREE.DoubleSide}); const k=add(new THREE.LatheGeometry([[0,.128],[.06,.128],[.094,.12],[.108,.09],[.119,.032],[.158,-.012],[.16,-.016]].map(p=>new THREE.Vector2(...p)),28),cm,0,.01,.006,head); k.rotation.x=.04; }
+    if(L.h==='beanie'){ const cm=mat(shade(color,.82),.98); cap(.121,1.36,cm,.016,-.16); const r=add(new THREE.CylinderGeometry(.1215,.1225,.042,28,1,true),cm,0,.045,.006,head); r.rotation.x=-.16; }
+    if(L.h==='straw'){ const cm=mat(0xcdb27c,.95,{side:THREE.DoubleSide}); add(new THREE.LatheGeometry([[0,.132],[.07,.13],[.1,.12],[.112,.05],[.17,.036],[.225,.03]].map(p=>new THREE.Vector2(...p)),30),cm,0,.01,.006,head); add(new THREE.CylinderGeometry(.113,.1145,.024,28,1,true),M_(shade(color,.7),.9),0,.076,.006,head); }
+    if(L.h==='douli'){ const cm=mat(0xc3aa74,.95,{side:THREE.DoubleSide}); add(new THREE.ConeGeometry(.27,.15,30,1,true),cm,0,.12,.006,head); }
+    // ---- things worn
+    if(L.a==='scarf'){ const sm=M_(tint(shade(color,.8),.25),.98); const t=add(new THREE.TorusGeometry(.066,.03,10,24),sm,0,1.425,.002); t.rotation.x=Math.PI/2-.1; t.scale.y=.95; const e=add(new THREE.CapsuleGeometry(.03,.2,4,12),sm,.045,1.27,-(sh+ex)*dz-.012); e.scale.z=.36; e.rotation.z=.05; }
+    if(L.a==='phones'){ const pm=M_(0x33343a,.5); const t=add(new THREE.TorusGeometry(.078,.008,8,24,Math.PI*1.25),pm,0,1.432,.004); t.rotation.set(Math.PI/2+.12,0,-Math.PI*.125); t.scale.x=1.12; for(const s of [-1,1]){ const k=add(new THREE.CylinderGeometry(.03,.03,.02,20),pm,s*.074,1.402,-.066); k.rotation.set(Math.PI/2-.5,0,s*-.35); } }
+    const rAt=y=>(y>1.24?sh-.004-Math.max(0,y-1.335)*.95:y>1.06?lerp(wa+.012,sh-.012,(y-1.06)/.18):lerp(hip,wa+.01,(y-.86)/.2))+ex+(o.outer?.026:0)+.006;
+    if(L.a==='bag'){ const bm=M_(0xcfc4ad,.95), n=11; for(const bk of [1,-1]) for(let i=0;i<n;i++){ const t=(i+.5)/n, y=1.39-.46*t, a=-.5+2*t, r=rAt(y), s=add(new THREE.BoxGeometry(.02,.058,.004),bm,Math.sin(a)*r,y,-Math.cos(a)*r*dz*bk); s.rotation.order='YXZ'; s.rotation.y=-a*bk*.95; s.rotation.z=.62; } add(new THREE.BoxGeometry(.05,.24,.23),bm,hip+ex+.056+(o.outer?.02:0),.85,.015); }
+    if(L.a==='backpack'){ const bm=M_(tint(shade(color,.6),.12),.95), zb=(sh+ex+(o.outer?.02:0))*dz; const b=add(new THREE.CapsuleGeometry(.1,.19,6,18),bm,0,1.17,zb+.055); b.scale.z=.62; const q=add(new THREE.CapsuleGeometry(.07,.06,5,14),M_(tint(shade(color,.6),.2),.95),0,1.09,zb+.105); q.scale.z=.4;
+      const zs=y=>{ const r=rAt(y); return dz*Math.sqrt(Math.max(0,r*r-.0108)); }, pts=[]; for(let i=0;i<=6;i++){ const y=lerp(1.1,1.375,i/6); pts.push([y,-zs(y)-.004]); } pts.push([1.394,0]); for(let i=0;i<=2;i++){ const y=lerp(1.375,1.27,i/2); pts.push([y,zs(y)+.004]); }
+      for(const s of [-1,1]) for(let i=0;i<pts.length-1;i++){ const [y0,z0]=pts[i], [y1,z1]=pts[i+1]; add(new THREE.BoxGeometry(.028,Math.hypot(y1-y0,z1-z0)+.008,.007),bm,s*.104,(y0+y1)/2,(z0+z1)/2).rotation.x=Math.atan2(z1-z0,y1-y0); } }
+    // ---- legs, in their own group so the hips can turn the way they walk
+    const w=o.wide?1.22:1, lm=o.skirt?(LONG.includes(L.o)&&L.o!=='qipao'?low:SKIN):low, shoe=M_(o.shoe||0xefebe2,.7), so=o.sole?M_(o.sole,.8):SOLE, bare=o.skirt?1:0;
+    for(const s of [-1,1]){ const l=new THREE.Group(); l.position.set(s*.078,.88,0); H.add(l); const k=new THREE.Group(); k.position.y=-.42; l.add(k); const an=new THREE.Group(); an.position.y=-.4; k.add(an);
+      if(bare){ add(new THREE.CylinderGeometry(.06,.045,.42,16),lm,0,-.21,0,l); add(new THREE.SphereGeometry(.045,14,10),lm,0,0,0,k); add(new THREE.CylinderGeometry(.044,.03,.38,16),lm,0,-.19,0,k); }
+      else { const tw=.075*Math.min(w,1.04); add(new THREE.CylinderGeometry(tw,.062*w,.38,18),lm,0,-.23,0,l); add(new THREE.SphereGeometry(tw,18,12),lm,0,-.045,0,l); add(new THREE.SphereGeometry(.0615*w,16,10),lm,0,0,0,k); add(new THREE.CylinderGeometry(.0615*w,.05*(o.wide?1.45:1),.385,18),lm,0,-.19,0,k); }
+      add(new THREE.SphereGeometry(.05,18,10,0,TAU,0,Math.PI/2),shoe,0,-.042,-.035,an).scale.set(.88,1.15,2.15); add(new THREE.CylinderGeometry(.036,.042,.05,16),bare?M_(CREAM,.86):shoe,0,-.01,.008,an); add(new THREE.CylinderGeometry(.05,.05,.018,20),so,0,-.047,-.035,an).scale.set(.92,1,2.2);
+      P.leg.push(l); P.kn.push(k); P.an.push(an); }
+    // ---- a skirt or the lower half of a gown: a soft tube carried by both legs (skinned below)
+    if(o.skirt){ const NR=11, NA=26, T=.93, B=o.skirt, rest=[], idx=[], m=mat(o.dress?o.top:o.low,.88,{side:THREE.DoubleSide}), flare=o.slim===2?.018:o.slim?.05:.07; for(let j=0;j<=NR;j++) for(let i=0;i<=NA;i++){ const y=lerp(T,B,j/NR), u=(T-y)/(T-B), r=o.dress?hip+ex-.012+.022*ss(u,0,.16)+flare*u:hip-.016+.01*ss(u,.12,.3)+(flare+.012)*u, a=i/NA*TAU; rest.push(Math.sin(a)*r,y,Math.cos(a)*r*(dz+.03*u)); }
+      for(let j=0;j<NR;j++) for(let i=0;i<NA;i++){ const p=j*(NA+1)+i, q=p+NA+1; idx.push(p,q,p+1,p+1,q,q+1); }
+      const ge=new THREE.BufferGeometry(); ge.setAttribute('position',new THREE.Float32BufferAttribute(rest,3)); ge.setIndex(idx); ge.computeVertexNormals(); const k=new THREE.Mesh(ge,m); k.castShadow=true; k.frustumCulled=false; H.add(k); P.skirt={k,rest:Float32Array.from(rest)}; }
+    // the soft patch of shade under someone standing
+    const b=new THREE.Mesh(new THREE.PlaneGeometry(.66,.66),blobMat()); b.rotation.x=-Math.PI/2; b.position.y=.012; b.raycast=()=>{}; g.add(b); P.blob=b; }
+  // ---- arms: shoulder and elbow pivots; a hand whose fingers close in pairs, and a thumb
+  const as=(o.outer?.004:0)+ex*.45;
+  for(const s of [-1,1]){ const a=new THREE.Group(); a.position.set(s*(sh-.024+ex*.55+(o.outer?.012:0)),1.326,0); F.add(a); const e=new THREE.Group(); e.position.y=-.27; a.add(e);
+    add(new THREE.SphereGeometry(.05+as,18,12),top,0,0,0,a).scale.y=.94;
+    if(o.short){ add(new THREE.CylinderGeometry(.05+as,.056+as,.17,18),top,0,-.085,0,a); add(new THREE.CylinderGeometry(.038,.034,.2,14),SKIN,0,-.17,0,a); add(new THREE.SphereGeometry(.0345,14,10),SKIN,0,0,0,e); }
+    else { add(new THREE.CylinderGeometry(.05+as,.043+as,.27,18),top,0,-.135,0,a); add(new THREE.SphereGeometry(.043+as,14,10),top,0,0,0,e); const l=o.roll?.1:.215; add(new THREE.CylinderGeometry(.043+as,(o.bell?.062:o.roll?.041:.034)+as,l,18,1,!!o.bell),top,0,-l/2,0,e); if(o.roll) add(new THREE.CylinderGeometry(.045+as,.045+as,.035,18),top,0,-l,0,e); if(o.bell) top.side=THREE.DoubleSide; }
+    add(new THREE.CylinderGeometry(.033,.023,.23,14),SKIN,0,-.117,0,e);
+    if(L.a==='watch'&&s<0){ add(new THREE.CylinderGeometry(.0272,.0262,.018,16),M_(0x2c2b2d,.5),0,-.219,0,e); add(new THREE.CylinderGeometry(.016,.016,.008,16),GOLD,-.028,-.219,0,e).rotation.z=Math.PI/2; }
+    const h=new THREE.Group(); h.position.y=-.235; e.add(h); add(new THREE.SphereGeometry(.03,14,10),SKIN,0,-.03,0,h).scale.set(.5,1.15,.95); const fs=[];
+    for(const p of [0,1]){ const f=new THREE.Group(); f.position.set(0,-.056,0); h.add(f); const f2=new THREE.Group(); f2.position.y=-.03; f.add(f2); for(let i=0;i<2;i++){ const z=-.021+(p*2+i)*.0135; add(new THREE.CapsuleGeometry(.0068,.024,3,7),SKIN,0,-.014,z,f); add(new THREE.CapsuleGeometry(.0062,.018,3,7),SKIN,0,-.011,z,f2); } fs.push([f,f2]); }
+    const th=new THREE.Group(); th.position.set(-s*.006,-.018,-.026); h.add(th); add(new THREE.CapsuleGeometry(.0075,.028,3,7),SKIN,0,-.016,0,th); th.rotation.x=.55; h.userData={fs,th,s}; P.arm.push(a); P.el.push(e); P.hand.push(h); curl(h,.35); }
+  // a book or a folding fan is carried in the left hand, and put away when that hand is needed
+  P.carry=null; if(!arms&&(L.a==='book'||L.a==='fan')){ const k=new THREE.Group(); P.hand[0].add(k); P.carry=k;
+    if(L.a==='book'){ add(new THREE.BoxGeometry(.028,.15,.21),M_(shade(color,.7),.8),.03,-.06,-.02,k); add(new THREE.BoxGeometry(.022,.153,.2),M_(0xefe8d8,.9),.03,-.062,-.018,k); }
+    else { const c=add(new THREE.CapsuleGeometry(.008,.2,4,8),M_(0x6b4f38,.6),.014,-.055,-.05,k); c.rotation.x=Math.PI/2; } }
+  g.traverse(m=>{ if(m.isMesh) m.raycast=()=>{}; }); merge(g);
+  P.items=[null,null]; P.cur=[...P.arm,...P.el,...P.hand].map(q=>q.quaternion.clone()); P.s={ph:0,v:0,go:0,run:0,ang:0,crouch:0,sit:0,hy:.88,blink:2,t:Math.random()*20}; g.userData.P=P; return P; }
+
+// meshes that hang on the same joint and share a material become one draw
+function merge(root){ const groups=[]; root.traverse(o=>{ if(o.isGroup) groups.push(o); }); for(const g of groups){ const by=new Map(); for(const c of g.children) if(c.isMesh&&c.children.length===0&&c.frustumCulled&&!c.material.map&&!c.material.transparent){ if(!by.has(c.material)) by.set(c.material,[]); by.get(c.material).push(c); }
+  for(const [m,list] of by){ if(list.length<2) continue; let n=0,ni=0; for(const c of list){ c.updateMatrix(); n+=c.geometry.attributes.position.count; ni+=c.geometry.index?c.geometry.index.count:c.geometry.attributes.position.count; }
+    const pos=new Float32Array(n*3), nor=new Float32Array(n*3), idx=new Uint32Array(ni); let vo=0, io=0; for(const c of list){ const ge=c.geometry.applyMatrix4(c.matrix), k=ge.attributes.position.count; pos.set(ge.attributes.position.array,vo*3); nor.set(ge.attributes.normal.array,vo*3); if(ge.index){ const a=ge.index.array; for(let i=0;i<a.length;i++) idx[io+i]=a[i]+vo; io+=a.length; } else { for(let i=0;i<k;i++) idx[io+i]=vo+i; io+=k; } vo+=k; ge.dispose(); g.remove(c); }
+    const ge=new THREE.BufferGeometry(); ge.setAttribute('position',new THREE.BufferAttribute(pos,3)); ge.setAttribute('normal',new THREE.BufferAttribute(nor,3)); ge.setIndex(new THREE.BufferAttribute(idx,1)); const k=new THREE.Mesh(ge,m); k.castShadow=true; k.raycast=()=>{}; g.add(k); } } }
+function dispose(P){ P.g.traverse(m=>{ if(m.isMesh&&!m.userData.keep){ m.geometry.dispose(); if(![SKIN,METAL,GOLD,SOLE,_blob].includes(m.material)) m.material.dispose(); } }); }
+let _blob=null; function blobMat(){ if(_blob) return _blob; const c=document.createElement('canvas'); c.width=c.height=64; const x=c.getContext('2d'), r=x.createRadialGradient(32,32,0,32,32,32); r.addColorStop(0,'rgba(255,255,255,1)'); r.addColorStop(1,'rgba(255,255,255,0)'); x.fillStyle=r; x.fillRect(0,0,64,64); return _blob=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),color:0,transparent:true,opacity:.34,depthWrite:false}); }
+
+/* ---------- posing */
+// fingers: how far each pair is closed (0 straight, 1 a fist)
+function curl(h,a,b=a){ const {fs,th,s}=h.userData; [a,b].forEach((q,i)=>{ fs[i][0].rotation.z=-s*q*1.25; fs[i][1].rotation.z=-s*q*1.35; }); th.rotation.z=-s*(.3+Math.max(a,b*.6)*.7); }
+// a hand's turn: the fingers point along `down`, the thumb's side along `thumb`; written for the right hand
+const quat=(down,thumb)=>{ const y=down.clone().negate().normalize(), z=thumb.clone().negate(); z.addScaledVector(y,-z.dot(y)).normalize(); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(y.clone().cross(z),y,z)); };
+const mq=q=>new THREE.Quaternion(q.x,-q.y,-q.z,q.w), mv=v=>V(-v.x,v.y,v.z);   // the same for the left hand, mirrored
+const L1=.27, L2=.235, _m=new THREE.Matrix4();
+const frame=(d,z)=>{ const y=d.clone().negate().normalize(), x=y.clone().cross(z).normalize(); return new THREE.Quaternion().setFromRotationMatrix(_m.makeBasis(x,y,x.clone().cross(y))); };
+// bring the wrist of hand i to t with the elbow towards `hint`, the hand turned by q (all in the right hand's terms)
+function reach(P,i,t,hint,q){ if(!i){ t=mv(t); hint=mv(hint); q=mq(q); } const a=P.arm[i], e=P.el[i], d=t.clone().sub(a.position), D=clamp(d.length(),.09,L1+L2-.004); d.normalize(); const c=(L1*L1+D*D-L2*L2)/(2*L1*D), h=hint.clone().addScaledVector(d,-hint.dot(d)).normalize(), el=d.clone().multiplyScalar(L1*c).addScaledVector(h,L1*Math.sqrt(Math.max(0,1-c*c))), fore=d.multiplyScalar(D).sub(el), back=h.negate(), q1=frame(el,back), q2=frame(fore,back);
+  a.quaternion.copy(q1); e.quaternion.copy(q1).invert().multiply(q2); P.hand[i].quaternion.copy(q2).invert().multiply(q); }
+const LIP=V(0,1.506,-.1), HINT=V(.75,-.75,.25);
+const Q={mouth:quat(V(-.72,.62,-.12),V(.55,.8,.05)), hold:quat(V(-.12,-.72,-.62),V(-.1,.6,-.75)), cup:quat(V(-.25,.05,-1),V(0,1,0)), sip:quat(V(-.35,.55,-.75),V(-.1,.62,.78)), sipCup:quat(V(-.5,.18,-.8),V(-.05,.93,.3)), lap:quat(V(-.1,-.2,-1),V(-1,0,0)), behind:quat(V(-.8,-.5,0),V(-.5,.8,0)), clasp:quat(V(-.75,-.6,-.1),V(-.6,.75,0)), chin:quat(V(-.55,.8,-.1),V(.2,.25,.95)), palm:quat(V(-.15,.5,-.85),V(0,.85,.5)), fist:quat(V(-.35,.35,-.9),V(-.2,.9,.4)), pick:quat(V(-.5,-.75,-.4),V(-.6,.1,-.8)), tray:quat(V(-.5,-.15,-.85),V(.35,.9,-.2))};
+const along=(a,b,k)=>a.clone().lerp(b,k).add(V(.03,0,-.07).multiplyScalar(Math.sin(Math.PI*k)));   // out in front of the chest, not through it
+const lipAt=(q,off,lip)=>lip.clone().sub(off.clone().applyQuaternion(q));
+
+/* how each thing sits in the hand: at — where its own zero is, rx — its turn about the finger-to-palm axis, tip — the end for the lips */
+const SMOKE={cig:{at:V(0,-.088,-.0145),rx:0,tip:V(-.022,0,0),c:[.12,.72]}, cigar:{at:V(-.03,-.082,-.0145),rx:0,tip:V(0,0,0),c:[.18,.7]}, pipe:{at:V(-.075,-.055,-.03),rx:-2.23,tip:V(-.01,0,0),c:[.6,.7]}, longpipe:{at:V(-.16,-.066,-.02),rx:-2.23,tip:V(0,0,0),c:[.45,.65]}};
+const ITEM={cake:{at:V(-.03,-.066,-.028),c:[.42,.65]}, bar:{at:V(-.03,-.07,-.026),c:[.42,.65]}, mango:{at:V(-.042,-.056,-.02),c:[.4,.45]}, can:{at:V(-.042,-.05,-.004),c:[.62,.62],drink:1,top:.055}, cup:{at:V(-.046,-.052,.03),c:[.6,.7],drink:2,top:.075}, bag:{at:V(-.05,-.05,.02),c:[.5,.5],pick:1}, tub:{at:V(-.062,-.05,.05),c:[.3,.3],pick:1}, chop:{at:V(-.012,-.07,-.02),c:[.42,.6],from:V(.13,1.13,-.33)}};
+
+// one foot in the cycle p, S the part of it spent on the ground: f forward of the hip, up off the floor, tip of the toes
+function foot(p,a,S,lift){ let f,up,tip; if(p<S){ const u=p/S, e=Math.max(0,(u-.68)/.32); f=a*(1-2*u); up=.055*e*e; tip=-.5*e*e+.22*Math.max(0,1-u/.14); } else { const u=(p-S)/(1-S), m=u*u*(3-2*u); f=a*(2*m-1); up=.055*(1-u)*(1-u)+lift*Math.sin(Math.PI*u); tip=-.5*(1-u)*(1-u)+.22*u*u; } return {f,up,tip}; }
+const _e=new THREE.Euler(), sv=V(), T1=.42, T2=.4, ANK=.05;
+
+/* st: {vf, vs} speed forward and to the right; air (height off the floor), fly, crouch; seat {floor, low, desk}; posture; emote [id, seconds];
+   punch 0–1; smoke {t, type} ; held [{kind, bite, sip} …] (bite/sip: seconds since it began, <0 or >4 none); grab V — a cup on the table to reach for; fp first person */
+function tick(P,st,dt){ const S=P.s, ez=r=>1-Math.exp(-dt*r), F=P.F, fp=!!st.fp; S.t+=dt; const t=S.t;
+  const sp=st.seat||st.fly?0:Math.hypot(st.vf||0,st.vs||0); S.v+=(sp-S.v)*ez(12); const go=S.go=ss(S.v,.08,.6), run=S.run=ss(S.v,2.7,4);
+  // walking backwards runs the step backwards; sideways, the hips turn towards where they go
+  let dir=1, ang=0; if(sp>.15){ const vf=st.vf||0, vs=st.vs||0; if(vf<-.3*sp){ dir=-1; ang=Math.atan2(vs,-vf); } else ang=-Math.atan2(vs,Math.max(0,vf)); ang=clamp(ang,-1.15,1.15); } S.ang+=(ang-S.ang)*ez(8);
+  const stance=lerp(.58,.36,run), a0=Math.min(lerp(.36,.42,run),(.12+.13*S.v))*(P.o.skirt<.2?.78:1), stride=2*a0/stance; S.ph=(S.ph+dir*sp*dt/Math.max(.3,stride)+1)%1; const ph=S.ph, s1=Math.sin(ph*TAU), c1=Math.cos(ph*TAU);
+  S.crouch+=((st.crouch&&!st.seat?1:0)-S.crouch)*ez(8); S.sit+=((st.seat?1:0)-S.sit)*ez(9); const cr=S.crouch, sit=S.sit>.5&&st.seat, air=clamp((st.air||0)/.4,0,1);
+  if(!fp){
+    F.position.set(0,0,0); let lean=0, turn=0, roll=0, nod=0, look=0;
+    if(!sit){ const ft=[foot(ph,a0,stance,lerp(.075,.2,run)),foot((ph+.5)%1,a0,stance,lerp(.075,.2,run))]; for(const q of ft){ q.f*=go; q.up*=go; q.tip*=go; }
+      let hy=lerp(.872,.52,cr); if(cr>.02){ ft[0].f+=.13*cr; ft[1].f-=.15*cr; ft[1].up+=.05*cr; ft[1].tip-=.55*cr; }
+      for(const q of ft) hy=Math.min(hy,ANK+q.up+Math.sqrt(Math.max(.1,.8145**2-q.f*q.f))); hy+=.045*run*go*Math.abs(Math.sin(ph*TAU+.9)); if(st.fly) hy=.872; S.hy+=(hy-S.hy)*ez(26); hy=S.hy;
+      const sway=go>.05?-s1*.014*go:Math.sin(t*.37)*.008; F.position.set(sway,hy-.88,0); lean=.035*go+.16*run+.3*cr+(st.fly?.18:0); turn=c1*.09*go; roll=s1*.018*go; look=-turn*.9; nod=lean*.8;
+      P.H.rotation.y=S.ang; P.H.position.set(sway,0,0);
+      for(let i=0;i<2;i++){ const q=ft[i]; if(air>0){ q.up+=air*(i?.16:.07); q.f+=air*(i?.1:-.06); } if(st.fly){ q.f=-.12-.05*i; q.up=.03+.05*i+.015*Math.sin(t*1.3+i); q.tip=-.6; }
+        const dn=Math.max(.12,hy-ANK-q.up), D=clamp(Math.hypot(q.f,dn),.16,T1+T2-.0005), kn=Math.acos(clamp((D*D-T1*T1-T2*T2)/(2*T1*T2),-1,1)), h=Math.atan2(q.f,dn)+Math.asin(clamp(T2*Math.sin(kn)/D,-1,1)); P.leg[i].position.y=hy; P.leg[i].rotation.set(h,0,0); P.kn[i].rotation.set(-kn,0,0); P.an[i].rotation.x=kn-h+q.tip; } }
+    else { const fl=st.seat.floor, low=st.seat.low; P.lowSit=low; S.hy=.88; P.H.rotation.y=0; P.H.position.set(0,0,0); S.ang=0;
+      for(let i=0;i<2;i++){ const s=i?1:-1; P.leg[i].position.y=.88; if(low){ // cross-legged: the knees out to the sides, the shins folded in, one before the other
+          a1.set(s*.74,-.1-.1*(1-clamp((.88-fl)/.4,0,1)),-.66).normalize(); a2.set(s*.078,.88,0).addScaledVector(a1,T1); const dn=V(0,-1,.12), q1=frame(a1,dn); out.set(-s*.05,fl+.075+(i?.03:0),i?-.31:-.2).sub(a2).normalize(); const q2=frame(out,dn); P.leg[i].quaternion.copy(q1); P.kn[i].quaternion.copy(q1).invert().multiply(q2); P.an[i].rotation.x=-.5; }
+        else { const hipA=1.44, ky=.88-T1*Math.cos(hipA), r=clamp((ky-fl-ANK)/T2,0,1), kn=hipA-Math.acos(r)*.9; P.leg[i].rotation.set(hipA,-s*.09,0,'YXZ'); P.kn[i].rotation.set(-kn,0,0); P.an[i].rotation.x=clamp(kn-hipA,-.6,.6); } } lean=low?.04:.02; }
+    F.rotation.set(-lean+Math.sin(t*1.5)*.005*(1-go),turn+S.ang*.25,roll); P.head.rotation.set(nod*.9,look-S.ang*.2,0); P.nod=0;
+    if(P.blob) P.blob.visible=!st.seat&&!st.fly&&!st.noBlob;
+    // a blink every few seconds
+    if(t>S.blink+.12){ P.eyes.scale.y=1; S.blink=t+2+Math.random()*4; } else if(t>S.blink) P.eyes.scale.y=.1; }
+  else { S.hy=.88; }
+  const fx0=F.position.x, fy0=F.position.y;
+
+  // ---- arms: first what they do when nothing is asked of them
+  const Fy=fp?0:F.position.y, idle=1-ss(S.v,.05,.35), post=st.posture||'scholar'; let hide=-1;
+  for(let i=0;i<2;i++){ const s=i?1:-1, sw=(i?-1:1)*c1*dir; P.arm[i].quaternion.setFromEuler(_e.set(sw*lerp(.42,.75,run)*go+.04+.12*cr,0,s*(.11+.05*run+(st.fly?.4:0)+air*.35))); P.el[i].quaternion.setFromEuler(_e.set(.16+.18*go+1.05*run+.5*cr+air*.3-sw*.12*go,0,0)); P.hand[i].quaternion.identity(); curl(P.hand[i],.3+.35*run); }
+  const table=st.seat&&st.seat.desk;
+  if(sit&&!fp) for(let i=0;i<2;i++){ reach(P,i,table?V(.13,1.1,-.31):st.seat.low?V(.17,.99,-.2):V(.1,.995,-.2),V(.8,-.6,.35),Q.lap); curl(P.hand[i],.2); }
+  else if(!fp&&idle>.6&&!cr&&!st.fly&&!air&&!st.emote){
+    if(post==='behind') for(let i=0;i<2;i++){ reach(P,i,V(.045,.93+i*.03,.175+.02*i),V(.7,-.3,.6),Q.behind); curl(P.hand[i],.45); }
+    if(post==='upright') for(let i=0;i<2;i++){ reach(P,i,V(.07,.965+i*.012,-.2-.02*i),V(.85,-.4,.4),Q.clasp); curl(P.hand[i],.45); }
+    if(post==='casual'){ reach(P,1,V(.165,.93,-.03),V(.6,-.2,.75),Q.hold); hide=1; } }
+  // gestures
+  if(st.emote&&!fp){ const [id,et]=st.emote; if(id==='bow'){ const k=et<.6?ss(et,0,.6):1-ss(et,1.6,2.4); reach(P,1,V(.035,1.24,-.27),HINT,Q.clasp); reach(P,0,V(.045,1.24,-.3),HINT,Q.clasp); curl(P.hand[1],.8); curl(P.hand[0],.4); F.rotation.x-=.32*k; P.head.rotation.x-=.22*k; }
+    if(id==='behind') for(let i=0;i<2;i++){ reach(P,i,V(.045,.93+i*.03,.175+.02*i),V(.7,-.3,.6),Q.behind); curl(P.hand[i],.45); }
+    if(id==='think'){ reach(P,1,V(.085,1.41,-.175),V(.45,-.9,-.1),Q.chin); curl(P.hand[1],.55); reach(P,0,V(.02,1.14,-.2),V(.9,-.4,.2),Q.clasp); curl(P.hand[0],.5); P.head.rotation.x-=.1; P.head.rotation.y-=.08; }
+    if(id==='clap'){ const c=.5+.5*Math.sin(et*14); for(let i=0;i<2;i++){ reach(P,i,V(.03+.07*c,1.2,-.3),HINT,Q.palm); curl(P.hand[i],.08); } }
+    if(id==='give'){ const k=ss(et,0,.35)*(1-ss(et,.9,1.4)); reach(P,1,V(.1,1.08,-.2).lerp(V(.05,1.2,-.46),k),HINT,Q.cup); } }
+
+  // ---- things in the hands: what is smoked keeps the right one, the next takes the left
+  const lip=fp?V(.01,1.455,-.235):LIP.clone(), busy=[false,false]; if(!fp) lip.applyAxisAngle(V(1,0,0),0); let bob=0, chew=0; P.exhale=false;
+  const lowS=fp?V(.2,1.335,-.4):table?V(.2,1.13,-.3):V(.235,1.03,-.2), lowF=fp?V(.17,1.345,-.4):table?V(.17,1.13,-.3):V(.17,1.12,-.24); if(go>.02&&fp){ const by=.007*Math.sin(ph*TAU*2)*go; lowS.y+=by; lowF.y+=by; }
+  if(st.smoke){ const {t:q,type}=st.smoke, C=SMOKE[type]||SMOKE.cig, u=q%9; busy[1]=true; hide=hide===1?-1:hide;
+    // lit at the lips; then a draw every nine seconds, the smoke let out as the hand comes down
+    const k=q<8?1-ss(q,2.7,3.6)*(1):u>4?ss(u,7.7,8.7):1-ss(u,1.35,2.2); const tip=C.tip.clone().applyEuler(_e.set(C.rx,0,0)).add(C.at), qq=Q.hold.clone().slerp(Q.mouth,k);
+    reach(P,1,along(lowS,lipAt(Q.mouth,tip,lip),k),HINT,qq); curl(P.hand[1],C.c[0],C.c[1]); bob+=.02*k; P.mouthK=k;
+    // the ash is tapped off now and then
+    if(q>8&&u>4.6&&u<5.1) P.hand[1].userData.fs[0][0].rotation.z-=.35*Math.sin((u-4.6)/.5*Math.PI*3);
+    // striking the match, the left hand comes up to shelter the flame
+    if(q<2.7&&!st.held?.length){ const w=ss(q,.5,1.1)*(1-ss(q,2.2,2.7)); if(w>.05){ reach(P,0,lowS.clone().lerp(V(.075,lip.y-.09,lip.z-.12),w),HINT,Q.hold.clone().slerp(Q.palm,w)); curl(P.hand[0],.3); busy[0]=true; } }
+    if(!fp){ P.head.rotation.x+=.05*(u>2.2&&u<3.4&&q>9?Math.sin((u-2.2)/1.2*Math.PI):0); } }
+  const held=st.held||[]; P.slot=[]; held.forEach(it=>{ const C=ITEM[it.kind]; if(!C) return; let i=C.pick?0:1; if(busy[i]) i=1-i; if(busy[i]){ P.slot.push(-1); return; } busy[i]=true; P.slot.push(i); if(hide===i) hide=-1;
+    const b=it.bite??-1, s=it.sip??-1;
+    if(C.drink){ const D=it.dur||2.4, k=s>=0&&s<D?ss(s,.05,.75)*(1-ss(s,D-.75,D)):0, qe=C.drink===2?Q.sipCup:Q.sip, low=fp?V(.19,1.33,-.36):table?V(.18,1.12,-.32):V(.18,1.1,-.23); reach(P,i,along(low,lipAt(qe,C.at.clone().add(V(0,0,-C.top)),lip.clone().add(V(0,-.004,-.012))),k),V(.8,-.7,.2),Q.cup.clone().slerp(qe,k)); curl(P.hand[i],C.c[0],C.c[1]); bob+=(C.drink===2?.06:.15)*k; }
+    else if(C.pick){ // a bag or a tub in one hand, the other goes in for a piece and brings it up
+      const hub=fp?V(.16,1.3,-.36):table?V(.15,1.13,-.3):V(.13,1.1,-.24); reach(P,i,hub,V(.8,-.7,.2),Q.cup); curl(P.hand[i],C.c[0],C.c[1]); const j=1-i;
+      if(b>=0&&b<1.7&&!busy[j]){ const m=V(-hub.x+.03,hub.y+.135,hub.z-.03), up=lipAt(Q.mouth,V(-.02,-.095,-.02),lip), rst=V(.2,1.02,-.2); let p,qq; if(b<.45){ const k=ss(b,0,.4); p=rst.lerp(m,k); qq=Q.hold.clone().slerp(Q.pick,k); } else if(b<1.05){ const k=ss(b,.5,.95); p=along(m,up,k); qq=Q.pick.clone().slerp(Q.mouth,k); } else { const k=ss(b,1.15,1.7); p=along(up,rst,k); qq=Q.mouth.clone().slerp(Q.hold,k); } reach(P,j,p,HINT,qq); curl(P.hand[j],b>.4&&b<1.15?.5:.3); busy[j]=true; if(hide===j) hide=-1; } }
+    else { const k=b>=0&&b<1.6?ss(b,.05,.6)*(1-ss(b,.95,1.6)):0; reach(P,i,along(C.from&&!fp?C.from:lowF,lipAt(Q.mouth,C.at.clone().add(V(-.022,0,0)),lip),k),HINT,Q.hold.clone().slerp(Q.mouth,k)); curl(P.hand[i],C.c[0],C.c[1]); bob-=.07*k; }
+    if(b>1&&b<3.4) chew=Math.abs(Math.sin(b*9))*(1-ss(b,2.9,3.4)); });
+  if(st.grab&&!fp){ busy[1]=true; const c=st.grab, k=ss(c.y,1.05,1.4); reach(P,1,V(c.x+.05,c.y+.03,c.z+.05),V(.8,-.7,.2),Q.cup.clone().slerp(Q.sipCup,k)); curl(P.hand[1],.6,.7); }
+  if(st.punch>0){ const k=Math.sin((1-st.punch)*Math.PI); reach(P,1,V(.2,1.2,-.16).lerp(fp?V(.05,1.42,-.5):V(.05,1.33,-.5),k),HINT,Q.fist); curl(P.hand[1],1); }
+  if(P.carry){ P.carry.visible=!busy[0]&&!sit&&!(st.emote&&!fp); if(P.carry.visible&&!sit) curl(P.hand[0],P.look.a==='book'?.35:.75); }
+  // everything eases to where it should be
+  const k=S.init?ez(st.punch>0?40:17):1; S.init=1; [...P.arm,...P.el,...P.hand].forEach((o,i)=>{ P.cur[i].slerp(o.quaternion,k); o.quaternion.copy(P.cur[i]); });
+  for(let i=0;i<2;i++) P.hand[i].visible=hide!==i;
+  P.busy=busy; S.bob=(S.bob||0)+(bob-(S.bob||0))*ez(10);
+  if(!fp){ P.lips.scale.set(1+chew*.6,1-chew*.25,1); P.lips.position.y=-.053-chew*.003; P.head.rotation.x+=S.bob+.012*chew; if(P.tail){ P.tail.rotation.x=-.14+Math.min(.3,S.v*.09)+Math.cos(ph*TAU*2)*.06*go; P.tail.rotation.z=-s1*.14*go; }
+    // the trunk bends at the waist, not at the floor
+    sv.set(0,.9,0).applyEuler(F.rotation); F.position.set(fx0-sv.x,fy0+.9-sv.y,-sv.z);
+    if(P.skirt) drape(P); } }
+// the skirt follows the legs: each point hangs on the thigh and shin of the nearer leg, blended across the middle
+const lm=[new THREE.Matrix4(),new THREE.Matrix4()], km=[new THREE.Matrix4(),new THREE.Matrix4()], a1=V(), a2=V(), out=V();
+function drape(P){ const {k,rest}=P.skirt, p=k.geometry.attributes.position, seat=P.s.sit>.5; for(let i=0;i<2;i++){ P.leg[i].updateMatrix(); P.kn[i].updateMatrix(); lm[i].copy(P.leg[i].matrix); km[i].copy(lm[i]).multiply(P.kn[i].matrix); }
+  const hy=P.leg[0].position.y-.88, sh=seat?(P.lowSit?.45:1):.55; for(let n=0;n<p.count;n++){ const x=rest[n*3], y=rest[n*3+1], z=rest[n*3+2], w=ss(x,-.085,.085), top=ss(y,.76,.92), low=ss(.5-y,-.07,.07)*sh; out.set(0,0,0);
+    for(let i=0;i<2;i++){ const q=i?w:1-w; if(q<.001) continue; const lx=x-(i?.078:-.078); a1.set(lx,y-.88,z).applyMatrix4(lm[i]); if(low>0){ a2.set(lx,y-.46,z).applyMatrix4(km[i]); a1.lerp(a2,low); } out.addScaledVector(a1,q); }
+    p.setXYZ(n,lerp(out.x,x,top),lerp(out.y,y+hy,top),lerp(out.z,z,top)); } p.needsUpdate=true; k.geometry.computeVertexNormals(); }
+
+/* ---------- food: made to be held, and to get smaller. left: 1 whole … 0 gone. The bitten side shows the inside */
+function food(kind,col,inside,label){ const g=new THREE.Group(); g.userData.kind=kind; const add=(ge,m,x=0,y=0,z=0)=>{ const k=new THREE.Mesh(ge,m); k.position.set(x,y,z); k.castShadow=true; g.add(k); return k; };
+  let len=0, src=null, body=null, flesh=null;
+  if(kind==='cake'||kind==='bar'||kind==='mango'){ len=kind==='mango'?.1:kind==='bar'?.075:.052; const ge=kind==='mango'?new THREE.SphereGeometry(.05,24,16).scale(1,.72,.78):new THREE.BoxGeometry(len,kind==='bar'?.05:.034,kind==='bar'?.01:.034,12,5,5); body=add(ge,mat(col,.7)); src=ge.attributes.position.array.slice(); flesh=add(kind==='mango'?new THREE.CircleGeometry(1,20):new THREE.PlaneGeometry(1,1),mat(inside||col,.75,{side:THREE.DoubleSide})); flesh.rotation.y=-Math.PI/2; flesh.visible=false;
+    if(kind!=='mango'){ const w=add(new THREE.BoxGeometry(len*.46,(kind==='bar'?.05:.034)+.004,(kind==='bar'?.01:.034)+.004),mat(label||0xf3eee2,.9),len*.29); g.userData.wrap=w; } }
+  if(kind==='can'){ const z=(r,h,m,at)=>{ add(new THREE.CylinderGeometry(r,r,h,22),m,0,0,at).rotation.x=Math.PI/2; }; z(.029,.1,mat(col,.45,{metalness:.25}),0); z(.0255,.107,mat(0xc9c9c4,.35,{metalness:.7}),0); z(.0293,.036,mat(0xf5efe2,.6),0); }
+  if(kind==='bag'){ const m=mat(col,.45), b=add(new THREE.SphereGeometry(.07,20,14),m,0,0,-.03); b.scale.set(.42,.86,1.12); const f=add(new THREE.PlaneGeometry(.11,.03),mat(col,.45,{side:THREE.DoubleSide}),0,0,-.108); f.rotation.set(Math.PI/2,Math.PI/2,0,'YXZ'); const l=add(new THREE.SphereGeometry(.0712,18,12),mat(0xf5efe2,.6),0,0,-.026); l.scale.set(.43,.5,.5); }
+  if(kind==='chop') for(const s of [-1,1]){ const c=add(new THREE.CylinderGeometry(.0022,.0032,.2,6),mat(0x6b4630,.6),-.03,-.01,s*.004); c.rotation.z=-Math.PI/2+.25; }
+  g.userData.setLeft=f=>{ if(!src) return; f=clamp(f,0,1); if(g.userData.left===f) return; g.userData.left=f; g.visible=f>0; const cut=len/2-len*f, p=body.geometry.attributes.position; let r=0, rz=0; for(let i=0;i<p.count;i++){ const x=src[i*3], y=src[i*3+1], z=src[i*3+2]; let q=y, w=z; if(x<cut&&kind==='mango'){ const R=Math.sqrt(Math.max(0,.0025-cut*cut)), n=Math.hypot(y/.72,z/.78)||1e-6, k=Math.min(1,R/n); q=y*k; w=z*k; } p.setXYZ(i,Math.max(x,cut),q,w); }
+    p.needsUpdate=true; body.geometry.computeVertexNormals(); flesh.visible=f<1; flesh.position.x=cut-.0006; if(kind==='mango'){ const R=Math.sqrt(Math.max(0,.0025-cut*cut)); flesh.scale.set(R*.78,R*.72,1); } else flesh.scale.set((kind==='bar'?.01:.034)*.94,(kind==='bar'?.05:.034)*.94,1); const w=g.userData.wrap; if(w) w.visible=f>.3; };
+  return g; }
+// put a thing (or null) in hand i; its turn is the hand's own, mirrored on the left
+function hold(P,i,obj,kind,smoke){ const C=smoke?SMOKE[kind]:ITEM[kind], s=i?1:-1; P.hand[i].add(obj); obj.position.set(C.at.x*s,C.at.y,C.at.z); if(smoke) obj.rotation.set(C.rx,0,0); }
+return {build,tick,food,hold,dispose,drape,HAIRS,WEAR,SMOKE,ITEM}; };

@@ -144,9 +144,9 @@ const STAFF_WOOD=(()=>{ const w=(c,d,l,seed)=>new THREE.MeshStandardMaterial({ma
     for(const [room,front,back,qi] of [[26,15.6,23.6,1],[22,4.0,-4.0,0]]){ const s=Math.sign(back-front);
       for(const [wallZ,toward] of [[front,s],[back,-s]]){ const zc=wallZ+toward*(L/2+.03), yaw=toward>0?Math.PI:0;
         bed(xa,zc,yaw,qi); bed(xb,zc,yaw,qi); stand((xa+xb)/2,wallZ+toward*.23,yaw,cab); STANDS.push({x:(xa+xb)/2,z:wallZ+toward*.23,yaw,cab,beds:[BEDS.length-2,BEDS.length-1],room}); } } }
-  // the two pages' bedroom, the inner half of the east 前過水 (x 27.24–31.56; the wall and the study are in 18k): two small beds,
-  // heads to the window wall, a cabinet between them with their lamps and clock
+  // the two pages' bedroom, the inner half of the east 前過水 (x 27.24–31.56; the wall and the store room are in 18k): two small beds,
+  // heads to the window wall, a long cabinet under the window between them with their lamps and clock
   { const cx=29.4, zw=-4.0, kw=.95, kl=1.95, xa=27.236+.06+kw/2, xb=31.564-.06-kw/2, zc=zw+.03+kl/2;
-    bed(xa,zc,Math.PI,2,kw,kl,cx); bed(xb,zc,Math.PI,2,kw,kl,cx); stand(cx,zw+.23,Math.PI,.62); STANDS.push({x:cx,z:zw+.23,yaw:Math.PI,cab:.62,beds:[BEDS.length-2,BEDS.length-1],room:'kids'}); } }
+    bed(xa,zc,Math.PI,2,kw,kl,cx); bed(xb,zc,Math.PI,2,kw,kl,cx); stand(cx,zw+.23,Math.PI,1.7); STANDS.push({x:cx,z:zw+.23,yaw:Math.PI,cab:1.7,beds:[BEDS.length-2,BEDS.length-1],room:'kids'}); } }
 await __yield(0.9);
 // {% endraw %}

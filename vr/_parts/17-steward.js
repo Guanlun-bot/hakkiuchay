@@ -289,7 +289,7 @@ function reward(id,kind){ const n=NPC[id]; if(!n) return; RW[id]=RW[id]||{p:0,r:
   setTimeout(()=>{ const t=NT('rw.'+id,kind==='p'?0:1); if(t) npcSay(id,String(t).replace(/\{稱呼\}/g,titleFill().稱呼)); },2600);
   if(!n.lie&&!n.look&&Math.hypot(n.x-ME.x,n.z-ME.z)<12) npcFace(n,ME); }
 { const base=PANES.call; PANES.call=(pane,boss)=>{ base(pane,boss); if(!boss) return;
-    const d=document.createElement('div'); d.innerHTML=`<h4>${esc(HT2('h.rw.title'))}</h4><p class="meta">${esc(HT2('h.rw.note'))}</p><table>`+NPCS.filter(x=>x.id!=='xu').concat(NPCS.filter(x=>x.id==='xu')).map(x=>{ const r=RW[x.id]||{p:0,r:0};
+    const d=document.createElement('div'); d.innerHTML=`<h4>${esc(HT2('h.rw.title'))}</h4><p class="meta">${esc(HT2('h.rw.note'))}</p><table>`+NPCS.filter(x=>x.id!=='xu'&&!x.ext).concat(NPCS.filter(x=>x.id==='xu')).map(x=>{ const r=RW[x.id]||{p:0,r:0};
       return `<tr><td style="white-space:nowrap">${esc(npcName(x.id))}</td><td><a href="#" data-rp="${x.id}">${esc(HT2('h.rw.p'))}</a>　<a href="#" data-rr="${x.id}">${esc(HT2('h.rw.r'))}</a></td><td class="meta">${r.p||r.r?esc(HF('h.rw.count',{表揚:r.p,紅包:r.r},0)):''}</td></tr>`; }).join('')+'</table>';
     d.querySelectorAll('[data-rp]').forEach(a=>a.onclick=e=>{ e.preventDefault(); reward(a.dataset.rp,'p'); bRender(); });
     d.querySelectorAll('[data-rr]').forEach(a=>a.onclick=e=>{ e.preventDefault(); reward(a.dataset.rr,'r'); bRender(); });

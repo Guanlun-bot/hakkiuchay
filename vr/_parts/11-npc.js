@@ -340,6 +340,8 @@ const NPCS=[
   {id:'he', look:{fem:1,mod:1,top:0xa9c2a0,low:0x6d87a6,hair:0x16130f,tail:1,crew:1,loose:1,short:1,strap:0xe9e0cf,leg:1.28,shoe:0xf0efeb,sole:0xffffff,thin:1,h:.98}, home:{x:36.2,z:5.3}, tool:'broom'},
   {id:'fu', look:{mod:1,top:0xd08a3e,low:0x39434f,hair:0x1a1714,crop:0x26211d,hood:1,glasses:1,watch:0x3f7fb5,cuff:1,shoe:0x3f5f86,sole:0xffffff,thin:1,h:.8,w:.86,kid:1}, home:{x:3,z:1}, tool:'duster'},
   {id:'lai', look:{mod:1,top:0x2f5d8a,low:0x24364f,hair:0x14110f,crop:0x2b231f,dark:1,track:0xf0efe9,side:0xf0efe9,shoe:0xe8e8e6,sole:0x2b2d31,h:.86,w:.98,kid:1}, home:{x:0,z:2.8}, tool:'broom'},
+  // from outside the house (ext): 吳玉蘭, the Chinese-medicine doctor, every other day (16e-doctor.js)
+  {id:'wu', ext:1, look:{fem:1,mod:1,top:0x9a8a6e,low:0x4a4038,hair:0x2e2a28,short0:1,part:1,glasses:1,blazer:0xf1ebdf,leg:1.15,shoe:0x4a3427,h:.97}, home:{x:108,z:3.8}, tool:null},
 ];
 const NPC={};
 for(const d of NPCS){ const g=npcFigure(d.look); scene.add(g); NPC_DYN.push(g);
@@ -740,7 +742,7 @@ function tickNPC1(dt){ const now=performance.now(), nowMs=Date.now();
     // the guest is close and looking at this person: offer to talk
     if(n.g.visible&&dist<2.6){ const dot=((n.x-ME.x)*fx+(n.z-ME.z)*fz)/Math.max(.01,dist); if(dot>.8&&dist<bestD){ best=id; bestD=dist; } }
     npcProximity(n,dist,now); }
-  hintFor=best; if(best&&!panel.classList.contains('open')){ const t=NT('ui.hint').replace('{稱呼}',npcName(best))+(NT('ui.hint',1)&&!NPC[best].scene?'　　'+NT('ui.hint',1):''); if(npcHint.textContent!==t) npcHint.textContent=t; npcHint.style.display=window.__dTalking&&window.__dTalking()?'none':'block'; } else npcHint.style.display='none';
+  hintFor=best; if(best&&!panel.classList.contains('open')){ const t=NT('ui.hint').replace('{稱呼}',npcName(best))+(NT('ui.hint',1)&&!NPC[best].scene&&!NPC[best].ext?'　　'+NT('ui.hint',1):''); if(npcHint.textContent!==t) npcHint.textContent=t; npcHint.style.display=window.__dTalking&&window.__dTalking()?'none':'block'; } else npcHint.style.display='none';
   if(boxFor&&Math.hypot(ME.x-NPC[boxFor].x,ME.z-NPC[boxFor].z)>5) closeChoices(); }
 // first plans, and where everyone stands at the start
 for(const id in NPC){ const n=NPC[id]; npcFace(n,{x:n.x-1,z:9.8}); n.busyUntil=Date.now()+1500+Math.random()*2000; }

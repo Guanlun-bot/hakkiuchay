@@ -233,6 +233,7 @@ function npcModern(o,K){ const {B,C,m,extra,sh,waist,F,R}=K, front=y=>-(waist+.0
     for(const bk of [1,-1]) for(let i=0;i<n;i++){ const t=(i+.5)/n, y=1.4-.55*t, r=-front(y)+.008, a=a0+(a1-a0)*t, s=put(B(.014,.075,.008,pm,Math.sin(a)*r,y,-Math.cos(a)*r*bk)); s.rotation.order='YXZ'; s.rotation.y=-a*bk; s.rotation.z=.42; }
     const r=waist+.05, ph=put(B(.075,.145,.014,m(0x23262c),Math.sin(a1)*r,.8,-Math.cos(a1)*r)); ph.rotation.y=-a1; } }
 // R is the root (scale, how low the body sits) and carries the legs; F is everything above the hips, on a pivot at the waist
+const NPC_BROW=new THREE.BoxGeometry(.026,.0055,.006), NPC_LIP=new THREE.BoxGeometry(.0175,.0045,.005), NPC_MOUTH=new THREE.SphereGeometry(1,10,8);
 function npcFigure(o){ const g=new THREE.Group(), R=new THREE.Group(), waistP=new THREE.Group(), F=new THREE.Group(); g.add(R); R.add(waistP); waistP.position.y=.88; waistP.add(F); F.position.y=-.88; const H=o.h||1;
   const m=c=>new THREE.MeshStandardMaterial({color:c,roughness:.88}), top=m(o.top), low=m(o.low), hair=m(o.hair||0x1d1a17), shoe=m(o.shoe||0x2a2420), sole=o.sole?m(o.sole):null, lw=o.leg||1, skin=o.dark?NPC_SKIN_D:NPC_SKIN;
   const C=(r1,r2,h,mt,x,y,z,p=F,s=12)=>{ const k=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,s),mt); k.position.set(x,y,z); k.castShadow=true; p.add(k); return k; };
@@ -273,6 +274,11 @@ function npcFigure(o){ const g=new THREE.Group(), R=new THREE.Group(), waistP=ne
   if(o.temples){ const gm=m(0x9a978f); for(const sx of [-1,1]) B(.02,.06,.05,gm,sx*.1,-.01,0,head); }
   const eyes=[]; let tail=null;
   for(const sx of [-1,1]){ const e=new THREE.Mesh(new THREE.SphereGeometry(.011,6,5),hair); eyes.push(e); e.scale.set(1,.7,.5); e.position.set(sx*.037,.01,-.096); head.add(e); }
+  // brows and a mouth in two halves (what they show is worked out in npcFaceTick, 16a-drama.js)
+  const brows=[], lips=[]; let mouthO=null; { const lm=m(o.dark?0x6b352a:0x9a5347);
+    for(const sx of [-1,1]){ const b=new THREE.Mesh(NPC_BROW,hair); b.position.set(sx*.037,.036,-.0935); b.rotation.y=sx*-.36; head.add(b); brows.push(b);
+      const lp=new THREE.Group(), q=new THREE.Mesh(NPC_LIP,lm); lp.position.set(0,-.043,-.0925); lp.rotation.y=sx*-.13; q.position.x=sx*.0085; lp.add(q); head.add(lp); lips.push(lp); }
+    mouthO=new THREE.Mesh(NPC_MOUTH,m(0x4a1f1c)); mouthO.position.set(0,-.045,-.0895); mouthO.scale.set(.013,.001,.006); mouthO.visible=false; head.add(mouthO); }
   if(o.hat==='douli'){ const dl=new THREE.Mesh(new THREE.ConeGeometry(.27,.14,22,1,true),new THREE.MeshStandardMaterial({color:0xc8b27a,roughness:.95,side:THREE.DoubleSide})); dl.position.set(0,.14,0); head.add(dl); extra.push(dl); }
   else if(o.hat==='cap'){ const cm=m(0x1c2438), crown=C(.118,.11,.075,cm,0,.115,0,head,18); extra.push(crown); extra.push(C(.121,.121,.018,m(0xc9a24a),0,.09,0,head,18)); const vis=new THREE.Mesh(new THREE.CylinderGeometry(.11,.11,.008,16,1,false,Math.PI/2,Math.PI),m(0x111111)); vis.position.set(0,.085,-.05); vis.scale.set(1,1,.7); head.add(vis); extra.push(vis); extra.push(S(.012,m(0xc9a24a),0,.12,-.115,head)); }
   else if(o.hat==='ball'){ const cm=m(o.hatc||0x23262c), k=new THREE.Mesh(new THREE.SphereGeometry(.116,22,10,0,Math.PI*2,0,Math.PI/2.15),cm); k.position.set(0,.024,.006); k.rotation.x=-.12; head.add(k); extra.push(k); const v=new THREE.Mesh(new THREE.CylinderGeometry(.088,.088,.01,18,1,false,-Math.PI/2,Math.PI),cm); v.position.set(0,.03,.095); v.rotation.x=.2; head.add(v); extra.push(v); }
@@ -297,7 +303,7 @@ function npcFigure(o){ const g=new THREE.Group(), R=new THREE.Group(), waistP=ne
   if(o.sunsleeve) for(const e of elbows) extra.push(C(.046,.04,.2,m(o.sunsleeve),0,-.12,0,e));
   if(o.side) for(let i=0;i<2;i++){ const sx=i?1:-1; extra.push(B(.006,.25,.022,m(o.side),sx*.05,-.125,0,arms[i])); extra.push(B(.006,.22,.022,m(o.side),sx*.047,-.11,0,elbows[i])); }
   const Wd=o.w||1; R.scale.set((o.thin?.92:o.wide?1.08:1)*Wd,H,(o.thin?.92:1)*Wd);
-  g.userData.parts={F:R,U:F,waist:waistP,lapA,eyes,tail,legs,knees,ankles,shoes,arms,elbows,head,body,extra,under,towel,htow,mats:{top,low,shoe},cols:{top:top.color.clone(),low:low.color.clone(),shoe:shoe.color.clone()},skin}; return g; }
+  g.userData.parts={F:R,U:F,waist:waistP,lapA,eyes,brows,lips,mouthO,tail,legs,knees,ankles,shoes,arms,elbows,head,body,extra,under,towel,htow,mats:{top,low,shoe},cols:{top:top.color.clone(),low:low.color.clone(),shoe:shoe.color.clone()},skin}; return g; }
 // the bath look: clothes off (skin where the 衫 and trousers were, bare feet), the towel on; 'soak' moves it to the head
 function npcBathLook(n,mode){ const P=n.g.userData.parts; if(n.look===mode) return; n.look=mode; const bare=!!mode;
   for(const k of ['top','low','shoe']) P.mats[k].color.copy(bare?P.skin.color:P.cols[k]);
@@ -371,7 +377,7 @@ function npcGo(n,p,then,again){ if(n.lie||n.atBed||n.pose||n.seated) npcRise(n);
 // shift the turning points (not the end) a little to this person's own side of the way, so two never walk in each other
 function npcLanes(n){ const P=n.path; if(P.length<2) return; if(n.lane==null){ let h=0; for(const c of n.id) h=(h*31+c.charCodeAt(0))%997; n.lane=((h%5)-2)*.13; } if(!n.lane) return;
   let px=n.x, pz=n.z; for(let i=0;i<P.length-1;i++){ const q=P[i], nx=P[i+1].x-px, nz=P[i+1].z-pz, L=Math.hypot(nx,nz)||1, x=q.x-nz/L*n.lane, z=q.z+nx/L*n.lane;
-    const ox=q.x, oz=q.z; if(walkable(x,z)&&walkable((px+x)/2,(pz+z)/2)){ q.x=x; q.z=z; } px=ox; pz=oz; } }
+    const ox=q.x, oz=q.z; if(npcClear(px,pz,x,z)&&npcClear(x,z,P[i+1].x,P[i+1].z)){ q.x=x; q.z=z; } px=q.x; pz=q.z; } }
 // ---- getting about without sticking or going through things
 // the nearest open floor to a point (with a body's width of room when there is any)
 function npcNearFree(x,z,R=2){ for(let r=0;r<=R;r+=.15) for(let a=0;a<6.28;a+=r?.35:7){ const xx=x+Math.cos(a)*r, zz=z+Math.sin(a)*r; if(walkable(xx,zz)&&walkable(xx+.18,zz)&&walkable(xx-.18,zz)&&walkable(xx,zz+.18)&&walkable(xx,zz-.18)) return {x:xx,z:zz}; }
@@ -416,18 +422,18 @@ npcSub.style.cssText='position:fixed;left:50%;bottom:92px;transform:translateX(-
 document.body.append(npcSub);
 const subQ=[]; let subUntil=0;
 function npcSay(id,text){ if(!text) return; subQ.push({id,text}); if(subQ.length>4) subQ.splice(0,subQ.length-4); }
-function tickSub(){ const now=performance.now(); if(now<subUntil) return; if(!subQ.length){ npcSub.style.display='none'; return; }
-  const {id,text}=subQ.shift(); npcSub.innerHTML=`<b style="color:#e3c58c;margin-right:.5em">${esc(npcName(id))}</b>${esc(text)}`; npcSub.style.display='block'; subUntil=now+2600+text.length*140;
+function tickSub(){ const now=performance.now(); if(now<subUntil) return; if(!subQ.length){ npcSub.style.display='none'; if(window.__dQuiet) window.__dQuiet(); return; }
+  const {id,text}=subQ.shift(); if(window.__dLine&&window.__dLine(id,text)){ npcSub.style.display='none'; subUntil=now+1500+text.length*130; const k=NPC[id]; if(k){ k.talk=Math.max(k.talk,now+3500); k.mouth=now+600+text.length*110; } return; } npcSub.innerHTML=`<b style="color:#e3c58c;margin-right:.5em">${esc(npcName(id))}</b>${esc(text)}`; npcSub.style.display='block'; subUntil=now+2600+text.length*140;
   const n=NPC[id]; if(n){ n.talk=Math.max(n.talk,performance.now()+3500); n.mouth=performance.now()+1500+text.length*90; } }
 
 // ---- the talk box: choices for the steward and a few questions for the others; keys 1–4 work while looking around
 const npcBox=document.createElement('div'); npcBox.id='npcbox';
-npcBox.style.cssText='position:fixed;left:50%;bottom:150px;transform:translateX(-50%);display:none;gap:6px;flex-wrap:wrap;justify-content:center;z-index:31';
+npcBox.style.display='none';   // its looks: 16a-drama.js
 document.body.append(npcBox);
 let boxFor=null;
-function npcChoices(id,list){ boxFor=list.length?id:null; npcBox.innerHTML=''; list.forEach(([label,fn],i)=>{ const b=document.createElement('button'); b.type='button'; b.textContent=`${i+1}　${label}`;
-    b.style.cssText='font:14px "Noto Serif TC",serif;padding:6px 12px;background:#f3ead8;color:#2a211a;border:1px solid #8a6a48;border-radius:2px;cursor:pointer';
-    b.onclick=e=>{ e.stopPropagation(); closeChoices(); fn(); }; npcBox.append(b); }); npcBox.style.display=list.length?'flex':'none'; npcBox._list=list; }
+// a choice: [words, what it does, a small word on the right (the tone of an answer)]
+function npcChoices(id,list){ boxFor=list.length?id:null; npcBox.innerHTML=''; list.forEach(([label,fn,tone],i)=>{ const b=document.createElement('button'); b.type='button'; b.innerHTML=`<kbd>${i+1}</kbd><span>${esc(label)}</span>${tone?`<i>${esc(tone)}</i>`:''}`;
+    b.onclick=e=>{ e.stopPropagation(); closeChoices(); fn(); }; npcBox.append(b); }); npcBox.style.display=list.length?'block':'none'; npcBox._list=list; if(list.length&&window.__dOpen) window.__dOpen(id); }
 function closeChoices(){ npcBox.style.display='none'; boxFor=null; npcBox._list=null; }
 addEventListener('keydown',e=>{ if(!npcBox._list||e.target.tagName==='INPUT') return; const k=Number(e.key); if(k>=1&&k<=npcBox._list.length){ e.preventDefault(); e.stopImmediatePropagation(); const f=npcBox._list[k-1][1]; closeChoices(); f(); } else if(e.key==='Escape') closeChoices(); },true);
 function npcBookList(){ closeChoices(); openPanel(NT('ui.book'),'<table style="border-collapse:collapse;line-height:2">'+NPCS.map(d=>`<tr><td style="padding-right:1.2em"><a href="#" data-bio="${d.id}">${esc(npcName(d.id))}</a></td><td style="padding-right:1.2em">${esc(npcFull(d.id))}</td><td style="padding-right:1.2em" class="meta">${esc(NT('bio.'+d.id,0))}</td><td class="meta">${esc(NT('zone.'+({yu:'gate',xu:'porch',chun:'prep',shui:'garden',huo:'kitchen',cai:'well',li:'well',he:'porch',fu:'tearoom',lai:'tearoom'})[d.id]))}</td></tr>`).join('')+'</table>');
@@ -499,7 +505,7 @@ const near=(n,r)=>Math.hypot(ME.x-n.x,ME.z-n.z)<r;
 let teaArriveAt=performance.now()+45000;
 
 /* ---- talking ---- */
-function npcTalk(id){ const n=NPC[id]; if(!n||!n.g.visible) return; if(n.lie&&!n.follow){ toast(NT('staff.sleep',Math.random()<.5?0:1),3000); return; } if(n.look||n.pose==='ssit'){ npcSay(id,NT('staff.bath',n.look==='soak'?1:0)); return; }
+function npcTalk(id){ const n=NPC[id]; if(!n||!n.g.visible) return; if(window.__dTalk&&window.__dTalk(id)) return; if(n.lie&&!n.follow){ toast(NT('staff.sleep',Math.random()<.5?0:1),3000); return; } if(n.look||n.pose==='ssit'){ npcSay(id,NT('staff.bath',n.look==='soak'?1:0)); return; }
   n.talk=performance.now()+9000; npcFace(n,ME); if(window.__npcTalk2&&window.__npcTalk2(id)) return; n.talk=performance.now()+9000; npcFace(n,ME); autoMute=performance.now()+20000; closeChoices();
   const c=NS.cake.st, say=k=>npcSay(id,npcLine(k));
   if(id==='yu'){ if(NS.tea.st==='arrived') return say('yu.tea'); if(raining()) return say('yu.rain'); if(n.act==='sweep') return say('yu.sweep'); if(!NS.first){ NS.first=true; npcSave(); return say('yu.first'); } return say('yu.again'); }
@@ -541,7 +547,7 @@ const npcHint=document.createElement('div'); npcHint.style.cssText='position:fix
 document.body.append(npcHint);
 let hintFor=null;
 addEventListener('keydown',e=>{ if(e.key.toLowerCase()!=='e'||e.repeat||!hintFor||e.target.tagName==='INPUT'||panel.classList.contains('open')) return; e.preventDefault(); e.stopImmediatePropagation(); npcTalk(hintFor); },true);
-function npcProximity(n,dist,now){ if(n.lie||n.look||n.pose||n.tl||n.gather||n.lead) return;
+function npcProximity(n,dist,now){ if(n.scene||window.__dBusy&&window.__dBusy(n)) return; if(n.lie||n.look||n.pose||n.tl||n.gather||n.lead) return;
   if(n.id==='yu'||n.id==='he'){ const inR=dist<(n.id==='yu'?4.2:2.2); if(inR&&!n.near&&now>(n.lastAuto||0)+30000&&window.__npcNear&&window.__npcNear(n,now)){ n.near=true; n.lastAuto=now; return; } }
   // proximity lines: once on entering range, again only after leaving it and thirty seconds
   const inR=dist<(n.id==='yu'?4.2:2.2); if(!inR){ n.near=false; return; } if(n.near) return; n.near=true;
@@ -553,7 +559,7 @@ function npcProximity(n,dist,now){ if(n.lie||n.look||n.pose||n.tl||n.gather||n.l
   if(n.id==='huo'&&n.act==='steam') k='huo.steaming'; else if(n.id==='huo'&&n.act==='mill') k='huo.mill';
   if(n.id==='cai'&&(n.carry==='wood'||n.carry==='both')){ k='cai.stopped'; n.wait=Math.max(n.wait,now+1800); } else if(n.id==='cai'&&n.carry==='water') k='cai.water';
   if(k){ n.lastAuto=now; npcSay(n.id,npcLine(k)); } }
-function tickNPC(dt){ if(!window.__entered) return; NPC_WALK=true; try{ tickNPC1(dt); } finally{ NPC_WALK=false; } }
+function tickNPC(dt){ if(!window.__entered) return; NPC_WALK=true; try{ if(window.__dramaTick) window.__dramaTick(dt); tickNPC1(dt); } finally{ NPC_WALK=false; } }
 // ---- moving like a body: a pace that builds up and dies away, corners taken in a curve, feet that stay where they are put
 // the way from a to b is open floor all along
 function npcClear(ax,az,bx,bz){ const L=Math.hypot(bx-ax,bz-az), k=Math.max(1,Math.ceil(L/.14)); for(let i=1;i<=k;i++) if(!walkable(ax+(bx-ax)*i/k,az+(bz-az)*i/k)) return false; return true; }
@@ -564,13 +570,13 @@ function npcWalk(n,dt,now,nowMs,dist){ let t=n.path[0], dx=t.x-n.x, dz=t.z-n.z, 
   if(ahead&&(n.blockT=(n.blockT||0)+.7)<2.2){ n.wait=now+700; hold=true; } else if(!hold&&!ahead) n.blockT=0;
   // near a corner aim past it, along the next stretch, as long as the floor is open that way and no shut door is on it
   const nx1=n.path[1]; let ax=t.x, az=t.z; const LOOK=.6;
-  if(nx1&&d<LOOK){ const ex=nx1.x-t.x, ez=nx1.z-t.z, eL=Math.hypot(ex,ez)||1, q=Math.min(LOOK-d,eL), px=t.x+ex/eL*q, pz=t.z+ez/eL*q;
-    if(npcClear(n.x,n.z,px,pz)&&!npcDoorAhead(n,{x:px,z:pz})){ ax=px; az=pz; if(d<.3&&npcClear(n.x,n.z,nx1.x,nx1.z)){ n.path.shift(); t=nx1; dx=t.x-n.x; dz=t.z-n.z; d=Math.hypot(dx,dz); } } }
+  if(nx1&&d<LOOK&&!t.back){ const ex=nx1.x-t.x, ez=nx1.z-t.z, eL=Math.hypot(ex,ez)||1, q=Math.min(LOOK-d,eL), px=t.x+ex/eL*q, pz=t.z+ez/eL*q;
+    if(npcClear(n.x,n.z,px,pz)&&!npcDoorAhead(n,{x:px,z:pz})){ const onIt=Math.hypot(px-n.x,pz-n.z)<.2; if(!onIt){ ax=px; az=pz; } /* already standing where they aim (pushed past the corner): no direction left in it, so on to the next stretch, or back to the corner first */ const clear=(d<.3||onIt)&&npcClear(n.x,n.z,nx1.x,nx1.z); if(onIt&&!clear) t.back=true; if(clear){ n.path.shift(); t=nx1; ax=t.x; az=t.z; dx=t.x-n.x; dz=t.z-n.z; d=Math.hypot(dx,dz); } } }
   const gx=ax-n.x, gz=az-n.z, gd=Math.hypot(gx,gz)||1e-6, ux=gx/gd, uz=gz/gd;
   if(!n.pushing) n.yaw=Math.atan2(-ux,-uz);
   let off=n.yaw-(n.vy??n.yaw); off=Math.abs(Math.atan2(Math.sin(off),Math.cos(off)));
   // the pace: down for a turn still to be made, for the end of the way, and to nothing when waiting
-  const top=(n.follow||n.errand?1.75:n.speed)*(n.carry?.85:1);
+  const top=(n.scene?(n.pace||1.05):n.follow||n.errand?1.75:n.speed)*(n.carry?.85:1);
   let want=hold?0:top*Math.max(.12,1-off/1.5); if(n.path.length===1) want=Math.min(want,Math.sqrt(2.4*d)+.12);
   const v0=n.v||0; n.v=want>v0?Math.min(want,v0+dt*(n.follow?3.4:2)):Math.max(want,v0-dt*3.6); if(n.v<.02&&hold){ n.v=0; return; }
   const sp=n.v*dt; if(d<=Math.max(sp,.012)){ n.x=t.x; n.z=t.z; n.path.shift(); if(!n.path.length) npcArrived(n); return; }
@@ -640,6 +646,7 @@ function npcMove(n,P,dt,go,w){ const g=n.g, H=n.hh||1, K=P.knees, E=P.elbows, m=
   n._pe=null; n._kneel=false; n._ul=null; }
 // the soft dark patch under someone standing: the house's own shadows are not redrawn for people walking about
 for(const id in NPC){ const n=NPC[id], b=new THREE.Mesh(new THREE.PlaneGeometry(.62,.62),new THREE.MeshBasicMaterial({map:SOFT_TEX0(),color:0x000000,transparent:true,opacity:.34,depthWrite:false})); b.rotation.x=-Math.PI/2; b.position.y=.012; b.raycast=()=>{}; b.scale.setScalar(n.hh||1); n.g.add(b); n.blob=b; n.ioff=Math.random()*54; }
+const NPC_POSE={};
 function tickNPC1(dt){ const now=performance.now(), nowMs=Date.now();
   tickSub();
   if(NS.cake.st===2&&nowMs-NS.cake.t>CAKE_STEAM*1000) cakeSet(3);
@@ -657,9 +664,9 @@ function tickNPC1(dt){ const now=performance.now(), nowMs=Date.now();
     if(n.lead){ const L=n.lead; if(n.act==='tourStop'){ if(now>L.resume&&dist<8&&window.__butler) window.__butler.tourNext(n); } else if(n.act==='waitGuest'){ if(dist<3.5) leadNext(n); else if(now-L.waitSaid>12000&&dist<18){ L.waitSaid=now; npcSay('xu',npcLine('xu.wait')); } }
       if(dist>25){ L.lost+=dt; if(L.lost>10) leadEnd(false); } else L.lost=0; }
     // talking stops the work; afterwards it carries on
-    const talking=now<n.talk; let walked=false;
+    const talking=now<n.talk&&!n.scene; let walked=false;
     if(n.tl&&window.__staffTL) window.__staffTL(n,dt);
-    else if(talking&&!n.lie&&!n.pose&&!n.gather){ const want=Math.atan2(-(ME.x-n.x),-(ME.z-n.z)); let dy=want-n.yaw; dy=Math.atan2(Math.sin(dy),Math.cos(dy)); n.yaw+=dy*Math.min(1,dt*4); }
+    else if(talking&&!n.scene&&!n.lie&&!n.pose&&!n.gather){ const q=n.talkTo&&now<n.talkToT?n.talkTo:ME, want=Math.atan2(-(q.x-n.x),-(q.z-n.z)); let dy=want-n.yaw; dy=Math.atan2(Math.sin(dy),Math.cos(dy)); n.yaw+=dy*Math.min(1,dt*4); }
     else if(n.act==='walk'&&n.path.length){ walked=true; npcWalk(n,dt,now,nowMs,dist); }
     else if(n.act!=='walk'&&!n.lead&&nowMs>(n.busyUntil||0)){ const f=n.next; n.next=null; if(f) f(); else npcPlan(n); }
     if(!walked) n.v=0;
@@ -701,7 +708,7 @@ function tickNPC1(dt){ const now=performance.now(), nowMs=Date.now();
       case 'bai': { const f=(w/7+(n.ioff||0))%1, bow=f>.74?Math.sin((f-.74)/.26*Math.PI):0; aL=aR=.45; eL=eR=1.7; zL=.32; zR=-.32; headX=.1+bow*.3; lean=bow*.62; break; }
       case 'idle': case 'blind': case 'staff': break; } }
     // small things people do when there is nothing in their hands: look round, stretch, put their hands behind their back
-    if(!moving&&!talking&&n.act==='idle'&&!posed){ const o=n.ioff??(n.ioff=Math.random()*54), k=Math.floor((w+o)/9)%6, f=((w+o)%9)/9;
+    if(!moving&&!talking&&n.act==='idle'&&!posed&&!n.scene&&!n.dp){ const o=n.ioff??(n.ioff=Math.random()*54), k=Math.floor((w+o)/9)%6, f=((w+o)%9)/9;
       if(k===1){ headY=Math.sin(f*Math.PI*2)*.6; turn=headY*.3; }
       else if(k===3&&f<.45){ const u=Math.sin(f/.45*Math.PI); aL=aR=u*2.9; eL=eR=.15; headX=-u*.3; lean=-u*.12; }
       else if(k===4||(n.id==='xu'&&k!==3)){ aL=aR=-.35; eL=eR=1.2; zL=-.15; zR=.15; } }
@@ -725,14 +732,16 @@ function tickNPC1(dt){ const now=performance.now(), nowMs=Date.now();
     if(n.pushing&&now<n.wait+200){ aR=1.25; eR=.35; }   // a hand to the door while it swings open
     if(talking&&!posed){ aR=Math.max(aR,.25); eR=Math.max(eR,.8+Math.sin(w*2.3)*.2); }
     // the eyes go to whoever is close by when the hands are free, and to the guest while talking
-    if((talking||(!moving&&n.act==='idle'&&dist<3))&&!n.lie){ let q=Math.atan2(-(ME.x-n.x),-(ME.z-n.z))-(n.vy??n.yaw); q=Math.atan2(Math.sin(q),Math.cos(q)); if(Math.abs(q)<1.7) headY=Math.max(-.8,Math.min(.8,q)); if(talking) headX=Math.sin(w*1.9)*.05; }
+    if((talking||(!moving&&n.act==='idle'&&dist<3))&&!n.lie){ const who=n.talkTo&&now<n.talkToT?n.talkTo:ME; let q=Math.atan2(-(who.x-n.x),-(who.z-n.z))-(n.vy??n.yaw); q=Math.atan2(Math.sin(q),Math.cos(q)); if(Math.abs(q)<1.7) headY=Math.max(-.8,Math.min(.8,q)); if(talking) headX=Math.sin(w*1.9)*.05; }
+    // a mood in the shoulders, a gesture, somebody looked at (16a-drama.js)
+    if(window.__dramaPose&&!n.lie&&!n.look){ const o=NPC_POSE; o.aL=aL; o.aR=aR; o.eL=eL; o.eR=eR; o.zL=zL; o.zR=zR; o.headX=headX; o.headY=headY; o.lean=lean; o.turn=turn; o.y=0; window.__dramaPose(n,o,w,go,posed); aL=o.aL; aR=o.aR; eL=o.eL; eR=o.eR; zL=o.zL; zR=o.zR; headX=o.headX; headY=o.headY; lean=o.lean; turn=o.turn; if(o.y) P.F.position.y+=o.y; }
     P.arms[0].rotation.x=aL; P.arms[1].rotation.x=aR; P.head.rotation.x=headX; n._e=[eL,eR]; n._z=[zL,zR]; n._hy=headY; n._lean=lean; n._turn=turn;
     if(window.__staffPose) window.__staffPose(n,P,dt,w);
     npcMove(n,P,dt,go,w);
     // the guest is close and looking at this person: offer to talk
     if(n.g.visible&&dist<2.6){ const dot=((n.x-ME.x)*fx+(n.z-ME.z)*fz)/Math.max(.01,dist); if(dot>.8&&dist<bestD){ best=id; bestD=dist; } }
     npcProximity(n,dist,now); }
-  hintFor=best; if(best&&!panel.classList.contains('open')){ const t=NT('ui.hint').replace('{稱呼}',npcName(best)); if(npcHint.textContent!==t) npcHint.textContent=t; npcHint.style.display='block'; } else npcHint.style.display='none';
+  hintFor=best; if(best&&!panel.classList.contains('open')){ const t=NT('ui.hint').replace('{稱呼}',npcName(best))+(NT('ui.hint',1)&&!NPC[best].scene?'　　'+NT('ui.hint',1):''); if(npcHint.textContent!==t) npcHint.textContent=t; npcHint.style.display=window.__dTalking&&window.__dTalking()?'none':'block'; } else npcHint.style.display='none';
   if(boxFor&&Math.hypot(ME.x-NPC[boxFor].x,ME.z-NPC[boxFor].z)>5) closeChoices(); }
 // first plans, and where everyone stands at the start
 for(const id in NPC){ const n=NPC[id]; npcFace(n,{x:n.x-1,z:9.8}); n.busyUntil=Date.now()+1500+Math.random()*2000; }

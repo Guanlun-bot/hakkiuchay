@@ -54,6 +54,7 @@ function talkMenu(id){ const n=NPC[id], boss=isBoss(), back=[NT('ui.back'),()=>t
   if(id==='chun'){ top.unshift([NT('snack.order'),()=>window.__food&&window.__food.snackMenu('chun')]); const ko=window.__kissaOpt&&window.__kissaOpt(); if(ko) top.unshift(ko); }
   if(id==='he') top.unshift(['逗她',()=>npcChoices('he',[1,2,3,4,5].map(k=>[NT('he.t'+k,1),()=>tease(k)]).concat([back]))]);
   if(boss&&ORDERS[id]) top.push([NT('ui.order'),()=>npcChoices(id,ORDERS[id]().concat([back]))]);
+  if(window.__dTop) window.__dTop(id,top);
   npcChoices(id,top); }
 window.__npcTalk2=id=>{ const n=NPC[id];
   if(id==='li'&&n.pose==='pray'){ say2('li','li.pray'); return true; }
@@ -62,16 +63,16 @@ window.__npcTalk2=id=>{ const n=NPC[id];
   if(id==='cai'&&(n.carry==='wood'||n.carry==='water'||n.carry==='both'||n.act==='chop')){ npcSay(id,npcLine(n.act==='chop'?'cai.chop':n.carry==='water'?'cai.water':'cai.stopped')); return true; }
   if(id==='yu'&&!NS.first){ NS.first=true; npcSave(); npcSay(id,npcLine('yu.first')); }
   else if(id==='xu'&&!NS.talked.xu){ NS.talked.xu=true; npcSave(); npcSay(id,npcLine('xu.first')); }
-  else greet(id);
+  else if(!(window.__dGreet&&window.__dGreet(id))) greet(id); else return true;
   talkMenu(id); return true; };
 // ---- two of them meeting: a short exchange, now and then, when you are near enough to hear
 const PAIRS=[['xu','chun'],['yu','chun'],['yu','xu'],['shui','li'],['shui','lai'],['huo','cai'],['cai','he'],['chun','cai'],['chun','he'],['li','he'],['xu','fu'],['xu','lai'],['fu','lai'],['fu','huo'],['lai','he']].map(([a,b])=>({a,b,next:0,i:0}));
 let pairT=0;
 ZL_ANIM.push(()=>{ const now=Date.now(); if(!window.__entered||now-pairT<1500) return; pairT=now;
-  for(const p of PAIRS){ const A=NPC[p.a], B=NPC[p.b]; if(!A||!B||now<p.next) continue; const free=n=>n.g.visible&&!n.lie&&!n.look&&!n.tl&&!n.follow&&!n.gather&&!n.cineW&&performance.now()>(n.talk||0);
+  for(const p of PAIRS){ const A=NPC[p.a], B=NPC[p.b]; if(!A||!B||now<p.next) continue; const free=n=>n.g.visible&&!n.scene&&!n.lie&&!n.look&&!n.tl&&!n.follow&&!n.gather&&!n.cineW&&performance.now()>(n.talk||0);
     if(!free(A)||!free(B)||Math.hypot(A.x-B.x,A.z-B.z)>2.6||Math.hypot(ME.x-A.x,ME.z-A.z)>9) continue;
     let k=0; for(;k<6;k++) if(NT('p.'+p.a+'_'+p.b+'.'+(((p.i+k)%6)+1),0)) break; const idx=((p.i+k)%6)+1, x=NT('p.'+p.a+'_'+p.b+'.'+idx,0); if(!x) continue; p.i=idx; p.next=now+4*60000;
-    npcFace(A,B); npcFace(B,A); npcSay(p.a,String(x).replace(/\{稱呼\}/g,titleFill().稱呼)); setTimeout(()=>{ const y=NT('p.'+p.a+'_'+p.b+'.'+idx,1); if(y) npcSay(p.b,String(y).replace(/\{稱呼\}/g,titleFill().稱呼)); },3200); break; } });
+    npcFace(A,B); npcFace(B,A); if(window.__dPair) window.__dPair(A,B); npcSay(p.a,String(x).replace(/\{稱呼\}/g,titleFill().稱呼)); setTimeout(()=>{ const y=NT('p.'+p.a+'_'+p.b+'.'+idx,1); if(y) npcSay(p.b,String(y).replace(/\{稱呼\}/g,titleFill().稱呼)); },3200); break; } });
 // ---- small things carried: letters, a sieve, cut flowers, a toolbox
 { const mk=c=>new THREE.MeshStandardMaterial({color:c,roughness:.85});
   for(const id in NPC){ const n=NPC[id], P0=n.g.userData.parts, g=new THREE.Group(); g.position.set(0,.98,-.28); P0.U.add(g); g.visible=false; n.propG={};

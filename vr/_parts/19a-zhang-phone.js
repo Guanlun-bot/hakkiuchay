@@ -198,7 +198,7 @@ function ledgerOpen(){ const T=taipeiNow(), d=new Date(T.day+'T12:00:00'), L=L8(
   const h=`<table style="line-height:2">${row(L[0],`${d.getFullYear()} 年 ${d.getMonth()+1} 月 ${d.getDate()} 日　${hhmm(Math.floor(T.min))}`)}${wx?row(L[1],esc(wx)):''}${row(L[2],meals)}`+
     row(L[3],o.guests.length?`${o.guests.length} ${esc(U[0]||'')}　<span class="meta">${esc(o.guests.slice(0,30).join('、'))}</span>`:esc(none))+row(L[4],o.films?o.films+' '+esc(U[1]||''):esc(none))+row(L[5],o.drinks?o.drinks+' '+esc(U[2]||''):esc(none))+
     row(L[6],o.pop?o.pop+' '+esc(U[3]||''):esc(none))+row(L[7],o.laund?o.laund+' '+esc(U[4]||''):esc(none))+row(L[9]||'',o.kissa?o.kissa+' '+esc(U[5]||''):esc(none))+`</table><h4>${esc(L[8]||'')}（${d.getMonth()+1} 月）</h4>`+acctHtml();
-  openPanel(HT2('ledger.title'),h); }
+  openPanel(HT2('ledger.title'),h); if(window.__dLedger) window.__dLedger(); }
 // ---- the telephone: ring anyone in the house, or a guest online
 function phoneRing(n){ try{ for(let i=0;i<n;i++){ noiseBurst(.35,2300,30,.04,i*.9); noiseBurst(.35,2500,30,.035,i*.9+.05); } }catch{} }
 function phoneOpen(){ const fill=titleFill(); const staff=NPCS.map(x=>`<tr><td style="white-space:nowrap;padding-right:1em"><a href="#" data-pn="${x.id}">${esc(npcName(x.id))}</a></td><td class="meta">${esc(nState(NPC[x.id]))}</td></tr>`).join('');

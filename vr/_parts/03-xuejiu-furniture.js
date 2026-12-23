@@ -436,6 +436,7 @@ const SEAT_KIND={
   tea:   {eye:1.1, pitch:-.15,front:false,sink:-.42,label:'小憩',hello:'在知了間坐下。到吧檯點杯咖啡吧。',status:()=>'在知了間'},
   yard:  {eye:1.1, pitch:0,   front:true, sink:-.42,label:'乘涼',hello:'在大樹跤坐一下。',status:()=>'在大樹跤乘涼'},
   irori: {eye:1.0, pitch:-.35,front:false,sink:-.65,label:'圍爐',hello:'在囲炉裏邊坐下。點鐵壺或蓋碗，泡一碗茶。',status:()=>'圍爐坐著'+teaStatus('irori')},
+  kotatsu:{eye:1.0,pitch:-.18,front:false,sink:-.65,get label(){ return NT('kotatsu.seat',0); },get hello(){ return NT('kotatsu.hello',0); },status:()=>NT('kotatsu.seat',1)},
   gongfu:{eye:1.06,pitch:-.42,front:false,sink:-.52,label:'食茶',hello:'在茶席坐下。點紅泥小爐或孟臣罐，起炭泡一泡工夫茶。',status:()=>'在知了間食茶'+teaStatus('gongfu')},
   taishi:{eye:1.18,pitch:-.08,front:true, sink:-.38,label:'小坐',hello:'在太師椅坐下。',status:()=>'在明間坐著'},
   luohan:{eye:1.12,pitch:-.1, front:true, sink:-.42,label:'小憩',hello:'在羅漢床上坐下。牆上的月琴和殼仔弦可以點來調弦。',status:()=>'在羅漢床上'},

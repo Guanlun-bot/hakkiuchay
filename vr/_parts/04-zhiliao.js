@@ -312,10 +312,10 @@ const IRC={x:TXu(2.5), z:TZu(6.5)};   // the middle of the 次の間
   /* The room as a 座敷, by the usual 木割 (柱 .105 = 1): 内法 5尺8寸 (1.76), 長押 .9 柱 high, 落掛 7-8寸 above the 鴨居 line,
      床框 3寸5分, alcove 3尺 deep, ceiling 8尺3寸 (2.52) over the mats, 竿縁 1尺4寸 apart and parallel to the alcove. */
   const y1=R+1.76, nag=y1+.04, nh=.085, CEIL=R+2.52, zF=ZP.front, zf=JR.tat.z1, xw=ZP.left, xs=JR.dama.x1+.04;
-  const {H:sugi,V:sugiV}=woodPair('#d2ae7e','150,104,60',.62);   // plain pale cedar: posts, rails, lintels
-  const juraku=ctex(256,256,(g,w,h)=>{ g.fillStyle='#e2cda6'; g.fillRect(0,0,w,h); const q=rnd(71); for(let i=0;i<4200;i++){ g.fillStyle=q()<.5?'rgba(120,96,58,.10)':'rgba(240,226,190,.10)'; g.fillRect(q()*w,q()*h,1+q()*1.5,1); } });
+  const {H:sugi,V:sugiV}=woodPair('#bd9566','124,82,46',.62);   // plain cedar, a little aged: posts, rails, lintels
+  const juraku=ctex(256,256,(g,w,h)=>{ g.fillStyle='#dcc5a0'; g.fillRect(0,0,w,h); const q=rnd(71); for(let i=0;i<4200;i++){ g.fillStyle=q()<.5?'rgba(120,96,58,.10)':'rgba(240,226,190,.10)'; g.fillRect(q()*w,q()*h,1+q()*1.5,1); } });
   juraku.wrapS=juraku.wrapT=THREE.RepeatWrapping;
-  const tsuchi=new THREE.MeshStandardMaterial({map:juraku,roughness:1}), kokabe=new THREE.MeshStandardMaterial({color:0xf0e6d0,roughness:1,side:THREE.DoubleSide});
+  const tsuchi=new THREE.MeshStandardMaterial({map:juraku,roughness:1}), kokabe=new THREE.MeshStandardMaterial({color:0xe2d2b2,roughness:1,side:THREE.DoubleSide});
   // a slab of earthen wall, its grain the same size on every wall (one tile to 50 cm)
   const earth=(w,h,d,x,y,z)=>{ const m=box(w,h,d,tsuchi,x,y,z), uv=m.geometry.attributes.uv, L=Math.max(w,d)*2; for(let k=0;k<uv.count;k++) uv.setXY(k,uv.getX(k)*L,uv.getY(k)*h*2); return m; };
   const post=(x,z,w=.105,d=.105,top=CEIL)=>box(w,top-R,d,sugiV,x,(R+top)/2,z);
@@ -324,15 +324,15 @@ const IRC={x:TXu(2.5), z:TZu(6.5)};   // the middle of the 次の間
   for(const [z0,z1] of [[zF,ZR.door.z0],[ZR.door.z1,ZP.back]]) earth(.02,.905,z1-z0,ZR.wallX+ZR.wallT/2+.01,.4525,(z0+z1)/2);
   const DAYLIT=[], daylit=(m,k)=>{ m.emissive=new THREE.Color(1,.965,.90); m.emissiveMap=m.map; if(!m.map) m.emissive.multiply(m.color); m.emissiveIntensity=0; ZL_LIVE.push(m); DAYLIT.push([m,k]); return m; };
   // ---- papers. A shoji shows its lattice to the room and its paper to the 土間: two faces, not one
-  const DARK='#a47a4c', frame=(g,w,h,foot)=>{ g.fillStyle=DARK; g.fillRect(0,0,w,14); g.fillRect(0,h-14,w,14); g.fillRect(0,0,11,h); g.fillRect(w-11,0,11,h); if(foot) g.fillRect(0,h*.8,w,h*.2); };
-  const washi=(g,w,h)=>{ g.fillStyle='#efe8d6'; g.fillRect(0,0,w,h); const q=rnd(9); for(let i=0;i<260;i++){ g.strokeStyle='rgba(190,176,140,.22)'; g.beginPath(); const x=q()*w,y=q()*h; g.moveTo(x,y); g.lineTo(x+q()*26-13,y+q()*14-7); g.stroke(); } };
+  const DARK='#8a6138', frame=(g,w,h,foot)=>{ g.fillStyle=DARK; g.fillRect(0,0,w,14); g.fillRect(0,h-14,w,14); g.fillRect(0,0,11,h); g.fillRect(w-11,0,11,h); if(foot) g.fillRect(0,h*.8,w,h*.2); };
+  const washi=(g,w,h)=>{ g.fillStyle='#ebe0c6'; g.fillRect(0,0,w,h); const q=rnd(9); for(let i=0;i<260;i++){ g.strokeStyle='rgba(190,176,140,.22)'; g.beginPath(); const x=q()*w,y=q()*h; g.moveTo(x,y); g.lineTo(x+q()*26-13,y+q()*14-7); g.stroke(); } };
   const grid=(g,w,h,foot,nx,ny,col,t)=>{ const b=foot?h*.8:h; g.fillStyle=col; for(let i=1;i<nx;i++) g.fillRect(w*i/nx-t/2,0,t,b); for(let i=1;i<ny;i++) g.fillRect(0,b*i/ny-t/2,w,t); };
   const PAPER=[]; const paper=(draw,k)=>{ const t=ctex(256,512,draw), m=new THREE.MeshStandardMaterial({map:t,emissive:0xffffff,emissiveMap:t,emissiveIntensity:k,roughness:.92}); ZL_LIVE.push(m); PAPER.push([m,k]); return m; };
-  const inner=paper((g,w,h)=>{ washi(g,w,h); grid(g,w,h,true,4,6,DARK,4); frame(g,w,h,true); },.55);
-  const outer=paper((g,w,h)=>{ washi(g,w,h); grid(g,w,h,true,4,6,'rgba(120,96,62,.20)',5); frame(g,w,h,true); },.5);
-  const shoinP=paper((g,w,h)=>{ washi(g,w,h); grid(g,w,h,false,7,6,DARK,4); frame(g,w,h,false); },.8);   // 竪繁, the finer grid of a 書院
-  const winP=paper((g,w,h)=>{ washi(g,w,h); grid(g,w,h,false,4,5,DARK,4); frame(g,w,h,false); },.75);
-  ZL_ANIM.push(()=>{ const d=typeof SKY_DAY==='number'?SKY_DAY:1; for(const [m,k] of PAPER) m.emissiveIntensity=k*(.12+.88*d); const lv=d+(1-d)*.42*Math.min(1,Number(lightLevel.value)/100); for(const [m,k] of DAYLIT) m.emissiveIntensity=k*lv; });   // at night the house lamps, by the light slider   // the light in the paper is the day outside
+  const inner=paper((g,w,h)=>{ washi(g,w,h); grid(g,w,h,true,4,6,DARK,4); frame(g,w,h,true); },.32);
+  const outer=paper((g,w,h)=>{ washi(g,w,h); grid(g,w,h,true,4,6,'rgba(120,96,62,.20)',5); frame(g,w,h,true); },.30);
+  const shoinP=paper((g,w,h)=>{ washi(g,w,h); grid(g,w,h,false,7,6,DARK,4); frame(g,w,h,false); },.46);   // 竪繁, the finer grid of a 書院
+  const winP=paper((g,w,h)=>{ washi(g,w,h); grid(g,w,h,false,4,5,DARK,4); frame(g,w,h,false); },.42);
+  ZL_ANIM.push(()=>{ const d=typeof SKY_DAY==='number'?SKY_DAY:1; for(const [m,k] of PAPER) m.emissiveIntensity=k*(.12+.88*d); const lv=d+(1-d)*.7*Math.min(1,Number(lightLevel.value)/100); for(const [m,k] of DAYLIT) m.emissiveIntensity=k*lv; });   // at night the house lamps, by the light slider   // the light in the paper is the day outside
   // ---- toward the 土間: eight shoji, 鴨居 and 長押 on both faces, posts; the middle pair is the door (key Z), on the room's track
   const H=y1-R-.008, leaf=(lw,dx)=>{ const m=new THREE.Mesh(new THREE.BoxGeometry(.03,H,lw),[inner,outer,sugi,sugi,sugiV,sugiV]); m.position.set(xs+dx,R+H/2,0); m.userData={type:'door',key:'Z'}; scene.add(m); pickables.push(m); return m; };
   const A=1, B=5;
@@ -355,7 +355,7 @@ const IRC={x:TXu(2.5), z:TZu(6.5)};   // the middle of the 次の間
     for(let i=0;i<2;i++) box(.02,y1-yb,w+.01,shoinP,xw-.045+(i?0:-.012),(yb+y1)/2,z0+w*(i+.5));
     box(.13,.045,z1-z0+.08,sugi,xw-.075,yb-.022,(z0+z1)/2); box(.07,.04,z1-z0+.08,sugi,xw-.04,y1+.02,(z0+z1)/2); }
   box(.03,.02,zf-zF,sugi,xw-.035,R-.008,(zf+zF)/2);   // 疊寄, level with the mats
-  { const ko=daylit(new THREE.MeshStandardMaterial({color:0xf3ecdb,roughness:.95}),.42), a=TZu(1.5)-.053, b=zK+.053, c=zK-.053, e=zF+.06, h=.36;   // 腰張り: white paper along the foot of the earthen wall
+  { const ko=daylit(new THREE.MeshStandardMaterial({color:0xe0d3b8,roughness:.95}),.18), a=TZu(1.5)-.053, b=zK+.053, c=zK-.053, e=zF+.06, h=.36;   // 腰張り: white paper along the foot of the earthen wall
     box(.004,h,a-b,ko,xw-.032,R+h/2,(a+b)/2); box(.004,h,c-e,ko,xw-.032,R+h/2,(c+e)/2); box(.004,h,c-e,ko,xs+.027,R+h/2,(c+e)/2); }
   // ---- between the two rooms: posts, 敷居, 鴨居, 長押 and the wall above, open below
   { const L=xw-xs, cx=(xw+xs)/2; for(const x of [xs,xw-.03]) post(x,zK);
@@ -381,15 +381,15 @@ const IRC={x:TXu(2.5), z:TZu(6.5)};   // the middle of the 次の間
     const cen=lathe([[0,0],[.035,0],[.05,.03],[.048,.055],[.04,.06]],new THREE.MeshStandardMaterial({color:0x6a5a3a,metalness:.6,roughness:.4}),18); cen.position.set(.4,top,0); g.add(cen);
     OB(xw-.48,xw,TZu(.8)-.5,TZu(.8)+.5); }
   // ---- 竿縁天井: boards running away from the alcove, battens parallel to it
-  { const bt=ctex(512,64,(g,w,h)=>{ g.fillStyle='#dcc19a'; g.fillRect(0,0,w,h); for(let i=0;i<40;i++){ g.fillStyle=`rgba(130,90,50,${.03+(i*7%10)/130})`; g.fillRect((i*83)%w,0,1+i%3,h); } g.fillStyle='rgba(90,60,34,.45)'; g.fillRect(0,0,2,h); });
+  { const bt=ctex(512,64,(g,w,h)=>{ g.fillStyle='#c8aa80'; g.fillRect(0,0,w,h); for(let i=0;i<40;i++){ g.fillStyle=`rgba(130,90,50,${.03+(i*7%10)/130})`; g.fillRect((i*83)%w,0,1+i%3,h); } g.fillStyle='rgba(90,60,34,.45)'; g.fillRect(0,0,2,h); });
     bt.wrapS=bt.wrapT=THREE.RepeatWrapping; bt.repeat.set((xw-xs)/.43,1); const cx=(xw+xs)/2, L=xw-xs;
     box(L,.02,zf-zF,JR.ceil=new THREE.MeshStandardMaterial({map:bt,roughness:.75}),cx,CEIL+.03,(zf+zF)/2);
     for(let z=zf-JR.u/2;z>zF+.12;z-=JR.u/2) box(L,.026,.022,sugi,cx,CEIL+.008,z);
     for(const z of [zf-.03,zF+.07]) box(L,.05,.045,sugi,cx,CEIL-.005,z); for(const x of [xs+.05,xw-.05]) box(.045,.05,zf-zF,sugi,x,CEIL-.005,(zf+zF)/2); }
   // ---- 床之間 (two mats' width, 3尺 deep) and 床脇
   const tx1=JR.tat.x1, tx0=tx1-2*JR.u, zb=ZP.back-.03, toY=nag+nh+.17, xk=JR.tat.x0, d=zb-zf, cz=(zf+zb)/2;   // 落掛: its underside 7寸 above the 鴨居
-  const seiji=new THREE.MeshStandardMaterial({color:0x9fb0a0,roughness:1});   // the alcove's own wall, a pale celadon, so the scroll stands off it
-  const urushi=new THREE.MeshStandardMaterial({color:0x14100e,roughness:.22}), ita=woodPair('#b98a56','110,70,34',.38).H;
+  const seiji=new THREE.MeshStandardMaterial({color:0x98a693,roughness:1});   // the alcove's own wall, a pale celadon, so the scroll stands off it
+  const urushi=new THREE.MeshStandardMaterial({color:0x14100e,roughness:.22}), ita=woodPair('#a67a4a','96,60,28',.38).H;
   earth(xw-xk,CEIL-R+.05,.03,(xw+xk)/2,(R+CEIL)/2,ZP.back-.013);
   box(tx1-tx0,.10,d,ita,(tx0+tx1)/2,R+.05,cz,scene,BLOCK); box(tx1-tx0,.106,.075,urushi,(tx0+tx1)/2,R+.053,zf+.02);   // 床板, 床框
   earth(.05,CEIL-R,d,tx0,(R+CEIL)/2,cz+.03); box(tx1-tx0-.03,CEIL-R,.012,seiji,(tx0+tx1)/2,(R+CEIL)/2,ZP.back-.034); box(.012,CEIL-R,d,seiji,tx0+.031,(R+CEIL)/2,cz+.03);
@@ -418,7 +418,7 @@ const IRC={x:TXu(2.5), z:TZu(6.5)};   // the middle of the 次の間
       cylinder(.005,.005,.008,new THREE.MeshStandardMaterial({color:0xc8a44a,metalness:.7,roughness:.3}),0,.008,0,fan).rotation.x=Math.PI/2; } }
   earth(.05,CEIL-R,d+.03,xk-.025,(R+CEIL)/2,cz+.015); post(xk-.03,zf,.09);   // closes the 床脇 toward the step
   earth(xk-.03-xs,CEIL-R,.03,(xk-.03+xs)/2,(R+CEIL)/2,zf);
-  for(const [m,k] of [[tsuchi,.30],[kokabe,.30],[sugi,.24],[sugiV,.24],[ita,.16],[seiji,.24],[JR.ceil,.34],[JR.matF,.20],[JR.matH,.20]]) daylit(m,k);
+  for(const [m,k] of [[tsuchi,.15],[kokabe,.13],[sugi,.12],[sugiV,.12],[ita,.08],[seiji,.10],[JR.ceil,.17],[JR.matF,.08],[JR.matH,.08]]) daylit(m,k);
   OB(JR.tat.x0,tx1,zf,ZP.back);
   const tex2=vrTex('scroll','scroll-tea.jpg',640/1274); tex2.colorSpace=THREE.SRGBColorSpace; tex2.anisotropy=MAXANI;
   const sw=.62, sh=sw*1274/640, sx=(tx0+tx1)/2, sy=R+.10+.3+sh/2, wz=ZP.back-.05;
@@ -466,7 +466,24 @@ const IRORI_SEATS=[], IRORI_CUPS=[];
   const zg=new THREE.BoxGeometry(.55,.075,.59,12,2,12); { const P=zg.attributes.position; for(let k=0;k<P.count;k++){ const x=P.getX(k)/.275, z=P.getZ(k)/.295, e=(1-x*x*x*x)*(1-z*z*z*z); P.setY(k,P.getY(k)*(.3+.9*e)); P.setX(k,P.getX(k)*(1-.03*(1-Math.abs(z)))); P.setZ(k,P.getZ(k)*(1-.03*(1-Math.abs(x)))); } zg.computeVertexNormals(); }   // 銘仙判 55 × 59, stuffed
   [[0,r,0],[0,-r,2],[r,0,1],[-r,0,-1]].forEach(([dx,dz,f],i)=>{ const x=IRC.x+dx, z=IRC.z+dz, yaw=faceYaw(f); const si=addSeat(x,z,yaw,'irori','囲炉裏・座布團'); IRORI_SEATS.push(si); SEATS[si].ap={x,z};
     const c=new THREE.Mesh(zg,zab); c.position.set(x,IY+.036,z); c.rotation.y=yaw; c.userData={type:'seat',si}; scene.add(c); pickables.push(c);
-    const [fx,fz]=lookY(yaw); const cup=ruochen(scene,x+fx*.25+fz*.1,IY+.002,z+fz*.25-fx*.1); cup.visible=false; IRORI_CUPS.push(cup); }); }
+    const [fx,fz]=lookY(yaw); const cup=ruochen(scene,x+fx*.25+fz*.1,IY+.002,z+fz*.25-fx*.1); cup.visible=false; IRORI_CUPS.push(cup); });
+  // 炬燵 in the middle of the 座敷: a low table over a quilt, a cushion on each side, mikan in a basket
+  const KX=TXu(2), KZ=TZu(2.5), kr=.86, kg=new THREE.Group(); kg.position.set(KX,IY,KZ); scene.add(kg);
+  const KS=[[0,kr,0],[0,-kr,2],[kr,0,1],[-kr,0,-1]].map(([dx,dz,f])=>{ const x=KX+dx, z=KZ+dz, yaw=faceYaw(f), si=addSeat(x,z,yaw,'kotatsu'); SEATS[si].ap={x,z};
+    Object.defineProperty(SEATS[si],'name',{get:()=>NT('kotatsu.seat',0)});
+    const c=new THREE.Mesh(zg,zab); c.position.set(x,IY+.036,z); c.rotation.y=yaw; c.userData={type:'seat',si}; scene.add(c); pickables.push(c); return si; });
+  const kasuri=ctex(512,512,(g,w,h)=>{ g.fillStyle='#8f5540'; g.fillRect(0,0,w,h); g.strokeStyle='rgba(238,220,188,.20)'; g.lineWidth=2; for(let q=0;q<=w;q+=64){ g.beginPath(); g.moveTo(q,0); g.lineTo(q,h); g.moveTo(0,q); g.lineTo(w,q); g.stroke(); }
+    g.fillStyle='rgba(242,228,200,.78)'; for(let a=0;a<8;a++) for(let b=0;b<8;b++){ const x=a*64+32, y=b*64+32; if((a+b)%2){ g.fillRect(x-9,y-2,18,4); g.fillRect(x-2,y-9,4,18); } else g.fillRect(x-3,y-3,6,6); } });
+  const qg=new THREE.PlaneGeometry(1.44,1.44,36,36); qg.rotateX(-Math.PI/2); { const P=qg.attributes.position; for(let k=0;k<P.count;k++){ let x=P.getX(k), z=P.getZ(k); const d=Math.max(Math.abs(x),Math.abs(z)), t=Math.max(0,(d-.38)/.34), a=Math.atan2(z,x), c=Math.min(Math.abs(x),Math.abs(z))/(d||1);
+      const y=t>.985?.004:.095+.265*Math.pow(1-t,1.9)+.012*Math.sin(a*14)*t, s=1-.10*t*c*c*c; P.setXYZ(k,x*s,y,z*s); } qg.computeVertexNormals(); }   // falls from the table's edge and lies out over the cushions
+  const quilt=new THREE.Mesh(qg,new THREE.MeshStandardMaterial({map:kasuri,roughness:1,side:THREE.DoubleSide})); quilt.userData={type:'seat',group:KS}; kg.add(quilt); pickables.push(quilt);
+  { const a=.41, r=.05, sh=new THREE.Shape(); sh.moveTo(-a+r,-a); sh.lineTo(a-r,-a); sh.quadraticCurveTo(a,-a,a,-a+r); sh.lineTo(a,a-r); sh.quadraticCurveTo(a,a,a-r,a); sh.lineTo(-a+r,a); sh.quadraticCurveTo(-a,a,-a,a-r); sh.lineTo(-a,-a+r); sh.quadraticCurveTo(-a,-a,-a+r,-a);
+    const top=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:.034,bevelEnabled:false}),new THREE.MeshStandardMaterial({color:0x8a5c36,roughness:.42})); top.rotation.x=-Math.PI/2; top.position.y=.362; top.userData=quilt.userData; kg.add(top); pickables.push(top); }
+  { const bk=new THREE.MeshStandardMaterial({color:0xb08a52,roughness:.8,side:THREE.DoubleSide}), om=new THREE.MeshStandardMaterial({color:0xe08a28,roughness:.55}), sn={type:'snack'}, y=.396;
+    const b=lathe([[0,.004],[.085,.004],[.12,.03],[.135,.062],[.128,.062],[.112,.032],[.08,.012]],bk); b.position.set(.02,y,-.03); b.userData=sn; kg.add(b); pickables.push(b);
+    for(const [x,h,z] of [[.055,.045,0],[-.03,.045,.05],[-.035,.045,-.045],[.045,.045,-.075],[.005,.09,-.015]]){ const o=new THREE.Mesh(new THREE.SphereGeometry(.036,14,10),om); o.scale.y=.82; o.position.set(x+.02,y+h,z-.03); o.userData=sn; kg.add(o); pickables.push(o); }
+    for(const [x,z] of [[.27,.2],[-.26,-.22]]){ const c=lathe([[0,.002],[.026,.002],[.034,.02],[.036,.075],[.032,.075],[.03,.02],[0,.014]],blueWhite); c.position.set(x,y,z); kg.add(c); } }
+  OB(KX-.43,KX+.43,KZ-.43,KZ+.43); }
 { const g=furn(IRC.x-.66,IRC.z-.7,0); g.position.y=IY+.002; const pick={type:'irori'};
   box(.32,.02,.22,new THREE.MeshStandardMaterial({color:0x2a1a12,roughness:.4}),0,.01,0,g,pick);
   const gw=new THREE.Group(); gw.position.set(-.07,.02,0); g.add(gw);

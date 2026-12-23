@@ -984,11 +984,36 @@
   if(PHOTO){ const {mass,bake,put,touch,quad}=PLT; rndS=9090;
     /* ---- 彎彎的石板路：從過廳門到南廳門 */
     { const stT=ctex(256,256,(g,w,h)=>{ g.fillStyle='#8d8b86'; g.fillRect(0,0,w,h); speck(g,w,h,1400,['#a09d97','#7a7771','#aca9a2','#6d6a65'],.45,[1,4]); }), stM=std(stT,1,1,{roughness:.95}), G=[]; const f=x=>9.8+.42*Math.sin((x-14.75)/10.1*Math.PI*2);
+      if(DEEP&&STONE){ /* 手鑿青石：一張圖裡四塊長的、兩塊方的，各有各的色澤、鑿痕、坑洞、裂紋；邊角磨圓缺損，高低略有出入 */
+        const S=1024, cells=[[0,0,256,512],[256,0,256,512],[512,0,256,512],[768,0,256,512],[0,512,512,512],[512,512,512,512]], hgt=new Float32Array(S*S), Rr=(k=>()=>(k=(k*48271)%2147483647)/2147483647)(7321);
+        const lat=new Float32Array(65536); for(let i=0;i<65536;i++) lat[i]=Rr(); const vn=(x,y)=>{ const X=Math.floor(x), Y=Math.floor(y), f=x-X, g=y-Y, u=f*f*(3-2*f), v=g*g*(3-2*g), q=(a,b)=>lat[((b&255)<<8)|(a&255)]; return (q(X,Y)*(1-u)+q(X+1,Y)*u)*(1-v)+(q(X,Y+1)*(1-u)+q(X+1,Y+1)*u)*v; };
+        const colC=document.createElement('canvas'), bmpC=document.createElement('canvas'); colC.width=colC.height=bmpC.width=bmpC.height=S; const cg=colC.getContext('2d'), bg=bmpC.getContext('2d');
+        // 鑿痕、坑洞、裂紋先畫在高度圖上
+        bg.fillStyle='#808080'; bg.fillRect(0,0,S,S); cells.forEach(([cx0,cy0,cw,ch],ci)=>{ bg.save(); bg.beginPath(); bg.rect(cx0,cy0,cw,ch); bg.clip(); const dir=.5+ci*.45, n=cw*ch/230;
+          for(let i=0;i<n;i++){ const x=cx0+Rr()*cw, y=cy0+Rr()*ch, l=4+Rr()*11, a=dir+(Rr()-.5)*.7, dk=Rr()<.62; bg.strokeStyle=dk?`rgba(20,20,20,${.12+Rr()*.3})`:`rgba(235,235,235,${.08+Rr()*.2})`; bg.lineWidth=.8+Rr()*1.8; bg.beginPath(); bg.moveTo(x,y); bg.lineTo(x+Math.cos(a)*l,y+Math.sin(a)*l); bg.stroke(); }
+          for(let i=0;i<n*.3;i++){ bg.fillStyle=`rgba(0,0,0,${.2+Rr()*.45})`; bg.beginPath(); bg.ellipse(cx0+Rr()*cw,cy0+Rr()*ch,.7+Rr()*2.2,.6+Rr()*1.4,Rr()*3,0,7); bg.fill(); }
+          if(ci%2===0||ci===5){ let x=cx0+Rr()*cw, y=cy0; bg.strokeStyle='rgba(0,0,0,.75)'; bg.lineWidth=1.5; bg.beginPath(); bg.moveTo(x,y); while(y<cy0+ch){ x+=(Rr()-.5)*20; y+=6+Rr()*13; bg.lineTo(x,y); } bg.stroke(); } bg.restore(); });
+        const bd=bg.getImageData(0,0,S,S), cd=cg.createImageData(S,S), tone=[[128,125,116],[112,113,108],[137,131,119],[119,117,107],[123,121,113],[131,126,116]];
+        cells.forEach(([cx0,cy0,cw,ch],ci)=>{ const T=tone[ci]; for(let y=cy0;y<cy0+ch;y++) for(let x=cx0;x<cx0+cw;x++){ const i=(y*S+x)*4, big=vn(x*.012+ci*9,y*.012), mid=vn(x*.045,y*.045+ci*7), fin=vn(x*.22,y*.22), gr=lat[(x*131+y*7919)&65535], mk=bd.data[i]/255-.5;
+            const ed=Math.min(x-cx0,cx0+cw-1-x,y-cy0,cy0+ch-1-y), e=Math.max(0,1-ed/(26+mid*44)), h=.5+(big-.5)*.3+(mid-.5)*.3+(fin-.5)*.3+(gr-.5)*.16+mk*.8;
+            let l=.9+(big-.5)*.2+(mid-.5)*.13+(fin-.5)*.15+(gr-.5)*.24+mk*.62; const dirt=Math.min(1,e*e*.55+Math.max(0,.36-mid)*.45), moss=Math.max(0,Math.min(1,(e*1.15+vn(x*.03+40,y*.03)-1.1)*2));
+            let r=T[0]*l*1.22, g=T[1]*l*1.22, b=T[2]*l*1.22; const rust=Math.max(0,vn(x*.02+90,y*.02+ci*5)-.62)*1.3; r+=rust*20; g+=rust*7; b-=rust*14; r=r*(1-dirt*.42); g=g*(1-dirt*.4); b=b*(1-dirt*.46); r=r*(1-moss*.75)+62*moss*.75; g=g*(1-moss*.75)+76*moss*.75; b=b*(1-moss*.75)+36*moss*.75;
+            cd.data[i]=r; cd.data[i+1]=g; cd.data[i+2]=b; cd.data[i+3]=255; const hv=Math.max(0,Math.min(255,h*255)); bd.data[i]=bd.data[i+1]=bd.data[i+2]=hv; } });
+        cg.putImageData(cd,0,0); bg.putImageData(bd,0,0); const ct=new THREE.CanvasTexture(colC), bt=new THREE.CanvasTexture(bmpC); ct.colorSpace=THREE.SRGBColorSpace; ct.anisotropy=bt.anisotropy=8;
+        const slabM=new THREE.MeshStandardMaterial({map:ct,bumpMap:bt,bumpScale:1.6,roughness:1,metalness:0,envMapIntensity:.25});
+        const slab=(x,z,w,d,sq,k)=>{ // 長邊 d 對貼圖的長邊；alongX 時整塊轉 90 度
+          const long=Math.max(w,d), short=Math.min(w,d), nx=Math.round(short/.035), nz=Math.round(long/.035), P=[], U=[], I=[], c=cells[sq?4+k%2:k%4], fu=(k>>2)&1, fv=(k>>3)&1, rot=w>d, top=.043+(rnd()-.5)*.012, tx=(rnd()-.5)*.012, tz=(rnd()-.5)*.012, o=rnd()*200, cut=[0,1,2,3].map(()=>.012+rnd()*rnd()*.05), row=nx+3;
+          for(let j=-1;j<=nz+1;j++) for(let i=-1;i<=nx+1;i++){ const sk=i<0||j<0||i>nx||j>nz, u=Math.min(1,Math.max(0,i/nx)), v=Math.min(1,Math.max(0,j/nz)); let a=(u-.5)*short, b=(v-.5)*long; const ex=short/2-Math.abs(a), ez=long/2-Math.abs(b), q=cut[(a>0?1:0)+(b>0?2:0)], cs=Math.max(0,q-(ex+ez)); // 缺角
+              const wob=.011; if(ex<.02) a-=Math.sign(a)*(wob*vn(o+b*13,3+(a>0?9:0))+.004*vn(o+b*55,5)); if(ez<.02) b-=Math.sign(b)*(wob*vn(o+a*13,23+(b>0?9:0))+.004*vn(o+a*55,8)); a-=Math.sign(a)*cs*.5; b-=Math.sign(b)*cs*.5;
+              const em=Math.min(ex,ez), y=sk?-.03:top+a*tx/short*2+b*tz/long*2+(vn(o+a*9,o+b*9)-.5)*.011+(vn(o+a*28,b*28)-.5)*.004-(em<.012?.011+.006*vn(o+a*30,b*30):em<.05?.003:0); P.push(rot?b:a,y,rot?-a:b); U.push((c[0]+3+(fu?1-u:u)*(c[2]-6))/S,1-(c[1]+3+(fv?1-v:v)*(c[3]-6))/S); }
+          for(let j=0;j<nz+2;j++) for(let i=0;i<nx+2;i++){ const p=j*row+i; I.push(p,p+row,p+1,p+1,p+row,p+row+1); } const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2)); g.setIndex(I); g.computeVertexNormals(); g.translate(x,0,z); return g; };
+        const L=[slab(19.6,9.8,.92,.92,1,0)]; let n=0; for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]) for(let i=0;i<7;i++){ const k=.825+i*.6; n+=5; L.push(slab(19.6+a*k,9.8+b*k,a?.48:.92,a?.92:.48,0,n)); }
+        for(const [x,z,w,d,q,k] of [[17.15,5.35,.76,.76,1,1],[17.95,5.35,.76,.76,1,4],[17.15,6.15,.76,.76,1,8],[17.95,6.15,.76,.76,1,13],[18.74,5.75,.5,.92,0,6]]) L.push(slab(x,z,w,d,q,k));
+        const m=new THREE.Mesh(mergeGeos(L),slabM); m.receiveShadow=true; scene.add(m); }
+      else {
       if(DEEP){ // 筆直的十字：中心一塊方石，四臂各七塊，正對四個門（x 19.6、z 9.8）
-        const c0=new THREE.BoxGeometry(.92,.05,.92); c0.translate(19.6,.02,9.8); G.push(c0); for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]) for(let i=0;i<7;i++){ const g=new THREE.BoxGeometry(a?.47:.92,.05,a?.92:.47), k=.825+i*.6; g.translate(19.6+a*k,.02,9.8+b*k); G.push(g); }
-        // 藤椅腳下：同一種石板鋪成四塊見方的小平台，一塊踏石接到十字路
-        if(STONE) for(const [x,z,w,d] of [[17.15,5.35,.76,.76],[17.95,5.35,.76,.76],[17.15,6.15,.76,.76],[17.95,6.15,.76,.76],[18.74,5.75,.5,.92]]){ const g=new THREE.BoxGeometry(w,.05,d); g.translate(x,.02,z); G.push(g); } }
-      else for(let i=0;i<16;i++){ const x=15.05+i*.633, g=new THREE.BoxGeometry(.47,.05,.92+(rnd()-.5)*.1); g.rotateY(-Math.atan((f(x+.05)-f(x-.05))/.1)*.9+(rnd()-.5)*.03); g.translate(x,.02,f(x)); G.push(g); } const m=new THREE.Mesh(mergeGeos(G),stM); m.receiveShadow=true; scene.add(m); }
+        const c0=new THREE.BoxGeometry(.92,.05,.92); c0.translate(19.6,.02,9.8); G.push(c0); for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]) for(let i=0;i<7;i++){ const g=new THREE.BoxGeometry(a?.47:.92,.05,a?.92:.47), k=.825+i*.6; g.translate(19.6+a*k,.02,9.8+b*k); G.push(g); } }
+      else for(let i=0;i<16;i++){ const x=15.05+i*.633, g=new THREE.BoxGeometry(.47,.05,.92+(rnd()-.5)*.1); g.rotateY(-Math.atan((f(x+.05)-f(x-.05))/.1)*.9+(rnd()-.5)*.03); g.translate(x,.02,f(x)); G.push(g); } const m=new THREE.Mesh(mergeGeos(G),stM); m.receiveShadow=true; scene.add(m); } }
     /* ---- 舊陶盆與盆景：葉子自然散開，不剪成雲片 */
     const clay=[M(0x5d4a3c,.85),M(0x47413c,.7),M(0x8f553b,.85),M(0x3a4a58,.4)], stand=M(0x8b867c,.95), rimM=M(0x4a4038,.85);
     const potR=(x,y,z,m,r,h,t)=>{ lathe([[0,0],[r*.62,0],[r*.68,.02],[r*.95,h*.86],[r*1.1,h*.88],[r*1.1,h],[r*.93,h],[r*.93,h-.03],[0,h-.03]],m,x,y,z,t); cyl(r*.92,r*.92,.01,soilM,x,y+h-.025,z); return y+h-.02; };
@@ -1082,6 +1107,7 @@
         const blade2=(x,z,s,key)=>{ for(let k=0;k<2;k++){ const g=new THREE.PlaneGeometry(s*1.5,s); g.translate(0,s*.42,0); g.rotateY(rnd()*3.14); g.translate(x,.01,z); const m=g.attributes.normal; for(let i=0;i<4;i++) m.setXYZ(i,0,1,0); put(key,g); } };
         if(STONE) for(let i=0;i<520;i++){ const x=16.7+rnd()*2.32, z=4.9+rnd()*1.7, q=terr(x,z), jx=Math.abs(x-17.55)<.025, jz=Math.abs(z-5.75)<.025; if(q<=0&&x<18.33&&(jx||jz)) blade2(x,z,.03+rnd()*.025,'turf'); else if(q>0&&q<.16) blade2(x,z,.05+rnd()*.06,'turf'); }
         if(STONE) for(let i=0;i<34;i++){ const j=(i+.5)*.05, w=i%2?[17.538+rnd()*.024,4.95+j]:[16.75+j,5.738+rnd()*.024]; if(j<1.6) blade2(w[0],w[1],.035+rnd()*.02,'turf'); }
+        if(STONE) for(const [ax,s] of [['x',1],['x',-1],['z',1],['z',-1]]) for(let i=0;i<7;i++) for(let j=0;j<26;j++){ const a=.525+i*.6+(rnd()-.5)*.07, b=(j/25-.5)*.9; if(drift(a*5+i,b*4+s,2)<.3) continue; blade2(...(ax==='x'?[19.6+s*a,9.8+b]:[19.6+b,9.8+s*a]),.03+rnd()*.03,'turf'); }   // 石縫裡的短草
         // 沿每一臂的兩側走一遍：a 沿路、o 離石板邊的距離（負的是長到石板上）
         for(const [ax,s] of [['x',1],['x',-1],['z',1],['z',-1]]) for(const side of [-1,1]) for(let a=.5;a<(ax==='x'?5.3:4.7);a+=.05){ const w=drift(a*s*1.6+(ax==='x'?3:9),side*2.3+a,4), w2=drift(a*2.7*s,side*5+(ax==='x'?1:4),7), at=(o)=>ax==='x'?[19.6+s*a,9.8+side*(.46+o)]:[19.6+side*(.46+o),9.8+s*a];
           for(let k=0;k<3;k++){ const [x,z]=at(-.05+rnd()*.42); if(free(x,z,-.05)) blade2(x,z,.05+rnd()*.05+w2*.07,'turf'); }

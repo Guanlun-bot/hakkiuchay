@@ -210,8 +210,6 @@ FOOD_EXTRA.push((pane,boss)=>{ const G=HOUSE.gmeal, d=document.createElement('di
   const go=at=>{ const n=+d.querySelector('#bgmn').value; hAct({gmeal:{n,at,t0:Date.now(),by:myName}}); npcSay('xu',npcLine('gm.ok',{人:n})); bRender(); };
   d.querySelector('#bgmgo').onclick=()=>{ const m=/^(\d{1,2}):(\d{2})/.exec(d.querySelector('#bgmt').value); if(!m) return; let dm=(+m[1]*60+ +m[2])-taipeiNow().min; if(dm<0) dm+=1440; go(Date.now()+Math.max(8,dm)*60000); };
   d.querySelector('#bgmnow').onclick=()=>go(Date.now()+8*60000); pane.append(d); });
-GUEST_EXTRA.push(pane=>{ const d=document.createElement('div'); d.innerHTML=`<div class="bl"><button type="button" id="bgsn">${esc(NT('snack.order'))}</button><button type="button" id="bggm">${esc(NT('gm.title'))}</button></div>`;
-  d.querySelector('#bgsn').onclick=()=>snackMenu('xu'); d.querySelector('#bggm').onclick=()=>{ bTab=TABS.indexOf('food'); bRender(); }; pane.append(d); });
 window.__food={SNK,KST,orderSnack,snackMenu,snMesh,RUN,oTimes};
 
 /* ================= 過廳的留聲機：西北角，大家聽到同一張 =================

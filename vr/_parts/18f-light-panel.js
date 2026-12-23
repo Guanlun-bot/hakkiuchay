@@ -49,6 +49,7 @@ const slider=(lab,id,min,max,step,val,unit)=>`<p class="lt-row"><span>${esc(lab)
 function ltWire(d,id,get,set){ const r=d.querySelector('#'+id), n=d.querySelector('#'+id+'n'); const go=v=>{ v=Math.max(+r.min,Math.min(+r.max,+v)); if(!isFinite(v)) return; r.value=v; n.value=v; set(v); ltChanged(); };
   r.oninput=()=>go(r.value); n.onchange=()=>go(n.value); }
 PANES.light=(pane)=>{ if(!document.getElementById('ltcss')){ const st=document.createElement('style'); st.id='ltcss'; st.textContent='.lt-row{display:flex;align-items:center;gap:.5em;margin:.3em 0}.lt-row>span:first-child{width:4.5em;flex:none}.lt-row input[type=range]{flex:1}.lt-row input[type=number]{width:4.2em}.lt-lamp{border-top:1px solid var(--rule,#ccc);margin-top:.6em;padding-top:.3em}'; document.head.append(st); }
+  blk(pane,'',[[NT('ui.back'),()=>{ bTab=TABS.indexOf('house'); bRender(); }]]);
   const rooms=lightRooms(); if(!rooms.length){ para(pane,'<p class="meta">…</p>'); return; }
   const here=roomOf({x:ME.x,z:ME.z}); if(!ltRoom||!rooms.find(r=>r.id===ltRoom)) ltRoom=(rooms.find(r=>r.id===here)||rooms[0]).id;
   const R0=rooms.find(r=>r.id===ltRoom), R=LSET.r[ltRoom]||{}, lamps=R0.ls.slice().sort((a,b)=>b.userData.wp.y-a.userData.wp.y||a.userData.wp.x-b.userData.wp.x);

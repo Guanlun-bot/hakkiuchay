@@ -361,19 +361,16 @@ const IRC={x:TXu(2.5), z:TZu(6.5)};   // the middle of the 次の間
   { const z0=zK+.0525, z1=zS-.0525, L=z1-z0, h=CEIL-R-.045, ar=1.2, tex=vrTex('shorin','screen-shorin.jpg',ar); tex.anisotropy=MAXANI;
     const m=new THREE.Mesh(new THREE.PlaneGeometry(L,h),daylit(new THREE.MeshStandardMaterial({map:tex,color:0xf4ece0,roughness:.9}),.10)); m.rotation.y=-Math.PI/2; m.position.set(xw-.036,R+.02+h/2,(z0+z1)/2); m.userData={type:'shorin'}; scene.add(m); pickables.push(m);
     box(.02,.02,L,sugi,xw-.036,R+.01,(z0+z1)/2); }
-  // ---- between the two rooms: posts, 敷居, 鴨居, 長押, the 欄間 above and four 襖 below
+  // ---- between the two rooms: posts, 敷居, 鴨居, 長押, the 欄間 above and four shoji below
   { const L=xw-xs, cx=(xw+xs)/2; for(const x of [xs,xw-.03]) post(x,zK);
     box(L,.03,JR.SK,sugi,cx,R-.012,zK); box(L,.04,.105,sugi,cx,y1+.02,zK); for(const q of [-1,1]) box(L,nh,.03,sugi,cx,nag+nh/2,zK+q*.055);
     { const a=nag+nh, b=CEIL-.02, S=L*.5, t=ctex(512,128,(g,w,h)=>{ g.clearRect(0,0,w,h); g.fillStyle='#c79f6c'; for(let x=0;x<w;x+=16) g.fillRect(x,0,6,h); for(const y of [.16,.5,.84]) for(const q of [-6,0,6]) g.fillRect(0,h*y+q-1,w,3); });   // 筬欄間: fine reeds, light and air pass over the lintel
       const m=new THREE.MeshStandardMaterial({map:t,transparent:true,depthWrite:false,side:THREE.DoubleSide,roughness:.7});
       for(const q of [-1,1]){ box(S-.12,b-a-.1,.012,m,cx+q*S/2,(a+b)/2,zK); for(const y of [a+.025,b-.025]) box(S-.06,.05,.04,sugi,cx+q*S/2,y,zK); }
       for(const x of [xs+.08,cx,xw-.08]) box(.09,b-a,.05,sugiV,x,(a+b)/2,zK); } for(const q of [-1,1]) box(L,.05,.04,sugi,cx,CEIL-.005,zK+q*.035); }
-  { const x0=xs+.0525, x1=xw-.0825, w=(x1-x0)/4, edge=new THREE.MeshStandardMaterial({color:0x6b4a2e,roughness:.45}), pull=new THREE.MeshStandardMaterial({color:0x4a3826,metalness:.4,roughness:.5});   // plain paper, brown edge; the middle pair is the door (key W), on the 座敷's track
-    const fz=ctex(256,512,(g,w,h)=>{ g.fillStyle='#dfd1b2'; g.fillRect(0,0,w,h); const q=rnd(41); for(let i=0;i<420;i++){ g.strokeStyle=i%2?'rgba(176,154,112,.16)':'rgba(255,248,228,.20)'; const x=q()*w, y=q()*h; g.beginPath(); g.moveTo(x,y); g.lineTo(x+q()*30-15,y+q()*12-6); g.stroke(); } g.fillStyle='#6b4a2e'; g.fillRect(0,0,w,7); g.fillRect(0,h-7,w,7); g.fillRect(0,0,6,h); g.fillRect(w-6,0,6,h); });
-    const fm=daylit(new THREE.MeshStandardMaterial({map:fz,roughness:.95}),.13), pick={type:'door',key:'W'};
-    const fus=(i,dz)=>{ const m=new THREE.Mesh(new THREE.BoxGeometry(w+.02,H,.024),[edge,edge,edge,edge,fm,fm]); m.position.set(x0+w*(i+.5),R+H/2,zK+dz); m.userData=pick; scene.add(m); pickables.push(m);
-      const c=cylinder(.027,.027,.028,pull,(i===1||i===2?(i===1?1:-1):(i?-1:1))*(w/2-.08),.84-H/2,0,m); c.rotation.x=Math.PI/2; return m; };
-    fus(0,-.016); fus(3,-.016); const mv=[[1,-1],[2,1]].map(([i,dir])=>{ const pv=fus(i,.016); ZL_DYN.push(pv); return {pv,i,dir}; });
+  { const x0=xs+.0525, x1=xw-.0825, w=(x1-x0)/4, pick={type:'door',key:'W'};   // the same latticed shoji as toward the 土間, the lattice on both faces; the middle pair is the door (key W), on the 座敷's track
+    const pane=(i,dz)=>{ const m=new THREE.Mesh(new THREE.BoxGeometry(w+.02,H,.028),[sugiV,sugiV,sugi,sugi,inner,inner]); m.position.set(x0+w*(i+.5),R+H/2,zK+dz); m.userData=pick; scene.add(m); pickables.push(m); return m; };
+    pane(0,-.016); pane(3,-.016); const mv=[[1,-1],[2,1]].map(([i,dir])=>{ const pv=pane(i,.016); ZL_DYN.push(pv); return {pv,i,dir}; });
     DOORS.W={leaves:mv,bar:null,open:true,k:1,barK:0,slide:true,pose(d){ d.barK=0; for(const {pv,i,dir} of d.leaves) pv.position.x=x0+w*(i+.5+dir*d.k*.98); }}; DOORS.W.pose(DOORS.W);
     DOOR_BLOCKS.push({key:'W',x0:x0+w,x1:x1-w,z0:zK-.05,z1:zK+.05}); OB(xs,x0+w-.02,zK-.04,zK+.04); OB(x1-w+.02,xw,zK-.04,zK+.04); }
   // ---- window wall: earthen, with a pair of shoji inside the stone frame, boards beneath

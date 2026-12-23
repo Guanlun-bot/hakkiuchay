@@ -175,7 +175,7 @@ function snackMesh(i){ const g=new THREE.Group(); if(i<0||!SNACKS[i]) return g; 
   else if(shape==='cig2'){ box(.1,.02,.08,m,0,.01,0,g); for(let k=0;k<2;k++){ const c=cylinder(.006,.006,.1,new THREE.MeshStandardMaterial({color:0x5a3218,roughness:.8}),-.02+k*.025,.026,0,g); c.rotation.x=Math.PI/2; } }
   return g; }
 let mySnackMesh=new THREE.Group(); scene.add(mySnackMesh);
-function setSnack(i){ mySnack=i; scene.remove(mySnackMesh); mySnackMesh=snackMesh(i); scene.add(mySnackMesh); pushPresence(); renderPeople(); }
+function setSnack(i){ mySnack=i; FOOD.bi=null; FOOD.biteK=''; scene.remove(mySnackMesh); mySnackMesh=snackMesh(i); scene.add(mySnackMesh); pushPresence(); renderPeople(); }
 function showSnacks(){ const body=openPanel('矮櫃',`<p class="meta">拉開櫃門，裡面偷偷塞了零食、飲料和香菸。拿一樣，坐下時會擺在你面前。${mySnack>=0?`現在手上是${esc(SNACKS[mySnack][0])}。`:''}</p><ul class="list menu">${SNACKS.map(([n,d,,,hide],i)=>hide?'':`<li data-sn="${i}"><div><div class="bt">${n}</div><div class="ba">${d}</div></div><span class="ba">${i===mySnack?'手上這個':'拿這個'}</span></li>`).join('')}</ul>${mySnack>=0?'<button class="btn" id="snback">放回櫃子</button>':''}`);
   body.querySelector('.list').onclick=e=>{ const li=e.target.closest('li[data-sn]'); if(!li) return; const i=+li.dataset.sn; setSnack(i); try{ knock(); }catch{} toast(`從矮櫃裡摸出${SNACKS[i][0]}。`); closePanel(); };
   const bk=body.querySelector('#snback'); if(bk) bk.onclick=()=>{ setSnack(-1); toast('放回櫃子了。'); closePanel(); }; }

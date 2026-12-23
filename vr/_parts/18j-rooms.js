@@ -98,6 +98,12 @@
     B(W-.04,.04,.035,teak,0,h+.3,-D/2+.03,g); for(let k=0;k<9;k++) B(.022,.3,.018,teak,-(W-.1)/2+k*(W-.1)/8,h+.15,-D/2+.03,g);
     soft(.72,.05,.72,.02,m(0x4a3024,.95),0,h+.036,.05,g); L([[0,0],[.15,0],[.175,.012],[.188,.04],[.19,.07],[.184,.1],[.165,.125],[.12,.14],[0,.145]],m(0x553526,.9),0,h+.058,-.1,g);
     B(.2,.02,.26,teakD,W/2-.15,h+.09,.25,g); for(const sz of [-1,1]) B(.18,.075,.018,teakD,W/2-.15,h+.045,.25+sz*.1,g); L([[0,0],[.035,0],[.05,.015],[.055,.045],[.05,.06],[.045,.058],[.045,.04],[0,.035]],m(0x9fb2a4,.25,{side:THREE.DoubleSide}),W/2-.15,h+.1,.25,g);
+    // a wool throw left over the rail at the end he does not sit
+    { const wl=m(0xa8613f,.98,{side:THREE.DoubleSide}), path=[[.27,.022],[.17,.03],[.1,.075],[.07,.22],[.045,.31],[.012,.327],[-.018,.31],[-.03,.2],[-.034,.06]], nu=30, pos=[], idx=[], n=path.length; for(let j=0;j<n;j++) for(let i=0;i<=nu;i++){ const u=i/nu, w=.5+(j<3?.05*(3-j)/3:0); pos.push(-W/2+.33+(u-.5)*w+(j<3?.05*(3-j)/3:0),h+path[j][1]+(j<4?.009*(1+Math.sin(u*19+j)):0),-D/2+.03+path[j][0]+(j===0?.05*u:0)+(j===3?.012*Math.sin(u*22):0)); }
+      for(let j=0;j<n-1;j++) for(let i=0;i<nu;i++){ const a=j*(nu+1)+i; idx.push(a,a+nu+1,a+1,a+1,a+nu+1,a+nu+2); } const ge=new THREE.BufferGeometry(); ge.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); ge.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(pos.length/3*2),2)); ge.setIndex(idx); ge.computeVertexNormals(); g.add(sh(new THREE.Mesh(ge,wl))); }
+    // a stick of incense in the censer, its thread of smoke rising and thinning out
+    { C(.0016,.0016,.11,m(0x7a4a30,.9),W/2-.15,h+.2,.25,g,6); const tip=new THREE.Vector3(W/2-.15,h+.257,.25); g.updateMatrixWorld(); g.localToWorld(tip); const S=[]; for(let k=0;k<7;k++){ const o=new THREE.Sprite(steamMatBase.clone()); o.material.opacity=0; scene.add(o); ZL_DYN.push(o); S.push(o); }
+      ZL_ANIM.push(()=>{ if(Math.abs(ME.x-tip.x)>9||Math.abs(ME.z-tip.z)>9) return; const t=performance.now()/1000; S.forEach((o,k)=>{ const q=(t*.13+k/7)%1; o.position.set(tip.x+Math.sin(t*.9+q*5)*.05*q,tip.y+q*.75,tip.z+Math.cos(t*.7+q*4)*.04*q); o.scale.set(.03+.11*q,.09+.16*q,1); o.material.opacity=.34*Math.min(1,q*8)*(1-q); }); }); }
     OB(x-D/2,x+D/2,z-W/2,z+W/2); }
   // 紅眠床：八柱、頂棚、三面遮風、床楣，床前一座腳踏。The carving is drawn, kept to a plain key-fret so it stays quiet.
   { const W=2.06, D=1.55, H=2.36, bx=HM.x0+.05+D/2, bz=-2.86, g=grp(bx,bz,Math.PI/2), BY=.5, ix=W/2-.44;
@@ -123,14 +129,22 @@
       for(let j=0;j<nv;j++) for(let i=0;i<nu;i++){ const a=j*(nu+1)+i; idx.push(a,a+nu+1,a+1,a+1,a+nu+1,a+nu+2); } const q=new THREE.BufferGeometry(); q.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); q.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(pos.length/3*2),2)); q.setIndex(idx); q.computeVertexNormals(); g.add(new THREE.Mesh(q,net)); };
     drape(W/2-.05,1); drape(-(W/2-.05),-1); for(const sx of [-1,1]){ const h=new THREE.Mesh(new THREE.TorusGeometry(.03,.005,8,18,Math.PI*1.4),brass); h.position.set(sx*ix,BY+.72,D/2+.0); g.add(h); }
     // bedding: a thin cotton mattress, a pillow, one quilt folded at the back as it was done by day
-    soft(W-.16,.09,D-.16,.03,linen,0,BY+.045,0,g); soft(.34,.11,.56,.045,cotton,W/2-.32,BY+.145,-.02,g);   // the head is at the window end
-    for(const [k,mt] of [[0,indigo],[1,tea]]) soft(.98-.05*k,.1,.44,.045,mt,-.28,BY+.145+k*.1,-D/2+.35,g);
+    soft(W-.16,.09,D-.16,.03,linen,0,BY+.045,0,g); { const q=soft(.34,.11,.56,.045,cotton,W/2-.34,BY+.14,-.05,g); q.rotation.set(0,.13,.05); }   // the head is at the window end; the pillow a little askew
+    // the quilt as it was left on getting up: spread over the bed, one corner thrown back so its plain lining shows
+    { const nu=46, nv=40, x0=-W/2+.12, x1=.42, z0=-D/2+.1, z1=D/2-.1, pos=[], uv=[], idx=[], fold=.52, S=Math.SQRT1_2; for(let j=0;j<=nv;j++) for(let i=0;i<=nu;i++){ const u=i/nu, v=j/nv; let x=x0+(x1-x0)*u, z=z0+(z1-z0)*v; const e=Math.min(u,1-u,v,1-v), puff=.045*Math.min(1,e*9)**.5; let y=BY+.095+puff+.012*Math.sin(x*9+z*4)*Math.min(1,e*6)+.009*Math.sin(z*17-x*6)*Math.min(1,e*6);
+          const d=((x-x1)+(z-z1))*S+fold; if(d>0){ x-=2*d*S; z-=2*d*S; y=BY+.095+.045+.055*Math.min(1,d*9)**.5+.02*Math.sin(Math.min(1,d/fold)*Math.PI)+.006*Math.sin(x*21+z*13); } pos.push(x,y,z); uv.push(u,v); }
+      for(let j=0;j<nv;j++) for(let i=0;i<nu;i++){ const a=j*(nu+1)+i; idx.push(a,a+nu+1,a+1,a+1,a+nu+1,a+nu+2); } const ge=new THREE.BufferGeometry(); ge.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); ge.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); ge.setIndex(idx); ge.computeVertexNormals();
+      const top=indigo.clone(), under=m(0xd9cdb2,.97); top.side=THREE.FrontSide; under.side=THREE.BackSide; for(const mt of [top,under]) g.add(sh(new THREE.Mesh(ge,mt))); }
     OB(bx-D/2,bx+D/2,bz-W/2,bz+W/2);
     // 腳踏
     const fz=bz+.2, f=grp(bx+D/2+.24,fz,Math.PI/2); B(1.16,.035,.34,lac,0,.2,0,f); for(const sx of [-1,1]) for(const sz of [-1,1]) B(.05,.19,.05,lac,sx*.52,.095,sz*.13,f); B(1.0,.05,.02,lac,0,.15,.14,f); OB(bx+D/2+.07,bx+D/2+.41,fz-.58,fz+.58);
     // bedside: a small cabinet against the window wall, right by the pillow; the lamp, a covered cup
     const cx=bx+D/2+.27, cz=HM.z0+.23, cg=grp(cx,cz); B(.44,.5,.38,teak,0,.31,0,cg); for(const sx of [-1,1]) for(const sz of [-1,1]) B(.035,.08,.035,teakD,sx*.19,.03,sz*.16,cg); B(.48,.025,.42,teakD,0,.572,0,cg); front(cg,.4,.13,0,.48,.19,teak,teakD); front(cg,.4,.3,0,.24,.19,teak,teakD,'l'); OB(cx-.24,cx+.24,cz-.21,cz+.21);
-    deskLamp(cx-.08,.585,cz-.03); L([[0,0],[.025,0],[.042,.035],[.045,.06],[.043,.062],[.02,.075],[.008,.085],[0,.087]],porc,cx+.13,.585,cz+.1); }
+    deskLamp(cx-.08,.585,cz-.03); L([[0,0],[.025,0],[.042,.035],[.045,.06],[.043,.062],[.02,.075],[.008,.085],[0,.087]],porc,cx+.15,.585,cz-.1);
+    // the book he is halfway through, face down, his glasses on it; slippers by the 腳踏
+    { const b=grp(cx+.07,cz+.09,.22,.586); for(const e of [-1,1]){ const c=B(.115,.007,.165,m(0x5b3b32,.85),e*.056,.017,0,b); c.rotation.z=-e*.24; const q=B(.107,.009,.157,paper,e*.053,.009,0,b); q.rotation.z=-e*.2; }
+      const gl=new THREE.Group(); gl.position.set(.0,.043,.01); gl.rotation.y=.5; b.add(gl); const fr=m(0x2a211b,.35); for(const e of [-1,1]){ const o=new THREE.Mesh(new THREE.TorusGeometry(.021,.0022,8,26),fr); o.position.set(e*.029,.012,.03); o.rotation.x=-.25; gl.add(sh(o)); tube([[e*.05,.016,.029],[e*.052,.012,-.03],[e*.045,.0,-.075]],.0017,fr,gl,8); } tube([[-.009,.016,.031],[0,.02,.032],[.009,.016,.031]],.0019,fr,gl,6); }
+    for(const [dx,dz,ry] of [[.1,.06,-1.32],[.2,.2,-1.78]]){ const q=grp(bx+D/2+.5+dx,fz+dz,ry); soft(.1,.022,.26,.01,m(0x4b3a2c,.9),0,.026,0,q); const v=new THREE.Mesh(new THREE.SphereGeometry(.052,20,10,0,Math.PI*2,0,Math.PI/2),m(0x6d6a58,.95,{side:THREE.DoubleSide})); v.scale.set(1,.95,1.45); v.position.set(0,.036,-.055); q.add(sh(v)); } }
   // 衣櫥: two doors, one with a long looking-glass, a drawer below
   // a plain wooden chair, its back toward local −z; with arms for guests
   function seat(x,z,yaw,pad,arms){ const c=grp(x,z,yaw), w=arms?.52:.44, e0=w/2-.03; B(w,.035,.44,teak,0,.44,0,c); for(const sx of [-1,1]){ B(.035,arms?.66:.44,.035,teakD,sx*e0,arms?.33:.22,.19,c); B(.035,.94,.035,teakD,sx*e0,.47,-.2,c); B(.025,.025,.36,teakD,sx*e0,.2,0,c); if(arms) B(.045,.025,.43,teak,sx*e0,.665,0,c); } B(w-.04,.07,.025,teak,0,.9,-.2,c); for(const dx of [-.1,0,.1]) B(.04,.4,.014,teak,dx,.67,-.2,c); soft(w-.06,.04,.4,.016,pad,0,.477,.005,c); OB(x-.26,x+.26,z-.26,z+.26); }
@@ -404,6 +418,10 @@
     { const x=10.62, z=-2.02, g=grp(11.62,-1.86,-Math.PI/2); B(.4,.03,.32,teak,0,.44,0,g); for(const sx of [-1,1]) for(const sz of [-1,1]) leg(g,sx*.16,sz*.12,.43,.018); B(.3,.02,.24,teak,0,.14,0,g); L([[0,0],[.1,0],[.125,.15],[.13,.16],[.12,.15],[.095,.012],[0,.012]],new THREE.MeshStandardMaterial({map:texRep(T.rattan,4,2),roughness:.8,side:THREE.DoubleSide}),0,.15,0,g,28); OB(11.44,11.8,-2.08,-1.64); }
     hit(.6,.5,1.5,X0+.32,1.0,-2.95,0,{type:'rmgwc'});
     palm(9.75,ZB+.32,1.05,33,m(0xb9ad95,.6)); { const gm=glowM(.6); C(.07,.07,.02,brass,xc-.1,CY-.03,-2.6,scene,24); L([[.05,0],[.12,-.03],[.15,-.09],[.12,-.15],[0,-.17]],gm,xc-.1,CY-.04,-2.6,scene,30); lamp(xc-.1,CY-.3,-2.6,2.2,5,gm); } }
+
+  // the bedroom after dark: the ceiling lights sink and the bedside lamp carries the room
+  { const L=fixtures.filter(f=>{ const p=f.light&&f.light.position; return p&&p.x>-14.1&&p.x<-9.82&&p.z>-4.3&&p.z<.2; }).map(f=>({f,p:f.power,k:f.light.position.y<1.2?3.4:.42})); for(const q of L) if(q.k>1) q.f.light.distance=5; let was=-1, at=0;
+    ZL_ANIM.push(()=>{ const now=performance.now(); if(now<at) return; at=now+1500; const d=typeof SKY_DAY==='number'?SKY_DAY:1; if(Math.abs(d-was)<.02) return; was=d; for(const q of L) q.f.power=q.p*(d+(1-d)*q.k); applyLighting(); }); }
 
   /* ---------------- 坐、臥、點選說明 ---------------- */
   const TX={'rm.seat':['坐下','坐下歇一會兒。'],'rm.status':['在房裡坐著',''],'rm.zen':['坐床','坐上坐床。按「靜坐 30 分」開始一炷香。'],'rm.zenst':['在臥房靜坐',''],'rm.lie':['躺下','躺下歇一會兒。'],'rm.liest':['躺著休息',''],

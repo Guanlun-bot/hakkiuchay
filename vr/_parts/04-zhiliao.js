@@ -357,6 +357,10 @@ const IRC={x:TXu(2.5), z:TZu(6.5)};   // the middle of the 次の間
   box(.03,.02,zf-zF,sugi,xw-.035,R-.008,(zf+zF)/2);   // 疊寄, level with the mats
   { const ko=daylit(new THREE.MeshStandardMaterial({color:0xe0d3b8,roughness:.95}),.18), a=TZu(1.5)-.053, b=zK+.053, c=zK-.053, e=zF+.06, h=.36;   // 腰張り: white paper along the foot of the earthen wall
     box(.004,h,a-b,ko,xw-.032,R+h/2,(a+b)/2); box(.004,h,c-e,ko,xw-.032,R+h/2,(c+e)/2); box(.004,h,c-e,ko,xs+.027,R+h/2,(c+e)/2); }
+  // ---- 松林図屏風 let into the long wall like a 張付壁: post to post, from the paper dado up to the 長押, a thin batten above and below
+  { const z0=zK+.0525, z1=zS-.0525, L=z1-z0, ar=2048/954, h=L/ar, y0=R+.36+.025, cz=(z0+z1)/2, top=nag-y0-h, tex=vrTex('shorin','screen-shorin.jpg',ar); tex.anisotropy=MAXANI;
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(L,h),daylit(new THREE.MeshStandardMaterial({map:tex,color:0xf4ece0,roughness:.9}),.10)); m.rotation.y=-Math.PI/2; m.position.set(xw-.036,y0+h/2,cz); m.userData={type:'shorin'}; scene.add(m); pickables.push(m);
+    box(.022,.025,L,sugi,xw-.036,y0-.0125,cz); box(.022,top,L,sugi,xw-.036,y0+h+top/2,cz); }
   // ---- between the two rooms: posts, 敷居, 鴨居, 長押 and the wall above, open below
   { const L=xw-xs, cx=(xw+xs)/2; for(const x of [xs,xw-.03]) post(x,zK);
     box(L,.03,JR.SK,sugi,cx,R-.012,zK); box(L,.04,.105,sugi,cx,y1+.02,zK); for(const q of [-1,1]) box(L,nh,.03,sugi,cx,nag+nh/2,zK+q*.055);

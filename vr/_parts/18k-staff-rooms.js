@@ -39,13 +39,13 @@
   /* the built-in closet of rooms 22 and 26: the gable wall is brought forward between the platform and the single bed, and four plain
      doors, one for each of the four, lie flush in it, painted like the wall, in a thin wooden casing. x: the wall, z: its middle,
      LN: how long it is, top(u): the roof over local x */
-  function closet(x,z,LN,top){ const D=.57, H=2.14, OW=2.84, g=G(x,z,Math.PI/2), hl=LN/2, ho=OW/2, sp=new THREE.Shape(), cream=m(0xd6d1c4,.88);
+  function closet(x,z,LN,top){ const D=.57, H=2.14, OW=2.84, g=G(x,z,Math.PI/2), hl=LN/2, ho=OW/2, sp=new THREE.Shape(), cream=new THREE.MeshStandardMaterial({map:texRep(T.white,.7,2),roughness:.9});
     sp.moveTo(-hl,0); sp.lineTo(-ho,0); sp.lineTo(-ho,H); sp.lineTo(ho,H); sp.lineTo(ho,0); sp.lineTo(hl,0); for(let k=0;k<=24;k++){ const u=hl-LN*k/24; sp.lineTo(u,top(u)); } sp.closePath();
     const o=new THREE.Mesh(new THREE.ExtrudeGeometry(sp,{depth:D,bevelEnabled:false}),lime); g.add(sh(o));
     const st=hl-ho; for(const e of [-1,1]){ B(st,.9,.02,mBrick(st*.78,.95),e*(ho+st/2),.45,D+.01,g); B(st,.045,.03,wood,e*(ho+st/2),.9,D+.012,g); B(.02,.9,D+.02,mBrick(D*.78,.95),e*(hl+.01),.45,D/2+.01,g); B(.03,.045,D+.03,wood,e*(hl+.012),.9,D/2+.015,g); B(.045,H,.05,wood,e*(ho-.0225),H/2,D-.002,g); }
     B(OW,.045,.05,wood,0,H-.0225,D-.002,g); B(OW-.09,.07,.04,wood,0,.035,D-.005,g); B(OW-.09,H-.11,.02,dark,0,.07+(H-.115)/2,D-.05,g);
-    const pw=(OW-.09)/4, w=pw-.008, h=H-.125, f=.07, y=.074+h/2; for(let i=0;i<4;i++){ const dx=(i-1.5)*pw, e=i%2?1:-1; B(w,h,.02,cream,dx,y,D-.028,g);
-      for(const s of [-1,1]) B(f,h,.012,cream,dx+s*(w/2-f/2),y,D-.013,g); for(const yy of [y-h/2+f/2,.98,y+h/2-f/2]) B(w-2*f,f,.012,cream,dx,yy,D-.013,g); const k=C(.011,.011,.022,brass,dx-e*(w/2-f/2),1.06,D+.004,g,12); k.rotation.x=Math.PI/2; }
+    const pw=(OW-.09)/4, w=pw-.016, h=H-.125, f=.07, y=.074+h/2; for(let i=0;i<4;i++){ const dx=(i-1.5)*pw, e=i%2?1:-1; B(w,h,.02,cream,dx,y,D-.036,g);
+      for(const s of [-1,1]) B(f,h,.024,cream,dx+s*(w/2-f/2),y,D-.015,g); for(const yy of [y-h/2+f/2,.98,y+h/2-f/2]) B(w-2*f,f,.024,cream,dx,yy,D-.015,g); const k=C(.011,.011,.022,brass,dx-e*(w/2-f/2),1.06,D+.004,g,12); k.rotation.x=Math.PI/2; }
     OB(x,x+D+.02,z-hl-.02,z+hl+.02); }
   // a plain writing table, its back at local z=0; two drawers under the top
   function desk(x,z,yaw,W=1.06,D=.48,h=.74){ const g=G(x,z,yaw); B(W,.03,D,wood,0,h-.015,D/2,g); B(W-.08,.1,D-.07,wood,0,h-.08,D/2,g); for(const e of [-1,1]){ for(const zz of [.05,D-.05]) B(.045,h-.03,.045,dark,e*(W/2-.05),(h-.03)/2,zz,g); B(W/2-.09,.075,.012,dark,e*(W/4-.02),h-.08,D-.03,g); B(W/2-.104,.061,.014,wood,e*(W/4-.02),h-.08,D-.0295,g); const k=C(.01,.01,.018,brass,e*(W/4-.02),h-.08,D-.014,g,10); k.rotation.x=Math.PI/2; B(.03,.03,D-.12,dark,e*(W/2-.05),.16,D/2,g); }

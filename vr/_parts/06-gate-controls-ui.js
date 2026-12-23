@@ -411,7 +411,7 @@ canvas.addEventListener('pointercancel',()=>{ drag=null; isRightMouseDown=false;
 const ray=new THREE.Raycaster(); const ndc=new THREE.Vector2();
 function pickAt(cx,cy){ ndc.set(cx/innerWidth*2-1,-(cy/innerHeight)*2+1); ray.setFromCamera(ndc,camera); ray.far=40; const h=ray.intersectObjects(pickables,false)[0]; return h||null; }
 const aimAction=document.getElementById('aim-action');
-const aimLabels={kissa:'使用',npc:'交談',seat:'入座',door:'操作門扇',shelf:'看書',case:'看書',post:'閱讀文章',irori:'使用茶爐',gongfu:'泡工夫茶',modern:'使用茶席',coffee:'點咖啡',record:'操作唱片機',vivlamp:'調整雨林燈管亮度'};
+const aimLabels={kissa:'使用',npc:'交談',seat:'入座',door:'操作門扇',shelf:'看書',case:'看書',post:'閱讀文章',irori:'使用囲炉裏',gongfu:'泡工夫茶',modern:'使用茶席',coffee:'點咖啡',record:'操作唱片機',vivlamp:'調整雨林燈管亮度'};
 let nextAimCheck=0;
 function updateAimHint(){
   if(!locked()||VIEW.mode!=='walk'||utility.open||panel.classList.contains('open')||!document.getElementById('reader').classList.contains('hide')){
@@ -468,7 +468,7 @@ function act(h){ const u=h.object.userData; if(!ACTION_TYPES.has(u.type)&&VRT[u.
   case 'phone': case 'ledger': case 'abacus': case 'dbell': window.__zhangAct&&window.__zhangAct(u); break;
   case 'lddrop': case 'ldbundle': if(!(window.__laundAct&&window.__laundAct(u))&&VRT[u.type]) showText(VRT[u.type].title||'',vrParas(VRT[u.type].body)); break;
   case 'dtable': case 'dmenu': if(typeof dineText==='function') dineText(); break;
-  case 'zhiliao': showText('知了間',`<p style="line-height:2">茶寮「知了間」，與學鳩齋隔院相望。</p><p style="line-height:2">分成三間。進門是明間，正對翹頭案與《玉川煎茶圖》、對聯，兩側各一對太師椅。左邊是和室：土間脫鞋，上式台，拉開障子是十五疊半榻榻米與茶爐，床之間掛葡萄知了圖。右邊是茶室：工夫茶席、當代茶席、整面牆的茶壺展示櫃，進門正對一米八高、不封頂的淺色茶櫃，錫罐、普洱、洗手盆和一格雨林缸，雨林缸上方掛《美人》。</p><p style="line-height:2">有緣人路過，歡迎進來食茶。</p>`); break;
+  case 'zhiliao': showText('知了間',`<p style="line-height:2">茶寮「知了間」，與學鳩齋隔院相望。</p><p style="line-height:2">分成三間。進門是明間，正對翹頭案與《玉川煎茶圖》、對聯，兩側各一對太師椅。左邊是和室：土間脫鞋，上式台，拉開障子是十五疊半榻榻米與囲炉裏，床之間掛葡萄知了圖。右邊是茶室：工夫茶席、當代茶席、整面牆的茶壺展示櫃，進門正對一米八高、不封頂的淺色茶櫃，錫罐、普洱、洗手盆和一格雨林缸，雨林缸上方掛《美人》。</p><p style="line-height:2">有緣人路過，歡迎進來食茶。</p>`); break;
   case 'irori': showIrori(); break;
   case 'bonsai': showText('盆景','<p style="line-height:2">知了間裡的中式盆景：矮櫃上幾盆小松，玄關桌旁高几一盆，羅漢床邊和壁爐旁各一盆落地黑松，工夫茶席旁一盆竹。</p>'); break;
   case 'luohan': showText('羅漢床','<p style="line-height:2">三面圍板的羅漢床，中間一張炕几，一把紫砂壺兩只杯。點床上的坐墊可以坐下。</p>'); break;

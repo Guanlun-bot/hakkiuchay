@@ -18,17 +18,17 @@ const HAIRS={
   bun:{front:.9,side:1.44,nape:2.55,vol:.01,bun:1}};
 let strandT=null; const strands=()=>{ if(strandT) return strandT; const c=document.createElement('canvas'); c.width=512; c.height=64; const g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,512,64); let s=7; const R=()=>(s=(s*16807)%2147483647)/2147483647;
   for(let i=0;i<420;i++){ g.fillStyle=`rgba(${R()<.6?'0,0,0':'255,255,255'},${.05+R()*.13})`; g.fillRect(R()*512,0,1+R()*2.4,64); } strandT=new THREE.CanvasTexture(c); strandT.wrapS=THREE.RepeatWrapping; strandT.colorSpace=THREE.SRGBColorSpace; return strandT; };
-// under a hat the hair is pressed flat and its top is left off
-function hair(id,col,hat){ const o=HAIRS[id]||HAIRS.crew, G=new THREE.Group(), m=new THREE.MeshStandardMaterial({color:col,roughness:.62,map:strands(),side:THREE.DoubleSide}), R=.106, NA=72, NV=34, pos=[], uv=[], idx=[], vol=hat?Math.min(o.vol,.005):o.vol;
+// under a hat the hair is pressed flat and its top is left off. over: how much further out long hair falls at the back, over a hood or a backpack
+function hair(id,col,hat,over=0){ const o=HAIRS[id]||HAIRS.crew, G=new THREE.Group(), m=new THREE.MeshStandardMaterial({color:col,roughness:.62,map:strands(),side:THREE.DoubleSide}), R=.106, NA=72, NV=34, pos=[], uv=[], idx=[], vol=hat?Math.min(o.vol,.005):o.vol;
   const lim=a=>{ const b=Math.abs(a); let f=o.front; if(o.part!=null){ const d=a-o.part; f+=o.sweep*(1-Math.exp(-(d*d)/.12))-.05; } if(o.bang) f+=.03*Math.sin(a*26); if(id==='crew') f+=.02*Math.sin(a*19); if(o.curl) f+=.07*Math.sin(a*11);
     let t=lerp(f,o.side+.18,ss(b,.72,1.12)); t=lerp(t,o.side-.12,ss(b,1.28,1.5)); return lerp(t,o.nape-.16*(1-ss(b,2.1,2.8)),ss(b,1.68,2)); };
   for(let j=0;j<=NV;j++) for(let i=0;i<=NA;i++){ const a=-Math.PI+i/NA*TAU, b=Math.abs(a), v=j/NV, dk=o.drop?ss(b,o.from,o.from+.22):0, th=v*lim(a);
     let r=R+vol*Math.pow(Math.max(0,Math.cos(th*.72)),.6)*(1-Math.pow(v,5)*.75)+.0015;
     if(!hat){ if(o.lift) r+=o.lift*Math.exp(-((th-.6)**2)/.08)*Math.max(0,Math.cos(a)); if(o.curl) r+=.006*Math.sin(a*13+th*9)*Math.sin(th*15)*ss(v,.08,.3); if(o.part!=null) r-=.006*Math.exp(-((a-o.part)**2)/.004)*(1-v)*ss(v,.1,.3); }
-    let rr=r*Math.sin(th), y=r*Math.cos(th);
+    let rr=r*Math.sin(th), y=r*Math.cos(th), out=0;
     if(dk>0){ const rad=R+vol*.75, arc=rad*Math.PI/2, s=v*(arc+o.drop); let r1,y1; if(s<arc){ r1=rad*Math.sin(s/rad); y1=rad*Math.cos(s/rad); } else { const d=(s-arc)/o.drop; r1=rad+(id==='bob'?.006*Math.sin(d*Math.PI)-.012*d*d:-.004*d+.0024*d*d+.05*ss(d,.15,.62)*ss(b,1.9,2.5)); y1=arc-s; if(o.wave) r1+=.009*Math.sin(d*13+a*3)*d; }
-      rr=lerp(rr,r1,dk); y=lerp(y,y1,dk); }
-    pos.push(Math.sin(a)*rr,y+.006,-Math.cos(a)*rr*1.04+.006); uv.push(i/NA*2,v); }
+      if(s>arc&&id!=='bob') out=over*ss(s-arc,0,.15)*ss(b,1.7,2.5)*dk; rr=lerp(rr,r1,dk); y=lerp(y,y1,dk); }
+    pos.push(Math.sin(a)*rr,y+.006,-Math.cos(a)*rr*1.04+.006+out); uv.push(i/NA*2,v); }
   for(let j=0;j<NV;j++) for(let i=0;i<NA;i++){ const p=j*(NA+1)+i, q=p+NA+1; idx.push(p,q,p+1,p+1,q,q+1); }
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.setIndex(idx); g.computeVertexNormals(); const M=new THREE.Mesh(g,m); M.castShadow=true; G.add(M);
   if(o.pony){ const pts=[[0,0],[.02,-.006],[.032,-.07],[.03,-.17],[.017,-.25],[0,-.28]].reverse().map(p=>new THREE.Vector2(...p)), t=new THREE.Group(); t.position.set(0,-.035,.118); t.rotation.x=-.14; G.add(t);
@@ -84,7 +84,7 @@ function build(look,color,{arms=false}={}){ color=Col(color).lerp(Col(0xa39a8d),
     for(const s of [-1,1]){ add(new THREE.SphereGeometry(.0105,12,8),dark,s*.036,0,-.0985,eyes).scale.set(1,1.1,.5); const b=add(new THREE.CapsuleGeometry(.0028,.022,3,6),hm,s*.037,.031,-.098,head); b.rotation.z=Math.PI/2+s*.03; add(new THREE.SphereGeometry(.02,10,8),SKIN,s*.101,-.006,.006,head).scale.set(.45,1.1,.8); }
     add(new THREE.SphereGeometry(.0115,10,8),SKIN,0,-.018,-.106,head).scale.set(.8,1,.8);
     { const k=new THREE.Group(); k.position.set(0,-.053,-.0935); head.add(k); add(new THREE.CapsuleGeometry(.0028,.02,3,8),lip,0,0,0,k).rotation.z=Math.PI/2; for(const s of [-1,1]) add(new THREE.SphereGeometry(.0026,6,5),lip,s*.0125,.0015,.001,k); P.lips=k; }
-    const hat=L.h!=='none', hr=hair(L.hs,L.hc,hat?(L.h==='beanie'||L.h==='bucket'?'full':'hat'):false); head.add(hr); P.tail=hr.userData.tail||null;
+    const hat=L.h!=='none', hr=hair(L.hs,L.hc,hat?(L.h==='beanie'||L.h==='bucket'?'full':'hat'):false,L.a==='backpack'?.085+(o.outer?.02:0):o.neck==='hood'?.035:0); head.add(hr); P.tail=hr.userData.tail||null;
     // ---- face
     if(['round','gold','shades'].includes(L.f)){ const gm=L.f==='gold'?GOLD:METAL, r=L.f==='shades'?.023:.021; for(const s of [-1,1]){ add(new THREE.TorusGeometry(r,L.f==='round'?.0026:.0018,6,22),gm,s*.036,0,-.108,head); if(L.f==='shades') add(new THREE.CircleGeometry(r,20),M_(0x1d1c1e,.2),s*.036,0,-.1085,head).rotation.y=Math.PI; add(new THREE.BoxGeometry(.002,.003,.1),gm,s*.078,.004,-.06,head).rotation.y=s*.38; } add(new THREE.BoxGeometry(.03,.0025,.0025),gm,0,.004,-.109,head); }
     if(L.f==='mous') for(const s of [-1,1]){ const k=add(new THREE.CapsuleGeometry(.004,.016,3,6),hm,s*.012,-.0385,-.099,head); k.rotation.z=Math.PI/2+s*.28; }
@@ -134,6 +134,11 @@ function build(look,color,{arms=false}={}){ color=Col(color).lerp(Col(0xa39a8d),
     const h=new THREE.Group(); h.position.y=-.235; e.add(h); add(new THREE.SphereGeometry(.03,14,10),SKIN,0,-.03,0,h).scale.set(.5,1.15,.95); const fs=[];
     for(const p of [0,1]){ const f=new THREE.Group(); f.position.set(0,-.056,0); h.add(f); const f2=new THREE.Group(); f2.position.y=-.03; f.add(f2); for(let i=0;i<2;i++){ const z=-.021+(p*2+i)*.0135; add(new THREE.CapsuleGeometry(.0068,.024,3,7),SKIN,0,-.014,z,f); add(new THREE.CapsuleGeometry(.0062,.018,3,7),SKIN,0,-.011,z,f2); } fs.push([f,f2]); }
     const th=new THREE.Group(); th.position.set(-s*.006,-.018,-.026); h.add(th); add(new THREE.CapsuleGeometry(.0075,.028,3,7),SKIN,0,-.016,0,th); th.rotation.x=.55; h.userData={fs,th,s}; P.arm.push(a); P.el.push(e); P.hand.push(h); curl(h,.35); }
+  // how far out the arms hang so the sleeves lie on the clothes and not in them: [at the shoulder, back in at the elbow] for each side.
+  // Wide shirts, an open jacket, a skirt and the bag at the right hip all push them out
+  P.hang=[-1,1].map(s=>{ const e=ex+(o.outer?.02:0), ax=Math.abs(P.arm[0].position.x), cuff=o.short?.034:(o.bell?.062:o.roll?.041:.036)+as, bag=!arms&&L.a==='bag'&&s>0, el=wa+e*1.2+.013+(o.short?.036:.044+as), hp=Math.max(hip+e+.006+Math.min(cuff,.045),o.skirt?hip+ex+.022+(o.slim?.012:.02)+.032:0,bag?hip+ex+(o.outer?.02:0)+.081+.034+(o.outer?.03:0):0);
+    const a=Math.asin(clamp((Math.max(el,bag?hp-.03:0)-ax)/.27,.1,.6)), b=Math.asin(clamp((hp-ax-.27*Math.sin(a))/.235,-.12,.5)); return [a,a-b,bag?.14:0]; });
+  P.pocket=hip+ex+(o.outer?.02:0)+.012;
   // a book or a folding fan is carried in the left hand, and put away when that hand is needed
   P.carry=null; if(!arms&&(L.a==='book'||L.a==='fan')){ const k=new THREE.Group(); P.hand[0].add(k); P.carry=k;
     if(L.a==='book'){ add(new THREE.BoxGeometry(.028,.15,.21),M_(shade(color,.7),.8),.03,-.06,-.02,k); add(new THREE.BoxGeometry(.022,.153,.2),M_(0xefe8d8,.9),.03,-.062,-.018,k); }
@@ -206,17 +211,18 @@ function tick(P,st,dt){ const S=P.s, ez=r=>1-Math.exp(-dt*r), F=P.F, fp=!!st.fp;
 
   // ---- arms: first what they do when nothing is asked of them
   const Fy=fp?0:F.position.y, idle=1-ss(S.v,.05,.35), post=st.posture||'scholar'; let hide=-1;
-  for(let i=0;i<2;i++){ const s=i?1:-1, sw=(i?-1:1)*c1*dir; P.arm[i].quaternion.setFromEuler(_e.set(sw*lerp(.42,.75,run)*go+.04+.12*cr,0,s*(.11+.05*run+(st.fly?.4:0)+air*.35))); P.el[i].quaternion.setFromEuler(_e.set(.16+.18*go+1.05*run+.5*cr+air*.3-sw*.12*go,0,0)); P.hand[i].quaternion.identity(); curl(P.hand[i],.3+.35*run); }
+  for(let i=0;i<2;i++){ const s=i?1:-1, sw=(i?-1:1)*c1*dir; P.arm[i].quaternion.setFromEuler(_e.set(sw*lerp(.42,.75,run)*go+.04+.12*cr,0,s*(P.hang[i][0]+(.05+P.hang[i][2])*run+(st.fly?.4:0)+air*.35))); P.el[i].quaternion.setFromEuler(_e.set(.16+.18*go+1.05*run+.5*cr+air*.3-sw*.12*go,0,-s*P.hang[i][1]*(1-run*.6))); P.hand[i].quaternion.identity(); curl(P.hand[i],.3+.35*run); }
   let table=st.seat&&st.seat.desk; const far=table?Math.sqrt(Math.max(0,.225-(1.276-table.y)**2)):0; if(far<table?.z+.03) table=null;   // out of reach: hands in the lap
   const rise=table?Math.max(0,table.y-1.07):0;   // how much higher than an ordinary table
   if(sit&&!fp) for(let i=0;i<2;i++){ if(table) reach(P,i,V(.13,table.y+.05,-Math.min(table.z+.1,far)),V(.95,-.1,.3),Q.lap); else reach(P,i,st.seat.low?V(.17,.99,-.2):V(.1,Math.max(.985,.992-.2*(P.lap||0)),-.2),V(.8,-.6,.35),Q.lap); curl(P.hand[i],.2); }
   else if(!fp&&idle>.6&&!cr&&!st.fly&&!air&&!st.emote){
-    if(post==='behind') for(let i=0;i<2;i++){ reach(P,i,V(.045,.93+i*.03,.175+.02*i),V(.7,-.3,.6),Q.behind); curl(P.hand[i],.45); }
-    if(post==='upright') for(let i=0;i<2;i++){ reach(P,i,V(.07,.965+i*.012,-.2-.02*i),V(.85,-.4,.4),Q.clasp); curl(P.hand[i],.45); }
-    if(post==='casual'){ reach(P,1,V(.165,.93,-.03),V(.6,-.2,.75),Q.hold); hide=1; } }
+    const both=P.carry?1:0;   // one hand keeps its book or fan
+    if(post==='behind') for(let i=both;i<2;i++){ reach(P,i,V(.05,.925+i*.05,.18+.03*i),V(.7,-.3,.6),Q.behind); curl(P.hand[i],.45); }
+    if(post==='upright') for(let i=both;i<2;i++){ reach(P,i,V(.072,.965+i*.014,-.2-.036*i),V(.85,-.4,.4),Q.clasp); curl(P.hand[i],.45); }
+    if(post==='casual'){ reach(P,1,V(P.pocket,.93,-.03),V(.6,-.2,.75),Q.hold); hide=1; } }
   // gestures
   if(st.emote&&!fp){ const [id,et]=st.emote; if(id==='bow'){ const k=et<.6?ss(et,0,.6):1-ss(et,1.6,2.4); reach(P,1,V(.035,1.24,-.27),HINT,Q.clasp); reach(P,0,V(.045,1.24,-.3),HINT,Q.clasp); curl(P.hand[1],.8); curl(P.hand[0],.4); F.rotation.x-=.32*k; P.head.rotation.x-=.22*k; }
-    if(id==='behind') for(let i=0;i<2;i++){ reach(P,i,V(.045,.93+i*.03,.175+.02*i),V(.7,-.3,.6),Q.behind); curl(P.hand[i],.45); }
+    if(id==='behind') for(let i=0;i<2;i++){ reach(P,i,V(.05,.925+i*.05,.18+.03*i),V(.7,-.3,.6),Q.behind); curl(P.hand[i],.45); }
     if(id==='think'){ reach(P,1,V(.085,1.41,-.175),V(.45,-.9,-.1),Q.chin); curl(P.hand[1],.55); reach(P,0,V(.02,1.14,-.2),V(.9,-.4,.2),Q.clasp); curl(P.hand[0],.5); P.head.rotation.x-=.1; P.head.rotation.y-=.08; }
     if(id==='clap'){ const c=.5+.5*Math.sin(et*14); for(let i=0;i<2;i++){ reach(P,i,V(.03+.07*c,1.2,-.3),HINT,Q.palm); curl(P.hand[i],.08); } }
     if(id==='give'){ const k=ss(et,0,.35)*(1-ss(et,.9,1.4)); reach(P,1,V(.1,1.08,-.2).lerp(V(.05,1.2,-.46),k),HINT,Q.cup); } }
@@ -255,12 +261,14 @@ function tick(P,st,dt){ const S=P.s, ez=r=>1-Math.exp(-dt*r), F=P.F, fp=!!st.fp;
     if(P.skirt) drape(P); } }
 // the skirt follows the legs: each point hangs on the thigh and shin of the nearer leg, blended across the middle
 const lm=[new THREE.Matrix4(),new THREE.Matrix4()], km=[new THREE.Matrix4(),new THREE.Matrix4()], a1=V(), a2=V(), out=V();
+// the cloth behind hangs from the leg that is further back, so it is not pulled in after the one stepping forward
 function drape(P){ const {k,rest}=P.skirt, p=k.geometry.attributes.position, seat=P.s.sit>.5; for(let i=0;i<2;i++){ P.leg[i].updateMatrix(); P.kn[i].updateMatrix(); lm[i].copy(P.leg[i].matrix); km[i].copy(lm[i]).multiply(P.kn[i].matrix); }
   // cross-legged, the cloth is wrapped about the legs instead
   const wrap=seat&&P.lowSit; k.visible=!wrap; for(const w of P.wrap) w.visible=wrap; if(wrap) return;
-  const hy=P.leg[0].position.y-.88, sh=seat?1:.55; for(let n=0;n<p.count;n++){ const x=rest[n*3], y=rest[n*3+1], z=rest[n*3+2], w=ss(x,-.085,.085), top=ss(y,.76,.92), low=ss(.5-y,-.07,.07)*sh; out.set(0,0,0);
-    for(let i=0;i<2;i++){ const q=i?w:1-w; if(q<.001) continue; const lx=x-(i?.078:-.078); a1.set(lx,y-.88,z).applyMatrix4(lm[i]); if(low>0){ a2.set(lx,y-.46,z).applyMatrix4(km[i]); a1.lerp(a2,low); } out.addScaledVector(a1,q); }
-    p.setXYZ(n,lerp(out.x,x,top),lerp(out.y,y+hy,top),lerp(out.z,z,top)); } p.needsUpdate=true; k.geometry.computeVertexNormals(); }
+  const hy=P.leg[0].position.y-.88, sh=seat?1:.55, hem=P.o.dress?.92:Math.min(.92,P.o.hem+.02), sn=Math.sin(P.F.rotation.x), cs=Math.cos(P.F.rotation.x);   /* under a jacket it stays put, and the waist leans with the back */  for(let n=0;n<p.count;n++){ const x=rest[n*3], y=rest[n*3+1], z=rest[n*3+2], w=ss(x,-.085,.085), top=ss(y,hem-.16,hem), low=ss(.5-y,-.07,.07)*sh; out.set(0,0,0);
+    const bk=seat?0:.85*ss(z,-.03,.09), d=lm[1].elements[6]-lm[0].elements[6], w1=lerp(w,ss(d,.25,-.25),bk*ss(Math.abs(d),.05,.4));
+    for(let i=0;i<2;i++){ const q=i?w1:1-w1; if(q<.001) continue; const lx=x-(i?.078:-.078); a1.set(lx,y-.88,z).applyMatrix4(lm[i]); if(low>0){ a2.set(lx,y-.46,z).applyMatrix4(km[i]); a1.lerp(a2,low); } out.addScaledVector(a1,q); }
+    p.setXYZ(n,lerp(out.x,x,top),lerp(out.y,.9+hy+(y-.9)*cs-z*sn,top),lerp(out.z,z*cs+(y-.9)*sn,top)); } p.needsUpdate=true; k.geometry.computeVertexNormals(); }
 
 /* ---------- food: made to be held, and to get smaller. left: 1 whole … 0 gone. The bitten side shows the inside */
 function food(kind,col,inside,label){ const g=new THREE.Group(); g.userData.kind=kind; const add=(ge,m,x=0,y=0,z=0)=>{ const k=new THREE.Mesh(ge,m); k.position.set(x,y,z); k.castShadow=true; g.add(k); return k; };

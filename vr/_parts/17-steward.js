@@ -281,14 +281,14 @@ function calInfo(off=0){ const dt=new Date(Date.now()+MEAL_SHIFT*60000+off), [Y,
   try{ for(const p of new Intl.DateTimeFormat('en-u-ca-chinese',{timeZone:'Asia/Taipei',year:'numeric',month:'numeric',day:'numeric'}).formatToParts(dt)){ if(p.type==='month'){ leap=/bis|閏/i.test(p.value); lm=parseInt(p.value,10)||0; } if(p.type==='day') ld=parseInt(p.value,10)||0; }
     for(const p of new Intl.DateTimeFormat('zh-TW-u-ca-chinese',{timeZone:'Asia/Taipei',year:'numeric',month:'long',day:'numeric'}).formatToParts(dt)) if(p.type==='yearName') yn=p.value; }catch{}
   const cn='〇一二三四五六七八九十', mN=['','正','二','三','四','五','六','七','八','九','十','冬','臘'][lm]||'', dN=!ld?'':ld<=10?'初'+(ld===10?'十':cn[ld]):ld<20?'十'+cn[ld-10]:ld===20?'二十':ld<30?'廿'+cn[ld-20]:'三十';
-  return {Y,Mo,Dd,lm,ld,leap,yn,roc:Y-1911,showa:Y-1925,lunar:(leap?'閏':'')+mN+'月'+dN}; }
+  return {Y,Mo,Dd,lm,ld,leap,yn,roc:Y-1911,lunar:(leap?'閏':'')+mN+'月'+dN}; }
 // today's festival, from the back office lists (fest.solar: "MM-DD 名稱", fest.lunar: "M-D 名稱"); 除夕 is the day before 正月初一
 function festOf(dayOffset=0){ const C=calInfo(dayOffset*86400000), out=[];
   for(const l of HT2('fest.solar').split(/\n+/)){ const m=/^(\d{1,2})[-\/](\d{1,2})\s+(.+)$/.exec(l.trim()); if(m&&+m[1]===C.Mo&&+m[2]===C.Dd) out.push(m[3]); }
   if(!C.leap) for(const l of HT2('fest.lunar').split(/\n+/)){ const m=/^(\d{1,2})[-\/](\d{1,2})\s+(.+)$/.exec(l.trim()); if(m&&+m[1]===C.lm&&+m[2]===C.ld) out.push(m[3]); }
   { const c2=calInfo((dayOffset+1)*86400000); if(c2.lm===1&&c2.ld===1&&!c2.leap) out.push(HT2('fest.eve')); }
   return out; }
-function calLine(){ const C=calInfo(); return HF('h.cal',{民國:C.roc,昭和:C.showa,農曆:C.lunar,干支:C.yn},0); }
+function calLine(){ const C=calInfo(); return HF('h.cal',{民國:C.roc,農曆:C.lunar,干支:C.yn},0); }
 // the newest pieces on the site
 const newPosts=()=>(Array.isArray(POSTS)?POSTS.map((p,i)=>({p,i})).filter(o=>o.p&&o.p.date&&o.p.title).sort((a,b)=>String(b.p.date).localeCompare(String(a.p.date))):[]);
 // when he comes, the steward mentions a new piece once, and the day's festival once a day

@@ -40,6 +40,7 @@
 {% include_relative _parts/18i-macaws.js %}
 {% include_relative _parts/18j-rooms.js %}
 {% include_relative _parts/18k-staff-rooms.js %}
+{% include_relative _parts/18l-nanting.js %}
 {% include_relative _parts/18z-township.js %}
 {% include_relative _parts/19-land.js %}
 {% include_relative _parts/19a-zhang-phone.js %}

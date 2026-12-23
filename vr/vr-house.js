@@ -40,11 +40,6 @@ $('#today').textContent = `${cnNum(now.getMonth()+1)}月${cnNum(now.getDate())}�
 const canvas = $('#c');
 const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true}); renderer.setClearAlpha(1); renderer.localClippingEnabled=true;   // alpha: a YouTube screen (13y) is a see-through hole onto the player behind the canvas   // seated figures are cut at the hip
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
-// lamps: three.js writes the light sum out once for every lamp, 19 times over in every shader, which is slow to compile and to run.
-// None of the point or spot lights casts a shadow or a picture, so a plain loop does the same, and skips the lamps that do not reach.
-{ const cut=(s,n)=>{ const i=s.indexOf('for ( int i = 0; i < '+n+';'), a=s.lastIndexOf('#pragma unroll_loop_start',i), e='#pragma unroll_loop_end', b=s.indexOf(e,i)+e.length, info=n==='NUM_POINT_LIGHTS'?'getPointLightInfo( pointLights[ i ]':'getSpotLightInfo( spotLights[ i ]';
-    return s.slice(0,a)+'for ( int i = 0; i < '+n+'; i ++ ) { '+info+', geometryPosition, directLight ); if ( directLight.visible ) { RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight ); } }'+s.slice(b); };
-  THREE.ShaderChunk.lights_fragment_begin=cut(cut(THREE.ShaderChunk.lights_fragment_begin,'NUM_POINT_LIGHTS'),'NUM_SPOT_LIGHTS'); }
 renderer.setSize(innerWidth, innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -438,45 +433,40 @@ widenHallDoor(axialHalls[1].hall,-entryWall); widenHallDoor(gateHall,entryWall);
 // Taiwan cypress, the grain upright, half-matte like raw lacquer, worn along the edges.
 const DOOR_LEAF=new THREE.MeshStandardMaterial({map:T.doorRed,bumpMap:T.doorRedBump,bumpScale:.9,roughness:.4,metalness:0});
 const DOORS={};
-// 門栓 (the door bar): a crossbar across the leaves, with a locking board (鎖木板) standing up at each end of it. Shut, it
-// sits across both leaves; stored, the whole piece tilts back and rests against the wall beside the door (BAR_TILT).
-const BAR_WOOD=new THREE.MeshStandardMaterial({map:T.wood,color:0x7a5236,roughness:.7});
-const BAR_TILT=.33, BAR_REST_Y=.47;   // radians the stored bar leans toward the wall; height of its centre so the foot touches the floor
-function boardBar(g,span,boardH,pick){
-  const bar=new THREE.Group(); g.add(bar);
-  box(span,.07,.07,BAR_WOOD,0,0,0,bar,pick);                                   // the crossbar
-  for(const s of [-1,1]) box(.09,boardH,.035,BAR_WOOD,s*span/2,0,0,bar,pick); // the two locking boards
-  return bar; }
-function barPlacer(bar,rest,inp){ // t=1: the bar sits across the door; t=0: stored, leaning on the wall beside it
-  return t=>{ bar.position.set(rest.x+(inp.x-rest.x)*t, rest.y+(inp.y-rest.y)*t, rest.z+(inp.z-rest.z)*t);
-    bar.rotation.set(BAR_TILT*(1-t),0,0); }; }
+// 門栓 (the door bar): a crossbar that never comes off the door. It rides in two locking boards (鎖木板) fixed to the
+// right leaf; shutting the door slides it across the seam into the two on the left leaf, opening slides it back.
+const BAR_WOOD=new THREE.MeshStandardMaterial({map:T.wood,color:0xb08058,roughness:.7});
+function slideBar(leaves,lw,y,pick){   // lw: a leaf's width; returns {bar,to(t)}, t=1 inserted, 0 drawn back
+  const [left,right]=[leaves.find(l=>l.side<0).pv,leaves.find(l=>l.side>0).pv];
+  for(const [pv,x] of [[right,-.59*lw],[right,-.91*lw],[left,.59*lw],[left,.91*lw]]){
+    box(.085,.27,.03,BAR_WOOD,x,y,-.15,pv,pick);                                            // the board, with the bar behind it
+    for(const s of [-1,1]) box(.085,.09,.11,BAR_WOOD,x,y+s*.09,-.08,pv,pick); }             // its blocks above and below the slot
+  const bar=box(.94*lw,.07,.07,BAR_WOOD,0,y,-.097,right,pick);
+  return {bar,to:t=>{ bar.position.x=-(.5+.5*t)*lw; }}; }
 function buildDoors(g,key,hw=1){
   const pick={type:'door',key}, plank=DOOR_LEAF, iron=new THREE.MeshStandardMaterial({color:0x2a2724,metalness:.6,roughness:.5});
   const leaves=[];
   for(const side of [-1,1]){ const pv=new THREE.Group(); pv.position.set(side*.985*hw,0,4.0); pv.scale.x=hw; g.add(pv);
     const leaf=box(.97,2.78,.055,plank,-side*.485,1.45,0,pv,pick);
     for(const y of [.55,1.3,2.05]) box(.9,.09,.03,M.woodDark,-side*.485,y,-.04,pv);               // battens inside
-    for(const y of [1.17,1.33]) box(.06,.07,.06,M.woodDark,-side*.12,y-.08+.08,-.06,pv);          // bar brackets
     const ring=new THREE.Mesh(new THREE.TorusGeometry(.045,.008,8,20),iron); ring.position.set(-side*.86,1.25,.04); pv.add(ring);
     const plate=cylinder(.03,.03,.01,iron,-side*.86,1.29,.035,pv); plate.rotation.x=Math.PI/2;
     for(let r=0;r<3;r++) for(let c=0;c<3;c++){ const n=new THREE.Mesh(new THREE.SphereGeometry(.012,8,6),iron); n.position.set(-side*(.25+c*.25),.5+r*.85,.032); pv.add(n); }   // door studs
     leaves.push({pv,side}); }
-  // the 門栓: across both leaves when shut, its two locking boards standing tilted against the wall beside the door when stored
-  const bar=boardBar(g,1.5*hw,.9,pick), restZ=key==='S'?3.78:3.7, restX=key==='S'?1.95:1.9;
-  const barTo=barPlacer(bar,{x:restX,y:BAR_REST_Y,z:restZ},{x:0,y:1.25,z:3.89});
+  const {bar,to:barTo}=slideBar(leaves,.97,1.1,pick);
   DOORS[key]={leaves,bar,open:true,k:1,barK:0,barTo};
 }
 buildDoors(mainHall,'S'); buildDoors(oppositeWing,'N');
 for(const side of [-1,1]) buildDoors(axialHalls[side<0?0:1].hall,side<0?'W':'E',HALL_DOOR);
-DOORS.N.fold=Math.PI-.16;   // 知了間: the leaves fold back flat against the front wall, so the entrance view stays open
-function doorPose(d){ // k: 1 open, 0 shut; barK: 1 bar in, 0 bar stored
+DOORS.N.fold=Math.PI-.4;   // 知了間: the leaves fold back almost flat against the front wall (room behind them for the 門栓), so the entrance view stays open
+function doorPose(d){ // k: 1 open, 0 shut; barK: 1 bar in, 0 bar drawn back
   if(d.pose) return d.pose(d);
   for(const {pv,side} of d.leaves) pv.rotation.y=-side*(d.fold||Math.PI/2-.12)*d.k;
   d.barTo(d.barK); }
 // Every other opening gets the same two-leaf board door with a bar (門閂) on its inner side (numbers as in the
 // room-and-door plan): the hall and wing doors, the doors between rooms, and the gate in the low front wall.
-// Each door stands in its own group: the wall at local z=0, the inside toward -z; it is shut (and blocks the way)
-// only by someone inside. All start open.
+// Each door stands in its own group: the wall at local z=0, the inside toward -z; it blocks the way when shut,
+// and can be opened and shut from either side. All start open.
 const DOOR_BLOCKS=[]; let NPC_WALK=false;   // true while the household moves: they open a shut door as they come to it
 function addDoor(key,x,z,rot,half,h,wallT,inside){
   const g=new THREE.Group(); g.position.set(x,0,z); g.rotation.y=rot; scene.add(g);
@@ -487,9 +477,7 @@ function addDoor(key,x,z,rot,half,h,wallT,inside){
     for(const f of [.2,.5,.8]) box(lw-.08,.08,.03,M.woodDark,-side*lw/2,.05+lh*f,-.04,pv);
     const ring=new THREE.Mesh(new THREE.TorusGeometry(.04,.007,8,18),iron); ring.position.set(-side*(lw-.1),.05+lh*.5,.035); pv.add(ring);
     leaves.push({pv,side}); }
-  const by=Math.min(1.2,.05+lh*.5), bl=2*half*.8, inZ=zi-.09;
-  const bar=boardBar(g,bl,Math.min(.9,lh*.4),pick); bar.position.set(0,by,inZ);
-  const barTo=barPlacer(bar,{x:half+.12+bl/2,y:BAR_REST_Y,z:zi-.12},{x:0,y:by,z:inZ});
+  const {bar,to:barTo}=slideBar(leaves,lw,Math.min(1.1,.05+lh*.5),pick);
   DOORS[key]={leaves,bar,open:true,k:1,barK:0,inside,pose(d){ for(const {pv,side} of d.leaves) pv.rotation.y=-side*(Math.PI/2-.12)*d.k;
     barTo(d.barK); }};
   const alongZ=Math.abs(Math.sin(rot))>.5;
@@ -1006,9 +994,6 @@ const bookIndex = new Map(); // book i -> {caseIdx, x0,x1,y0,y1}
 const caseObjs=[];
 function lum(hex){ const c=new THREE.Color(hex); return .3*c.r+.59*c.g+.11*c.b; }
 
-// Writing at many sizes: the font is always asked for at 20 px and the canvas scaled to the size wanted. Each new font size
-// makes the browser search the hundred-odd pieces of the web font again, and with every spine its own size that took 20 seconds.
-function vtextS(g,weight,str,x,y,fs,maxY,step){ const k=fs/20; g.save(); g.translate(x,y); g.scale(k,k); g.font=F(weight,20); const r=vtext(g,str,0,0,20,(maxY-y)/k,step); g.restore(); return y+(r||0)*k; }
 function drawCase(ci){
   const C=CASES[ci], W=Math.round(1900*S), H=Math.round(W*CH/CW), ppm=W/CW;
   const cv=document.createElement('canvas'); cv.width=W; cv.height=H; const g=cv.getContext('2d');
@@ -1023,16 +1008,16 @@ function drawCase(ci){
   let r=0,x=0.02*ppm; const layout=[];
   for(const it of items){ const w=wOf(it)*k*ppm; if(x+w>W-0.02*ppm){ r++; x=0.02*ppm; if(r>=ROWS){ console.warn('overflow',C.label); break; } }
     const base=(r+1)*rowH-board;
-    if(it.label){ const hh=Math.min(rowH-board-0.03*ppm,0.2*ppm); g.fillStyle='#efe6cf'; g.fillRect(x+1,base-hh,w-2,hh); g.fillStyle='#a8343a'; vtextS(g,700,it.label,x+w/2,base-hh+6*S,Math.min(w*0.62,26*S),base-4*S); }
+    if(it.label){ const hh=Math.min(rowH-board-0.03*ppm,0.2*ppm); g.fillStyle='#efe6cf'; g.fillRect(x+1,base-hh,w-2,hh); g.fillStyle='#a8343a'; g.font=F(700,Math.min(w*0.62,26*S)); vtext(g,it.label,x+w/2,base-hh+6*S,Math.min(w*0.62,26*S),base-4*S); }
     else { const b=BOOKS[it.i], h=hash(b[0]+b[1]); const col=SPINE[h%SPINE.length]; const bh=Math.min(rowH-board-0.025*ppm,(0.19+((h>>>8)%100)/100*0.1)*ppm);
       const y0=base-bh; const gr=g.createLinearGradient(x,0,x+w,0); gr.addColorStop(0,shade(col,-.08)); gr.addColorStop(.35,shade(col,.05)); gr.addColorStop(1,shade(col,-.12)); g.fillStyle=gr; g.fillRect(x,y0,w-1,bh);
       if((h>>>3)%3===0){ g.fillStyle='rgba(0,0,0,.25)'; g.fillRect(x,y0+bh*.06,w-1,bh*.02); g.fillRect(x,y0+bh*.9,w-1,bh*.02); }
       const light=lum(col)>.55; g.fillStyle=light?'#2a2420':(b[6]==='電'?'#e9e1cd':'#f1e3c2');
       const fs=Math.max(8*S,Math.min(w*0.56,24*S));
       if(w>=9*S){ const t=b[0].replace(/\s+/g,' ').trim();
-        if(isCJK(t)){ const yEnd=vtextS(g,600,t,x+w/2,y0+fs*.7,fs,y0+bh-(b[1]?fs*2.6:fs*.6));
-          if(b[1] && yEnd<y0+bh-fs*2.2){ vtextS(g,400,b[1].split(/[、,，]/)[0],x+w/2,y0+bh-fs*2.1,fs*.62,y0+bh-fs*.2,1.05); } }
-        else { g.save(); g.translate(x+w/2,y0+fs*.5); g.rotate(Math.PI/2); g.scale(fs*.04,fs*.04); g.font=F(600,20); g.textBaseline='middle'; g.textAlign='left'; let s=t; const max=(bh-fs)/(fs*.04); while(s.length>1 && g.measureText(s).width>max) s=s.slice(0,-2); if(s!==t) s=s.replace(/\s*$/,'…'); g.fillText(s,0,0); g.restore(); } }
+        if(isCJK(t)){ g.font=F(600,fs); const yEnd=vtext(g,t,x+w/2,y0+fs*.7,fs,y0+bh-(b[1]?fs*2.6:fs*.6));
+          if(b[1] && yEnd<y0+bh-fs*2.2){ g.font=F(400,fs*.62); vtext(g,b[1].split(/[、,，]/)[0],x+w/2,y0+bh-fs*2.1,fs*.62,y0+bh-fs*.2,1.05); } }
+        else { g.save(); g.translate(x+w/2,y0+fs*.5); g.rotate(Math.PI/2); g.font=F(600,fs*.8); g.textBaseline='middle'; g.textAlign='left'; let s=t; const max=bh-fs; while(s.length>1 && g.measureText(s).width>max) s=s.slice(0,-2); if(s!==t) s=s.replace(/\s*$/,'…'); g.fillText(s,0,0); g.restore(); } }
       const rec={ci,x0:x,x1:x+w,y0,y1:base}; layout.push([it.i,rec]); bookIndex.set(it.i,rec); }
     x+=w+0.0012*ppm; }
   for(let rr=0;rr<ROWS;rr++){ g.fillStyle='#4a2e1c'; g.fillRect(0,(rr+1)*rowH-board,W,board); }
@@ -1116,8 +1101,8 @@ const CAB=[{cat:'academic',name:'自反軒',col:'#3e5873',z:0.5},{cat:'study-tal
 const CABW=1.32;
 const postsBy=c=>POSTS.map((p,i)=>[p,i]).filter(([p])=>p.cat===c).sort((a,b)=>b[0].date.localeCompare(a[0].date));
 function bookFront(title,col){ return textCanvas(Math.round(160*S),Math.round(260*S),(g,w,h)=>{ g.fillStyle=col; g.fillRect(0,0,w,h); speck(g,w,h,400,['#000','#fff'],.08);
-  g.fillStyle='#f2ead6'; const sw=w*.34, sx=w*.58; g.fillRect(sx,h*.07,sw,h*.8); g.fillStyle='#2a2420'; const fs=Math.min(sw*.72,22*S); 
-  vtextS(g,600,title.replace(/[【】]/g,'').replace(/\s/g,''),sx+sw/2,h*.09,fs,h*.86,1.04); }); }
+  g.fillStyle='#f2ead6'; const sw=w*.34, sx=w*.58; g.fillRect(sx,h*.07,sw,h*.8); g.fillStyle='#2a2420'; const fs=Math.min(sw*.72,22*S); g.font=F(600,fs);
+  vtext(g,title.replace(/[【】]/g,'').replace(/\s/g,''),sx+sw/2,h*.09,fs,h*.86,1.04); }); }
 function buildCabinets(){ CAB.forEach((c,ci)=>{ const grp=new THREE.Group(); grp.position.set(7.74*roomWidthScale,0,c.z); grp.rotation.y=-Math.PI/2; scene.add(grp);
   const pick={type:'cab',ci}; const wd=CABW,ht=2.35; const perRow=Math.floor((wd-.16)/.21);
   box(0.06,ht,0.5,M.woodDark,-wd/2,ht/2,0,grp,pick); box(0.06,ht,0.5,M.woodDark,wd/2,ht/2,0,grp,pick); box(wd+0.06,0.06,0.5,M.woodDark,0,ht,0,grp,pick); box(wd,0.12,0.5,M.woodDark,0,0.06,0,grp,pick);
@@ -1401,7 +1386,7 @@ const SEAT_KIND={
   zen:   {eye:.82, pitch:-.12,front:true, sink:-.8, label:'靜坐',hello:'坐上蒲團。按「靜坐 30 分」開始一炷香。',status:()=>'在禪堂靜坐',timer:[['zen',30,'靜坐 30 分'],['walk',10,'經行 10 分']]},
   tea:   {eye:1.1, pitch:-.15,front:false,sink:-.42,label:'小憩',hello:'在知了間坐下。到吧檯點杯咖啡吧。',status:()=>'在知了間'},
   yard:  {eye:1.1, pitch:0,   front:true, sink:-.42,label:'乘涼',hello:'在大樹跤坐一下。',status:()=>'在大樹跤乘涼'},
-  irori: {eye:1.0, pitch:-.35,front:false,sink:-.65,label:'圍爐',hello:'在囲炉裏邊坐下。點鐵壺或蓋碗，泡一碗茶。',status:()=>'圍爐坐著'+teaStatus('irori')},
+  irori: {eye:1.0, pitch:-.35,front:false,sink:-.65,label:'茶爐',hello:'在茶爐邊坐下。點鐵壺或蓋碗，泡一碗茶。',status:()=>'茶爐邊坐著'+teaStatus('irori')},
   gongfu:{eye:1.06,pitch:-.42,front:false,sink:-.52,label:'食茶',hello:'在茶席坐下。點紅泥小爐或孟臣罐，起炭泡一泡工夫茶。',status:()=>'在知了間食茶'+teaStatus('gongfu')},
   taishi:{eye:1.18,pitch:-.08,front:true, sink:-.38,label:'小坐',hello:'在太師椅坐下。',status:()=>'在明間坐著'},
   luohan:{eye:1.12,pitch:-.1, front:true, sink:-.42,label:'小憩',hello:'在羅漢床上坐下。牆上的月琴和殼仔弦可以點來調弦。',status:()=>'在羅漢床上'},
@@ -1415,7 +1400,7 @@ const SEAT_KIND={
   qin:   {eye:1.12,pitch:-.05,front:false,sink:-.42,label:'調弦',hello:'在琴凳坐下。點牆上的月琴或殼仔弦，撥弦調音。',status:()=>'在調月琴'},
 };
 function deskNo(i){ let n=0; for(let k=0;k<=i;k++) if(SEATS[k].kind==='desk'&&!SEATS[k].name) n++; return n; }
-function seatLabel(i){ const s=SEATS[i]; if(s.name) return s.name; return s.kind==='desk'?'第'+cnNum(deskNo(i))+'席':({lounge:'閱讀角',bench:'講堂長凳',zen:'禪堂蒲團',tea:'知了間',yard:'大樹跤石椅',irori:'囲炉裏',gongfu:'茶席',qin:'琴凳',modern:'當代茶席',luohan:'羅漢床',taishi:'太師椅',dine:'飯桌',wc:'馬桶',bath:'浴缸',wstool:'洗身',sauna:'烤箱',sauna2:'烤箱'})[s.kind]; }
+function seatLabel(i){ const s=SEATS[i]; if(s.name) return s.name; return s.kind==='desk'?'第'+cnNum(deskNo(i))+'席':({lounge:'閱讀角',bench:'講堂長凳',zen:'禪堂蒲團',tea:'知了間',yard:'大樹跤石椅',irori:'茶爐',gongfu:'茶席',qin:'琴凳',modern:'當代茶席',luohan:'羅漢床',taishi:'太師椅',dine:'飯桌',wc:'馬桶',bath:'浴缸',wstool:'洗身',sauna:'烤箱',sauna2:'烤箱'})[s.kind]; }
 // stand up / sit down on the side you can reach: behind a desk chair, in front of a sofa or cushion
 // where a seated figure goes: its seat, moved forward 12 cm (6 on low seats) along the way it faces, and lifted 3 cm
 function seatPlace(s){ const k=SEAT_KIND[s.kind]||{}, low=(k.sink??-.42)<=-.6, f=k.fz??(low?.06:.12); return {x:s.x-Math.sin(s.yaw)*f, z:s.z-Math.cos(s.yaw)*f, y:(k.sink??-.42)+(k.lift??(low?.02:.03)), yaw:s.yaw, low, sink:(k.sink??-.42)+(k.lift??(low?.02:.03))}; }
@@ -1606,9 +1591,7 @@ function doorState(key){ if(DOORS[key]&&DOORS[key].room&&doorSleeper(DOORS[key])
 function npcAtDoor(key){ const now=Date.now(); for(const id in NPC){ const n=NPC[id]; if(n&&n.doorKey===key&&now<n.doorUntil) return true; }   // someone on their way through it (11-npc.js npcDoorAhead)
   for(const b of DOOR_BLOCKS){ if(b.key!==key) continue; for(const id in NPC){ const n=NPC[id]; if(n&&n.act==='walk'&&n.path&&n.path.length&&n.x>b.x0-.6&&n.x<b.x1+.6&&n.z>b.z0-.6&&n.z<b.z1+.6) return true; } } return false; }
 function toggleDoor(key){ const d=DOORS[key]; if(!d) return; if(d.room&&doorSleeper(d)){ toast(NT('door.sleep')); return; } const open=!d.open;
-  // don't shut someone out of sight: you can bar the door only from the inside
-  if(!open && !d.euro && !(d.inside?d.inside(ME):zoneOf(ME)===key)){ toast('門閂在門內，要從屋裡才能關門上閂。'); return; }
-  myDoors={...myDoors,[key]:[open?1:0,Date.now()]}; pushPresence(); d.open=open; knock(); toast(d.slide?NT('sdoor.msg',open?0:1):d.euro?NT('edoor.msg',open?0:1):(open?'拔起門閂，開門。':'關上門，插上門閂。')); }
+  myDoors={...myDoors,[key]:[open?1:0,Date.now()]}; pushPresence(); d.open=open; knock(); toast(d.slide?NT('sdoor.msg',open?0:1):d.euro?NT('edoor.msg',open?0:1):NT('door.msg',open?0:1)); }
 function knock(){ try{ if(!actx) actx=new (window.AudioContext||window.webkitAudioContext)(); actx.resume(); const t=actx.currentTime; for(const [f,dt] of [[140,0],[95,.35]]){ const o=actx.createOscillator(), g=actx.createGain(); o.type='triangle'; o.frequency.value=f; g.gain.setValueAtTime(.0001,t+dt); g.gain.exponentialRampToValueAtTime(.25,t+dt+.01); g.gain.exponentialRampToValueAtTime(.0001,t+dt+.25); o.connect(g).connect(actx.destination); o.start(t+dt); o.stop(t+dt+.3); } }catch{} }
 function cuckooCall(n){ try{ if(!actx) return; for(let i=0;i<n;i++){ for(const [f,dt] of [[698.5,0],[587.3,.32]]){ const o=actx.createOscillator(), gn=actx.createGain(), t=actx.currentTime+i*1.0+dt; o.type='triangle'; o.frequency.value=f; gn.gain.setValueAtTime(.0001,t); gn.gain.exponentialRampToValueAtTime(.09,t+.03); gn.gain.exponentialRampToValueAtTime(.0001,t+.26); o.connect(gn).connect(actx.destination); o.start(t); o.stop(t+.3); } } }catch{} }
 const BEANS=[['耶加雪菲','衣索比亞・淺焙・花香柑橘'],['阿里山','臺灣・中淺焙・蜂蜜烏龍'],['肯亞 AA','淺中焙・莓果酸甜'],['哥倫比亞','中焙・焦糖堅果'],['巴西喜拉朵','中深焙・可可榛果'],['曼特寧','印尼・深焙・草本黑巧克力']];
@@ -1727,14 +1710,14 @@ function startIR(){ const cur=sharedLatest('ir',myIR); if(cur&&(Date.now()-cur.a
 function teaList(after){ return `<ul class="list menu" id="tl">${TEAS.map(([n,d],i)=>`<li data-tea="${i}"><div><div class="bt">${n}</div><div class="ba">${d}</div></div><span class="ba">${i===myTea?'手邊這罐':'換這罐'}</span></li>`).join('')}</ul>`; }
 function bindTeaList(body,after){ const ul=body.querySelector('#tl'); if(ul) ul.onclick=e=>{ const li=e.target.closest('li[data-tea]'); if(!li) return; pickTea(+li.dataset.tea); after(); }; }
 function pickTea(i){ if(i<0) return; myTea=i; LS.set('hk-tea',myTea); toast(`從茶架取下一罐${TEAS[i][0]}。`); }
-function showTeaShelf(){ const body=openPanel('錫茶罐',`<p class="meta">茶室窗邊架上的錫罐都貼著紅紙茶名。取一罐下來，工夫茶席和囲炉裏泡的就是它。</p>${teaList()}`); bindTeaList(body,showTeaShelf); }
+function showTeaShelf(){ const body=openPanel('錫茶罐',`<p class="meta">茶室窗邊架上的錫罐都貼著紅紙茶名。取一罐下來，工夫茶席和茶爐泡的就是它。</p>${teaList()}`); bindTeaList(body,showTeaShelf); }
 function showGongfu(){ const cur=sharedLatest('gf',myGF), el=cur?(Date.now()-cur.at)/1000:1e9;
   const state=!cur||el>TEA_LAST?'爐子是冷的。':el<22?`${cur.mine?'你':esc(cur.by)}正在泡${esc(TEAS[cur.t][0])}。`:`桌上是${cur.mine?'你':esc(cur.by)}泡的${esc(TEAS[cur.t][0])}，還溫著。`;
   const body=openPanel('工夫茶',`<p class="meta">福建工夫茶：紅泥小火爐、砂銚、孟臣壺，錫茶船上四隻若琛杯。${state}</p><div class="vol">茶葉：<b>${esc(TEAS[myTea][0])}</b>　<span class="ba">${esc(TEAS[myTea][1])}</span></div><button class="btn pri" id="gfgo">起炭泡茶</button><div class="sec">換一罐茶</div>${teaList()}<p class="meta" style="margin-top:12px">茶泡好後，坐在茶席上的人面前都會有一杯；在知了間的人也會看到。</p>`);
   body.querySelector('#gfgo').onclick=()=>{ try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); actx.resume(); }catch{} startGF(); }; bindTeaList(body,showGongfu); }
 function showIrori(){ const cur=sharedLatest('ir',myIR); const lit=irori.fire>.5;
   const opt=(k,l)=>`<button class="btn${irMode===k?' pri':''}" data-ir="${k}">${l}</button>`;
-  const body=openPanel('囲炉裏',`<p class="meta">${lit?'炭火正旺，鐵壺的水是熱的。':'炭火熄著。'}${irSeason()?'現在是冷天，炭火會自己生起來。':'天還不冷，想烤火可以自己生火。'}</p><div>${opt('auto','跟著季節')}${opt('on','生火')}${opt('off','熄火')}</div><div class="vol" style="margin-top:12px">茶葉：<b>${esc(TEAS[myTea][0])}</b></div><button class="btn pri" id="irgo">用蓋碗泡一碗</button><div class="sec">換一罐茶</div>${teaList()}`);
+  const body=openPanel('茶爐',`<p class="meta">${lit?'炭火正旺，鐵壺的水是熱的。':'炭火熄著。'}${irSeason()?'現在是冷天，炭火會自己生起來。':'天還不冷，想烤火可以自己生火。'}</p><div>${opt('auto','跟著季節')}${opt('on','生火')}${opt('off','熄火')}</div><div class="vol" style="margin-top:12px">茶葉：<b>${esc(TEAS[myTea][0])}</b></div><button class="btn pri" id="irgo">用蓋碗泡一碗</button><div class="sec">換一罐茶</div>${teaList()}`);
   body.querySelectorAll('[data-ir]').forEach(b=>b.onclick=()=>{ irMode=b.dataset.ir; LS.set('hk-irori',irMode); toast(irMode==='on'?'添了炭，火生起來了。':irMode==='off'?'把炭埋進灰裡。':'炭火跟著天氣。'); showIrori(); });
   body.querySelector('#irgo').onclick=()=>{ try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); actx.resume(); }catch{} startIR(); }; bindTeaList(body,showIrori); }
 function noiseBurst(sec,freq,q,gain,delay=0){ try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); actx.resume(); const n=Math.floor(actx.sampleRate*sec), buf=actx.createBuffer(1,n,actx.sampleRate), d=buf.getChannelData(0); for(let i=0;i<n;i++) d[i]=(Math.random()*2-1)*Math.min(1,i/3000)*Math.min(1,(n-i)/6000);
@@ -1805,7 +1788,7 @@ const ZP={
   front:15.6, back:23.6, left:7.36, right:-7.36,      // hall inner faces
   corridorX:0,                                         // the entrance axis: door, 玄關桌 and scroll line up on it
   tatami:2.73, tatamiRise:.15, tokoDepth:.6,           // a real 四疊半 (3 x 0.91 m) and its tokonoma behind
-  irori:.62, jizaiTop:3.45,
+  irori:.424,                                          // a tea hearth (炉): one shaku four sun square
   genkan:{w:.93,d:.3,h:.8},
   display:{cx:-4.815,w:4.19,d:.45,h:1.8}, _d0:{d:.4,h:1.9},
   modern:{cx:-4.95,cz:21.95,w:2.5,d:.95,h:.72}, modernChairH:.45,
@@ -1909,11 +1892,9 @@ const CIN={x0:12.24,x1:16.88,z0:15.6,z1:23.6,xc:14.56,rz:17.6,sz:17.9,rh:.45,sh:
   DRINK0:[{c:0x8a5a2b,k:'can'},{c:0x5a3a1c,k:'bottle',glass:true,cap:0xc8a040},{c:0x3a1f14,k:'can'},{c:0x7fb6d8,k:'bottle',glass:true,cap:0x2a6ad0},{c:0xc9952e,k:'bottle',glass:true,cap:0xe0e0e0},
     {c:0x9fb54a,k:'bottle',glass:true,cap:0x3f8a3a},{c:0xf0961e,k:'box'},{c:0xb7c98a,k:'can'},{c:0xf2eee4,k:'box'},{c:0xd8eef8,k:'bottle',glass:true,cap:0x3a7ad0}]};
 function floorY(x,z){ if(window.__caveFloor){ const y=window.__caveFloor(x,z); if(y!=null) return y; } if(typeof TWP!=='undefined'&&TWP.floorY){ const y=TWP.floorY(x,z); if(y!=null) return y; } if(x>CIN.x0&&x<CIN.x1&&z>CIN.z0&&z<CIN.sz) return z<CIN.rz?CIN.rh:CIN.sh; if(x>CLS_PLAT.x0&&x<CLS_PLAT.x1&&z>CLS_PLAT.z0&&z<CLS_PLAT.z1) return CLS_PLAT.h; return (x>TATAMI.x0&&x<TATAMI.x1&&z>TATAMI.z0&&z<TATAMI.z1)?TATAMI.h:0; }
-const SHOJI={open:true,k:1,leaves:[]};
-function zlBlocked(x,z){ return false; }
 const IRS=ZP.irori, IY=JR.rise;
 const TXu=(ux)=>JR.tat.x1-ux*JR.u, TZu=(uz)=>JR.tat.z1-uz*JR.u;
-const IRC={x:TXu(1.5), z:TZu(4.5)};
+const IRC={x:TXu(1.5), z:TZu(3.5)};   // straight in from the doorway; the only place that lets the mats be laid without a cross (see mats)
 { const R=JR.rise, T=TATAMI;
   // 土間: stone floor, the 沓脱石 and a wooden 式台 at the doorway
   const dW=JR.dama.x1-JR.dama.x0, dD=ZP.back-16.05;
@@ -1928,37 +1909,48 @@ const IRC={x:TXu(1.5), z:TZu(4.5)};
   box(.08,R,T.z1-T.z0,darkWood,T.x0+.04,R/2,(T.z0+T.z1)/2);
   if(JR.tat.x0>T.x0+.08) box(JR.tat.x0-(T.x0+.08),tH,T.z1-T.z0,hinoki,(T.x0+.08+JR.tat.x0)/2,R-tH/2,(T.z0+T.z1)/2);   // 板の間 (itama) wooden border flush with tatami
   const pickTop=new THREE.Mesh(new THREE.PlaneGeometry(T.x1-T.x0,T.z1-T.z0),new THREE.MeshBasicMaterial({visible:false})); pickTop.rotation.x=-Math.PI/2; pickTop.position.set((T.x0+T.x1)/2,R+.001,(T.z0+T.z1)/2); pickTop.userData={type:'floor'}; scene.add(pickTop); pickables.push(pickTop);
-  // authentic Japanese shūgi-jiki layout matching photo (two 2x1 mats along tokonoma/地袋, pinwheel center, 0.002m tight seams, dark heri)
+  // authentic Japanese shūgi-jiki layout matching photo (mats along the tokonoma, never end-on to it; 0.002m tight seams, dark heri)
   const tex=(full)=>ctex(256,full?512:256,(g,w,h)=>{ g.fillStyle='#c4b678'; g.fillRect(0,0,w,h);
     for(let y=0;y<h;y+=2){ g.fillStyle=y%4===0?'rgba(138,126,68,.30)':'rgba(230,220,156,.26)'; g.fillRect(0,y,w,1); }
     for(let x=0;x<w;x+=8){ g.fillStyle='rgba(95,88,42,.07)'; g.fillRect(x,0,1,h); }
-    if(full){
+    { // the heri down both long sides; the half mat has them too
       g.fillStyle='#141923'; g.fillRect(0,0,15,h); g.fillRect(w-15,0,15,h);
       g.fillStyle='rgba(55,70,96,.30)'; for(let y=4;y<h;y+=8){ g.fillRect(4,y,7,2); g.fillRect(w-11,y,7,2); }
     }
     g.strokeStyle='rgba(40,35,18,.55)'; g.lineWidth=2; g.strokeRect(1,1,w-2,h-2); });
   const fullMat=new THREE.MeshStandardMaterial({map:tex(true),roughness:.93}), halfMat=new THREE.MeshStandardMaterial({map:tex(false),roughness:.93}), edgeMat=new THREE.MeshStandardMaterial({color:0x9e9654,roughness:.95});
-  const mats=[[0,0,2,1],[2,0,2,1],[0,1,1,2],[1,1,2,1],[1,2,2,1],[3,1,1,2],[0,3,2,1],[2,3,2,1],[0,4,1,2],[2,4,1,2],[3,4,1,2],[1,5,1,2],[0,6,1,2],[2,6,2,1],[1,7,1,1],[2,7,2,1]];   // shūgi-jiki: no four corners meet; (1,4) is the irori
+  const mats=[[0,0,2,1],[2,0,2,1],[0,1,1,1],[1,1,2,1],[3,1,1,2],[0,2,2,1],[2,2,1,2],[0,3,1,2],[3,3,1,2],[1,4,2,1],[0,5,2,1],[2,5,2,1],[0,6,1,2],[1,6,2,1],[3,6,1,2],[1,7,2,1]];   // shūgi-jiki: no four corners meet, the first row lies along the tokonoma, the mat at the step lies along the doorway; (1,3) is the irori
   for(const [ux,uz,w,h] of mats){ const x0=TXu(ux+w), x1=TXu(ux), z0=TZu(uz+h), z1=TZu(uz); const W=x1-x0, Dd=z1-z0, full=w*h===2;
     const topMat=full?fullMat:halfMat, boxMats=[edgeMat,edgeMat,topMat,edgeMat,edgeMat,edgeMat];
     const m=new THREE.Mesh(W>Dd?new THREE.BoxGeometry(Dd-.002,tH,W-.002):new THREE.BoxGeometry(W-.002,tH,Dd-.002),boxMats);
     if(W>Dd) m.rotation.y=Math.PI/2; m.position.set((x0+x1)/2,R-tH/2,(z0+z1)/2); scene.add(m); }
+  { const u=JR.u/2-.001, plain=new THREE.MeshStandardMaterial({color:0xc4b678,roughness:.93});   // 炉畳: the half mat the hearth is cut in
+    for(const q of [-1,1]){ box(u*2,tH,u-half,plain,IRC.x,R-tH/2,IRC.z+q*(u+half)/2); box(u-half,tH,IRS,plain,IRC.x+q*(u+half)/2,R-tH/2,IRC.z); } }
   // plaster walls and 長押 inside the washitsu (and over the 土間), so no brick shows in the Japanese room
   const tsuchi=new THREE.MeshStandardMaterial({color:0xcdb994,roughness:.97}), CEIL=R+2.35;
   box(ZP.left-JR.dama.x0,.905,.025,tsuchi,(ZP.left+JR.dama.x0)/2,.4525,ZP.back-.013);          // back wall dado
   box(.025,.905,ZP.back-ZP.front,tsuchi,ZP.left-.013,.4525,(ZP.back+ZP.front)/2);               // left wall dado
   box(ZP.left-JR.dama.x0,.905,.025,tsuchi,(ZP.left+JR.dama.x0)/2,.4525,ZP.front+.013);          // front wall dado
   for(const [z0,z1] of [[ZP.front,ZR.door.z0],[ZR.door.z1,ZP.back]]) box(.02,.905,z1-z0,tsuchi,ZR.wallX+ZR.wallT/2+.01,.4525,(z0+z1)/2);
-  const nag=R+1.8+.06; box(ZP.left-JR.tat.x0,.09,.04,darkWood,(ZP.left+JR.tat.x0)/2,nag+.045,ZP.back-.03); box(.04,.09,ZP.back-JR.tat.z0,darkWood,ZP.left-.03,nag+.045,(ZP.back+JR.tat.z0)/2);
-  box(.03,.06,JR.tat.z1-JR.tat.z0,darkWood,ZP.left-.03,R+.03,(JR.tat.z1+JR.tat.z0)/2);   // 疊寄 (stops before tokonoma/地袋)
+  const nag=R+1.86, zN=JR.tat.z1; box(.04,.09,zN-ZP.front,darkWood,ZP.left-.03,nag+.045,(zN+ZP.front)/2);   // 長押: the side wall, stopping at the alcove (the front wall's is with the closet, below)
+  // 小壁: white plaster between the 長押 and the wall head, over the brick
+  const kokabe=new THREE.MeshStandardMaterial({color:0xece4d2,roughness:.95,side:THREE.DoubleSide}), k0=nag+.09, k1=3.68;
+  box(.025,k1-k0,ZP.back-ZP.front,kokabe,ZP.left-.013,(k0+k1)/2,(ZP.back+ZP.front)/2);
+  { const wx0=4.56, wx1=5.69, top=2.5, x0=JR.dama.x0, L=ZP.left, z=ZP.front+.013;   // round the head of the window's stone frame
+    box(wx0-x0,top-k0,.025,kokabe,(x0+wx0)/2,(k0+top)/2,z); box(L-wx1,top-k0,.025,kokabe,(wx1+L)/2,(k0+top)/2,z); box(L-x0,k1-top,.025,kokabe,(x0+L)/2,(top+k1)/2,z); }
+  box(ZP.left-JR.tat.x0,.5,.025,tsuchi,(ZP.left+JR.tat.x0)/2,nag+.25,ZP.back-.013); box(.03,.5,ZP.back-zN,tsuchi,ZP.left-.013,nag+.25,(ZP.back+zN)/2);   // inside the alcove the earthen wall goes on up behind the 落掛
+  for(const u of [4,8]) box(.05,k1-R,.11,darkWood,ZP.left-.025,(R+k1)/2,TZu(u)+(u===8?.055:0));   // 柱 on the side wall, two mats apart
+  box(.03,.028,JR.tat.z1-JR.tat.z0,darkWood,ZP.left-.04,R-.0125,(JR.tat.z1+JR.tat.z0)/2);   // 疊寄: level with the mats
   // tokonoma (1 ken) behind the mats with a 床柱, 落掛 and the small wall above; a 床脇 with shelves beside it
-  const tx1=JR.tat.x1, tx0=tx1-2*JR.u, zf=JR.tat.z1, zb=ZP.back-.03, toY=R+1.78;
+  const tx1=JR.tat.x1, tx0=tx1-2*JR.u, zf=JR.tat.z1, zb=ZP.back-.03, toY=nag+.24+.03;   // 落掛: eight 寸 above the 長押
   box(tx1-tx0,.12,zb-zf,new THREE.MeshStandardMaterial({color:0x4a2e1c,roughness:.3}),(tx0+tx1)/2,R+.06,(zf+zb)/2,scene,BLOCK);
   box(tx1-tx0,.13,.05,new THREE.MeshStandardMaterial({color:0x111010,roughness:.25}),(tx0+tx1)/2,R+.065,zf+.025);
   box(.04,CEIL-R,zb-zf,tsuchi,tx0,(R+CEIL)/2,(zf+zb)/2);                                     // 袖壁 between toko and 床脇
-  cylinder(.06,.065,CEIL-R,new THREE.MeshStandardMaterial({color:0x8a6a48,roughness:.6}),tx0,(R+CEIL)/2,zf);      // 床柱
+  const headZ=z=>roofUnder(z-19.6)-.02, HF=headZ(zf), HB=headZ(ZP.back);   // the alcove's small walls run up to the roof
+  cylinder(.06,.065,HF-R,new THREE.MeshStandardMaterial({color:0x8a6a48,roughness:.6}),tx0,(R+HF)/2,zf);      // 床柱
   box(tx1-tx0,.08,.06,darkWood,(tx0+tx1)/2,toY,zf);                                          // 落掛
-  box(ZP.left-JR.tat.x0,CEIL-toY-.04,.03,new THREE.MeshStandardMaterial({color:0xece4d2,roughness:.95,side:THREE.DoubleSide}),(ZP.left+JR.tat.x0)/2,(toY+.04+CEIL)/2,zf);   // 小壁 over toko and 床脇
+  box(ZP.left-JR.tat.x0+.04,HF-toY-.04,.03,kokabe,(ZP.left+JR.tat.x0-.04)/2,(toY+.04+HF)/2,zf);   // 小壁 over toko and 床脇
+  box(tx0-JR.tat.x0+.04,.08,.03,kokabe,(tx0+JR.tat.x0-.04)/2,toY,zf);   // the small wall comes down to the head of the 天袋
   { const wx0=JR.tat.x0, wx1=tx0-.02, cx=(wx0+wx1)/2, W=wx1-wx0, d=zb-zf, cz=(zf+zb)/2, sh=new THREE.MeshStandardMaterial({color:0x3a2416,roughness:.42}), fus=new THREE.MeshStandardMaterial({color:0x8fa396,roughness:.92});
     box(W,.32,d,sh,cx,R+.16,cz,scene,BLOCK); for(const s of [-1,1]){ box(W/2-.01,.24,.005,fus,cx+s*W/4,R+.16,zf-.003); cylinder(.014,.014,.006,darkWood,cx+s*W/4+(s>0?-W/6:W/6),R+.16,zf-.006).rotation.x=Math.PI/2; }   // 地袋
     box(W*.55,.03,d-.05,sh,wx0+W*.55/2,R+.95,cz); box(W*.55,.03,d-.05,sh,wx1-W*.55/2,R+1.1,cz); box(.02,.15,.02,sh,cx,R+1.03,zf+.08);   // 違い棚
@@ -1974,9 +1966,11 @@ const IRC={x:TXu(1.5), z:TZu(4.5)};
       for(let i=0;i<=8;i++){ const a=Math.PI*.14+i*(Math.PI*.72)/8; const r=new THREE.Mesh(new THREE.BoxGeometry(.004,.145,.003),ribM); r.position.set(Math.cos(a)*.072,Math.sin(a)*.072,-.002); r.rotation.z=a-Math.PI/2; fan.add(r); }
       cylinder(.005,.005,.008,new THREE.MeshStandardMaterial({color:0xc8a44a,metalness:.7,roughness:.3}),0,.008,0,fan).rotation.x=Math.PI/2; } }
   box(.04,CEIL-R,zb-zf+.03,tsuchi,JR.tat.x0-.02,(R+CEIL)/2,(zf+zb+.03)/2,scene,BLOCK);   // closes the 床脇 end toward the step
+  { const s=new THREE.Shape(); s.moveTo(-zf,CEIL); s.lineTo(-zf,HF); s.lineTo(-ZP.back,HB); s.lineTo(-ZP.back,CEIL); s.closePath();   // and above it, up to the slope of the roof
+    const m=new THREE.Mesh(new THREE.ExtrudeGeometry(s,{depth:.04,bevelEnabled:false}),kokabe); m.rotation.y=Math.PI/2; m.position.x=JR.tat.x0-.04; scene.add(m); }
   OB(JR.tat.x0,tx1,zf,ZP.back);
   const tex2=vrTex('scroll','scroll-tea.jpg',640/1274); tex2.colorSpace=THREE.SRGBColorSpace; tex2.anisotropy=MAXANI;
-  const sw=.62, sh=sw*1274/640, sx=(tx0+tx1)/2+.1, sy=R+.12+.14+sh/2, wz=ZP.back-.05;
+  const sw=.62, sh=sw*1274/640, sx=(tx0+tx1)/2, sy=R+.12+.14+sh/2, wz=ZP.back-.05;
   const pic=new THREE.Mesh(new THREE.PlaneGeometry(sw,sh),new THREE.MeshStandardMaterial({map:tex2,roughness:.9})); pic.position.set(sx,sy,wz-.006); pic.rotation.y=Math.PI; pic.userData={type:'cicada'}; scene.add(pic); pickables.push(pic);
   for(const dy of [sh/2,-sh/2]) cylinder(.014,.014,sw+.08,darkWood,sx,sy+dy,wz-.012).rotation.z=Math.PI/2;
   cylinder(.002,.002,toY-.1-(sy+sh/2),M.ink,sx,(toY-.1+sy+sh/2)/2,wz-.01);
@@ -1989,13 +1983,8 @@ const IRC={x:TXu(1.5), z:TZu(4.5)};
   for(let i=0;i<4;i++){ const p=c.getPoint(.3+i*.2); const l=new THREE.Mesh(new THREE.SphereGeometry(.03,8,6),leafM); l.scale.set(1.6,.25,.8); l.position.copy(p); l.rotation.y=i; scene.add(l); }
   const fl=c.getPoint(1); for(let i=0;i<6;i++){ const pt=new THREE.Mesh(new THREE.SphereGeometry(.026,8,6),petal); pt.scale.set(1,.45,.8); const a=i/6*Math.PI*2; pt.position.set(fl.x+Math.cos(a)*.02,fl.y,fl.z+Math.sin(a)*.02); scene.add(pt); }
 }
-// (no shoji or ceiling: the raised floor is one open field of tatami behind the step)
-function shojiPose(){ const D=JR.shojiDoor, k=SHOJI.k; for(const L of SHOJI.leaves){ const closed=L.i===0?D.z0+L.lw/2-.01:D.z1-L.lw/2+.01, open=D.z1+L.lw/2-.04+L.i*.0; L.g.position.z=closed+(open-closed)*k; } }
-shojiPose();
-function toggleShoji(){ const open=!SHOJI.open; myDoors={...myDoors,Z:[open?1:0,Date.now()]}; pushPresence(); SHOJI.open=open; noiseBurst(.5,600,.8,.05); toast(open?'拉開障子。':'拉上障子。'); }
-function tickShoji(dt){ const want=doorState('Z'); SHOJI.open=want; const t=want?1:0; if(SHOJI.k!==t){ SHOJI.k+=Math.sign(t-SHOJI.k)*Math.min(Math.abs(t-SHOJI.k),dt*1.6); shojiPose(); } }
 // irori: thick wooden frame, ash bed in the pit, charcoal, jizai-kagi from the ceiling, Nanbu tetsubin
-const irori=(()=>{ const g=new THREE.Group(); g.position.set(IRC.x,IY,IRC.z); scene.add(g); const pick={type:'irori'}; const half=IRS/2, fw=.12;
+const irori=(()=>{ const g=new THREE.Group(); g.position.set(IRC.x,IY,IRC.z); scene.add(g); const pick={type:'irori'}; const half=IRS/2, fw=.036;
   const frame=new THREE.MeshStandardMaterial({color:0x3a2416,roughness:.35});
   for(const s of [-1,1]){ box(IRS,.1,fw,frame,0,.0,s*(half-fw/2),g,pick); box(fw,.1,IRS-2*fw,frame,s*(half-fw/2),0,0,g,pick); }
   for(const s of [-1,1]){ box(IRS-2*fw,.3,.02,darkWood,0,-.2,s*(half-fw-.01),g); box(.02,.3,IRS-2*fw,darkWood,s*(half-fw-.01),-.2,0,g); }
@@ -2003,13 +1992,7 @@ const irori=(()=>{ const g=new THREE.Group(); g.position.set(IRC.x,IY,IRC.z); sc
   const R=rnd(5); const coals=[];
   for(let i=0;i<10;i++){ const c=new THREE.Mesh(new THREE.BoxGeometry(.07+R()*.05,.045,.05),ember); c.position.set((R()-.5)*.26,-.07,(R()-.5)*.26); c.rotation.y=R()*3; g.add(c); coals.push(c); }
   const light=new THREE.PointLight(0xff7a2a,0,4.5,2); light.position.set(0,.2,0); g.add(light);
-  const top=ZP.jizaiTop-IY;
-  const bamboo=new THREE.MeshStandardMaterial({color:0x5a4628,roughness:.5});
-  cylinder(.024,.024,1.1,bamboo,0,top-.55,0,g);
-  const fish=new THREE.Mesh(new THREE.SphereGeometry(.065,16,10),new THREE.MeshStandardMaterial({color:0x4a2c18,roughness:.4})); fish.scale.set(1.7,.7,.35); fish.position.set(0,top-1.1,0); g.add(fish);
-  const tail=new THREE.Mesh(new THREE.ConeGeometry(.045,.08,4),fish.material); tail.rotation.z=Math.PI/2; tail.position.set(-.14,top-1.1,0); tail.scale.z=.35; g.add(tail);
-  cylinder(.007,.007,top-1.1-.5,ironBlack,0,(top-1.1+.5)/2,0,g);
-  const pot=new THREE.Group(); pot.position.set(0,.25,0); g.add(pot);
+  const pot=new THREE.Group(); pot.position.set(0,-.02,0); g.add(pot);   // on the trivet, sunk in the hearth
   const body=lathe([[0,0],[.06,0],[.11,.03],[.135,.07],[.13,.11],[.09,.15],[.05,.16],[0,.16]],ironBlack,32); body.userData=pick; pot.add(body); pickables.push(body);
   const boss=new THREE.SphereGeometry(.007,6,4); for(let r=0;r<3;r++) for(let i=0;i<28;i++){ const a=i/28*Math.PI*2+(r%2)*.11, rad=[.133,.128,.112][r], y=[.07,.1,.125][r]; const b=new THREE.Mesh(boss,ironBlack); b.position.set(Math.cos(a)*rad,y,Math.sin(a)*rad); pot.add(b); }
   pot.add(lathe([[0,.18],[.02,.178],[.05,.165],[.055,.158]],ironBlack)); cylinder(.012,.016,.02,ironBlack,0,.188,0,pot);
@@ -2017,13 +2000,13 @@ const irori=(()=>{ const g=new THREE.Group(); g.position.set(IRC.x,IY,IRC.z); sc
   const bail=new THREE.Mesh(new THREE.TorusGeometry(.12,.008,8,28,Math.PI),ironBlack); bail.position.set(0,.16,0); pot.add(bail);
   const steam=[]; for(let i=0;i<6;i++){ const s=new THREE.Sprite(steamMatBase.clone()); s.material.opacity=0; g.add(s); steam.push({sp:s,t:i/6}); }
   OB(IRC.x-half+.1,IRC.x+half-.1,IRC.z-half+.1,IRC.z+half-.1);
-  return {coals,light,steam,spout:new THREE.Vector3(.22,.25+.16,0),fire:0}; })();
+  return {coals,light,steam,spout:new THREE.Vector3(.22,.14,0),fire:0}; })();
 const VIV={on:false,level:0,lights:[],mat:null};   // the rainforest tank light, switched/dimmed by anyone in the room
 
 // zabuton round the hearth, a tray, two andon, the instruments on the left wall
 const IRORI_SEATS=[], IRORI_CUPS=[];
 { const zab=new THREE.MeshStandardMaterial({color:0x5a2e2a,roughness:1}), zab2=new THREE.MeshStandardMaterial({color:0x2e3a52,roughness:1}); const r=.68;
-  [[0,r,0],[0,-r,2],[r,0,1],[-r,0,-1]].forEach(([dx,dz,f],i)=>{ const x=IRC.x+dx, z=IRC.z+dz, yaw=faceYaw(f); const si=addSeat(x,z,yaw,'irori','囲炉裏・座布團'); IRORI_SEATS.push(si); SEATS[si].ap={x:Math.min(x,6.55),z:Math.min(z,22.8)};
+  [[0,r,0],[0,-r,2],[r,0,1],[-r,0,-1]].forEach(([dx,dz,f],i)=>{ const x=IRC.x+dx, z=IRC.z+dz, yaw=faceYaw(f); const si=addSeat(x,z,yaw,'irori','茶爐・座布團'); IRORI_SEATS.push(si); SEATS[si].ap={x:Math.min(x,6.55),z:Math.min(z,22.8)};
     const c=box(.48,.07,.48,i===2?zab2:zab,x,IY+.035,z,scene,{type:'seat',si}); c.rotation.y=yaw;
     const [fx,fz]=lookY(yaw); const cup=ruochen(scene,x+fx*.25+fz*.1,IY+.002,z+fz*.25-fx*.1); cup.visible=false; IRORI_CUPS.push(cup); }); }
 { const g=furn(IRC.x-.62,IRC.z-.62,0); g.position.y=IY+.002; const pick={type:'irori'};
@@ -2529,6 +2512,39 @@ await __yield(0.68);
     panels.push({m:piv,ph:i*1.3}); }
   ZL_ANIM.push(dt=>{ const dist=Math.hypot(ME.x-nx,ME.z-(D.z0+D.z1)/2), amp=.03+.3*Math.max(0,1-dist/.9); for(const p of panels){ p.ph+=dt*(1.4+amp*4); p.m.rotation.x=Math.sin(p.ph)*amp; } });
 }
+
+// ---- washitsu as a formal 座敷: shoji along the step, a battened ceiling, a 平書院 beside the alcove
+{ const R=JR.rise, x=JR.dama.x1+.04, y1=R+1.8, nag=R+1.86, CEIL=R+2.35, zf=JR.tat.z1, zF=ZP.front, T=TATAMI;
+  const kokabe=new THREE.MeshStandardMaterial({color:0xece4d2,roughness:.95,side:THREE.DoubleSide}), wood=new THREE.MeshStandardMaterial({color:0x5a3d26,roughness:.6});
+  // one sheet of paper and lattice for every leaf: a low board at the foot, four by six panes above
+  const lattice=(foot)=>ctex(256,512,(g,w,h)=>{ g.fillStyle='#efe7d4'; g.fillRect(0,0,w,h); g.fillStyle='#5a3d26'; const b=foot?h*.8:h;
+    for(let i=1;i<4;i++) g.fillRect(w*i/4-2,0,4,b); for(let i=1;i<6;i++) g.fillRect(0,b*i/6-2,w,4); if(foot) g.fillRect(0,b,w,h-b);
+    g.fillRect(0,0,w,14); g.fillRect(0,h-14,w,14); g.fillRect(0,0,12,h); g.fillRect(w-12,0,12,h); });
+  const paper=(foot)=>{ const t=lattice(foot); return new THREE.MeshStandardMaterial({map:t,emissive:0xffffff,emissiveMap:t,emissiveIntensity:.12,roughness:.9}); }, leafM=paper(true), H=y1-R-.01;
+  const leaf=(lw,dx)=>{ const m=new THREE.Mesh(new THREE.BoxGeometry(.028,H,lw),[leafM,leafM,wood,wood,wood,wood]); m.position.set(x+dx,R+H/2,0); m.userData={type:'door',key:'Z'}; scene.add(m); pickables.push(m); return m; };
+  for(const [a,b] of [[0,.75],[.75,1.5],[5.5,6.25],[6.25,7]]) leaf((b-a)*JR.u+.01,a%1.5&&a!==5.5?.017:-.017).position.z=TZu((a+b)/2);
+  for(const u of [2,5]) leaf(JR.u+.02,-.017).position.z=TZu(u);
+  // the two middle leaves slide behind the outer ones: a door like the others (shared state, shuts at night, the household opens it)
+  const mid=[[3,-1],[4,1]].map(([u,dir])=>{ const pv=leaf(JR.u+.02,.017); ZL_DYN.push(pv); return {pv,u,dir}; });
+  DOORS.Z={leaves:mid,bar:null,open:true,k:1,barK:0,slide:true,pose(d){ d.barK=0; for(const {pv,u,dir} of d.leaves) pv.position.z=TZu(u+dir*d.k); }}; DOORS.Z.pose(DOORS.Z);
+  DOOR_BLOCKS.push({key:'Z',x0:x-.06,x1:x+.06,z0:TZu(4.5),z1:TZu(2.5)});
+  const zEnd=TZu(7);   // past the last leaf, an earthen wall down to the closet
+  box(.05,y1-R,zEnd-zF,new THREE.MeshStandardMaterial({color:0xcdb994,roughness:.97}),x,(R+y1)/2,(zEnd+zF)/2,scene,BLOCK);
+  OB(x-.05,x+.05,zF,TZu(5.5)); OB(x-.05,x+.05,TZu(1.5),ZP.back); OB(x-.05,x+.05,TZu(5.5),TZu(4.5)-.02); OB(x-.05,x+.05,TZu(2.5)+.02,TZu(1.5));
+  box(.09,.06,zf-zF,wood,x,y1+.03,(zf+zF)/2); for(const s of [-1,1]) box(.03,.09,zf-zF,darkWood,x+s*.05,nag+.045,(zf+zF)/2);   // 鴨居 and 長押
+  for(const u of [0,1.5,5.5,7]) box(.1,CEIL-R,.1,wood,x,(R+CEIL)/2,TZu(u));
+  { const s=new THREE.Shape(), a=zF-19.6, b=ZP.back-19.6; s.moveTo(a,y1+.06); s.lineTo(zf-19.6,y1+.06); s.lineTo(zf-19.6,CEIL); s.lineTo(b,CEIL); for(let i=16;i>=0;i--){ const z=a+(b-a)*i/16; s.lineTo(z,roofUnder(z)); } s.closePath();   // 小壁, on up to the roof
+    const m=new THREE.Mesh(new THREE.ExtrudeGeometry(s,{depth:.03,bevelEnabled:false}),kokabe); m.rotation.y=-Math.PI/2; m.position.set(x+.015,0,19.6); scene.add(m); }
+  // 竿縁天井: boards running away from the alcove, battens parallel to it
+  const bt=ctex(512,64,(g,w,h)=>{ g.fillStyle='#b8925f'; g.fillRect(0,0,w,h); for(let i=0;i<40;i++){ g.fillStyle=`rgba(90,60,30,${.04+(i*7%10)/90})`; g.fillRect((i*83)%w,0,1+i%3,h); } g.fillStyle='rgba(40,24,12,.6)'; g.fillRect(0,0,3,h); });
+  bt.wrapS=bt.wrapT=THREE.RepeatWrapping; bt.repeat.set((T.x1-x)/.43,1);
+  box(T.x1-x,.02,zf-zF,new THREE.MeshStandardMaterial({map:bt,roughness:.75}),(T.x1+x)/2,CEIL+.03,(zf+zF)/2);
+  for(let z=zf-JR.u/2;z>zF+.1;z-=JR.u/2) box(T.x1-x,.03,.03,wood,(T.x1+x)/2,CEIL+.005,z);
+  for(const z of [zf-.035,zF+.05]) box(T.x1-x,.05,.05,wood,(T.x1+x)/2,CEIL,z); for(const xx of [x+.05,T.x1-.05]) box(.05,.05,zf-zF,wood,xx,CEIL,(zf+zF)/2);   // 廻り縁
+  // 平書院: a papered window in the side wall, at right angles to the end of the alcove
+  const z1=zf-.06, z0=z1-1.3, yb=R+.42, wx=ZP.left-.045, sm=paper(false); sm.emissiveIntensity=.3;
+  for(let i=0;i<2;i++) box(.02,y1-yb,.65,sm,wx,(yb+y1)/2,z0+.325+i*.65);
+  box(.09,.05,1.36,wood,wx,yb-.025,(z0+z1)/2); box(.07,.06,1.36,wood,wx,y1+.03,(z0+z1)/2); for(const z of [z0-.03,z1+.03]) box(.07,y1-yb,.06,wood,wx,(yb+y1)/2,z); }
 
 // ---- tea room back wall: a six-fold ink-landscape screen across the whole wall, flat against it, raised on its frame legs
 { const xa=-2.72-.02, xb=ZP.right+ZP.display.d+.02, cx=(xa+xb)/2, n=6, gap=.012, pw=(xa-xb-gap*(n-1))/n, fw=.045, fd=.04, lift=.2, ar=2048/948;
@@ -3249,7 +3265,7 @@ function tickZhiliao(dt){ const now=Date.now(), tt=performance.now()/1000;
   // the fire: sprites lick upward at their own pace, the light flickers with them
   if(fireplace.light){ const f=fireplace.on?1:0; fireplace.light.intensity=f*3.2*(.8+.12*Math.sin(tt*11)+.08*Math.sin(tt*23.7)); fireplace.glow.material.opacity=f*(.7+.2*Math.sin(tt*7));
     for(const F of fireplace.flames){ const k=(.7+.3*Math.sin(tt*F.sp+F.ph))*(.85+.15*Math.sin(tt*F.sp*2.3+F.ph)); F.s.visible=f>0; const h=F.h*k+.05; F.s.scale.set(.15*(.8+.2*Math.sin(tt*3+F.ph)),h,1); F.s.position.y=.15+h/2; F.s.position.x=F.bx+Math.sin(tt*2.1+F.ph)*.012; F.s.material.opacity=.5+.45*k; } }
-  tickShoji(dt); for(const f of ZL_ANIM) f(dt);
+  for(const f of ZL_ANIM) f(dt);
   // gongfu
   const GF=sharedLatest('gf',myGF), gel=GF?(now-GF.at)/1000:1e9;
   const glow=Math.min(1.6,(gel<0?0:gel<5?gel/5:gel<TEA_LAST?1:Math.max(0,1-(gel-TEA_LAST)/600))+(typeof FAN!=='undefined'?FAN.boost*.9:0));
@@ -3515,7 +3531,6 @@ function walkable(x,z){ if(window.__caveWalk){ const c=window.__caveWalk(x,z); i
   const inLand=!!(window.__landWalk&&window.__landWalk(x,z));
   if(!(inRoom||inYard||inDoor||inMatchingRoom||inFirst||inBackDoor||inFirstWing||inFirstDoor||inSide||inSideDoor||inGateHall||inGateDoor||inFore||inDine||inLand||inLaundryBack)) return false;
   if(inLand&&!inFore){ if(PATH_POSTS) for(const p of PATH_POSTS) if(Math.abs(x-p[0])<.26&&Math.abs(z-p[1])<.26) return false; return true; }
-  if(zlBlocked(x,z)) return false;
   for(const o of OBST) if(x>o.x0-0.22&&x<o.x1+0.22&&z>o.z0-0.22&&z<o.z1+0.22) return false;
   if(!NPC_WALK) for(const b of DOOR_BLOCKS){ const d=DOORS[b.key]; if(d&&!d.open&&x>b.x0-.12&&x<b.x1+.12&&z>b.z0-.12&&z<b.z1+.12) return false; }
   return true; }
@@ -3634,7 +3649,7 @@ canvas.addEventListener('pointercancel',()=>{ drag=null; isRightMouseDown=false;
 const ray=new THREE.Raycaster(); const ndc=new THREE.Vector2();
 function pickAt(cx,cy){ ndc.set(cx/innerWidth*2-1,-(cy/innerHeight)*2+1); ray.setFromCamera(ndc,camera); ray.far=40; const h=ray.intersectObjects(pickables,false)[0]; return h||null; }
 const aimAction=document.getElementById('aim-action');
-const aimLabels={kissa:'使用',npc:'交談',seat:'入座',door:'操作門扇',shoji:'開關障子',shelf:'看書',case:'看書',post:'閱讀文章',irori:'使用囲炉裏',gongfu:'泡工夫茶',modern:'使用茶席',coffee:'點咖啡',record:'操作唱片機',vivlamp:'調整雨林燈管亮度'};
+const aimLabels={kissa:'使用',npc:'交談',seat:'入座',door:'操作門扇',shelf:'看書',case:'看書',post:'閱讀文章',irori:'使用茶爐',gongfu:'泡工夫茶',modern:'使用茶席',coffee:'點咖啡',record:'操作唱片機',vivlamp:'調整雨林燈管亮度'};
 let nextAimCheck=0;
 function updateAimHint(){
   if(!locked()||VIEW.mode!=='walk'||utility.open||panel.classList.contains('open')||!document.getElementById('reader').classList.contains('hide')){
@@ -3662,7 +3677,7 @@ canvas.addEventListener('wheel',e=>{
     else if(e.deltaY>0&&targetFov<baseFov) targetFov=Math.min(baseFov,targetFov+step);
   }
 },{passive:false});
-const ACTION_TYPES=new Set(['kissa','cave','phone','ledger','abacus','dbell','mango','cooler','popcorn','lddrop','ldbundle','gramo','snackdish','blind','alarm','sampan','jetty','cinescreen','cinefridge','cineswitch','npc','seat','door','shoji','modern','gongfu','gffan','irori','tin','fire','floorlamp','vivlamp','shelf','case','post','cab','dtable','dmenu','kgas','ktap','kpantry','kfire','knood','kbasin','wcdoor','wcseat','wcspout','wcslide','wcuri','bathlatch','bathshower','bathwash','bathdoor','bathsdoor','clsboard','clslaptop','clsproj','clsscreen']);
+const ACTION_TYPES=new Set(['kissa','cave','phone','ledger','abacus','dbell','mango','cooler','popcorn','lddrop','ldbundle','gramo','snackdish','blind','alarm','sampan','jetty','cinescreen','cinefridge','cineswitch','npc','seat','door','modern','gongfu','gffan','irori','tin','fire','floorlamp','vivlamp','shelf','case','post','cab','dtable','dmenu','kgas','ktap','kpantry','kfire','knood','kbasin','wcdoor','wcseat','wcspout','wcslide','wcuri','bathlatch','bathshower','bathwash','bathdoor','bathsdoor','clsboard','clslaptop','clsproj','clsscreen']);
 function act(h){ const u=h.object.userData; if(!ACTION_TYPES.has(u.type)&&VRT[u.type]&&String(VRT[u.type].body||'').trim()){ showText(VRT[u.type].title||'',vrParas(VRT[u.type].body)); return; } switch(u.type){
   case 'floor': break;
   case 'npc': npcTalk(u.id); break;
@@ -3691,9 +3706,8 @@ function act(h){ const u=h.object.userData; if(!ACTION_TYPES.has(u.type)&&VRT[u.
   case 'phone': case 'ledger': case 'abacus': case 'dbell': window.__zhangAct&&window.__zhangAct(u); break;
   case 'lddrop': case 'ldbundle': if(!(window.__laundAct&&window.__laundAct(u))&&VRT[u.type]) showText(VRT[u.type].title||'',vrParas(VRT[u.type].body)); break;
   case 'dtable': case 'dmenu': if(typeof dineText==='function') dineText(); break;
-  case 'zhiliao': showText('知了間',`<p style="line-height:2">茶寮「知了間」，與學鳩齋隔院相望。</p><p style="line-height:2">分成三間。進門是明間，正對翹頭案與《玉川煎茶圖》、對聯，兩側各一對太師椅。左邊是和室：土間脫鞋，上式台，拉開障子是九疊榻榻米與囲炉裏，床之間掛葡萄知了圖。右邊是茶室：工夫茶席、當代茶席、整面牆的茶壺展示櫃，進門正對一米八高、不封頂的淺色茶櫃，錫罐、普洱、洗手盆和一格雨林缸，雨林缸上方掛《美人》。</p><p style="line-height:2">有緣人路過，歡迎進來食茶。</p>`); break;
+  case 'zhiliao': showText('知了間',`<p style="line-height:2">茶寮「知了間」，與學鳩齋隔院相望。</p><p style="line-height:2">分成三間。進門是明間，正對翹頭案與《玉川煎茶圖》、對聯，兩側各一對太師椅。左邊是和室：土間脫鞋，上式台，拉開障子是十五疊半榻榻米與茶爐，床之間掛葡萄知了圖。右邊是茶室：工夫茶席、當代茶席、整面牆的茶壺展示櫃，進門正對一米八高、不封頂的淺色茶櫃，錫罐、普洱、洗手盆和一格雨林缸，雨林缸上方掛《美人》。</p><p style="line-height:2">有緣人路過，歡迎進來食茶。</p>`); break;
   case 'irori': showIrori(); break;
-  case 'shoji': toggleShoji(); break;
   case 'bonsai': showText('盆景','<p style="line-height:2">知了間裡的中式盆景：矮櫃上幾盆小松，玄關桌旁高几一盆，羅漢床邊和壁爐旁各一盆落地黑松，工夫茶席旁一盆竹。</p>'); break;
   case 'luohan': showText('羅漢床','<p style="line-height:2">三面圍板的羅漢床，中間一張炕几，一把紫砂壺兩只杯。點床上的坐墊可以坐下。</p>'); break;
   case 'teabooks': showText('書架','<p style="line-height:2">一架茶書與琴譜。</p>'); break;
@@ -5046,7 +5060,7 @@ const NPC_TXT={
   "mango.pick":["摘了一顆芒果，熟得剛好。可以直接吃，或拿去灶腳給火師做芒果冰。",""],
   "mango.far":["走近一點才摘得到。",""],
   'laund.plate':['洗衣間',''],'laund.drop':['把衣服放進送洗籃，阿莉會收去洗。大約 {分} 分鐘後到門邊的取件架拿。',''],'laund.busy':['你的衣服還在洗，大約再 {分} 分鐘。',''],'laund.waiting':['你的衣服洗好了，在門邊的取件架上。',''],'laund.pick':['拿回洗好摺好的衣服，還有淡淡的陽光味。',''],'li.take':['好，我收下了。洗好摺好放在架上，貼您的名字。','放著就好，我等一下就洗。'],
-  'edoor.msg':['推開門。','把門帶上。'],'door.sleep':['裡面的人在休息，門關著。',''],'sdoor.msg':['拉開拉門。','拉上拉門。'],'blind.msg':['放下竹簾。','捲起竹簾。'],'boat.hello':['上了船，船家用腳划槳出發。坐著轉頭看風景；船會先停對岸萬善爺廟下的渡頭，再繞回宅前，船靠岸時起身就能下船。',''],'boat.arrive':['船靠了對岸的渡頭，停四十秒。起身下船，沿著坡道可以走上斗安街；回來時在這裡等船。',''],'boat.status':['在斗灣潭上遊船',''],'boat.wait':['船正在潭上，等它繞回渡頭再上。',''],'boat.far':['走到渡頭，船靠岸時再點船。',''],'boat.full':['這艘船坐滿了，等下一艘。',''],'boat.leave':['船要開了。',''],'boat.jetty':['渡頭。兩艘小舢舨沿著斗灣潭繞一圈，在對岸萬善爺廟下的渡頭停一下，再從東邊的石灰岩壁旁划回來，大約六分鐘；船靠岸時點船就能上去。',''],'g.yu.dawn':["天才亮，門埕的露水還沒乾，您走慢些。", "早。我剛把門閂拉開，風還涼。"],'g.yu.morn':["上午來的人多，送菜的、送信的，我都得記著。", "您來得正好，門埕剛掃過一遍。"],'g.yu.noon':["日頭正大，進廊下坐，別曬著。", "中午了，灶腳那邊要開飯了吧。"],'g.yu.aft':["午後人少，我才有空坐下補幾針。", "這時辰最睏，掃一掃才醒得過來。"],'g.yu.dusk':["天要暗了，我等一下就點門燈。", "傍晚風大，門口的葉子又落一地。"],'g.yu.night':["這麼晚了，路上暗，您當心門檻。", "夜裡我睡得淺，門外有聲音我都聽得到。"],'g.xu.dawn':["早。今天的事我昨晚都排好了，您放心。", "一日之計在於晨，帳我一早就對過了。"],'g.xu.morn':["上午我巡一遍宅子，看看門窗有沒有要修的。", "您有什麼要辦的，交代我就好。"],'g.xu.noon':["中午火師備了幾樣菜，您要不要一起吃？", "午飯後宅裡安靜，正好看書。"],'g.xu.aft':["午後書僮在上課，我等一下去看看。", "這時候我在對帳，數目不能錯一文。"],'g.xu.dusk':["傍晚了，我跟火師核一下明天的菜。", "天暗得快，阿福要去點燈了。"],'g.xu.night':["夜深了，門窗我都看過一遍，您早點歇息。", "這麼晚還沒睡？我叫阿春給您沏杯熱茶。"],'g.chun.dawn':["早，水剛燒開，第一泡茶最香。", "一早我先把茶具燙過一遍。"],'g.chun.morn':["上午喝包種好，清爽。您要不要來一杯？", "茶罐我剛補滿，您想喝哪一種？"],'g.chun.noon':["中午吃飽了，喝杯烏龍解膩。", "飯後一杯茶，人才不會睏。"],'g.chun.aft':["午後我在揀茶葉，黃的、碎的都要挑出來。", "這時候練字最好，許總管教的我都抄了三遍。"],'g.chun.dusk':["傍晚了，茶具要收一收，阿來又不知道跑哪去了。", "晚飯前喝淡一點，不然夜裡睡不著。"],'g.chun.night':["這麼晚了，我給您泡杯不傷胃的，好不好？", "我在教阿荷寫字，她今天會寫自己的名字了。"],'g.shui.dawn':["早上澆水最好，日頭一出來就曬乾了。", "露水重的時候，花最香。"],'g.shui.morn':["上午我剪枝，剪下來的嫩的還能插。", "您看那邊，今天又開了兩朵。"],'g.shui.noon':["中午太熱，不澆水，葉子會燙傷。", "日頭大，我在樹蔭下歇一下。"],'g.shui.aft':["午後換盆，土要鬆，根才伸得開。", "這株我養了三年，今年終於有花苞了。"],'g.shui.dusk':["傍晚我掃落葉，順便看看有沒有蟲。", "天要暗了，阿財等一下會來挑水……我是說，來幫忙澆花。"],'g.shui.night':["夜裡池邊涼，魚都睡了。", "晚上我不太出來，花也要睡覺。"],'g.huo.dawn':["火剛生起來，要早點的話再等一下！", "一早要先把米泡上，粥才綿。"],'g.huo.morn':["上午備料，菜要洗三遍，阿荷！過來幫我！", "您來灶腳做什麼？油煙重，別沾一身味。"],'g.huo.noon':["開飯啦！今天的菜脯蛋煎得特別香。", "中午忙得腳不著地，您別擋在灶口。"],'g.huo.aft':["午後我醃菜脯，這缸要放到明年。", "甜粿正蒸著，掀蓋就塌，不能急。"],'g.huo.dusk':["晚飯快好了，再炒一盤青菜就開。", "阿財那傢伙又來偷吃，被我一鍋鏟敲回去。"],'g.huo.night':["宵夜要不要？我給您下碗麵線。", "明天的豆子我泡下去了，這樣豆漿才濃。"],'g.cai.dawn':["早！水缸我挑滿了，今天天熱，用得快。", "天剛亮，井水最涼，您要不要洗把臉？"],'g.cai.morn':["上午劈柴，火師說不夠燒。", "柴要劈細一點，火師才好起火。"],'g.cai.noon':["吃飯了吃飯了，我肚子早就在叫了。", "中午太熱，柴先放著，下午再劈。"],'g.cai.aft':["午後我修東西，哪扇門會叫，跟我說一聲。", "許總管說庫房的門軸要上油，我等一下去。"],'g.cai.dusk':["傍晚我去水池那邊坐一下……您知道的。", "水生叔的花要澆了，我多挑一擔過去。"],'g.cai.night':["夜裡我巡一圈院子，看看門有沒有關好。", "這麼晚了，您還不睡？我陪您走到廊下。"],'g.li.dawn':["Selamat pagi，您好早。我剛禮拜完。", "早，今天太陽好，衣服很快就會乾。"],'g.li.morn':["上午我在井邊洗衣服，水好冰。", "床單我每個禮拜換一次，今天輪到東廂。"],'g.li.noon':["中午了，我等一下回房禮拜。", "太陽大，我們家鄉這時候大家都在睡午覺。"],'g.li.aft':["午後我在摺衣服、補衣服，手不能停。", "這件是許總管的長衫，袖口磨破了，我幫他補。"],'g.li.dusk':["傍晚了，天邊好紅，像我家鄉的海邊。", "晚上我要寫信回家，弟弟說他考試考得很好。"],'g.li.night':["這麼晚了，您要早點休息。Selamat malam。", "我在想家……沒事，明天就好了。"],'g.he.dawn':["Xin chào！{稱呼}好早喔，我地板還沒掃完。", "早安！我今天比阿春姊早起喔！"],'g.he.morn':["上午我擦窗台，灰好多，咳咳。", "{稱呼}你看，這扇窗我擦得亮不亮？"],'g.he.noon':["好熱喔……我家鄉這時候大家都在睡午覺。", "吃飯了！火師今天有煎粿，我最喜歡！"],'g.he.aft':["午後我刷浴室，地板滑，你走路小心。", "阿春姊說，下午偷懶會被玉姨看到。"],'g.he.dusk':["傍晚了，我等一下要去跟阿春姊學寫字。", "{稱呼}，你看天邊，好漂亮。"],'g.he.night':["{稱呼}還沒睡喔？我也睡不著，在想我妹妹。", "阿莉姊在寫信，我在等她唸給我聽。"],'g.fu.dawn':["{稱呼}早。墨我一早就磨好了。", "早。我先把書桌擦乾淨。"],'g.fu.morn':["上午我撣書架上的灰，這幾本線裝書最怕潮。", "{稱呼}，昨天那本我夾了書籤。"],'g.fu.noon':["中午了，我先把書收好再去吃飯。", "許總管說，吃飯不可以看書。"],'g.fu.aft':["下午上課，今天要臨〈九成宮〉。", "我的「之」字還是寫不好……"],'g.fu.dusk':["天要暗了，我去點燈。", "阿來又跑去灶腳了，等一下又要被唸。"],'g.fu.night':["（小聲）{稱呼}晚安。", "我……我有點怕黑，可以點著燈再睡嗎？"],'g.lai.dawn':["{稱呼}早！我掃完院子了！你看！", "早！我今天第一個起床……第二個。"],'g.lai.morn':["{稱呼}！要不要喝茶？我跑得很快喔！", "許總管又叫我去跑腿，我一下就回來！"],'g.lai.noon':["吃飯了！我要吃三碗！", "{稱呼}，火師今天做什麼？你知道嗎？"],'g.lai.aft':["下午上課……好睏喔，算數我會，背書不會。", "{稱呼}，我問你喔，月亮為什麼會跟著人走？"],'g.lai.dusk':["我跟阿福去點燈！我點左邊，他點右邊！", "阿春阿姨在找我，你沒看到我喔！"],'g.lai.night':["{稱呼}晚安……（打呵欠）", "我還不想睡，可以再玩一下嗎？"],'w.yu.rain':["下雨了，門邊石頭滑，進門慢些。", "雨大，先在簷下站一下吧。"],'w.yu.hot':["熱死了，您喝口水，別中暑。", "這種天，門口的石頭燙腳。"],'w.yu.cold':["冷喔，您多穿一件。", "風從門縫灌進來，我加了一件棉襖。"],'w.xu.rain':["下雨了，我讓阿財去看看屋頂有沒有漏。", "雨天濕氣重，書要收好。"],'w.xu.hot':["天熱，我叫阿春多備些涼茶。", "這麼熱，下午就讓書僮少上一堂。"],'w.xu.cold':["天冷，晚上我讓大家多加一床被。", "冷天，火師會煮點熱湯。"],'w.chun.rain':["下雨天喝熱茶最好，暖胃。", "雨天泡茶，香氣比較沉。"],'w.chun.hot':["這麼熱，我泡一壺冷泡茶給您。", "天熱，茶要泡淡一點。"],'w.chun.cold':["冷天喝東方美人，喝了身子暖。", "天冷，手都冰了，茶杯先燙過。"],'w.shui.rain':["這場雨好，省我挑兩擔水。", "雨打花，可惜了那幾朵剛開的。"],'w.shui.hot':["太熱了，花都垂頭了，傍晚要多澆。", "熱天要遮陰，嫩芽會曬焦。"],'w.shui.cold':["天冷，錦鯉吃得少，飼料撒一點就好。", "冷天不換盆，根會受凍。"],'w.huo.rain':["下雨天柴濕，火不好生，阿財！柴！", "雨天吃熱粥最好。"],'w.huo.hot':["灶前熱得像蒸籠，我都快被蒸熟了。", "天熱，我煮了綠豆湯，冰在井裡。"],'w.huo.cold':["天冷，灶腳最暖，您要不要進來烤烤手？", "冷天要燉一鍋湯，大家喝了暖。"],'w.cai.rain':["下雨了，我去看看水缸有沒有滿出來。", "雨天不能劈柴，我去修東西。"],'w.cai.hot':["熱死了，挑一擔水就一身汗。", "這麼熱，我去井邊沖個水。"],'w.cai.cold':["天冷，井水反而溫溫的。", "冷天劈柴最舒服，劈兩下就熱了。"],'w.li.rain':["下雨了，衣服收不及……又要重洗了。", "雨季在我家鄉更長，下起來像倒水。"],'w.li.hot':["這麼熱，衣服一下子就乾了，真好。", "熱天跟我家鄉一樣，我習慣了。"],'w.li.cold':["台灣的冬天好冷喔，我家鄉沒有冬天。", "冷天洗衣服，手都紅了。"],'w.he.rain':["下雨了！地板又要擦了……", "我家鄉下雨的時候，會聽到青蛙一直叫。"],'w.he.hot':["好熱喔，我想吃剉冰。", "熱到我頭髮都黏在脖子上了。"],'w.he.cold':["好冷！阿莉姊借我一件外套。", "冷天擦地，手都僵了。"],'w.fu.rain':["下雨了，書要收進來，不然會潮。", "雨天適合讀書，很安靜。"],'w.fu.hot':["天熱，墨乾得好快。", "好熱，汗會滴到紙上。"],'w.fu.cold':["天冷，硯台的墨會結冰嗎？", "冷天手僵，字都寫歪了。"],'w.lai.rain':["下雨了！我可以踩水嗎？", "雨天不用掃院子，太好了！"],'w.lai.hot':["好熱，我想去井邊玩水。", "熱到不想上課……"],'w.lai.cold':["好冷，我要穿兩件衣服。", "冷天的火師點心特別好吃！"],'k.yu':["我在看門，誰來誰走都記著。", "掃門埕，順便看看信來了沒有。"],'k.xu':["在記帳。這個月茶葉用得多了些。", "在排明天的事，誰做什麼，一樣一樣寫下來。"],'k.chun':["在泡茶、洗茶具，閒下來就練字。", "在揀茶葉，黃的、碎的都要挑出來。"],'k.shui':["在照顧花，一天不看就不放心。", "在剪枝，剪對了明年花更多。"],'k.huo':["煮飯啊！不然我在這裡做什麼？", "在醃菜脯，這缸要放到明年。"],'k.cai':["挑水、劈柴，什麼粗活都是我。", "在修門，那扇門一開就叫，吵死人。"],'k.li':["洗衣服、收衣服、補衣服，還有換床單。", "在補毛巾，浴室那邊用得快。"],'k.he':["掃地、擦東西、刷浴室，一整天都在動。", "在擦窗台，你看，亮不亮？"],'k.fu':["磨墨、撣灰、整理書。", "在抄書，許總管說抄一遍勝讀十遍。"],'k.lai':["掃院子、跑腿、端茶！我最忙了！", "剛幫許總管送東西，現在要去掃院子。"],'b.yu':["頭家，今天有兩封信，我放在書房桌上了。", "頭家回來啦，門我替您關好。"],'b.xu':["頭家，這個月的帳我理好了，您過目。", "頭家有什麼吩咐，儘管說。"],'b.chun':["頭家，今天想喝什麼茶？我給您泡。", "頭家，阿來最近有沒有乖？您跟我說。"],'b.shui':["頭家，書房那瓶花我早上換過了。", "頭家，錦鯉長大不少，您有空來池邊看看。"],'b.huo':["頭家，晚上想吃什麼？跟我說，我給您做。", "頭家您太瘦了，多吃一碗！"],'b.cai':["頭家，有什麼粗活儘管叫我。", "頭家，庫房的門我修好了，不會再叫了。"],'b.li':["頭家，您的衣服我洗好、燙好了，放在房裡。", "頭家，Terima kasih，謝謝您讓我在這裡工作。"],'b.he':["頭家！你又來偷看我掃地喔？", "頭家，我今天學會寫「謝謝」了，謝謝頭家！"],'b.fu':["頭家，我……我想跟頭家一樣讀很多書。", "頭家，昨天的字我寫了十遍，您看看。"],'b.lai':["頭家頭家！你要不要聽我背九九乘法？", "頭家，你有沒有帶糖？"],'praise.yu':["哎，有什麼好誇的，做了一輩子了。", "您嘴真甜。"],'praise.xu':["不敢當，分內的事。", "頭家過獎了……這帳我再對一遍。"],'praise.chun':["真的嗎？那我明天再泡好一點。", "您喜歡就好，我再給您斟一杯。"],'praise.shui':["（不好意思地笑）花自己會長，我只是幫個忙。", "您喜歡的話，我剪一枝給您。"],'praise.huo':["那當然！我火師的手藝，台南府城都有名。", "好吃就多吃點，別光嘴上說。"],'praise.cai':["嘿嘿……我力氣大而已。", "真的？那我明天多劈一點。"],'praise.li':["Terima kasih，謝謝您。", "您這樣說，我很開心。"],'praise.he':["真的嗎？我會更努力的！", "嘻嘻，那你等一下別再踩我的地板喔。"],'praise.fu':["（臉紅）謝、謝謝……", "我、我會更努力的。"],'praise.lai':["我就說我最厲害！", "那可以給我一顆糖嗎？"],'rest.yu':["不累，坐一下就好。您也歇著。", "老了，站久腿酸，謝謝您。"],'rest.xu':["事情做完再歇，謝謝關心。", "好，我把這頁對完就坐一下。"],'rest.chun':["謝謝，我泡完這壺就坐一下。", "您也坐，我給您斟茶。"],'rest.shui':["看著花就不累。", "好，我在樹下坐一下……阿財等一下會送水來。"],'rest.huo':["累什麼！灶火一停飯就涼了！", "好啦好啦，我坐一下，就一下。"],'rest.cai':["不累不累，我身體壯。", "那我去水池那邊坐一下……"],'rest.li':["謝謝您關心，我還好。", "好，我把這件摺完就休息。"],'rest.he':["真的可以休息嗎？玉姨看到會唸我……", "好耶！那我去找阿春姊聊天！"],'rest.fu':["我不累，書還沒抄完。", "好……那我坐一下下就好。"],'rest.lai':["我不累！我還可以跑十圈！", "可以休息？那我去找火師拿點心！"],'s.yu.1':["我十六歲就出來幫傭，在艋舺一戶做布莊的人家，一做就是十幾年。", ""],'s.yu.2':["後來嫁了人，他是撐渡船的，人很老實。可惜好命不長，三十歲那年就走了。", ""],'s.yu.3':["沒有孩子，我就一個人。是許總管的上一任帶我來這裡看門的，算算也三十年了。", ""],'s.yu.4':["這宅子裡每個人進門，都是我開的門。看著他們來，我心裡就踏實。", ""],'s.yu.end':["我的事就這些了，老人家的故事，聽聽就好。", ""],'s.xu.1':["我家在鹿港，祖父是秀才。到我父親那一輩，生意失敗，家裡一下子就散了。", ""],'s.xu.2':["我公學校畢業，本來想再讀，家裡供不起，就出來當帳房。", ""],'s.xu.3':["來這宅子快二十年了，從帳房做到總管。宅裡每一筆帳、每一個人，我都放在心上。", ""],'s.xu.4':["阿福那孩子，跟我小時候很像。所以我對他嚴，是盼他將來比我有出息。", ""],'s.xu.end':["我的事就這樣了。您若想知道宅裡別的事，再問我。", ""],'s.chun.1':["我們大溪家裡是做茶的，我還不會走路就在茶簍旁邊爬。", ""],'s.chun.2':["我丈夫是跑船的，有一年出海，就沒有回來。那年我二十六歲。", ""],'s.chun.3':["後來我出來做事，帶著姊姊的孩子阿來。他皮是皮，心是好的。", ""],'s.chun.4':["許總管教我寫字記帳。我想，有一天要是能開一間小茶行，就好了。", ""],'s.chun.end':["說了這麼多，茶都涼了，我給您換一杯。", ""],'s.shui.1':["我是宜蘭人，年輕時在日本人開的苗圃做工，什麼花木都學過一點。", ""],'s.shui.2':["那時候老闆叫我「ミズオ」，我到現在還會幾句日本話。", ""],'s.shui.3':["來這宅子以後，才有自己的院子可以種。這些花，都是我一株一株養起來的。", ""],'s.shui.4':["阿財……（停了一下）他來了以後，這院子比較不冷清了。", ""],'s.shui.end':["……我話多了。花該澆了。", ""],'s.huo.1':["我在台南的酒樓做了十五年，什麼大場面都見過。", ""],'s.huo.2':["後來酒樓太吵，天天喝酒划拳，我受不了，就出來了。", ""],'s.huo.3':["這裡吃素，剛來的時候我還不習慣。現在我做的素菜，比葷的還好吃！", ""],'s.huo.4':["阿財那傢伙……跟水生叔的事，我早就知道了。我嘴上虧他，其實替他高興。", ""],'s.huo.end':["好了好了，講這些做什麼，吃飯吃飯！", ""],'s.cai.1':["我家在雲林種田，兄弟多，田不夠分，十八歲就出來做工。", ""],'s.cai.2':["挑過磚、扛過米，什麼粗活都做過。來這裡以後，才算有個家。", ""],'s.cai.3':["水生叔……（搔頭）他對我很好。我們……這幾年一直在一起。", ""],'s.cai.4':["頭家，謝謝您讓我們在這裡安安心心過日子。我是說真的。", ""],'s.cai.end':["我嘴笨，就說這麼多。", ""],'s.li.1':["我家在日惹附近的村子，門口有一棵大芒果樹，小時候我常爬上去。", ""],'s.li.2':["我爸爸很早就過世了，我是老大，弟弟妹妹要讀書，我就出來工作。", ""],'s.li.3':["我在雅加達幫傭過三年，那家人很兇。來這裡以後，大家對我都好好。", ""],'s.li.4':["等弟弟妹妹讀完書，我想回家開一間小店，賣我媽媽教我的糕點。", ""],'s.li.end':["謝謝您聽我說這些。", ""],'s.he.1':["我家在南定，種稻子的。我是老二，上面一個哥哥，下面一個妹妹。", ""],'s.he.2':["我高中畢業就出來了，因為妹妹很會讀書，我想讓她繼續讀。", ""],'s.he.3':["剛來台灣的時候，一句中文都不會，每天晚上都偷偷哭。", ""],'s.he.4':["現在不會了，有阿春姊、阿莉姊、玉姨……還有你。以後我要回去開裁縫店！", ""],'s.he.end':["說完了！換你說你的事！", ""],'s.fu.1':["我家在鹿港，我爸爸在我七歲的時候生病走了。", ""],'s.fu.2':["媽媽身體不好，就把我送來許總管這裡。剛來的時候，我每天都想家。", ""],'s.fu.3':["許總管很嚴，可是他會半夜幫我蓋被子。他以為我不知道。", ""],'s.fu.4':["我想讀很多書，以後當先生，回鹿港教小孩子寫字。", ""],'s.fu.end':["……我說完了。", ""],'s.lai.1':["我家在桃園鄉下，有七個兄弟姊妹，我排第五！", ""],'s.lai.2':["家裡常常吃不飽，阿春阿姨就把我帶來這裡。這裡每天都吃得好飽！", ""],'s.lai.3':["我最喜歡火師，他會偷偷給我點心。不要跟阿春阿姨說喔！", ""],'s.lai.4':["以後我要當生意人，賺很多錢，買一間大房子給我媽媽住！", ""],'s.lai.end':["沒了！我的故事都說完了！", ""],'sup.shui':["（愣了一下，眼眶有點紅）……謝謝頭家。有您這句話，我們就安心了。", "頭家這樣說……我跟阿財，會好好過日子的。"],'sup.cai':["（抓抓頭，笑得很開心）頭家……謝謝您！我是說真的！", "我會好好照顧水生叔的。謝謝頭家。"],'p.shui_cai.1':["阿財，天冷了，晚上多穿一件。", "知道啦，你自己也是，別又在院子裡站到半夜。"],'p.shui_cai.2':["這擔水是澆花的？誰叫你多挑的。", "順路嘛。你那盆蘭花，今天看起來精神多了。"],'p.shui_cai.3':["你的手又刮傷了，過來我看看。", "小傷啦……你那瓶藥膏借我抹一下就好。"],'p.huo_cai.1':["阿財！你又偷吃！那盤是留給頭家的！", "我只吃一塊……好吃嘛，火師的手藝最好。"],'p.huo_cai.2':["柴劈這麼粗，我怎麼起火？", "好好好，我再劈細一點，火師大人。"],'p.huo_cai.3':["今晚是不是又要去水池那邊「坐一下」？", "你、你小聲一點啦！"],'p.chun_he.1':["阿荷，這個字是「荷」，草字頭，下面一個「何」。", "荷……荷……阿春姊，我寫對了嗎？"],'p.chun_he.2':["阿春姊，越南話的「謝謝」是 cảm ơn！", "甘……甘恩？我說得對嗎？"],'p.chun_he.3':["別理他們逗你，他們是喜歡你才逗你。", "嗯……那我明天就不生氣了。"],'p.li_he.1':["阿荷，你在想家嗎？", "嗯……我想我妹妹。阿莉姊，你也會想家嗎？"],'p.li_he.2':["你看，這是我弟弟的照片，他長高了。", "好帥喔！我妹妹也寄照片來了，你看！"],'p.li_he.3':["今天晚上我做一點家鄉的糕點給你吃。", "真的嗎？阿莉姊最好了！"],'p.xu_fu.1':["阿福，昨天教的那一章，背給我聽。", "學而時習之，不亦說乎……有朋自遠方來……"],'p.xu_fu.2':["字寫得比上個月好，可是「之」字還是太扁。", "是……我再寫十遍。"],'p.xu_fu.3':["晚上早點睡，別點燈看書看到半夜。", "……是，許總管。"],'p.xu_lai.1':["阿來，七乘八是多少？", "五十六！"],'p.xu_lai.2':["那〈三字經〉第二句呢？", "呃……人之初……性……性……"],'p.xu_lai.3':["又跑去灶腳了？阿春找你找半天。", "我、我是去幫火師拿柴的！"],'p.yu_xu.1':["許總管，今天送菜的換了一個新人，眼生得很。", "我記下了，明天我去問問。"],'p.yu_xu.2':["玉姨，門口那盆桂花，是不是該換盆了？", "我叫水生看過了，他說等入秋。"],'p.yu_xu.3':["這宅子，我們兩個老的還能顧幾年。", "顧得一天是一天，有這群孩子在，熱鬧。"],'p.lai_huo.1':["火師火師，今天有點心嗎？", "有你的頭啦！去去去，別擋路……喏，拿去，不要說是我給的。"],'p.lai_huo.2':["火師，你以前在台南真的是大廚嗎？", "那當然！台南府城誰不知道我黃金火！"],'p.lai_huo.3':["這個好香！是什麼？", "醃了三個月的菜脯，你敢偷吃就死定了。"],'p.lai_he.1':["阿荷姊姊，越南有沒有下雪？", "沒有啦，越南很熱，跟台灣一樣。"],'p.lai_he.2':["阿荷姊姊，你可以教我說越南話嗎？", "好啊，「你好」是 xin chào。"],'p.lai_he.3':["阿荷姊姊，你為什麼要綁辮子？", "因為這樣掃地頭髮才不會掉下來啊，笨蛋。"],'ui.chat':["閒聊", ""],'ui.ask':["問事情", ""],'ui.care':["關心", ""],'ui.order':["吩咐", ""],'ui.back':["返回", ""],'ui.today2':["今天怎麼樣", ""],'ui.weather':["天氣如何", ""],'ui.story':["聊聊你自己", ""],'ui.busy':["在忙什麼", ""],'ui.menu':["今天吃什麼", ""],'ui.praise':["你做得真好", ""],'ui.rest':["累不累？休息一下", ""],'ui.sup':["我替你們高興", ""],'ui.boss':["（頭家）有什麼要跟我說的？", ""],'ui.o.call':["叫人過來", ""],'ui.o.blind':["收放這間的竹簾", ""],'ui.o.sweep':["打掃這裡", ""],'ui.o.sheet':["去換床單", ""],'ui.o.flower':["剪一枝花插瓶", ""],'ui.o.ink':["去書房磨墨", ""],'ui.o.tea':["泡一壺茶來", ""],'ui.o.mail':["把信送到書房", ""],'ui.o.fix':["去修庫房的門", ""],'ui.o.come':["{稱呼}，您叫我？", ""],'ui.o.ok':["好，我這就去。", "是，馬上去。"],'ui.o.done':["{稱呼}，辦好了。", ""],'ask.menu':["下一頓是{餐}：{菜}。", ""],'ask.menuNone':["今天的菜還沒定，問火師吧。", ""],'plan.yu':["08:30-08:50 送信、17:40-17:55 點門燈", ""],'plan.xu':["09:00-09:20 巡宅、16:00-16:15 對菜單、20:00-20:20 考背書、22:05-22:35 巡夜", ""],'plan.chun':["06:40-06:55 供水、14:30-15:00 揀茶、17:40-17:55 點佛燈、19:30-20:00 教寫字、22:15-22:30 收佛燈", ""],'plan.shui':["09:00-09:20 插花、09:20-09:35 供花、11:00-11:15 餵魚、17:30-17:55 石階", ""],'plan.huo':["15:00-15:30 醃菜脯、21:00-21:20 泡豆子", ""],'plan.cai':["15:00-15:20 修門、17:30-17:55 石階、21:30-21:50 巡院", ""],'bio.yu':["五十八歲・守門", "出身：艋舺人，年輕時在大戶人家幫傭，丈夫早逝，沒有孩子；在宅裡最久，比許總管還早來。\n外表：瘦小，灰白頭髮挽成髻，深色大裾衫，拿竹掃帚。\n個性：話少、眼尖、心細，門口來往的人都記得；嘴上客氣，其實誰都看得透。\n關係：把阿荷當孫女疼；水生叔和阿財的事她最早知道，有人說閒話，一句就擋回去。"],'bio.xu':["五十二歲・管家", "出身：鹿港讀書人家，公學校畢業，讀過漢文私塾；家道中落後來宅裡當帳房，一路做到總管。\n外表：高瘦，圓框眼鏡，長衫，手上常拿帳簿。\n個性：一絲不苟、規矩多，但很護自己人；嘴上嚴，其實會偷偷塞零用錢給書僮。\n關係：阿福是他遠房親戚的孩子，對他最嚴也最疼；教阿春記帳；宅裡誰有事，他出面擔著。"],'bio.chun':["三十五歲・茶房", "出身：桃園大溪人，家裡做茶，從小會泡茶；丈夫出海沒回來，她出來工作。姊姊嫁到楊家，生了阿來。\n外表：圓臉，短髮夾在耳後，淺藍衫，常端著茶盤。\n個性：溫和、勤快、好學，跟許總管學記帳寫字；是宅裡的大姊，大家有心事都找她。\n關係：阿荷的乾姊姊，教她中文，阿荷受欺負時第一個站出來；管外甥阿來管得很嚴。"],'bio.shui':["五十歲・庭園", "出身：宜蘭鄉下人，年輕時在日本人的苗圃做過工，懂花木，會幾句日語。\n外表：黑瘦，戴斗笠，挽起褲管，腰上掛剪刀。\n個性：安靜、慢條斯理，對花比對人有耐心，看到花開會像孩子一樣高興。\n關係：跟阿財在一起，已經好幾年，兩人低調，宅裡的人都知道，也都護著他們。"],'bio.huo':["四十六歲・廚房", "出身：台南人，在台南酒樓當過大廚，嫌酒樓太吵，來宅裡掌灶；拿手的是素食台菜，甜粿遠近有名。\n外表：壯碩，光頭，白圍裙，袖子捲起，手臂上有燙傷的疤。\n個性：嗓門大、刀子嘴豆腐心，罵人兇，飯一定替每個人留著。\n關係：跟阿財是好兄弟，天天抬槓搶菜吃；替阿財和水生叔高興，嘴上卻愛虧。"],'bio.cai':["三十二歲・挑水劈柴", "出身：雲林農家老三，家裡田不夠分，十八歲就出來做工；力氣大，能挑能扛。\n外表：高壯，曬得黝黑，短褂繫腰巾，肩上常挑著扁擔。\n個性：老實、憨直，話不多但手腳勤，看到誰忙都去幫一把。\n關係：跟水生叔在一起，挑水時總多挑一擔去澆院子的花；跟火師是好兄弟。"],'bio.li':["三十四歲・洗衣", "出身：印尼中爪哇日惹附近的村子，家中老大；父親早逝，兩個弟妹在讀中學，靠她每月寄錢回去；來台灣前在雅加達幫傭三年。\n外表：中等身材，素色頭巾，深藍工作衫，袖子捲起。\n個性：沉穩、愛乾淨、有條理，話不多但很會照顧人，笑起來眼睛彎彎的。穆斯林，每天在房裡禮拜。\n關係：跟阿荷同房，兩個異鄉人互相照應；敬重玉姨，常幫阿春整理茶具。"],'bio.he':["十八歲・打掃", "出身：越南北部南定省，家裡種稻，她是老二；高中畢業就出來工作，想存錢讓妹妹讀書，以後回去開小裁縫店。來台灣不到一年。\n外表：瘦高，長髮編成一條辮子，淺褐工作衫，口袋插一塊抹布。\n個性：活潑、手腳快、有點孩子氣，愛哼家鄉的歌，手巧會補衣服；被逗會回嘴，生氣也很快就消。\n關係：阿春的乾妹妹，玉姨把她當孫女疼，跟阿莉同房，阿來最愛纏著她。"],'bio.fu':["十三歲・書僮", "出身：許總管遠房親戚的孩子，鹿港人；父親早逝，母親身體不好，十一歲時送來宅裡做事兼讀書。\n外表：瘦小，短髮，灰藍短衫配黑褲，常拿著拂塵或抱著線裝書。\n個性：安靜、細心，字寫得好，看書會忘了時間；膽子小，怕黑，也怕許總管。\n關係：許總管對他最嚴也最疼；跟阿來一動一靜，阿來闖禍時常替他頂著；很崇拜頭家。"],'bio.lai':["十二歲・書僮", "出身：阿春姊姊的兒子，桃園鄉下人；家裡孩子多，阿春把他帶來宅裡，讓他有飯吃、有書讀。\n外表：圓臉，曬得黑黑的，土黃短衫，跑起來很快。\n個性：好動、嘴甜、愛問問題，算數很好，背書卻常背錯；最怕阿春阿姨生氣。\n關係：阿春是他阿姨；常被許總管叫去跑腿；黏著阿荷問東問西，愛去灶腳討火師的點心。"],'who.li':["Sri Rahayu（斯莉・拉哈尤）", "阿莉"],'who.he':["Nguyễn Thị Thu Hà（阮氏秋荷）", "阿荷"],'who.fu':["江萬福", "阿福"],'who.lai':["楊來", "阿來"],'boss.name':["許原綸", ""],'boss.title':["頭家", "客人"],'kids.times':["05:30,21:30", ""],'plan.li':["05:00 禮拜、05:20 收衣、06:00 洗衣、07:00 曬衣、07:30 摺衣、09:00 縫補、10:00 換床單、10:40 補毛巾、11:20 燙衣、12:30 禮拜、12:45 休息、13:30 摺衣、14:30 收衣、15:00 烘衣、15:30 禮拜、15:45 燙衣、16:40 摺衣、17:40 禮拜、18:30 幫忙茶具、20:00 禮拜、20:20 聊天", ""],'plan.he':["05:00 掃地、07:30 擦拭、09:30 掃三進、12:30 聊天、13:30 浴室、15:30 幫廚、18:30 補衣、19:30 學寫字、20:00 乘涼、20:30 聊天", ""],'plan.fu':["05:30 磨墨、06:30 茶室、07:30 撣塵、09:30 茶室、10:30 撣塵、12:30 午睡、13:30 上課、16:30 整理書房、17:30 點燈、18:30 溫書、20:30 梳洗", ""],'plan.lai':["05:30 掃院、06:30 茶室、07:30 跑腿、08:30 茶室、10:00 跑腿、11:00 餵魚、11:15 掃院、12:30 午睡、13:30 上課、16:30 掃院、17:15 收茶具、17:30 點燈、18:30 溫書、20:30 梳洗", ""],'li.talk':["{稱呼}，Selamat pagi！有要洗的衣服，放在門口的籃子就好。", "{稱呼}好。今天太陽好，衣服很快就乾。"],'li.home':["我家在日惹附近的村子，門口有一棵大芒果樹。弟弟妹妹都在讀中學，我每個月寄錢回去。", "我們那裡雨季很長，下起雨來像倒水一樣。想家的時候，我就寫信。"],'li.wash':["有啊，{稱呼}換下來的我都會收。床單我每個禮拜換一次。", "毛巾洗好了，浴室那邊我等一下就補。"],'li.pray':["（阿莉輕聲說）等我一下，禮拜完就來。", "（她比了個「等一下」的手勢，繼續禮拜。）"],'he.hi':["Xin chào！{稱呼}你又來偷懶喔？", "{稱呼}你今天的衣服好好看……是玉姨幫你挑的吧？"],'he.talk':["{稱呼}，什麼事？我地板還沒擦完喔。", "{稱呼}叫我？我在忙啦——好啦好啦，你說。"],'he.t1':["阿荷，剛剛你說要去「擦廁所」，是要去「查廁所」吧？", "笑她說錯字"],'he.r1':["哎呀！是擦啦擦啦！……好像兩個都對？（她自己先笑出來）", "你中文那麼好，那你說越南話給我聽啊。說 cảm ơn，說說看！"],'he.t2':["你剛剛唱的是哪首？怎麼聽起來像貓在叫。", "笑她唱歌走音"],'he.r2':["這是我們家鄉的歌，你不懂啦！（她故意唱得更大聲）", "那你唱一首啊，唱完我們來比。（她雙手抱胸等著）"],'he.t3':["（你把她口袋裡的抹布抽走。）", "搶她的抹布"],'he.r3':["還我！地板還沒擦完，等一下玉姨會唸我！", "好啊，你拿去，那這條走廊就給你擦。（她拍拍手就走了）"],'he.t4':["（你故意踩過她剛擦好的地方。）", "踩髒她擦好的地"],'he.r4':["我剛擦好的！（她瞪你一眼，又蹲下去重擦）", "你再這樣，我晚上就把你的茶泡得很苦。"],'he.t5':["阿花，過來一下。", "叫錯她的名字"],'he.r5':["我是阿荷！荷花的荷！不是花！", "好的，阿……阿什麼？阿傻？（她故意叫錯回來）"],'he.chat':["我妹妹今年考高中，我要存錢讓她讀書。以後我回去開一間小裁縫店。", "阿春姊教我寫中文，我現在會寫「荷」了，你看！"],'he.chatL':["閒聊", ""],'he.angry':["不跟你玩了！我去找阿春姊！", ""],'chun.defend':["{稱呼}，你又欺負阿荷了是不是？人家小姑娘做事很認真的。", "阿荷別理他。{稱呼}，你再鬧，晚上的點心就沒有了喔。"],'he.hum':["（阿荷坐在廊下，輕輕哼著家鄉的歌。）", ""],'fu.talk':["{稱呼}好。我在撣書架上的灰，這幾本線裝書我都排好了。", "{稱呼}，墨磨好了，要寫字隨時可以。"],'fu.book':["在讀《論語》，許總管說每天要背一章。今天是「學而時習之」。", "在臨帖，寫的是〈九成宮〉。我的「之」字總是寫不好。"],'fu.bookL':["在讀什麼書？", ""],'lai.talk':["{稱呼}！你要喝茶嗎？我跑得很快喔！", "{稱呼}，我問你喔，月亮為什麼會跟著人走？"],'lai.what':["許總管叫我去送東西，我一下就回來！", "我在掃院子，葉子掃不完，風一吹又掉下來。"],'lai.whatL':["你在做什麼？", ""],'lai.ask':["{稱呼}，一百減掉三十七是多少？……六十三！我算對了吧！", "{稱呼}，台北到台南要走幾天？坐火車呢？"],'lai.askL':["考考我", ""],'fu.call':["{稱呼}，來了！", "（揉著眼睛）{稱呼}……來了……"],'lai.call':["{稱呼}，來了！", "（打著呵欠）{稱呼}，我來了……"],'fu.bye':["是，{稱呼}。", ""],'lai.bye':["是，{稱呼}！我回去了。", ""],'fu.hi':["{稱呼}回來了！", ""],'lai.hi':["{稱呼}回來啦！要不要喝茶？", ""],'yu.boss':["頭家轉來啊！", "頭家轉來啊，外頭熱吧？"],'lai.teaL':["叫阿來泡茶", ""],'lai.teaGo':["好，我去跟阿春姊拿茶！", ""],'lai.tea':["{稱呼}，茶來了，小心燙。", ""],'kid.callL':["喚{名}", "讓{名}回去"],'kid.wait':["我們在外面等{稱呼}。", ""],'xu.call':["阿來，去把這個送到前面。", ""],'day.times':['05:00,22:40,23:20,24:00','傭人作息（臺北時間，逗號分開）：起床、女生洗澡、男生洗澡、熄燈'],'staff.sleep':['睡著了。','睡得正熟，別吵醒。'],'staff.bath':['在洗澡呢，晚點再說。','泡得正舒服。'],'alarm.msg':['鬧鐘：現在 {now}，明早 {wake} 響。',''],'alarm.ring':['鈴——鬧鐘響了，起床了。',''],'sauna.hud':['烤箱',''],'sauna.bolt':['門栓拉上了，燈慢慢亮起來，暖黃的光照滿整間。','門栓拉開了。'],'sauna.lock':['門從裡面栓住了。','門栓在裡面。'],'sauna.busy':['裡面有人在烤，等他們出來吧。',''],'sauna.remind':['已經烤十二分鐘了，出去喝口水、沖一下再進來吧。',''],'bath.sign':['女湯','男湯'],'bath.sign0':['湯',''],'blind.npc':['天亮了，玉姨（東側）和阿財（西側）走一圈，一扇一扇把竹簾捲起來。','熄燈了，玉姨和阿財走一圈，一扇一扇把竹簾放下來。'],
+  'edoor.msg':['推開門。','把門帶上。'],'door.msg':['抽開門栓，推開門。','關上門，插上門栓。'],'door.sleep':['裡面的人在休息，門關著。',''],'sdoor.msg':['拉開拉門。','拉上拉門。'],'blind.msg':['放下竹簾。','捲起竹簾。'],'boat.hello':['上了船，船家用腳划槳出發。坐著轉頭看風景；船會先停對岸萬善爺廟下的渡頭，再繞回宅前，船靠岸時起身就能下船。',''],'boat.arrive':['船靠了對岸的渡頭，停四十秒。起身下船，沿著坡道可以走上斗安街；回來時在這裡等船。',''],'boat.status':['在斗灣潭上遊船',''],'boat.wait':['船正在潭上，等它繞回渡頭再上。',''],'boat.far':['走到渡頭，船靠岸時再點船。',''],'boat.full':['這艘船坐滿了，等下一艘。',''],'boat.leave':['船要開了。',''],'boat.jetty':['渡頭。兩艘小舢舨沿著斗灣潭繞一圈，在對岸萬善爺廟下的渡頭停一下，再從東邊的石灰岩壁旁划回來，大約六分鐘；船靠岸時點船就能上去。',''],'g.yu.dawn':["天才亮，門埕的露水還沒乾，您走慢些。", "早。我剛把門閂拉開，風還涼。"],'g.yu.morn':["上午來的人多，送菜的、送信的，我都得記著。", "您來得正好，門埕剛掃過一遍。"],'g.yu.noon':["日頭正大，進廊下坐，別曬著。", "中午了，灶腳那邊要開飯了吧。"],'g.yu.aft':["午後人少，我才有空坐下補幾針。", "這時辰最睏，掃一掃才醒得過來。"],'g.yu.dusk':["天要暗了，我等一下就點門燈。", "傍晚風大，門口的葉子又落一地。"],'g.yu.night':["這麼晚了，路上暗，您當心門檻。", "夜裡我睡得淺，門外有聲音我都聽得到。"],'g.xu.dawn':["早。今天的事我昨晚都排好了，您放心。", "一日之計在於晨，帳我一早就對過了。"],'g.xu.morn':["上午我巡一遍宅子，看看門窗有沒有要修的。", "您有什麼要辦的，交代我就好。"],'g.xu.noon':["中午火師備了幾樣菜，您要不要一起吃？", "午飯後宅裡安靜，正好看書。"],'g.xu.aft':["午後書僮在上課，我等一下去看看。", "這時候我在對帳，數目不能錯一文。"],'g.xu.dusk':["傍晚了，我跟火師核一下明天的菜。", "天暗得快，阿福要去點燈了。"],'g.xu.night':["夜深了，門窗我都看過一遍，您早點歇息。", "這麼晚還沒睡？我叫阿春給您沏杯熱茶。"],'g.chun.dawn':["早，水剛燒開，第一泡茶最香。", "一早我先把茶具燙過一遍。"],'g.chun.morn':["上午喝包種好，清爽。您要不要來一杯？", "茶罐我剛補滿，您想喝哪一種？"],'g.chun.noon':["中午吃飽了，喝杯烏龍解膩。", "飯後一杯茶，人才不會睏。"],'g.chun.aft':["午後我在揀茶葉，黃的、碎的都要挑出來。", "這時候練字最好，許總管教的我都抄了三遍。"],'g.chun.dusk':["傍晚了，茶具要收一收，阿來又不知道跑哪去了。", "晚飯前喝淡一點，不然夜裡睡不著。"],'g.chun.night':["這麼晚了，我給您泡杯不傷胃的，好不好？", "我在教阿荷寫字，她今天會寫自己的名字了。"],'g.shui.dawn':["早上澆水最好，日頭一出來就曬乾了。", "露水重的時候，花最香。"],'g.shui.morn':["上午我剪枝，剪下來的嫩的還能插。", "您看那邊，今天又開了兩朵。"],'g.shui.noon':["中午太熱，不澆水，葉子會燙傷。", "日頭大，我在樹蔭下歇一下。"],'g.shui.aft':["午後換盆，土要鬆，根才伸得開。", "這株我養了三年，今年終於有花苞了。"],'g.shui.dusk':["傍晚我掃落葉，順便看看有沒有蟲。", "天要暗了，阿財等一下會來挑水……我是說，來幫忙澆花。"],'g.shui.night':["夜裡池邊涼，魚都睡了。", "晚上我不太出來，花也要睡覺。"],'g.huo.dawn':["火剛生起來，要早點的話再等一下！", "一早要先把米泡上，粥才綿。"],'g.huo.morn':["上午備料，菜要洗三遍，阿荷！過來幫我！", "您來灶腳做什麼？油煙重，別沾一身味。"],'g.huo.noon':["開飯啦！今天的菜脯蛋煎得特別香。", "中午忙得腳不著地，您別擋在灶口。"],'g.huo.aft':["午後我醃菜脯，這缸要放到明年。", "甜粿正蒸著，掀蓋就塌，不能急。"],'g.huo.dusk':["晚飯快好了，再炒一盤青菜就開。", "阿財那傢伙又來偷吃，被我一鍋鏟敲回去。"],'g.huo.night':["宵夜要不要？我給您下碗麵線。", "明天的豆子我泡下去了，這樣豆漿才濃。"],'g.cai.dawn':["早！水缸我挑滿了，今天天熱，用得快。", "天剛亮，井水最涼，您要不要洗把臉？"],'g.cai.morn':["上午劈柴，火師說不夠燒。", "柴要劈細一點，火師才好起火。"],'g.cai.noon':["吃飯了吃飯了，我肚子早就在叫了。", "中午太熱，柴先放著，下午再劈。"],'g.cai.aft':["午後我修東西，哪扇門會叫，跟我說一聲。", "許總管說庫房的門軸要上油，我等一下去。"],'g.cai.dusk':["傍晚我去水池那邊坐一下……您知道的。", "水生叔的花要澆了，我多挑一擔過去。"],'g.cai.night':["夜裡我巡一圈院子，看看門有沒有關好。", "這麼晚了，您還不睡？我陪您走到廊下。"],'g.li.dawn':["Selamat pagi，您好早。我剛禮拜完。", "早，今天太陽好，衣服很快就會乾。"],'g.li.morn':["上午我在井邊洗衣服，水好冰。", "床單我每個禮拜換一次，今天輪到東廂。"],'g.li.noon':["中午了，我等一下回房禮拜。", "太陽大，我們家鄉這時候大家都在睡午覺。"],'g.li.aft':["午後我在摺衣服、補衣服，手不能停。", "這件是許總管的長衫，袖口磨破了，我幫他補。"],'g.li.dusk':["傍晚了，天邊好紅，像我家鄉的海邊。", "晚上我要寫信回家，弟弟說他考試考得很好。"],'g.li.night':["這麼晚了，您要早點休息。Selamat malam。", "我在想家……沒事，明天就好了。"],'g.he.dawn':["Xin chào！{稱呼}好早喔，我地板還沒掃完。", "早安！我今天比阿春姊早起喔！"],'g.he.morn':["上午我擦窗台，灰好多，咳咳。", "{稱呼}你看，這扇窗我擦得亮不亮？"],'g.he.noon':["好熱喔……我家鄉這時候大家都在睡午覺。", "吃飯了！火師今天有煎粿，我最喜歡！"],'g.he.aft':["午後我刷浴室，地板滑，你走路小心。", "阿春姊說，下午偷懶會被玉姨看到。"],'g.he.dusk':["傍晚了，我等一下要去跟阿春姊學寫字。", "{稱呼}，你看天邊，好漂亮。"],'g.he.night':["{稱呼}還沒睡喔？我也睡不著，在想我妹妹。", "阿莉姊在寫信，我在等她唸給我聽。"],'g.fu.dawn':["{稱呼}早。墨我一早就磨好了。", "早。我先把書桌擦乾淨。"],'g.fu.morn':["上午我撣書架上的灰，這幾本線裝書最怕潮。", "{稱呼}，昨天那本我夾了書籤。"],'g.fu.noon':["中午了，我先把書收好再去吃飯。", "許總管說，吃飯不可以看書。"],'g.fu.aft':["下午上課，今天要臨〈九成宮〉。", "我的「之」字還是寫不好……"],'g.fu.dusk':["天要暗了，我去點燈。", "阿來又跑去灶腳了，等一下又要被唸。"],'g.fu.night':["（小聲）{稱呼}晚安。", "我……我有點怕黑，可以點著燈再睡嗎？"],'g.lai.dawn':["{稱呼}早！我掃完院子了！你看！", "早！我今天第一個起床……第二個。"],'g.lai.morn':["{稱呼}！要不要喝茶？我跑得很快喔！", "許總管又叫我去跑腿，我一下就回來！"],'g.lai.noon':["吃飯了！我要吃三碗！", "{稱呼}，火師今天做什麼？你知道嗎？"],'g.lai.aft':["下午上課……好睏喔，算數我會，背書不會。", "{稱呼}，我問你喔，月亮為什麼會跟著人走？"],'g.lai.dusk':["我跟阿福去點燈！我點左邊，他點右邊！", "阿春阿姨在找我，你沒看到我喔！"],'g.lai.night':["{稱呼}晚安……（打呵欠）", "我還不想睡，可以再玩一下嗎？"],'w.yu.rain':["下雨了，門邊石頭滑，進門慢些。", "雨大，先在簷下站一下吧。"],'w.yu.hot':["熱死了，您喝口水，別中暑。", "這種天，門口的石頭燙腳。"],'w.yu.cold':["冷喔，您多穿一件。", "風從門縫灌進來，我加了一件棉襖。"],'w.xu.rain':["下雨了，我讓阿財去看看屋頂有沒有漏。", "雨天濕氣重，書要收好。"],'w.xu.hot':["天熱，我叫阿春多備些涼茶。", "這麼熱，下午就讓書僮少上一堂。"],'w.xu.cold':["天冷，晚上我讓大家多加一床被。", "冷天，火師會煮點熱湯。"],'w.chun.rain':["下雨天喝熱茶最好，暖胃。", "雨天泡茶，香氣比較沉。"],'w.chun.hot':["這麼熱，我泡一壺冷泡茶給您。", "天熱，茶要泡淡一點。"],'w.chun.cold':["冷天喝東方美人，喝了身子暖。", "天冷，手都冰了，茶杯先燙過。"],'w.shui.rain':["這場雨好，省我挑兩擔水。", "雨打花，可惜了那幾朵剛開的。"],'w.shui.hot':["太熱了，花都垂頭了，傍晚要多澆。", "熱天要遮陰，嫩芽會曬焦。"],'w.shui.cold':["天冷，錦鯉吃得少，飼料撒一點就好。", "冷天不換盆，根會受凍。"],'w.huo.rain':["下雨天柴濕，火不好生，阿財！柴！", "雨天吃熱粥最好。"],'w.huo.hot':["灶前熱得像蒸籠，我都快被蒸熟了。", "天熱，我煮了綠豆湯，冰在井裡。"],'w.huo.cold':["天冷，灶腳最暖，您要不要進來烤烤手？", "冷天要燉一鍋湯，大家喝了暖。"],'w.cai.rain':["下雨了，我去看看水缸有沒有滿出來。", "雨天不能劈柴，我去修東西。"],'w.cai.hot':["熱死了，挑一擔水就一身汗。", "這麼熱，我去井邊沖個水。"],'w.cai.cold':["天冷，井水反而溫溫的。", "冷天劈柴最舒服，劈兩下就熱了。"],'w.li.rain':["下雨了，衣服收不及……又要重洗了。", "雨季在我家鄉更長，下起來像倒水。"],'w.li.hot':["這麼熱，衣服一下子就乾了，真好。", "熱天跟我家鄉一樣，我習慣了。"],'w.li.cold':["台灣的冬天好冷喔，我家鄉沒有冬天。", "冷天洗衣服，手都紅了。"],'w.he.rain':["下雨了！地板又要擦了……", "我家鄉下雨的時候，會聽到青蛙一直叫。"],'w.he.hot':["好熱喔，我想吃剉冰。", "熱到我頭髮都黏在脖子上了。"],'w.he.cold':["好冷！阿莉姊借我一件外套。", "冷天擦地，手都僵了。"],'w.fu.rain':["下雨了，書要收進來，不然會潮。", "雨天適合讀書，很安靜。"],'w.fu.hot':["天熱，墨乾得好快。", "好熱，汗會滴到紙上。"],'w.fu.cold':["天冷，硯台的墨會結冰嗎？", "冷天手僵，字都寫歪了。"],'w.lai.rain':["下雨了！我可以踩水嗎？", "雨天不用掃院子，太好了！"],'w.lai.hot':["好熱，我想去井邊玩水。", "熱到不想上課……"],'w.lai.cold':["好冷，我要穿兩件衣服。", "冷天的火師點心特別好吃！"],'k.yu':["我在看門，誰來誰走都記著。", "掃門埕，順便看看信來了沒有。"],'k.xu':["在記帳。這個月茶葉用得多了些。", "在排明天的事，誰做什麼，一樣一樣寫下來。"],'k.chun':["在泡茶、洗茶具，閒下來就練字。", "在揀茶葉，黃的、碎的都要挑出來。"],'k.shui':["在照顧花，一天不看就不放心。", "在剪枝，剪對了明年花更多。"],'k.huo':["煮飯啊！不然我在這裡做什麼？", "在醃菜脯，這缸要放到明年。"],'k.cai':["挑水、劈柴，什麼粗活都是我。", "在修門，那扇門一開就叫，吵死人。"],'k.li':["洗衣服、收衣服、補衣服，還有換床單。", "在補毛巾，浴室那邊用得快。"],'k.he':["掃地、擦東西、刷浴室，一整天都在動。", "在擦窗台，你看，亮不亮？"],'k.fu':["磨墨、撣灰、整理書。", "在抄書，許總管說抄一遍勝讀十遍。"],'k.lai':["掃院子、跑腿、端茶！我最忙了！", "剛幫許總管送東西，現在要去掃院子。"],'b.yu':["頭家，今天有兩封信，我放在書房桌上了。", "頭家回來啦，門我替您關好。"],'b.xu':["頭家，這個月的帳我理好了，您過目。", "頭家有什麼吩咐，儘管說。"],'b.chun':["頭家，今天想喝什麼茶？我給您泡。", "頭家，阿來最近有沒有乖？您跟我說。"],'b.shui':["頭家，書房那瓶花我早上換過了。", "頭家，錦鯉長大不少，您有空來池邊看看。"],'b.huo':["頭家，晚上想吃什麼？跟我說，我給您做。", "頭家您太瘦了，多吃一碗！"],'b.cai':["頭家，有什麼粗活儘管叫我。", "頭家，庫房的門我修好了，不會再叫了。"],'b.li':["頭家，您的衣服我洗好、燙好了，放在房裡。", "頭家，Terima kasih，謝謝您讓我在這裡工作。"],'b.he':["頭家！你又來偷看我掃地喔？", "頭家，我今天學會寫「謝謝」了，謝謝頭家！"],'b.fu':["頭家，我……我想跟頭家一樣讀很多書。", "頭家，昨天的字我寫了十遍，您看看。"],'b.lai':["頭家頭家！你要不要聽我背九九乘法？", "頭家，你有沒有帶糖？"],'praise.yu':["哎，有什麼好誇的，做了一輩子了。", "您嘴真甜。"],'praise.xu':["不敢當，分內的事。", "頭家過獎了……這帳我再對一遍。"],'praise.chun':["真的嗎？那我明天再泡好一點。", "您喜歡就好，我再給您斟一杯。"],'praise.shui':["（不好意思地笑）花自己會長，我只是幫個忙。", "您喜歡的話，我剪一枝給您。"],'praise.huo':["那當然！我火師的手藝，台南府城都有名。", "好吃就多吃點，別光嘴上說。"],'praise.cai':["嘿嘿……我力氣大而已。", "真的？那我明天多劈一點。"],'praise.li':["Terima kasih，謝謝您。", "您這樣說，我很開心。"],'praise.he':["真的嗎？我會更努力的！", "嘻嘻，那你等一下別再踩我的地板喔。"],'praise.fu':["（臉紅）謝、謝謝……", "我、我會更努力的。"],'praise.lai':["我就說我最厲害！", "那可以給我一顆糖嗎？"],'rest.yu':["不累，坐一下就好。您也歇著。", "老了，站久腿酸，謝謝您。"],'rest.xu':["事情做完再歇，謝謝關心。", "好，我把這頁對完就坐一下。"],'rest.chun':["謝謝，我泡完這壺就坐一下。", "您也坐，我給您斟茶。"],'rest.shui':["看著花就不累。", "好，我在樹下坐一下……阿財等一下會送水來。"],'rest.huo':["累什麼！灶火一停飯就涼了！", "好啦好啦，我坐一下，就一下。"],'rest.cai':["不累不累，我身體壯。", "那我去水池那邊坐一下……"],'rest.li':["謝謝您關心，我還好。", "好，我把這件摺完就休息。"],'rest.he':["真的可以休息嗎？玉姨看到會唸我……", "好耶！那我去找阿春姊聊天！"],'rest.fu':["我不累，書還沒抄完。", "好……那我坐一下下就好。"],'rest.lai':["我不累！我還可以跑十圈！", "可以休息？那我去找火師拿點心！"],'s.yu.1':["我十六歲就出來幫傭，在艋舺一戶做布莊的人家，一做就是十幾年。", ""],'s.yu.2':["後來嫁了人，他是撐渡船的，人很老實。可惜好命不長，三十歲那年就走了。", ""],'s.yu.3':["沒有孩子，我就一個人。是許總管的上一任帶我來這裡看門的，算算也三十年了。", ""],'s.yu.4':["這宅子裡每個人進門，都是我開的門。看著他們來，我心裡就踏實。", ""],'s.yu.end':["我的事就這些了，老人家的故事，聽聽就好。", ""],'s.xu.1':["我家在鹿港，祖父是秀才。到我父親那一輩，生意失敗，家裡一下子就散了。", ""],'s.xu.2':["我公學校畢業，本來想再讀，家裡供不起，就出來當帳房。", ""],'s.xu.3':["來這宅子快二十年了，從帳房做到總管。宅裡每一筆帳、每一個人，我都放在心上。", ""],'s.xu.4':["阿福那孩子，跟我小時候很像。所以我對他嚴，是盼他將來比我有出息。", ""],'s.xu.end':["我的事就這樣了。您若想知道宅裡別的事，再問我。", ""],'s.chun.1':["我們大溪家裡是做茶的，我還不會走路就在茶簍旁邊爬。", ""],'s.chun.2':["我丈夫是跑船的，有一年出海，就沒有回來。那年我二十六歲。", ""],'s.chun.3':["後來我出來做事，帶著姊姊的孩子阿來。他皮是皮，心是好的。", ""],'s.chun.4':["許總管教我寫字記帳。我想，有一天要是能開一間小茶行，就好了。", ""],'s.chun.end':["說了這麼多，茶都涼了，我給您換一杯。", ""],'s.shui.1':["我是宜蘭人，年輕時在日本人開的苗圃做工，什麼花木都學過一點。", ""],'s.shui.2':["那時候老闆叫我「ミズオ」，我到現在還會幾句日本話。", ""],'s.shui.3':["來這宅子以後，才有自己的院子可以種。這些花，都是我一株一株養起來的。", ""],'s.shui.4':["阿財……（停了一下）他來了以後，這院子比較不冷清了。", ""],'s.shui.end':["……我話多了。花該澆了。", ""],'s.huo.1':["我在台南的酒樓做了十五年，什麼大場面都見過。", ""],'s.huo.2':["後來酒樓太吵，天天喝酒划拳，我受不了，就出來了。", ""],'s.huo.3':["這裡吃素，剛來的時候我還不習慣。現在我做的素菜，比葷的還好吃！", ""],'s.huo.4':["阿財那傢伙……跟水生叔的事，我早就知道了。我嘴上虧他，其實替他高興。", ""],'s.huo.end':["好了好了，講這些做什麼，吃飯吃飯！", ""],'s.cai.1':["我家在雲林種田，兄弟多，田不夠分，十八歲就出來做工。", ""],'s.cai.2':["挑過磚、扛過米，什麼粗活都做過。來這裡以後，才算有個家。", ""],'s.cai.3':["水生叔……（搔頭）他對我很好。我們……這幾年一直在一起。", ""],'s.cai.4':["頭家，謝謝您讓我們在這裡安安心心過日子。我是說真的。", ""],'s.cai.end':["我嘴笨，就說這麼多。", ""],'s.li.1':["我家在日惹附近的村子，門口有一棵大芒果樹，小時候我常爬上去。", ""],'s.li.2':["我爸爸很早就過世了，我是老大，弟弟妹妹要讀書，我就出來工作。", ""],'s.li.3':["我在雅加達幫傭過三年，那家人很兇。來這裡以後，大家對我都好好。", ""],'s.li.4':["等弟弟妹妹讀完書，我想回家開一間小店，賣我媽媽教我的糕點。", ""],'s.li.end':["謝謝您聽我說這些。", ""],'s.he.1':["我家在南定，種稻子的。我是老二，上面一個哥哥，下面一個妹妹。", ""],'s.he.2':["我高中畢業就出來了，因為妹妹很會讀書，我想讓她繼續讀。", ""],'s.he.3':["剛來台灣的時候，一句中文都不會，每天晚上都偷偷哭。", ""],'s.he.4':["現在不會了，有阿春姊、阿莉姊、玉姨……還有你。以後我要回去開裁縫店！", ""],'s.he.end':["說完了！換你說你的事！", ""],'s.fu.1':["我家在鹿港，我爸爸在我七歲的時候生病走了。", ""],'s.fu.2':["媽媽身體不好，就把我送來許總管這裡。剛來的時候，我每天都想家。", ""],'s.fu.3':["許總管很嚴，可是他會半夜幫我蓋被子。他以為我不知道。", ""],'s.fu.4':["我想讀很多書，以後當先生，回鹿港教小孩子寫字。", ""],'s.fu.end':["……我說完了。", ""],'s.lai.1':["我家在桃園鄉下，有七個兄弟姊妹，我排第五！", ""],'s.lai.2':["家裡常常吃不飽，阿春阿姨就把我帶來這裡。這裡每天都吃得好飽！", ""],'s.lai.3':["我最喜歡火師，他會偷偷給我點心。不要跟阿春阿姨說喔！", ""],'s.lai.4':["以後我要當生意人，賺很多錢，買一間大房子給我媽媽住！", ""],'s.lai.end':["沒了！我的故事都說完了！", ""],'sup.shui':["（愣了一下，眼眶有點紅）……謝謝頭家。有您這句話，我們就安心了。", "頭家這樣說……我跟阿財，會好好過日子的。"],'sup.cai':["（抓抓頭，笑得很開心）頭家……謝謝您！我是說真的！", "我會好好照顧水生叔的。謝謝頭家。"],'p.shui_cai.1':["阿財，天冷了，晚上多穿一件。", "知道啦，你自己也是，別又在院子裡站到半夜。"],'p.shui_cai.2':["這擔水是澆花的？誰叫你多挑的。", "順路嘛。你那盆蘭花，今天看起來精神多了。"],'p.shui_cai.3':["你的手又刮傷了，過來我看看。", "小傷啦……你那瓶藥膏借我抹一下就好。"],'p.huo_cai.1':["阿財！你又偷吃！那盤是留給頭家的！", "我只吃一塊……好吃嘛，火師的手藝最好。"],'p.huo_cai.2':["柴劈這麼粗，我怎麼起火？", "好好好，我再劈細一點，火師大人。"],'p.huo_cai.3':["今晚是不是又要去水池那邊「坐一下」？", "你、你小聲一點啦！"],'p.chun_he.1':["阿荷，這個字是「荷」，草字頭，下面一個「何」。", "荷……荷……阿春姊，我寫對了嗎？"],'p.chun_he.2':["阿春姊，越南話的「謝謝」是 cảm ơn！", "甘……甘恩？我說得對嗎？"],'p.chun_he.3':["別理他們逗你，他們是喜歡你才逗你。", "嗯……那我明天就不生氣了。"],'p.li_he.1':["阿荷，你在想家嗎？", "嗯……我想我妹妹。阿莉姊，你也會想家嗎？"],'p.li_he.2':["你看，這是我弟弟的照片，他長高了。", "好帥喔！我妹妹也寄照片來了，你看！"],'p.li_he.3':["今天晚上我做一點家鄉的糕點給你吃。", "真的嗎？阿莉姊最好了！"],'p.xu_fu.1':["阿福，昨天教的那一章，背給我聽。", "學而時習之，不亦說乎……有朋自遠方來……"],'p.xu_fu.2':["字寫得比上個月好，可是「之」字還是太扁。", "是……我再寫十遍。"],'p.xu_fu.3':["晚上早點睡，別點燈看書看到半夜。", "……是，許總管。"],'p.xu_lai.1':["阿來，七乘八是多少？", "五十六！"],'p.xu_lai.2':["那〈三字經〉第二句呢？", "呃……人之初……性……性……"],'p.xu_lai.3':["又跑去灶腳了？阿春找你找半天。", "我、我是去幫火師拿柴的！"],'p.yu_xu.1':["許總管，今天送菜的換了一個新人，眼生得很。", "我記下了，明天我去問問。"],'p.yu_xu.2':["玉姨，門口那盆桂花，是不是該換盆了？", "我叫水生看過了，他說等入秋。"],'p.yu_xu.3':["這宅子，我們兩個老的還能顧幾年。", "顧得一天是一天，有這群孩子在，熱鬧。"],'p.lai_huo.1':["火師火師，今天有點心嗎？", "有你的頭啦！去去去，別擋路……喏，拿去，不要說是我給的。"],'p.lai_huo.2':["火師，你以前在台南真的是大廚嗎？", "那當然！台南府城誰不知道我黃金火！"],'p.lai_huo.3':["這個好香！是什麼？", "醃了三個月的菜脯，你敢偷吃就死定了。"],'p.lai_he.1':["阿荷姊姊，越南有沒有下雪？", "沒有啦，越南很熱，跟台灣一樣。"],'p.lai_he.2':["阿荷姊姊，你可以教我說越南話嗎？", "好啊，「你好」是 xin chào。"],'p.lai_he.3':["阿荷姊姊，你為什麼要綁辮子？", "因為這樣掃地頭髮才不會掉下來啊，笨蛋。"],'ui.chat':["閒聊", ""],'ui.ask':["問事情", ""],'ui.care':["關心", ""],'ui.order':["吩咐", ""],'ui.back':["返回", ""],'ui.today2':["今天怎麼樣", ""],'ui.weather':["天氣如何", ""],'ui.story':["聊聊你自己", ""],'ui.busy':["在忙什麼", ""],'ui.menu':["今天吃什麼", ""],'ui.praise':["你做得真好", ""],'ui.rest':["累不累？休息一下", ""],'ui.sup':["我替你們高興", ""],'ui.boss':["（頭家）有什麼要跟我說的？", ""],'ui.o.call':["叫人過來", ""],'ui.o.blind':["收放這間的竹簾", ""],'ui.o.sweep':["打掃這裡", ""],'ui.o.sheet':["去換床單", ""],'ui.o.flower':["剪一枝花插瓶", ""],'ui.o.ink':["去書房磨墨", ""],'ui.o.tea':["泡一壺茶來", ""],'ui.o.mail':["把信送到書房", ""],'ui.o.fix':["去修庫房的門", ""],'ui.o.come':["{稱呼}，您叫我？", ""],'ui.o.ok':["好，我這就去。", "是，馬上去。"],'ui.o.done':["{稱呼}，辦好了。", ""],'ask.menu':["下一頓是{餐}：{菜}。", ""],'ask.menuNone':["今天的菜還沒定，問火師吧。", ""],'plan.yu':["08:30-08:50 送信、17:40-17:55 點門燈", ""],'plan.xu':["09:00-09:20 巡宅、16:00-16:15 對菜單、20:00-20:20 考背書、22:05-22:35 巡夜", ""],'plan.chun':["06:40-06:55 供水、14:30-15:00 揀茶、17:40-17:55 點佛燈、19:30-20:00 教寫字、22:15-22:30 收佛燈", ""],'plan.shui':["09:00-09:20 插花、09:20-09:35 供花、11:00-11:15 餵魚、17:30-17:55 石階", ""],'plan.huo':["15:00-15:30 醃菜脯、21:00-21:20 泡豆子", ""],'plan.cai':["15:00-15:20 修門、17:30-17:55 石階、21:30-21:50 巡院", ""],'bio.yu':["五十八歲・守門", "出身：艋舺人，年輕時在大戶人家幫傭，丈夫早逝，沒有孩子；在宅裡最久，比許總管還早來。\n外表：瘦小，灰白頭髮挽成髻，深色大裾衫，拿竹掃帚。\n個性：話少、眼尖、心細，門口來往的人都記得；嘴上客氣，其實誰都看得透。\n關係：把阿荷當孫女疼；水生叔和阿財的事她最早知道，有人說閒話，一句就擋回去。"],'bio.xu':["五十二歲・管家", "出身：鹿港讀書人家，公學校畢業，讀過漢文私塾；家道中落後來宅裡當帳房，一路做到總管。\n外表：高瘦，圓框眼鏡，長衫，手上常拿帳簿。\n個性：一絲不苟、規矩多，但很護自己人；嘴上嚴，其實會偷偷塞零用錢給書僮。\n關係：阿福是他遠房親戚的孩子，對他最嚴也最疼；教阿春記帳；宅裡誰有事，他出面擔著。"],'bio.chun':["三十五歲・茶房", "出身：桃園大溪人，家裡做茶，從小會泡茶；丈夫出海沒回來，她出來工作。姊姊嫁到楊家，生了阿來。\n外表：圓臉，短髮夾在耳後，淺藍衫，常端著茶盤。\n個性：溫和、勤快、好學，跟許總管學記帳寫字；是宅裡的大姊，大家有心事都找她。\n關係：阿荷的乾姊姊，教她中文，阿荷受欺負時第一個站出來；管外甥阿來管得很嚴。"],'bio.shui':["五十歲・庭園", "出身：宜蘭鄉下人，年輕時在日本人的苗圃做過工，懂花木，會幾句日語。\n外表：黑瘦，戴斗笠，挽起褲管，腰上掛剪刀。\n個性：安靜、慢條斯理，對花比對人有耐心，看到花開會像孩子一樣高興。\n關係：跟阿財在一起，已經好幾年，兩人低調，宅裡的人都知道，也都護著他們。"],'bio.huo':["四十六歲・廚房", "出身：台南人，在台南酒樓當過大廚，嫌酒樓太吵，來宅裡掌灶；拿手的是素食台菜，甜粿遠近有名。\n外表：壯碩，光頭，白圍裙，袖子捲起，手臂上有燙傷的疤。\n個性：嗓門大、刀子嘴豆腐心，罵人兇，飯一定替每個人留著。\n關係：跟阿財是好兄弟，天天抬槓搶菜吃；替阿財和水生叔高興，嘴上卻愛虧。"],'bio.cai':["三十二歲・挑水劈柴", "出身：雲林農家老三，家裡田不夠分，十八歲就出來做工；力氣大，能挑能扛。\n外表：高壯，曬得黝黑，短褂繫腰巾，肩上常挑著扁擔。\n個性：老實、憨直，話不多但手腳勤，看到誰忙都去幫一把。\n關係：跟水生叔在一起，挑水時總多挑一擔去澆院子的花；跟火師是好兄弟。"],'bio.li':["三十四歲・洗衣", "出身：印尼中爪哇日惹附近的村子，家中老大；父親早逝，兩個弟妹在讀中學，靠她每月寄錢回去；來台灣前在雅加達幫傭三年。\n外表：中等身材，素色頭巾，深藍工作衫，袖子捲起。\n個性：沉穩、愛乾淨、有條理，話不多但很會照顧人，笑起來眼睛彎彎的。穆斯林，每天在房裡禮拜。\n關係：跟阿荷同房，兩個異鄉人互相照應；敬重玉姨，常幫阿春整理茶具。"],'bio.he':["十八歲・打掃", "出身：越南北部南定省，家裡種稻，她是老二；高中畢業就出來工作，想存錢讓妹妹讀書，以後回去開小裁縫店。來台灣不到一年。\n外表：瘦高，長髮編成一條辮子，淺褐工作衫，口袋插一塊抹布。\n個性：活潑、手腳快、有點孩子氣，愛哼家鄉的歌，手巧會補衣服；被逗會回嘴，生氣也很快就消。\n關係：阿春的乾妹妹，玉姨把她當孫女疼，跟阿莉同房，阿來最愛纏著她。"],'bio.fu':["十三歲・書僮", "出身：許總管遠房親戚的孩子，鹿港人；父親早逝，母親身體不好，十一歲時送來宅裡做事兼讀書。\n外表：瘦小，短髮，灰藍短衫配黑褲，常拿著拂塵或抱著線裝書。\n個性：安靜、細心，字寫得好，看書會忘了時間；膽子小，怕黑，也怕許總管。\n關係：許總管對他最嚴也最疼；跟阿來一動一靜，阿來闖禍時常替他頂著；很崇拜頭家。"],'bio.lai':["十二歲・書僮", "出身：阿春姊姊的兒子，桃園鄉下人；家裡孩子多，阿春把他帶來宅裡，讓他有飯吃、有書讀。\n外表：圓臉，曬得黑黑的，土黃短衫，跑起來很快。\n個性：好動、嘴甜、愛問問題，算數很好，背書卻常背錯；最怕阿春阿姨生氣。\n關係：阿春是他阿姨；常被許總管叫去跑腿；黏著阿荷問東問西，愛去灶腳討火師的點心。"],'who.li':["Sri Rahayu（斯莉・拉哈尤）", "阿莉"],'who.he':["Nguyễn Thị Thu Hà（阮氏秋荷）", "阿荷"],'who.fu':["江萬福", "阿福"],'who.lai':["楊來", "阿來"],'boss.name':["許原綸", ""],'boss.title':["頭家", "客人"],'kids.times':["05:30,21:30", ""],'plan.li':["05:00 禮拜、05:20 收衣、06:00 洗衣、07:00 曬衣、07:30 摺衣、09:00 縫補、10:00 換床單、10:40 補毛巾、11:20 燙衣、12:30 禮拜、12:45 休息、13:30 摺衣、14:30 收衣、15:00 烘衣、15:30 禮拜、15:45 燙衣、16:40 摺衣、17:40 禮拜、18:30 幫忙茶具、20:00 禮拜、20:20 聊天", ""],'plan.he':["05:00 掃地、07:30 擦拭、09:30 掃三進、12:30 聊天、13:30 浴室、15:30 幫廚、18:30 補衣、19:30 學寫字、20:00 乘涼、20:30 聊天", ""],'plan.fu':["05:30 磨墨、06:30 茶室、07:30 撣塵、09:30 茶室、10:30 撣塵、12:30 午睡、13:30 上課、16:30 整理書房、17:30 點燈、18:30 溫書、20:30 梳洗", ""],'plan.lai':["05:30 掃院、06:30 茶室、07:30 跑腿、08:30 茶室、10:00 跑腿、11:00 餵魚、11:15 掃院、12:30 午睡、13:30 上課、16:30 掃院、17:15 收茶具、17:30 點燈、18:30 溫書、20:30 梳洗", ""],'li.talk':["{稱呼}，Selamat pagi！有要洗的衣服，放在門口的籃子就好。", "{稱呼}好。今天太陽好，衣服很快就乾。"],'li.home':["我家在日惹附近的村子，門口有一棵大芒果樹。弟弟妹妹都在讀中學，我每個月寄錢回去。", "我們那裡雨季很長，下起雨來像倒水一樣。想家的時候，我就寫信。"],'li.wash':["有啊，{稱呼}換下來的我都會收。床單我每個禮拜換一次。", "毛巾洗好了，浴室那邊我等一下就補。"],'li.pray':["（阿莉輕聲說）等我一下，禮拜完就來。", "（她比了個「等一下」的手勢，繼續禮拜。）"],'he.hi':["Xin chào！{稱呼}你又來偷懶喔？", "{稱呼}你今天的衣服好好看……是玉姨幫你挑的吧？"],'he.talk':["{稱呼}，什麼事？我地板還沒擦完喔。", "{稱呼}叫我？我在忙啦——好啦好啦，你說。"],'he.t1':["阿荷，剛剛你說要去「擦廁所」，是要去「查廁所」吧？", "笑她說錯字"],'he.r1':["哎呀！是擦啦擦啦！……好像兩個都對？（她自己先笑出來）", "你中文那麼好，那你說越南話給我聽啊。說 cảm ơn，說說看！"],'he.t2':["你剛剛唱的是哪首？怎麼聽起來像貓在叫。", "笑她唱歌走音"],'he.r2':["這是我們家鄉的歌，你不懂啦！（她故意唱得更大聲）", "那你唱一首啊，唱完我們來比。（她雙手抱胸等著）"],'he.t3':["（你把她口袋裡的抹布抽走。）", "搶她的抹布"],'he.r3':["還我！地板還沒擦完，等一下玉姨會唸我！", "好啊，你拿去，那這條走廊就給你擦。（她拍拍手就走了）"],'he.t4':["（你故意踩過她剛擦好的地方。）", "踩髒她擦好的地"],'he.r4':["我剛擦好的！（她瞪你一眼，又蹲下去重擦）", "你再這樣，我晚上就把你的茶泡得很苦。"],'he.t5':["阿花，過來一下。", "叫錯她的名字"],'he.r5':["我是阿荷！荷花的荷！不是花！", "好的，阿……阿什麼？阿傻？（她故意叫錯回來）"],'he.chat':["我妹妹今年考高中，我要存錢讓她讀書。以後我回去開一間小裁縫店。", "阿春姊教我寫中文，我現在會寫「荷」了，你看！"],'he.chatL':["閒聊", ""],'he.angry':["不跟你玩了！我去找阿春姊！", ""],'chun.defend':["{稱呼}，你又欺負阿荷了是不是？人家小姑娘做事很認真的。", "阿荷別理他。{稱呼}，你再鬧，晚上的點心就沒有了喔。"],'he.hum':["（阿荷坐在廊下，輕輕哼著家鄉的歌。）", ""],'fu.talk':["{稱呼}好。我在撣書架上的灰，這幾本線裝書我都排好了。", "{稱呼}，墨磨好了，要寫字隨時可以。"],'fu.book':["在讀《論語》，許總管說每天要背一章。今天是「學而時習之」。", "在臨帖，寫的是〈九成宮〉。我的「之」字總是寫不好。"],'fu.bookL':["在讀什麼書？", ""],'lai.talk':["{稱呼}！你要喝茶嗎？我跑得很快喔！", "{稱呼}，我問你喔，月亮為什麼會跟著人走？"],'lai.what':["許總管叫我去送東西，我一下就回來！", "我在掃院子，葉子掃不完，風一吹又掉下來。"],'lai.whatL':["你在做什麼？", ""],'lai.ask':["{稱呼}，一百減掉三十七是多少？……六十三！我算對了吧！", "{稱呼}，台北到台南要走幾天？坐火車呢？"],'lai.askL':["考考我", ""],'fu.call':["{稱呼}，來了！", "（揉著眼睛）{稱呼}……來了……"],'lai.call':["{稱呼}，來了！", "（打著呵欠）{稱呼}，我來了……"],'fu.bye':["是，{稱呼}。", ""],'lai.bye':["是，{稱呼}！我回去了。", ""],'fu.hi':["{稱呼}回來了！", ""],'lai.hi':["{稱呼}回來啦！要不要喝茶？", ""],'yu.boss':["頭家轉來啊！", "頭家轉來啊，外頭熱吧？"],'lai.teaL':["叫阿來泡茶", ""],'lai.teaGo':["好，我去跟阿春姊拿茶！", ""],'lai.tea':["{稱呼}，茶來了，小心燙。", ""],'kid.callL':["喚{名}", "讓{名}回去"],'kid.wait':["我們在外面等{稱呼}。", ""],'xu.call':["阿來，去把這個送到前面。", ""],'day.times':['05:00,22:40,23:20,24:00','傭人作息（臺北時間，逗號分開）：起床、女生洗澡、男生洗澡、熄燈'],'staff.sleep':['睡著了。','睡得正熟，別吵醒。'],'staff.bath':['在洗澡呢，晚點再說。','泡得正舒服。'],'alarm.msg':['鬧鐘：現在 {now}，明早 {wake} 響。',''],'alarm.ring':['鈴——鬧鐘響了，起床了。',''],'sauna.hud':['烤箱',''],'sauna.bolt':['門栓拉上了，燈慢慢亮起來，暖黃的光照滿整間。','門栓拉開了。'],'sauna.lock':['門從裡面栓住了。','門栓在裡面。'],'sauna.busy':['裡面有人在烤，等他們出來吧。',''],'sauna.remind':['已經烤十二分鐘了，出去喝口水、沖一下再進來吧。',''],'bath.sign':['女湯','男湯'],'bath.sign0':['湯',''],'blind.npc':['天亮了，玉姨（東側）和阿財（西側）走一圈，一扇一扇把竹簾捲起來。','熄燈了，玉姨和阿財走一圈，一扇一扇把竹簾放下來。'],
   'cine.err':['影片載入失敗：請確認網址，以及 Cloudflare R2 的 CORS 已允許 https://hakkiuchay.space 讀取。',''],'cine.tap':['點一下畫面，影片就會開始播放（瀏覽器要先點一下才能出聲）。',''],
   'cls.seat':['教室','講桌'],'cls.label':['上課','講課'],'cls.hello':['在教室坐下，面向黑板。','在講桌後坐下。點筆電開投影。'],'cls.status':['在教室上課','在講台上'],
   'cls.board':['黑板',''],'cls.ui':['','關閉'],'cls.pen':['粉筆','板擦'],'cls.text':['打字','直書'],'cls.colors':['白,黃,紅,藍','細,中,粗'],
@@ -9297,7 +9311,7 @@ const KISSA={};
       const band=Cy(.071,.071,.025,mat(0x1a1612,.6),0,.025,0,hat,28); const dent=new THREE.Mesh(new THREE.BoxGeometry(.012,.01,.09),straw); dent.position.set(0,.118,0); hat.add(dent); }
     OB(32.88,33.24,8.1,8.46); }
 
-  /* ================= 東門：一盆觀音棕竹；門閂靠牆立 ================= */
+  /* ================= 東門：一盆觀音棕竹 ================= */
   // 觀音棕竹 in a dark green glazed pot on a brass stand: a clump of slender canes, fans of narrow leaves at the top
   const potGlaze=new THREE.MeshStandardMaterial({roughness:.18,map:textCanvas(256,128,(c,w,h)=>{ const g=c.createLinearGradient(0,0,0,h); g.addColorStop(0,'#2e4a36'); g.addColorStop(.6,'#1e3628'); g.addColorStop(1,'#16261c'); c.fillStyle=g; c.fillRect(0,0,w,h);
     for(let i=0;i<40;i++){ const x=R()*w, len=10+R()*50; c.strokeStyle=`rgba(${80+R()*40|0},${120+R()*40|0},${90+R()*30|0},.35)`; c.lineWidth=2+R()*3; c.beginPath(); c.moveTo(x,0); c.lineTo(x+R()*4-2,len); c.stroke(); }
@@ -9318,7 +9332,6 @@ const KISSA={};
         const nb=6+Math.floor(rnd()*3); for(let b=0;b<nb;b++){ const s=(b/(nb-1)-.5)*2.4, m=new THREE.Mesh(blade,leaf); m.rotation.set(-.9-Math.abs(s)*.25,0,s); m.translateY(.1); fan.add(m); } } }
     OB(x-.22,x+.22,z-.22,z+.22); return g; }
   rhapis(33.06,11.32,.3);
-  // both main doors' 門栓 use the shared pose from 01-core.js (boardBar / barPlacer): stored, they lean on the wall beside the frame
 
 
   /* ================= 中央：古銅花臂吊燈 ================= */
@@ -12237,7 +12250,9 @@ function buildBlinds(){ try{
   const bindM=new THREE.MeshStandardMaterial({color:0x7a4a2a,roughness:.85}), rollM=new THREE.MeshStandardMaterial({color:0x4f321d,roughness:.6}), headM=new THREE.MeshStandardMaterial({color:0x6e4226,roughness:.9});
   scene.updateMatrixWorld(true);
   // only the house's own pieces: the township's ground, water and roads are huge and would make every ray slow
-  const solids=[], _bs=new THREE.Sphere(), BS=new Map();   /* userData is often shared between pieces, so the spheres live here */ scene.traverse(o=>{ if(!o.isMesh||!o.visible||o.userData.blind) return; const g=o.geometry; if(!g.boundingSphere) g.computeBoundingSphere(); _bs.copy(g.boundingSphere).applyMatrix4(o.matrixWorld);
+  const solids=[], _bs=new THREE.Sphere(), BS=new Map();   /* userData is often shared between pieces, so the spheres live here */ scene.traverse(o=>{ if(!o.isMesh||!o.visible||o.userData.blind) return; const g=o.geometry; if(!g.boundingSphere) g.computeBoundingSphere();
+    if(g.type==='PlaneGeometry'&&g.boundingSphere.radius<.5) return;   // a leaf of a potted plant outside a window does not wall it up
+    _bs.copy(g.boundingSphere).applyMatrix4(o.matrixWorld);
     if(_bs.radius<120&&Math.hypot(_bs.center.x-19,_bs.center.z-10)<_bs.radius+60){ solids.push(o); BS.set(o,o.isInstancedMesh?(o.computeBoundingSphere(),o.boundingSphere.clone().applyMatrix4(o.matrixWorld)):_bs.clone()); } });
   let near=solids;   // per window: only what lies within reach of its rays
   const rc=new THREE.Raycaster(), UP=new THREE.Vector3(0,1,0);
@@ -12287,16 +12302,17 @@ function buildBlinds(){ try{
   // they let every one down, each window as they reach it on their walk (see 傭人作息; b.off is when, from the start of
   // the round). Someone's own choice holds until the next round.
   const sched=(i,t)=>{ const b=BLINDS[i], mm=tpMin(t-(b.off||0)), down=asleepAt(mm)?1:0; return {down,since:t-minsSince(mm,down?DAY.sleep%1440:DAY.wake)*60000}; };
-  let lastRound=null;
+  let lastRound=null, filmAt=0;   // filmAt: when the film now playing started; the cinema's blinds come down then, unless someone has worked them since
+  const wantOf=(i,b,t)=>{ const S=sched(i,t); return filmAt&&b.cine&&!(b.v&&b.at>filmAt)?1:b.v&&b.at>S.since?b.on:S.down; };
   let lastT=performance.now(); const wp=new THREE.Vector3();
-  ZL_ANIM.push(()=>{ if(!BLINDS.length) return; const now=performance.now(), dt=Math.min(.25,(now-lastT)/1000); lastT=now; const film=!!(window.__cine&&window.__cine.S.p), wall=wallNow();
+  ZL_ANIM.push(()=>{ if(!BLINDS.length) return; const now=performance.now(), dt=Math.min(.25,(now-lastT)/1000); lastT=now; const film=!!(window.__cine&&window.__cine.S.p), wall=wallNow(); if(!film) filmAt=0; else if(!filmAt) filmAt=wall;
     if(window.__entered) staffRoutes(); const round=asleepAt(tpMin(wall))?'down':'up'; if(lastRound&&round!==lastRound&&window.__entered) toast(NT('blind.npc',round==='up'?0:1),6000); lastRound=round;
-    for(const [i,b] of BLINDS.entries()){ const S=sched(i,wall), base=b.v&&b.at>S.since?b.on:S.down, want=b.cine&&film?1:base; if(b.k===want&&b.ok) continue; b.ok=true;
+    for(const [i,b] of BLINDS.entries()){ const want=wantOf(i,b,wall); if(b.k===want&&b.ok) continue; b.ok=true;
       b.k+=Math.sign(want-b.k)*Math.min(Math.abs(want-b.k),dt*.5);
       const yb=b.top-b.k*b.H, r=.012+.028*(1-b.k), len=Math.max(.02,b.chord(Math.min(b.top-.001,Math.max(-b.top+.001,yb))));
       for(const ro of b.rolls){ ro.position.set(0,yb,.012+r); ro.scale.set(r,len,r); }
       b.g.updateMatrixWorld(true); wp.set(0,yb,0); b.g.localToWorld(wp); b.plane.constant=-wp.y; for(const sl of b.slats) sl.visible=b.k>.005; } });
-  window.__blindAct=u=>{ const b=BLINDS[u.i]; if(!b) return; const S=sched(u.i,wallNow()), cur=b.v&&b.at>S.since?b.on:S.down; b.on=cur?0:1; b.v++; b.id=MY_PID; b.at=wallNow(); b.ok=false; send({o:'set',i:u.i,on:b.on,v:b.v,id:b.id,at:b.at}); toast(NT('blind.msg',b.on?0:1),2000); };
+  window.__blindAct=u=>{ const b=BLINDS[u.i]; if(!b) return; b.on=wantOf(u.i,b,wallNow())?0:1; b.v++; b.id=MY_PID; b.at=wallNow(); b.ok=false; send({o:'set',i:u.i,on:b.on,v:b.v,id:b.id,at:b.at}); toast(NT('blind.msg',b.on?0:1),2000); };
   const snapFor=new Map();
   window.__blindHello=()=>send({o:'hi'});
   window.__blindRecv=(d,from)=>{ if(!d||d.k!=='blind') return;

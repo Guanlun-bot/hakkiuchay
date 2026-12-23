@@ -350,24 +350,32 @@ const IRC={x:TXu(2.5), z:TZu(6.5)};   // the middle of the 次の間
   // ---- side wall: 平書院 beside the alcove, then one quiet earthen wall
   const zS=TZu(1.5), zK=TZu(5)-JR.SK/2;   // zK: the line between the two rooms
   earth(.03,nag-R,ZP.back-zF,xw-.015,(R+nag)/2,(ZP.back+zF)/2); box(.03,CEIL-nag+.05,ZP.back-zF,kokabe,xw-.015,(nag+CEIL+.05)/2,(ZP.back+zF)/2);
-  box(.04,nh,zf-zF,sugi,xw-.05,nag+nh/2,(zf+zF)/2); post(xw,zS); post(xw,zF+.03);
+  for(const [a,b] of [[zF,zK],[zS,zf]]) box(.04,nh,b-a,sugi,xw-.05,nag+nh/2,(a+b)/2); post(xw,zS); post(xw,zF+.03);
   { const z1=zf-.08, z0=zS+.06, yb=R+.42, w=(z1-z0)/2;
     for(let i=0;i<2;i++) box(.02,y1-yb,w+.01,shoinP,xw-.045+(i?0:-.012),(yb+y1)/2,z0+w*(i+.5));
     box(.13,.045,z1-z0+.08,sugi,xw-.075,yb-.022,(z0+z1)/2); box(.07,.04,z1-z0+.08,sugi,xw-.04,y1+.02,(z0+z1)/2); }
   box(.03,.02,zf-zF,sugi,xw-.035,R-.008,(zf+zF)/2);   // 疊寄, level with the mats
-  { const ko=daylit(new THREE.MeshStandardMaterial({color:0xe0d3b8,roughness:.95}),.18), a=TZu(1.5)-.053, b=zK+.053, c=zK-.053, e=zF+.06, h=.36;   // 腰張り: white paper along the foot of the earthen wall
-    box(.004,h,a-b,ko,xw-.032,R+h/2,(a+b)/2); box(.004,h,c-e,ko,xw-.032,R+h/2,(c+e)/2); box(.004,h,c-e,ko,xs+.027,R+h/2,(c+e)/2); }
-  // ---- 松林図屏風 let into the long wall like a 張付壁: post to post, from the paper dado up to the 長押, a thin batten above and below
-  { const z0=zK+.0525, z1=zS-.0525, L=z1-z0, ar=2048/954, h=L/ar, y0=R+.36+.025, cz=(z0+z1)/2, top=nag-y0-h, tex=vrTex('shorin','screen-shorin.jpg',ar); tex.anisotropy=MAXANI;
-    const m=new THREE.Mesh(new THREE.PlaneGeometry(L,h),daylit(new THREE.MeshStandardMaterial({map:tex,color:0xf4ece0,roughness:.9}),.10)); m.rotation.y=-Math.PI/2; m.position.set(xw-.036,y0+h/2,cz); m.userData={type:'shorin'}; scene.add(m); pickables.push(m);
-    box(.022,.025,L,sugi,xw-.036,y0-.0125,cz); box(.022,top,L,sugi,xw-.036,y0+h+top/2,cz); }
-  // ---- between the two rooms: posts, 敷居, 鴨居, 長押 and the wall above, open below
+  { const ko=daylit(new THREE.MeshStandardMaterial({color:0xe0d3b8,roughness:.95}),.18), c=zK-.053, e=zF+.06, h=.36;   // 腰張り: white paper along the foot of the earthen wall
+    box(.004,h,c-e,ko,xw-.032,R+h/2,(c+e)/2); box(.004,h,c-e,ko,xs+.027,R+h/2,(c+e)/2); }
+  // ---- 松林図屏風 as a wall painting: post to post, mats to ceiling; the 長押 stops either side of it
+  { const z0=zK+.0525, z1=zS-.0525, L=z1-z0, h=CEIL-R-.045, ar=1.2, tex=vrTex('shorin','screen-shorin.jpg',ar); tex.anisotropy=MAXANI;
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(L,h),daylit(new THREE.MeshStandardMaterial({map:tex,color:0xf4ece0,roughness:.9}),.10)); m.rotation.y=-Math.PI/2; m.position.set(xw-.036,R+.02+h/2,(z0+z1)/2); m.userData={type:'shorin'}; scene.add(m); pickables.push(m);
+    box(.02,.02,L,sugi,xw-.036,R+.01,(z0+z1)/2); }
+  // ---- between the two rooms: posts, 敷居, 鴨居, 長押, the 欄間 above and four 襖 below
   { const L=xw-xs, cx=(xw+xs)/2; for(const x of [xs,xw-.03]) post(x,zK);
     box(L,.03,JR.SK,sugi,cx,R-.012,zK); box(L,.04,.105,sugi,cx,y1+.02,zK); for(const q of [-1,1]) box(L,nh,.03,sugi,cx,nag+nh/2,zK+q*.055);
     { const a=nag+nh, b=CEIL-.02, S=L*.5, t=ctex(512,128,(g,w,h)=>{ g.clearRect(0,0,w,h); g.fillStyle='#c79f6c'; for(let x=0;x<w;x+=16) g.fillRect(x,0,6,h); for(const y of [.16,.5,.84]) for(const q of [-6,0,6]) g.fillRect(0,h*y+q-1,w,3); });   // 筬欄間: fine reeds, light and air pass over the lintel
       const m=new THREE.MeshStandardMaterial({map:t,transparent:true,depthWrite:false,side:THREE.DoubleSide,roughness:.7});
       for(const q of [-1,1]){ box(S-.12,b-a-.1,.012,m,cx+q*S/2,(a+b)/2,zK); for(const y of [a+.025,b-.025]) box(S-.06,.05,.04,sugi,cx+q*S/2,y,zK); }
       for(const x of [xs+.08,cx,xw-.08]) box(.09,b-a,.05,sugiV,x,(a+b)/2,zK); } for(const q of [-1,1]) box(L,.05,.04,sugi,cx,CEIL-.005,zK+q*.035); }
+  { const x0=xs+.0525, x1=xw-.0825, w=(x1-x0)/4, edge=new THREE.MeshStandardMaterial({color:0x6b4a2e,roughness:.45}), pull=new THREE.MeshStandardMaterial({color:0x4a3826,metalness:.4,roughness:.5});   // plain paper, brown edge; the middle pair is the door (key W), on the 座敷's track
+    const fz=ctex(256,512,(g,w,h)=>{ g.fillStyle='#dfd1b2'; g.fillRect(0,0,w,h); const q=rnd(41); for(let i=0;i<420;i++){ g.strokeStyle=i%2?'rgba(176,154,112,.16)':'rgba(255,248,228,.20)'; const x=q()*w, y=q()*h; g.beginPath(); g.moveTo(x,y); g.lineTo(x+q()*30-15,y+q()*12-6); g.stroke(); } g.fillStyle='#6b4a2e'; g.fillRect(0,0,w,7); g.fillRect(0,h-7,w,7); g.fillRect(0,0,6,h); g.fillRect(w-6,0,6,h); });
+    const fm=daylit(new THREE.MeshStandardMaterial({map:fz,roughness:.95}),.13), pick={type:'door',key:'W'};
+    const fus=(i,dz)=>{ const m=new THREE.Mesh(new THREE.BoxGeometry(w+.02,H,.024),[edge,edge,edge,edge,fm,fm]); m.position.set(x0+w*(i+.5),R+H/2,zK+dz); m.userData=pick; scene.add(m); pickables.push(m);
+      const c=cylinder(.027,.027,.028,pull,(i===1||i===2?(i===1?1:-1):(i?-1:1))*(w/2-.08),.84-H/2,0,m); c.rotation.x=Math.PI/2; return m; };
+    fus(0,-.016); fus(3,-.016); const mv=[[1,-1],[2,1]].map(([i,dir])=>{ const pv=fus(i,.016); ZL_DYN.push(pv); return {pv,i,dir}; });
+    DOORS.W={leaves:mv,bar:null,open:true,k:1,barK:0,slide:true,pose(d){ d.barK=0; for(const {pv,i,dir} of d.leaves) pv.position.x=x0+w*(i+.5+dir*d.k*.98); }}; DOORS.W.pose(DOORS.W);
+    DOOR_BLOCKS.push({key:'W',x0:x0+w,x1:x1-w,z0:zK-.05,z1:zK+.05}); OB(xs,x0+w-.02,zK-.04,zK+.04); OB(x1-w+.02,xw,zK-.04,zK+.04); }
   // ---- window wall: earthen, with a pair of shoji inside the stone frame, boards beneath
   { const wx0=4.42, wx1=5.83, yb=R+.62, z=zF+.05, w=(wx1-wx0)/2;
     for(const [a,b] of [[xs,wx0],[wx1,xw]]) earth(b-a,nag-R,.03,(a+b)/2,(R+nag)/2,z-.02);
@@ -392,16 +400,16 @@ const IRC={x:TXu(2.5), z:TZu(6.5)};   // the middle of the 次の間
     for(const z of [zf-.03,zF+.07]) box(L,.05,.045,sugi,cx,CEIL-.005,z); for(const x of [xs+.05,xw-.05]) box(.045,.05,zf-zF,sugi,x,CEIL-.005,(zf+zF)/2); }
   // ---- 床之間 (two mats' width, 3尺 deep) and 床脇
   const tx1=JR.tat.x1, tx0=tx1-2*JR.u, zb=ZP.back-.03, toY=nag+nh+.17, xk=JR.tat.x0, d=zb-zf, cz=(zf+zb)/2;   // 落掛: its underside 7寸 above the 鴨居
-  const seiji=new THREE.MeshStandardMaterial({color:0x98a693,roughness:1});   // the alcove's own wall, a pale celadon, so the scroll stands off it
+  const tokoM=new THREE.MeshStandardMaterial({color:0xb89d75,roughness:1});   // the alcove's own wall, an earth a shade deeper than the room's, so the scroll stands off it
   const urushi=new THREE.MeshStandardMaterial({color:0x14100e,roughness:.22}), ita=woodPair('#a67a4a','96,60,28',.38).H;
   earth(xw-xk,CEIL-R+.05,.03,(xw+xk)/2,(R+CEIL)/2,ZP.back-.013);
   box(tx1-tx0,.10,d,ita,(tx0+tx1)/2,R+.05,cz,scene,BLOCK); box(tx1-tx0,.106,.075,urushi,(tx0+tx1)/2,R+.053,zf+.02);   // 床板, 床框
-  earth(.05,CEIL-R,d,tx0,(R+CEIL)/2,cz+.03); box(tx1-tx0-.03,CEIL-R,.012,seiji,(tx0+tx1)/2,(R+CEIL)/2,ZP.back-.034); box(.012,CEIL-R,d,seiji,tx0+.031,(R+CEIL)/2,cz+.03);
-  box(.012,CEIL-R,ZP.back-zf,seiji,xw-.034,(R+CEIL)/2,(ZP.back+zf)/2);   // the alcove is earthen to the top
+  earth(.05,CEIL-R,d,tx0,(R+CEIL)/2,cz+.03); box(tx1-tx0-.03,CEIL-R,.012,tokoM,(tx0+tx1)/2,(R+CEIL)/2,ZP.back-.034); box(.012,CEIL-R,d,tokoM,tx0+.031,(R+CEIL)/2,cz+.03);
+  box(.012,CEIL-R,ZP.back-zf,tokoM,xw-.034,(R+CEIL)/2,(ZP.back+zf)/2);   // the alcove is earthen to the top
   cylinder(.058,.064,CEIL-R,new THREE.MeshStandardMaterial({color:0x9a7650,roughness:.5}),tx0,(R+CEIL)/2,zf);   // 床柱: a polished cedar log
   post(xw-.02,zf,.08);
   box(tx1-tx0,.06,.085,sugi,(tx0+tx1)/2,toY,zf); box(tx1-tx0,CEIL-toY-.03,.03,kokabe,(tx0+tx1)/2,(toY+.03+CEIL)/2,zf);
-  { const wx0=xk, wx1=tx0-.03, cx=(wx0+wx1)/2, W=wx1-wx0, sh=ita, fus=new THREE.MeshStandardMaterial({map:ctex(256,128,(g,w,h)=>{ g.fillStyle='#4a6a86'; g.fillRect(0,0,w,h); const q=rnd(17); for(let i=0;i<520;i++){ const y=h*(1-q()*q()*1.1); g.fillStyle=`rgba(222,188,112,${.35+q()*.5})`; const z=.8+q()*2; g.fillRect(q()*w,y,z,z); } }),roughness:.8}), pull=darkWood, yT=nag+nh+.02;
+  { const wx0=xk, wx1=tx0-.03, cx=(wx0+wx1)/2, W=wx1-wx0, sh=ita, fus=new THREE.MeshStandardMaterial({map:ctex(256,128,(g,w,h)=>{ g.fillStyle='#d2bf98'; g.fillRect(0,0,w,h); const q=rnd(17); for(let i=0;i<520;i++){ const y=h*(1-q()*q()*1.1); g.fillStyle=`rgba(168,124,52,${.3+q()*.45})`; const z=.8+q()*2; g.fillRect(q()*w,y,z,z); } }),roughness:.8}), pull=darkWood, yT=nag+nh+.02;
     const cup=(y0,h,pk)=>{ box(W,.03,d,sh,cx,y0+.015,cz,scene,BLOCK); box(W,.03,d,sh,cx,y0+h-.015,cz,scene,BLOCK); for(const q of [-1,1]){ const zz=zf+.03+(q<0?0:.016); box(W/2+.01,h-.06,.012,fus,cx+q*W/4,y0+h/2,zz,scene,pk); for(const e of [-1,1]) box(.012,h-.06,.016,sugiV,cx+q*W/4+e*(W/4-.002),y0+h/2,zz-.002); cylinder(.015,.015,.006,pull,cx+q*W/4+q*W/7,y0+h/2,zz-.009).rotation.x=Math.PI/2; } };
     cup(R,.36,{type:'snack'}); cup(yT-.30,.30);   // 地袋 1尺2寸, 天袋 its head on the 長押 line
     box(W,CEIL-yT,.03,kokabe,cx,(yT+CEIL)/2,zf); box(W,.05,.06,sugi,cx,yT+.0,zf);
@@ -422,7 +430,7 @@ const IRC={x:TXu(2.5), z:TZu(6.5)};   // the middle of the 次の間
       cylinder(.005,.005,.008,new THREE.MeshStandardMaterial({color:0xc8a44a,metalness:.7,roughness:.3}),0,.008,0,fan).rotation.x=Math.PI/2; } }
   earth(.05,CEIL-R,d+.03,xk-.025,(R+CEIL)/2,cz+.015); post(xk-.03,zf,.09);   // closes the 床脇 toward the step
   earth(xk-.03-xs,CEIL-R,.03,(xk-.03+xs)/2,(R+CEIL)/2,zf);
-  for(const [m,k] of [[tsuchi,.15],[kokabe,.13],[sugi,.12],[sugiV,.12],[ita,.08],[seiji,.10],[JR.ceil,.17],[JR.matF,.08],[JR.matH,.08]]) daylit(m,k);
+  for(const [m,k] of [[tsuchi,.15],[kokabe,.13],[sugi,.12],[sugiV,.12],[ita,.08],[tokoM,.10],[JR.ceil,.17],[JR.matF,.08],[JR.matH,.08]]) daylit(m,k);
   OB(JR.tat.x0,tx1,zf,ZP.back);
   const tex2=vrTex('scroll','scroll-tea.jpg',640/1274); tex2.colorSpace=THREE.SRGBColorSpace; tex2.anisotropy=MAXANI;
   const sw=.62, sh=sw*1274/640, sx=(tx0+tx1)/2, sy=R+.10+.3+sh/2, wz=ZP.back-.05;
@@ -466,7 +474,7 @@ const VIV={on:false,level:0,lights:[],mat:null};   // the rainforest tank light,
 
 // zabuton round the hearth, a tray, two andon, the instruments on the left wall
 const IRORI_SEATS=[], IRORI_CUPS=[];
-{ const zab=new THREE.MeshStandardMaterial({color:0x4c6072,roughness:1}); const r=.76;   // one set of four, 藍鼠
+{ const zab=new THREE.MeshStandardMaterial({color:0x80593f,roughness:1}); const r=.76;   // one set of four, 柿渋 brown
   const zg=new THREE.BoxGeometry(.55,.075,.59,12,2,12); { const P=zg.attributes.position; for(let k=0;k<P.count;k++){ const x=P.getX(k)/.275, z=P.getZ(k)/.295, e=(1-x*x*x*x)*(1-z*z*z*z); P.setY(k,P.getY(k)*(.3+.9*e)); P.setX(k,P.getX(k)*(1-.03*(1-Math.abs(z)))); P.setZ(k,P.getZ(k)*(1-.03*(1-Math.abs(x)))); } zg.computeVertexNormals(); }   // 銘仙判 55 × 59, stuffed
   [[0,r,0],[0,-r,2],[r,0,1],[-r,0,-1]].forEach(([dx,dz,f],i)=>{ const x=IRC.x+dx, z=IRC.z+dz, yaw=faceYaw(f); const si=addSeat(x,z,yaw,'irori','囲炉裏・座布團'); IRORI_SEATS.push(si); SEATS[si].ap={x,z};
     const c=new THREE.Mesh(zg,zab); c.position.set(x,IY+.036,z); c.rotation.y=yaw; c.userData={type:'seat',si}; scene.add(c); pickables.push(c);
@@ -476,7 +484,7 @@ const IRORI_SEATS=[], IRORI_CUPS=[];
   const KS=[[0,kr,0],[0,-kr,2],[kr,0,1],[-kr,0,-1]].map(([dx,dz,f])=>{ const x=KX+dx, z=KZ+dz, yaw=faceYaw(f), si=addSeat(x,z,yaw,'kotatsu'); SEATS[si].ap={x,z};
     Object.defineProperty(SEATS[si],'name',{get:()=>NT('kotatsu.seat',0)});
     const c=new THREE.Mesh(zg,zab); c.position.set(x,IY+.036,z); c.rotation.y=yaw; c.userData={type:'seat',si}; scene.add(c); pickables.push(c); return si; });
-  const koushi=ctex(512,512,(g,w,h)=>{ g.fillStyle='#d8cbb0'; g.fillRect(0,0,w,h); for(const [o,t,c] of [[0,22,'rgba(120,98,70,.38)'],[30,5,'rgba(70,84,98,.45)']]){ g.fillStyle=c; for(let q=0;q<w;q+=64){ g.fillRect(q+o,0,t,h); g.fillRect(0,q+o,w,t); } } });   // 格子: a fine check on undyed cloth
+  const koushi=ctex(512,512,(g,w,h)=>{ g.fillStyle='#d8cbb0'; g.fillRect(0,0,w,h); for(const [o,t,c] of [[0,22,'rgba(120,98,70,.38)'],[30,5,'rgba(92,66,42,.42)']]){ g.fillStyle=c; for(let q=0;q<w;q+=64){ g.fillRect(q+o,0,t,h); g.fillRect(0,q+o,w,t); } } });   // 格子: a fine check on undyed cloth
   const qg=new THREE.PlaneGeometry(1.44,1.44,36,36); qg.rotateX(-Math.PI/2); { const P=qg.attributes.position; for(let k=0;k<P.count;k++){ let x=P.getX(k), z=P.getZ(k); const d=Math.max(Math.abs(x),Math.abs(z)), t=Math.max(0,(d-.38)/.34), a=Math.atan2(z,x), c=Math.min(Math.abs(x),Math.abs(z))/(d||1);
       const y=t>.985?.004:.095+.265*Math.pow(1-t,1.9)+.012*Math.sin(a*14)*t, s=1-.10*t*c*c*c; P.setXYZ(k,x*s,y,z*s); } qg.computeVertexNormals(); }   // falls from the table's edge and lies out over the cushions
   const quilt=new THREE.Mesh(qg,new THREE.MeshStandardMaterial({map:koushi,roughness:1,side:THREE.DoubleSide})); quilt.userData={type:'seat',group:KS}; kg.add(quilt); pickables.push(quilt);

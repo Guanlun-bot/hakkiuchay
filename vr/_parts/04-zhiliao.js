@@ -84,13 +84,13 @@ setInterval(()=>{ if(!window.__entered) return; for(const [,o] of others){ const
 // the panel: bottom centre, only while there is something to eat
 { const css=document.createElement('style'); css.textContent='#foodbar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:21;display:none;gap:8px;align-items:center;background:var(--hud-bg,rgba(247,246,241,.9));color:var(--hud-ink,#3f3a39);border:1px solid var(--hud-rule,#d3cec3);border-radius:999px;padding:5px 8px 5px 14px;font:14px "Noto Serif TC",serif;box-shadow:var(--hud-sh,0 2px 8px rgba(0,0,0,.15))}#foodbar.on{display:flex}#foodbar button{font:13px "Noto Serif TC",serif;border:1px solid var(--hud-rule,#d3cec3);background:transparent;color:inherit;border-radius:999px;padding:3px 12px;cursor:pointer}#foodbar kbd,#drink kbd{font:11px "Noto Serif TC",serif;border:1px solid var(--hud-rule,#d3cec3);border-radius:3px;padding:0 4px;margin-right:5px;opacity:.8}'; document.head.appendChild(css);
   const bar=document.createElement('div'); bar.id='foodbar'; bar.innerHTML='<span class="n"></span><button class="e"><kbd>Q</kbd><span></span></button><button class="g"><kbd>T</kbd><span></span></button><button class="p"><kbd>U</kbd><span></span></button>'; document.body.appendChild(bar);
-  let cur=null, to=null; const put=()=>{ if(cur&&cur.put){ cur.put(); FOOD.biteK=''; } }, B=c=>bar.querySelector(c), say=(c,t)=>{ const e=B(c+' span'); if(e.textContent!==t) e.textContent=t; };
-  B('.e').onclick=()=>{ cur&&cur.eat(); }; B('.p').onclick=put; B('.g').onclick=giveSnack;
+  let cur=null, to=null; const put=()=>{ cur=heldFood(); if(cur&&cur.put){ cur.put(); FOOD.biteK=''; } }, B=c=>bar.querySelector(c), say=(c,t)=>{ const e=B(c+' span'); if(e.textContent!==t) e.textContent=t; };
+  B('.e').onclick=()=>{ cur=heldFood(); cur&&cur.eat(); }; B('.p').onclick=put; B('.g').onclick=giveSnack;
   setInterval(()=>{ if(!window.__entered){ bar.classList.remove('on'); return; } cur=heldFood(); bar.classList.toggle('on',!!cur); if(cur){ to=cur.give?giveTo():null; B('.n').textContent=cur.name; say('.e',cur.verb); say('.p',NT('food.put')); B('.p').style.display=cur.put?'':'none'; B('.g').style.display=to?'':'none'; if(to) say('.g',NT('food.give').replace('{人}',str(to.p.n,12)||'訪客')); } },250);
   // Q eats what is in the hand, or else drinks from the cup
   addEventListener('keydown',e=>{ if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey||e.repeat||!window.__entered) return; const k=e.key.toLowerCase();
-    if(k==='q'){ if(cur){ e.preventDefault(); cur.eat(); } else if(cupOf(ME.seat,true)||myDrink>=0) takeSip(); }
-    else if(k==='u'&&cur&&cur.put) put(); else if(k==='t'&&to) giveSnack(); }); }
+    if(k==='q'){ cur=heldFood(); if(cur){ e.preventDefault(); cur.eat(); } else if(cupOf(ME.seat,true)||myDrink>=0) takeSip(); }
+    else if(k==='u') put(); else if(k==='t'&&to) giveSnack(); }); }
 
 /* ---------- shared tea sessions ---------- */
 function sharedLatest(field,mine){ let best=mine&&num(mine.at)>0?{t:mine.t,at:mine.at,by:'你',mine:true}:null;

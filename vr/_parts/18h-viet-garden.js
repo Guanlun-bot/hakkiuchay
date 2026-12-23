@@ -231,8 +231,10 @@
     /* ---- 池中一座山（參考齋主給的山水盆照片）：深色的石頭被青苔包住，頂面和凸面綠、垂直面露出黑石、碰水的地方濕暗；石上有山洞，水從主峰的山洞流出來。
        山在池子中間偏後偏南廳，一側高而密（主峰、次峰、配峰），往前、往東（面向中軸與過廳）一級級低下來入水，正面和東面空出一片開闊的水。
        石上長滿植物，但有主次：蕨、文竹狀的細葉、六月雪（白花）、一株青楓（隨月份轉色）、一株懸崖松、一棵真柏，薜荔從石壁垂下來；峰頂只有青苔。 */
-    const IS={x:16.25,z:13.65,rx:.85,rz:.6};           // the island (an ellipse); the koi keep out of it
-    const inIsland=(x,z,m=0)=>((x-IS.x)/(IS.rx+m))**2+((z-IS.z)/(IS.rz+m))**2<1;
+    const BACK=(m=>m&&'abcd'.includes(m)?m:'')(new URLSearchParams(location.search).get('rock')||''), VIET=BACK==='d';
+    const IS=VIET?{x:15.92,z:14.05,rx:.8,rz:.6}:{x:16.25,z:13.65,rx:.85,rz:.6};           // the island (an ellipse); the koi keep out of it
+    const ISLES=VIET?[IS,{x:17.32,z:13.95,rx:.28,rz:.32},{x:15.6,z:12.7,rx:.38,rz:.24},{x:17,z:12.78,rx:.08,rz:.08}]:[IS];
+    const inIsland=(x,z,m=0)=>ISLES.some(I=>((x-I.x)/(I.rx+m))**2+((z-I.z)/(I.rz+m))**2<1);
     const stoneTex=ctex(256,256,(g,w,h)=>{ g.fillStyle='#5a5852'; g.fillRect(0,0,w,h); const Rr=(k=>()=>(k=(k*48271)%2147483647)/2147483647)(57);
       for(let k=0;k<900;k++){ const v=Rr(); g.fillStyle=v<.5?`rgba(30,30,28,${.3+Rr()*.4})`:`rgba(120,118,110,${.2+Rr()*.3})`; g.beginPath(); g.ellipse(Rr()*w,Rr()*h,1+Rr()*4,1+Rr()*3,Rr()*3,0,Math.PI*2); g.fill(); }
       for(let k=0;k<60;k++){ g.strokeStyle=`rgba(25,25,22,${.3+Rr()*.4})`; g.lineWidth=1+Rr()*2; g.beginPath(); let x=Rr()*w, y=Rr()*h; g.moveTo(x,y); for(let s=0;s<5;s++){ x+=(Rr()-.5)*20; y+=8+Rr()*14; g.lineTo(x,y); } g.stroke(); } });
@@ -268,6 +270,7 @@
         const n=1+Math.floor(rnd()*2); for(let i=0;i<n;i++){ const a=rnd()*6.28, lx=px+Math.cos(a)*rr*.9, lz=pz+Math.sin(a)*rr*.75, s=rr*(.45+rnd()*.25); rock(s,1.3,.55+rnd()*.5,1.1,lx,y+seg*(.3+rnd()*.5),lz,-.05); ledges.push([lx,y+seg*.55+s*.35,lz,a]); }
         y+=seg*.78; px+=lean[0]*seg+(rnd()-.5)*.05; pz+=lean[1]*seg+(rnd()-.5)*.04; rr*=.78; }
       return {top:[px,y,pz],ledges}; };
+    const N0=scene.children.length;
     // the shore: low mossy stones round the island, wider and lower on the open (front, east) side
     for(let i=0;i<16;i++){ const a=i/16*6.28+rnd()*.15, open=Math.max(0,-Math.sin(a))*.5+Math.max(0,Math.cos(a))*.4, x=IS.x+Math.cos(a)*IS.rx*.86, z=IS.z+Math.sin(a)*IS.rz*.86; rock(.17+rnd()*.07+open*.08,1.5,.5,1.2,x,P.wy-.03,z,-.1); }
     rock(.6,1.3,.5,1,IS.x-.05,P.wy,IS.z+.08,-.2);
@@ -337,6 +340,67 @@
     ivy(15.9,P.wy+.9,13.62,.55,-.04,-.1); ivy(16.45,P.wy+.7,13.66,.5,.03,-.12); ivy(15.55,P.wy+.55,13.45,.45,-.05,-.06); ivy(16.78,P.wy+.5,13.5,.42,.06,-.08); ivy(16.95,P.wy+.3,13.95,.3,.08,.04);
     const sax=M(0x3f5f35,.8,{side:THREE.DoubleSide}); for(const [x,z,y] of [[16.25,13.16,.08],[17.0,13.2,.1],[15.55,13.3,.06]]){ const g=group(x,P.wy+y,z,0); for(let k=0;k<7;k++){ const l=new THREE.Mesh(new THREE.CircleGeometry(.018+rnd()*.01,8),sax); l.rotation.x=-.5; l.position.set((rnd()-.5)*.1,.01,(rnd()-.5)*.08); l.rotation.z=rnd()*6; g.add(l); } }
     const flag=M(0x5f8a3a,.7,{side:THREE.DoubleSide}); for(const [x,z] of [[15.52,13.12],[17.18,13.25],[17.5,12.55],[15.45,12.45]]){ const g=group(x,P.wy-.02,z,rnd()*6); for(let k=0;k<11;k++){ const b=new THREE.Mesh(new THREE.PlaneGeometry(.012,.22+rnd()*.12),flag); b.geometry.translate(0,.12,0); b.rotation.set((rnd()-.5)*.5,k*.6,(rnd()-.5)*.5); g.add(b); } sway(g,.07); }
+    /* ---- d 越南式假山水（hòn non bộ，試做）：海上三山。淺色石灰岩直立出水，水線處被浪蝕進去一圈；一主二客三座島，中間留開闊的水面和水道；
+       山頂與石階上叢生小樹，一株榕樹抱石、根沿石壁垂到水裡；水從主峰半腰的洞口落下。池後是一片暗竹，讓淺色的石頭跳出來。 */
+    let limeM=null;
+    function vietIslands(){
+      const limeTex=ctex(512,512,(g,w,h)=>{ g.fillStyle='#a5a294'; g.fillRect(0,0,w,h); const Rr=(k=>()=>(k=(k*48271)%2147483647)/2147483647)(61);
+        for(let k=0;k<900;k++){ const v=Rr(); g.fillStyle=v<.42?`rgba(98,97,88,${.06+Rr()*.13})`:v<.85?`rgba(206,202,186,${.07+Rr()*.16})`:`rgba(164,126,84,${.05+Rr()*.12})`; g.beginPath(); g.ellipse(Rr()*w,Rr()*h,6+Rr()*30,4+Rr()*18,(Rr()-.5)*.8,0,7); g.fill(); }
+        for(let k=0;k<150;k++){ const x=Rr()*w, y=Rr()*h, l=40+Rr()*180, a=.08+Rr()*.22; const gr=g.createLinearGradient(0,y,0,y+l); gr.addColorStop(0,`rgba(52,54,48,${a})`); gr.addColorStop(1,'rgba(52,54,48,0)'); g.fillStyle=gr; g.fillRect(x,y,2+Rr()*9,l); }
+        for(let k=0;k<70;k++){ g.strokeStyle=`rgba(48,48,42,${.25+Rr()*.35})`; g.lineWidth=.8+Rr()*2; g.beginPath(); let x=Rr()*w, y=Rr()*h; const flat=Rr()<.45; g.moveTo(x,y); for(let q=0;q<6;q++){ x+=flat?12+Rr()*20:(Rr()-.5)*18; y+=flat?(Rr()-.5)*8:9+Rr()*18; g.lineTo(x,y); } g.stroke(); } });
+      limeM=std(limeTex,1,1,{roughness:.96}); const notchM=M(0x4a4a40,.55), holeM=M(0x15150f,1);
+      const smooth=(a,b,v)=>{ const q=Math.max(0,Math.min(1,(v-a)/(b-a))); return q*q*(3-2*q); };
+      // a limestone tower: near-vertical sides, a wave-cut notch at the waterline, a broken rounded top; at(angle,u) gives a point on its face
+      const tower=(x,z,h,r,o={})=>{ const s=[0,1,2,3,4].map(()=>rnd()*6.28), lean=o.lean||[0,0], sx=o.sx||1, sz=o.sz||1, ry=o.ry||0, y0=P.wy-.3, H1=h+.3;
+        const at=(a,u,out=0)=>{ const y=u*H1, above=y-.3;
+          let k=1+.16*Math.sin(a*2+s[0]+u*1.6)+.12*Math.sin(a*3+s[1]-u*3)-.13*Math.pow(Math.abs(Math.sin(a*2+s[2]+Math.sin(u*5+s[0])*.5)),6)+.05*Math.sin(a*9+s[3]+Math.sin(u*9)*1.1)+.025*Math.sin(a*17+u*13);   // buttresses and flutes
+          k*=1+.05*Math.sin(u*H1*17+s[4]+Math.sin(a*2)*1.2)*Math.sin(a*2+s[1]+u*5)+.022*Math.sin(u*H1*41+a*2);                                                           // bedding
+          k*=1-.24*Math.exp(-Math.pow((above-.03)/.05,2));                                                                                          // the notch
+          const b=.7+.17*Math.sin(a+s[1])+.09*Math.sin(a*3+s[2]), cap=u<b?1:Math.sqrt(Math.max(0,1-Math.pow((u-b)/(1-b),2)));
+          k*=(1.06-.4*u)*cap; const rr=r*k+out, c=Math.cos(a+ry), d=Math.sin(a+ry); return V3(x+c*rr*sx+lean[0]*u*h,y0+y,z+d*rr*sz+lean[1]*u*h); };
+        const NA=72, NU=54, pos=[], uv=[], idx=[]; for(let j=0;j<=NU;j++) for(let i=0;i<=NA;i++){ const u=j/NU, a=i/NA*Math.PI*2, p=at(a,u); pos.push(p.x,p.y,p.z); uv.push(i/NA*Math.max(1,Math.round(r*5)),u*H1*.9); }
+        for(let j=0;j<NU;j++) for(let i=0;i<NA;i++){ const q=j*(NA+1)+i; idx.push(q,q+NA+1,q+1,q+1,q+NA+1,q+NA+2); }
+        const g0=new THREE.BufferGeometry(); g0.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g0.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g0.setIndex(idx); g0.computeVertexNormals();
+        { const n=g0.attributes.normal; for(let j=0;j<=NU;j++){ const p=j*(NA+1), q=p+NA, v=V3(n.getX(p)+n.getX(q),n.getY(p)+n.getY(q),n.getZ(p)+n.getZ(q)).normalize(); if(!v.lengthSq()) v.set(0,1,0); n.setXYZ(p,v.x,v.y,v.z); n.setXYZ(q,v.x,v.y,v.z); } }
+        add(new THREE.Mesh(g0,limeM),0,0,0,t);
+        const flat=g0.toNonIndexed(), moss=capOf(flat,1,1,1,0,(ny,wy,hs)=>wy>P.wy+.1&&ny+(hs-.5)*.3>.46,.005); if(moss){ const m=new THREE.Mesh(smoothN(moss),mossM); m.receiveShadow=true; m.userData=t; scene.add(m); }
+        const wet=capOf(flat,1,1,1,0,(ny,wy)=>wy<P.wy+.07,.003); if(wet) scene.add(new THREE.Mesh(smoothN(wet),notchM));
+        return {at,x,z,h,r,top:at(0,1)}; };
+      // foliage: small leaf sprays with softened normals; everything of one tone goes into one mesh
+      const sprigTex=ctex(128,128,(g,w,h)=>{ g.clearRect(0,0,w,h); const Rr=(k=>()=>(k=(k*48271)%2147483647)/2147483647)(37); for(let i=0;i<34;i++){ const x=w*(.14+.72*Rr()), y=h*(.14+.72*Rr()), l=11+Rr()*8, c=Rr();
+        g.save(); g.translate(x,y); g.rotate(Rr()*6.28); g.fillStyle=c<.35?'#3f5f2c':c<.72?'#557a38':c<.93?'#74984a':'#95ad5c'; g.beginPath(); g.ellipse(0,0,l*.42,l,0,0,7); g.fill(); g.restore(); } });
+      const tone=c=>new THREE.MeshStandardMaterial({map:sprigTex,color:c,emissive:c,emissiveMap:sprigTex,emissiveIntensity:0,alphaTest:.4,side:THREE.DoubleSide,roughness:.8}), TN=[tone(0xb4c49c),tone(0xe6efc4)], GL=[[],[]], UP=V3(0,1,0);
+      ZL_ANIM.push(()=>{ const e=.04+.16*Math.min(1,SKY_DAY); for(const m of TN) m.emissiveIntensity=e; });
+      const cloud=(p,rx,ry,n,s=.11,k=0)=>{ for(let i=0;i<n;i++){ const a=rnd()*6.28, v=rnd()*2-1, q=Math.cbrt(rnd()), c=Math.sqrt(1-v*v), d=V3(Math.cos(a)*c,v,Math.sin(a)*c), g=new THREE.PlaneGeometry(1,1); const sc=s*(.75+rnd()*.5); g.scale(sc,sc,1); g.rotateX(-1.57+(rnd()-.5)*1.7); g.rotateY(rnd()*6.28);
+          g.translate(p.x+d.x*rx*q,p.y+d.y*ry*q,p.z+d.z*rx*q); const nn=d.clone().lerp(UP,.5).normalize(), na=g.attributes.normal; for(let j=0;j<4;j++) na.setXYZ(j,nn.x,nn.y,nn.z); GL[k].push(g); } };
+      // scrub on the summit and on the ledges of a tower
+      const wood=(T,n,s,tufts)=>{ for(let i=0;i<n;i++){ const p=T.at(rnd()*6.28,.76+rnd()*.23); p.y+=s*.32; cloud(p,s*(.8+rnd()*.5),s*(.5+rnd()*.3),26,s*.62,rnd()<.35?1:0); }
+        for(let i=0;i<tufts;i++){ const p=T.at(rnd()*6.28,.38+rnd()*.42,.015); cloud(p,s*.42,s*.34,9,s*.5,rnd()<.5?1:0); } };
+
+      /* 主山靠後偏南廳，兩肩一高一低；客山一在西廂側、一在前方低處；幾塊礁石點在水面 */
+      const main=tower(15.92,14.08,1.92,.54,{lean:[-.03,.05],sx:1.14,ry:.4}), sh1=tower(16.42,14.3,1.28,.33,{lean:[.05,0],ry:1.1}), sh2=tower(15.45,13.82,.95,.29,{lean:[-.05,-.03],ry:2.2});
+      const g1=tower(17.38,14.05,.98,.255,{lean:[.03,-.02],ry:.8}), g1b=tower(17.18,13.72,.42,.15,{ry:2}), g2=tower(15.5,12.72,.6,.225,{lean:[-.04,-.03],sx:1.2,ry:1.6}), g2b=tower(15.84,12.6,.26,.12,{ry:.5});
+      tower(17.0,12.78,.2,.1); tower(16.72,14.6,.55,.17); tower(17.62,13.28,.13,.075);
+      wood(main,17,.19,9); wood(sh1,9,.145,6); wood(sh2,9,.14,4); wood(g1,11,.15,5); wood(g1b,5,.09,1); wood(g2,9,.13,3); wood(g2b,2,.06,0);
+      // sea caves at the waterline and the spring-mouth halfway up the main tower
+      const hole=(T,a,u,w,h1)=>{ const p=T.at(a,u,.012), q=T.at(a,u,.4), m=new THREE.Mesh(lumpy(new THREE.CircleGeometry(1,16),.82,1.12),holeM); m.scale.set(w,h1,1); m.position.copy(p); m.lookAt(q.x,p.y,q.z); scene.add(m); return p; };
+      const towards=(T,x,z,ry)=>Math.atan2(z-T.z,x-T.x)-ry;
+      hole(g1,towards(g1,18.6,12.6,.8),.3/1.28+.07,.06,.08); hole(g2,towards(g2,17,12.2,1.6),.3/.9+.1,.055,.065); hole(sh1,towards(sh1,18,13,1.1),.36,.05,.08);
+      for(const k of [0,1]) if(GL[k].length) { /* baked after the banyan below adds its crown */ }
+      // 榕樹抱石: rooted on the lower shoulder of the main tower, leaning out over the water toward the courtyard; its roots run down the face
+      { const a0=towards(main,17.6,12.9,.4), b=main.at(a0,.62,-.02), dx=Math.cos(a0+.4), dz=Math.sin(a0+.4), P0=(f,y,s=0)=>[b.x+dx*f-dz*s,b.y+y,b.z+dz*f+dx*s];
+        limb([P0(-.03,0),P0(.1,.09),P0(.17,.24),P0(.33,.36)],.05,.026,smoothBarkM,scene,8); limb([P0(.16,.22),P0(.12,.4,.06),P0(.18,.52,.12)],.026,.011,smoothBarkM,scene,6); limb([P0(.26,.32),P0(.42,.38,-.12),P0(.52,.4,-.22)],.02,.008,smoothBarkM,scene,6); limb([P0(.33,.36),P0(.48,.4,.05),P0(.62,.38,.1)],.022,.008,smoothBarkM,scene,6);
+        for(const [f,y,s,r,n] of [[.18,.58,.12,.2,60],[.36,.5,0,.2,60],[.56,.45,-.22,.17,46],[.66,.43,.1,.17,46]]) cloud(V3(...P0(f,y,s)),r,.07,n,.095,1);
+        for(let i=0;i<9;i++){ const pts=[]; let a=a0+(i-4)*.05; const end=.17+rnd()*.12, drift=(i-4)*.05+(rnd()-.5)*.12; for(let q=0;q<=7;q++){ const f=q/7, p=main.at(a+drift*f*1.5+Math.sin(q*1.9+i)*.035,.63-(.63-end)*f,.008); pts.push([p.x,p.y,p.z]); } limb(pts,.017+rnd()*.008,.005,smoothBarkM,scene,5); }
+        for(let i=0;i<6;i++){ const p=P0(.3+rnd()*.35,.38,(rnd()-.5)*.3), l=.16+rnd()*.24; limb([p,[p[0]+.01,p[1]-l*.5,p[2]],[p[0],p[1]-l,p[2]+.01]],.004,.002,smoothBarkM,scene,4); } }
+      GL.forEach((L,k)=>{ if(!L.length) return; const m=new THREE.Mesh(mergeGeos(L),TN[k]); m.castShadow=m.receiveShadow=true; m.userData=t; scene.add(m); L.forEach(g=>g.dispose()); });
+      // one red-leaved maple would be foreign here; a few ferns and sweet flags stay at the waterline
+      for(const [x,z,s] of [[16.62,13.95,.55],[15.5,13.5,.5],[17.3,13.62,.4]]) fernClump(x,P.wy+.12,z,s);
+      return {main}; }
+    if(VIET){ // take the old mountain out again, then build the islands with their own random numbers
+      const old=new Set(scene.children.splice(N0)); for(const o of old) o.parent=null; const inOld=o=>{ while(o){ if(old.has(o)) return true; o=o.parent; } return false; };
+      for(let i=pickables.length-1;i>=0;i--) if(inOld(pickables[i])) pickables.splice(i,1); for(let i=SWAY.length-1;i>=0;i--) if(old.has(SWAY[i].g)) SWAY.splice(i,1); for(let i=ZL_DYN.length-1;i>=0;i--) if(inOld(ZL_DYN[i])) ZL_DYN.splice(i,1);
+      const keepS=rndS; rndS=2026; vietIslands(); rndS=keepS; }
     // water lilies in the open water
     const padM=M(0x3d6b2f,.6,{side:THREE.DoubleSide}); const LILY=[[17.55,12.2,.09],[15.3,12.15,.08],[17.65,13.1,.075],[16.6,12.3,.065],[17.7,14.3,.07]];
     for(const [x,z,r] of LILY){ const m=new THREE.Mesh(new THREE.CircleGeometry(r,14,.3,Math.PI*2-.3),padM); m.rotation.x=-Math.PI/2; m.rotation.z=rnd()*6; add(m,x,P.wy+.004,z); }
@@ -347,7 +411,6 @@
        b 粉牆：池後一道 L 型白灰矮牆當底，牆前幾竿疏竹、兩塊立石
        c 遠山：池後牆角疊一列高的遠山石，往兩邊低下去，石後襯竹、石腳有蕨
        每叢竹併成兩個網格（竿、葉），其餘不動的由 optimizeScene() 併掉 */
-    const BACK=(m=>m&&'abc'.includes(m)?m:'')(new URLSearchParams(location.search).get('rock')||'');
     const bakeGeos=(geos,mat,p,cast=true)=>{ const m=new THREE.Mesh(mergeGeos(geos),mat); m.castShadow=cast; m.receiveShadow=true; p.add(m); for(const g of geos) g.dispose(); return m; };
     function backdrop(kind){
       const bambooTex=ctex(256,256,(g,w,h)=>{ g.clearRect(0,0,w,h); const Rr=(k=>()=>(k=(k*48271)%2147483647)/2147483647)(19);
@@ -385,12 +448,12 @@
         const o=add(new THREE.Mesh(geo,farM),x,base+h/2-.04,z,t); o.scale.set(r*1.15,h/2,r); o.rotation.y=ry;
         const mc=capOf(geo,r*1.15,h/2,r,base+h/2,(ny,wy,hs)=>ny+(hs-.5)*.35>moss,.012); if(mc){ const m=new THREE.Mesh(smoothN(mc),farMoss); m.receiveShadow=true; o.add(m); } return o; };
 
-      if(kind==='a'){
+      if(kind==='a'||kind==='d'){
         // back row tall and dark, front row lower and lighter: one unbroken screen, highest in the corner
-        for(const [x,z,h] of [[14.2,12.05,1.8],[14.2,12.75,2.25],[14.2,13.55,2.55],[14.2,14.35,2.8],[14.35,15.2,2.95]]) bamboo(x,z,h,15,.18,.42,'dark',.18,[.06,-.02]);
+        for(const [x,z,h] of [[14.16,12.3,1.75],[14.2,12.75,2.25],[14.2,13.55,2.55],[14.2,14.35,2.8],[14.35,15.2,2.95]]) bamboo(x,z,h,15,.18,.42,'dark',.18,[.06,-.02]);
         for(const [x,h] of [[15.25,2.8],[16.1,2.5],[16.95,2.15],[17.75,1.8]]) bamboo(x,15.2,h,15,.42,.05,'dark',.18,[0,-.12]);
-        for(const [x,z,h] of [[14.48,12.55,1.35],[14.48,13.9,1.65],[14.6,15.1,1.9]]) bamboo(x,z,h,9,.1,.38,'mid',.15,[.08,0]);
-        for(const [z,s] of [[11.8,.28],[12.35,.33],[12.95,.27],[13.5,.34],[14.1,.29],[14.65,.34]]) shrub(14.5,z,s,z*10%2<1?0x35592c:0x476f35);
+        for(const [x,z,h] of [[14.44,12.85,1.35],[14.48,13.9,1.65],[14.6,15.1,1.9]]) bamboo(x,z,h,9,.1,.38,'mid',.15,[.08,0]);
+        for(const [z,s] of [[12.05,.24],[12.5,.3],[12.95,.27],[13.5,.34],[14.1,.29],[14.65,.34]]) shrub(14.5,z,s,z*10%2<1?0x35592c:0x476f35);
       }
       if(kind==='b'){
         const lime=std(ctex(512,512,(g,w,h)=>{ g.fillStyle='#e6e1d5'; g.fillRect(0,0,w,h); const Rr=(k=>()=>(k=(k*48271)%2147483647)/2147483647)(41);
@@ -431,8 +494,10 @@
     /* ---- the waterfall: out of the cave on the main peak, three drops down the front, into the open water.
        each drop is two sheets of streaked water scrolling at different speeds, a white lip where it breaks over the edge,
        a foamy patch where it lands, spray (points that fly and fall), rings of ripples where it hits the pool, and a little mist. */
-    const WF={x:16.2,hitZ:13.0,steps:[[P.wy+.8,13.5],[P.wy+.5,13.36],[P.wy+.22,13.2],[P.wy,13.02]]};
-    for(let i=0;i<3;i++){ const [y0,z0]=WF.steps[i], [y1,z1]=WF.steps[i+1]; rock(.12,1.8,.32,1.3,WF.x,y1-.03,(z0+z1)/2+.03,.2,0);
+    const WF=VIET?{x:16.02,hitZ:13.18,steps:[[P.wy+.98,13.56],[P.wy+.5,13.47],[P.wy+.2,13.36],[P.wy,13.2]]}:{x:16.2,hitZ:13.0,steps:[[P.wy+.8,13.5],[P.wy+.5,13.36],[P.wy+.22,13.2],[P.wy,13.02]]};
+    for(let i=0;i<3;i++){ const [y0,z0]=WF.steps[i], [y1,z1]=WF.steps[i+1];
+      if(VIET){ if(i<2){ const g=smoothN(stoneGeo(.12,3)), m=add(new THREE.Mesh(g,limeM),WF.x,y1-.05,z1+.05,t); m.scale.set(1.35+i*.25,.5,1.15); } continue; }
+      rock(.12,1.8,.32,1.3,WF.x,y1-.03,(z0+z1)/2+.03,.2,0);
       rock(.12,.9,(y0-y1)/.12*.55,.9,WF.x-.16,(y0+y1)/2,(z0+z1)/2+.05,0); rock(.11,.9,(y0-y1)/.11*.55,.9,WF.x+.16,(y0+y1)/2,(z0+z1)/2+.05,0); }
     const streak=(seed,a)=>{ const tx=ctex(64,256,(g,w,h)=>{ g.clearRect(0,0,w,h); const Rr=(k=>()=>(k=(k*48271)%2147483647)/2147483647)(seed);
       g.fillStyle=`rgba(200,222,226,${a*.16})`; g.fillRect(6,0,w-12,h);
@@ -467,7 +532,7 @@
        互動：走近池邊（慢慢走或坐在池邊）牠們會游過來，嘴探出水面開合討食；撒飼料，各自搶最近的一粒，浮上來吃，水面一圈漣漪；
        跑過池邊或在池邊跳，牠們受驚往對面散開、沉下去，過一陣子才回來；點一尾魚看牠的品種名（後台 texts 的 vgkoi1–7）。 */
     const IN={x0:P.x0+R+.12,x1:P.x1-R-.12,z0:P.z0+R+.12,z1:P.z1-R-.12};
-    const outIsland=(x,z,m=.14)=>{ if(!inIsland(x,z,m)) return [x,z]; const a=Math.atan2((z-IS.z)/(IS.rz+m),(x-IS.x)/(IS.rx+m)); return [IS.x+Math.cos(a)*(IS.rx+m+.01),IS.z+Math.sin(a)*(IS.rz+m+.01)]; };
+    const outIsland=(x,z,m=.14)=>{ for(const I of ISLES) if(((x-I.x)/(I.rx+m))**2+((z-I.z)/(I.rz+m))**2<1){ const a=Math.atan2((z-I.z)/(I.rz+m),(x-I.x)/(I.rx+m)); x=I.x+Math.cos(a)*(I.rx+m+.01); z=I.z+Math.sin(a)*(I.rz+m+.01); } return [x,z]; };
     const clampW=(x,z)=>outIsland(Math.min(IN.x1,Math.max(IN.x0,x)),Math.min(IN.z1,Math.max(IN.z0,z)));
     const ringPt=()=>{ for(;;){ const x=IN.x0+rnd()*(IN.x1-IN.x0), z=IN.z0+rnd()*(IN.z1-IN.z0); if(!inIsland(x,z,.2)) return [x,z]; } };
     const koiTex=(base,spots,seed)=>ctex(128,64,(g,w,h)=>{ g.fillStyle=base; g.fillRect(0,0,w,h); const Rr=(k=>()=>(k=(k*48271)%2147483647)/2147483647)(seed);
@@ -541,7 +606,7 @@
         if(f.pause>0) f.pause-=dt; if(f.eat>0) f.eat-=dt;
         // steer: towards the target, round the island, apart from the others
         let ax=f.tx-f.x, az=f.tz-f.z; const ad=Math.hypot(ax,az)||1; ax/=ad; az/=ad;
-        const ix=f.x-IS.x, iz=f.z-IS.z, ie=(ix/(IS.rx+.25))**2+(iz/(IS.rz+.25))**2; if(ie<1.6){ const n=Math.hypot(ix,iz)||1, w=(1.6-ie)*1.4; ax+=ix/n*w; az+=iz/n*w; }
+        for(const I of ISLES){ const ix=f.x-I.x, iz=f.z-I.z, ie=(ix/(I.rx+.25))**2+(iz/(I.rz+.25))**2; if(ie<1.6){ const n=Math.hypot(ix,iz)||1, w=(1.6-ie)*1.4; ax+=ix/n*w; az+=iz/n*w; } }
         for(const o of fish){ if(o===f) continue; const dx=f.x-o.x, dz=f.z-o.z, d=Math.hypot(dx,dz); if(d<.16&&d>0){ ax+=dx/d*(.16-d)*6; az+=dz/d*(.16-d)*6; } }
         const want=Math.atan2(az,ax); let dh=want-f.h; dh=Math.atan2(Math.sin(dh),Math.cos(dh)); f.h+=dh*Math.min(1,dt*(scared?4.5:feeding?3.2:1.5));
         const arrived=Math.hypot(f.tx-f.x,f.tz-f.z)<(surf?.06:.1);

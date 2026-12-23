@@ -33,4 +33,18 @@ function cameraReach(x,y,z,dx,dy,dz){ const S=SOLID; if(!S.ready) return 1; cons
   const shut=DOOR_BLOCKS.filter(b=>{ const d=DOORS[b.key]; return d&&!d.open&&Math.abs((b.x0+b.x1)/2-x)<4&&Math.abs((b.z0+b.z1)/2-z)<4; });
   for(let i=2;i<=n;i++){ const s=i*.04/L, px=x+dx*s, py=y+dy*s, pz=z+dz*s, k=Math.floor(py*5); if(k>=0&&k<32&&solidAt(S.big,px,pz)&(1<<k)||py<2.6&&shut.some(b=>px>b.x0&&px<b.x1&&pz>b.z0&&pz<b.z1)) return Math.max(.02,Math.min(1,(i*.04-.16)/L)); }
   return 1; }
+/* Two boxes whose faces lie in one plane flicker where they overlap (a cupboard's front in its frame, two walls at a corner).
+   Before merging, the smaller of the two is let out by half a millimetre. list: {g: geometry already in place, m: material} */
+function unflicker(list){ const F=new Map(), B=[];
+  for(const {g,m} of list){ if(g.type!=='BoxGeometry'&&g.type!=='PlaneGeometry') continue; const p=g.attributes.position.array, q=g.attributes.normal.array, nf=p.length/12; if(nf!==6&&nf!==1||m.transparent||m.polygonOffset) continue;
+    if(!g.boundingBox) g.computeBoundingBox(); const b=g.boundingBox; if(b.max.y<.01||b.min.y>4.6||b.min.x<-16||b.max.x>56||b.min.z<-17||b.max.z>38) continue;
+    const it={g,m,b,v:(b.max.x-b.min.x+.001)*(b.max.y-b.min.y+.001)*(b.max.z-b.min.z+.001),up:0,flat:nf===1,n:[q[0],q[1],q[2]]}; let used=false;
+    for(let f=0;f<nf;f++){ const k=f*12, a=Math.abs(q[k])>.9999?0:Math.abs(q[k+1])>.9999?1:Math.abs(q[k+2])>.9999?2:-1; if(a<0) continue; const s=q[k+a]>0?1:-1, d=p[k+a]; if(a===1&&s<0&&d<1.9) continue;
+      used=true; const key=((Math.floor(d*500)+20000)*3+a)*2+(s>0?1:0); let L=F.get(key); if(!L) F.set(key,L=[]); L.push([it,d]); } if(used) B.push(it); }
+  const X=['x','y','z'], pairs=[]; for(const [key,L] of F){ const a=(key>>1)%3, [u,v]=X.filter((_,i)=>i!==a), next=F.get(key+6)||[];
+    const meet=(P,Q)=>{ const A=P[0], C=Q[0]; if(A===C||Math.abs(P[1]-Q[1])>.0004||(A.m===C.m||A.m.color.equals(C.m.color))&&!A.m.map&&!C.m.map) return; const w=Math.min(A.b.max[u],C.b.max[u])-Math.max(A.b.min[u],C.b.min[u]), h=Math.min(A.b.max[v],C.b.max[v])-Math.max(A.b.min[v],C.b.min[v]); if(w>.004&&h>.004&&w*h>.0008) pairs.push(A.v>C.v?[A,C]:[C,A]); };
+    for(let i=0;i<L.length;i++){ for(let j=i+1;j<L.length;j++) meet(L[i],L[j]); for(const Q of next) meet(L[i],Q); } }
+  pairs.sort((a,b)=>b[0].v-a[0].v); for(const [big,small] of pairs) small.up=Math.min(5,Math.max(small.up,big.up+1));
+  for(const it of B){ if(!it.up) continue; const p=it.g.attributes.position.array, e=it.up*.0005, c=[(it.b.min.x+it.b.max.x)/2,(it.b.min.y+it.b.max.y)/2,(it.b.min.z+it.b.max.z)/2]; for(let i=0;i<p.length;i++) p[i]+=it.flat?it.n[i%3]*e:Math.sign(p[i]-c[i%3])*e; it.g.computeBoundingBox(); }
+  return pairs.length; }
 // {% endraw %}

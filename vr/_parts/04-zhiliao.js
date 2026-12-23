@@ -93,14 +93,14 @@ function startIR(){ const cur=sharedLatest('ir',myIR); if(cur&&(Date.now()-cur.a
 function teaList(after){ return `<ul class="list menu" id="tl">${TEAS.map(([n,d],i)=>`<li data-tea="${i}"><div><div class="bt">${n}</div><div class="ba">${d}</div></div><span class="ba">${i===myTea?'手邊這罐':'換這罐'}</span></li>`).join('')}</ul>`; }
 function bindTeaList(body,after){ const ul=body.querySelector('#tl'); if(ul) ul.onclick=e=>{ const li=e.target.closest('li[data-tea]'); if(!li) return; pickTea(+li.dataset.tea); after(); }; }
 function pickTea(i){ if(i<0) return; myTea=i; LS.set('hk-tea',myTea); toast(`從茶架取下一罐${TEAS[i][0]}。`); }
-function showTeaShelf(){ const body=openPanel('錫茶罐',`<p class="meta">茶室窗邊架上的錫罐都貼著紅紙茶名。取一罐下來，工夫茶席和囲炉裏泡的就是它。</p>${teaList()}`); bindTeaList(body,showTeaShelf); }
+function showTeaShelf(){ const body=openPanel('錫茶罐',`<p class="meta">茶室窗邊架上的錫罐都貼著紅紙茶名。取一罐下來，工夫茶席和茶爐泡的就是它。</p>${teaList()}`); bindTeaList(body,showTeaShelf); }
 function showGongfu(){ const cur=sharedLatest('gf',myGF), el=cur?(Date.now()-cur.at)/1000:1e9;
   const state=!cur||el>TEA_LAST?'爐子是冷的。':el<22?`${cur.mine?'你':esc(cur.by)}正在泡${esc(TEAS[cur.t][0])}。`:`桌上是${cur.mine?'你':esc(cur.by)}泡的${esc(TEAS[cur.t][0])}，還溫著。`;
   const body=openPanel('工夫茶',`<p class="meta">福建工夫茶：紅泥小火爐、砂銚、孟臣壺，錫茶船上四隻若琛杯。${state}</p><div class="vol">茶葉：<b>${esc(TEAS[myTea][0])}</b>　<span class="ba">${esc(TEAS[myTea][1])}</span></div><button class="btn pri" id="gfgo">起炭泡茶</button><div class="sec">換一罐茶</div>${teaList()}<p class="meta" style="margin-top:12px">茶泡好後，坐在茶席上的人面前都會有一杯；在知了間的人也會看到。</p>`);
   body.querySelector('#gfgo').onclick=()=>{ try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); actx.resume(); }catch{} startGF(); }; bindTeaList(body,showGongfu); }
 function showIrori(){ const cur=sharedLatest('ir',myIR); const lit=irori.fire>.5;
   const opt=(k,l)=>`<button class="btn${irMode===k?' pri':''}" data-ir="${k}">${l}</button>`;
-  const body=openPanel('囲炉裏',`<p class="meta">${lit?'炭火正旺，鐵壺的水是熱的。':'炭火熄著。'}${irSeason()?'現在是冷天，炭火會自己生起來。':'天還不冷，想烤火可以自己生火。'}</p><div>${opt('auto','跟著季節')}${opt('on','生火')}${opt('off','熄火')}</div><div class="vol" style="margin-top:12px">茶葉：<b>${esc(TEAS[myTea][0])}</b></div><button class="btn pri" id="irgo">用蓋碗泡一碗</button><div class="sec">換一罐茶</div>${teaList()}`);
+  const body=openPanel('茶爐',`<p class="meta">${lit?'炭火正旺，鐵壺的水是熱的。':'炭火熄著。'}${irSeason()?'現在是冷天，炭火會自己生起來。':'天還不冷，想烤火可以自己生火。'}</p><div>${opt('auto','跟著季節')}${opt('on','生火')}${opt('off','熄火')}</div><div class="vol" style="margin-top:12px">茶葉：<b>${esc(TEAS[myTea][0])}</b></div><button class="btn pri" id="irgo">用蓋碗泡一碗</button><div class="sec">換一罐茶</div>${teaList()}`);
   body.querySelectorAll('[data-ir]').forEach(b=>b.onclick=()=>{ irMode=b.dataset.ir; LS.set('hk-irori',irMode); toast(irMode==='on'?'添了炭，火生起來了。':irMode==='off'?'把炭埋進灰裡。':'炭火跟著天氣。'); showIrori(); });
   body.querySelector('#irgo').onclick=()=>{ try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); actx.resume(); }catch{} startIR(); }; bindTeaList(body,showIrori); }
 function noiseBurst(sec,freq,q,gain,delay=0){ try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); actx.resume(); const n=Math.floor(actx.sampleRate*sec), buf=actx.createBuffer(1,n,actx.sampleRate), d=buf.getChannelData(0); for(let i=0;i<n;i++) d[i]=(Math.random()*2-1)*Math.min(1,i/3000)*Math.min(1,(n-i)/6000);
@@ -275,8 +275,6 @@ const CIN={x0:12.24,x1:16.88,z0:15.6,z1:23.6,xc:14.56,rz:17.6,sz:17.9,rh:.45,sh:
   DRINK0:[{c:0x8a5a2b,k:'can'},{c:0x5a3a1c,k:'bottle',glass:true,cap:0xc8a040},{c:0x3a1f14,k:'can'},{c:0x7fb6d8,k:'bottle',glass:true,cap:0x2a6ad0},{c:0xc9952e,k:'bottle',glass:true,cap:0xe0e0e0},
     {c:0x9fb54a,k:'bottle',glass:true,cap:0x3f8a3a},{c:0xf0961e,k:'box'},{c:0xb7c98a,k:'can'},{c:0xf2eee4,k:'box'},{c:0xd8eef8,k:'bottle',glass:true,cap:0x3a7ad0}]};
 function floorY(x,z){ if(window.__caveFloor){ const y=window.__caveFloor(x,z); if(y!=null) return y; } if(typeof TWP!=='undefined'&&TWP.floorY){ const y=TWP.floorY(x,z); if(y!=null) return y; } if(x>CIN.x0&&x<CIN.x1&&z>CIN.z0&&z<CIN.sz) return z<CIN.rz?CIN.rh:CIN.sh; if(x>CLS_PLAT.x0&&x<CLS_PLAT.x1&&z>CLS_PLAT.z0&&z<CLS_PLAT.z1) return CLS_PLAT.h; return (x>TATAMI.x0&&x<TATAMI.x1&&z>TATAMI.z0&&z<TATAMI.z1)?TATAMI.h:0; }
-const SHOJI={open:true,k:1,leaves:[]};
-function zlBlocked(x,z){ return SHOJI.k<.6&&Math.abs(x-JR.dama.x1-.04)<.22&&z>TZu(5.5)&&z<TZu(1.5); }   // the closed shoji
 const IRS=ZP.irori, IY=JR.rise;
 const TXu=(ux)=>JR.tat.x1-ux*JR.u, TZu=(uz)=>JR.tat.z1-uz*JR.u;
 const IRC={x:TXu(1.5), z:TZu(3.5)};   // straight in from the doorway; the only place that lets the mats be laid without a cross (see mats)
@@ -368,11 +366,6 @@ const IRC={x:TXu(1.5), z:TZu(3.5)};   // straight in from the doorway; the only 
   for(let i=0;i<4;i++){ const p=c.getPoint(.3+i*.2); const l=new THREE.Mesh(new THREE.SphereGeometry(.03,8,6),leafM); l.scale.set(1.6,.25,.8); l.position.copy(p); l.rotation.y=i; scene.add(l); }
   const fl=c.getPoint(1); for(let i=0;i<6;i++){ const pt=new THREE.Mesh(new THREE.SphereGeometry(.026,8,6),petal); pt.scale.set(1,.45,.8); const a=i/6*Math.PI*2; pt.position.set(fl.x+Math.cos(a)*.02,fl.y,fl.z+Math.sin(a)*.02); scene.add(pt); }
 }
-// (the shoji along the step and the battened ceiling are built with the closet, below)
-function shojiPose(){ for(const L of SHOJI.leaves) L.g.position.z=TZu(L.u+L.dir*SHOJI.k); }   // the two middle leaves slide behind the outer ones
-shojiPose();
-function toggleShoji(){ const open=!SHOJI.open; myDoors={...myDoors,Z:[open?1:0,Date.now()]}; pushPresence(); SHOJI.open=open; noiseBurst(.5,600,.8,.05); toast(open?'拉開障子。':'拉上障子。'); }
-function tickShoji(dt){ const want=doorState('Z'); SHOJI.open=want; const t=want?1:0; if(SHOJI.k!==t){ SHOJI.k+=Math.sign(t-SHOJI.k)*Math.min(Math.abs(t-SHOJI.k),dt*1.6); shojiPose(); } }
 // irori: thick wooden frame, ash bed in the pit, charcoal, jizai-kagi from the ceiling, Nanbu tetsubin
 const irori=(()=>{ const g=new THREE.Group(); g.position.set(IRC.x,IY,IRC.z); scene.add(g); const pick={type:'irori'}; const half=IRS/2, fw=.036;
   const frame=new THREE.MeshStandardMaterial({color:0x3a2416,roughness:.35});
@@ -396,7 +389,7 @@ const VIV={on:false,level:0,lights:[],mat:null};   // the rainforest tank light,
 // zabuton round the hearth, a tray, two andon, the instruments on the left wall
 const IRORI_SEATS=[], IRORI_CUPS=[];
 { const zab=new THREE.MeshStandardMaterial({color:0x5a2e2a,roughness:1}), zab2=new THREE.MeshStandardMaterial({color:0x2e3a52,roughness:1}); const r=.68;
-  [[0,r,0],[0,-r,2],[r,0,1],[-r,0,-1]].forEach(([dx,dz,f],i)=>{ const x=IRC.x+dx, z=IRC.z+dz, yaw=faceYaw(f); const si=addSeat(x,z,yaw,'irori','囲炉裏・座布團'); IRORI_SEATS.push(si); SEATS[si].ap={x:Math.min(x,6.55),z:Math.min(z,22.8)};
+  [[0,r,0],[0,-r,2],[r,0,1],[-r,0,-1]].forEach(([dx,dz,f],i)=>{ const x=IRC.x+dx, z=IRC.z+dz, yaw=faceYaw(f); const si=addSeat(x,z,yaw,'irori','茶爐・座布團'); IRORI_SEATS.push(si); SEATS[si].ap={x:Math.min(x,6.55),z:Math.min(z,22.8)};
     const c=box(.48,.07,.48,i===2?zab2:zab,x,IY+.035,z,scene,{type:'seat',si}); c.rotation.y=yaw;
     const [fx,fz]=lookY(yaw); const cup=ruochen(scene,x+fx*.25+fz*.1,IY+.002,z+fz*.25-fx*.1); cup.visible=false; IRORI_CUPS.push(cup); }); }
 { const g=furn(IRC.x-.62,IRC.z-.62,0); g.position.y=IY+.002; const pick={type:'irori'};
@@ -911,11 +904,13 @@ await __yield(0.68);
     for(let i=1;i<4;i++) g.fillRect(w*i/4-2,0,4,b); for(let i=1;i<6;i++) g.fillRect(0,b*i/6-2,w,4); if(foot) g.fillRect(0,b,w,h-b);
     g.fillRect(0,0,w,14); g.fillRect(0,h-14,w,14); g.fillRect(0,0,12,h); g.fillRect(w-12,0,12,h); });
   const paper=(foot)=>{ const t=lattice(foot); return new THREE.MeshStandardMaterial({map:t,emissive:0xffffff,emissiveMap:t,emissiveIntensity:.12,roughness:.9}); }, leafM=paper(true), H=y1-R-.01;
-  const leaf=(lw,dx)=>{ const m=new THREE.Mesh(new THREE.BoxGeometry(.028,H,lw),[leafM,leafM,wood,wood,wood,wood]); m.position.set(x+dx,R+H/2,0); m.userData={type:'shoji'}; scene.add(m); pickables.push(m); return m; };
+  const leaf=(lw,dx)=>{ const m=new THREE.Mesh(new THREE.BoxGeometry(.028,H,lw),[leafM,leafM,wood,wood,wood,wood]); m.position.set(x+dx,R+H/2,0); m.userData={type:'door',key:'Z'}; scene.add(m); pickables.push(m); return m; };
   for(const [a,b] of [[0,.75],[.75,1.5],[5.5,6.25],[6.25,7]]) leaf((b-a)*JR.u+.01,a%1.5&&a!==5.5?.017:-.017).position.z=TZu((a+b)/2);
   for(const u of [2,5]) leaf(JR.u+.02,-.017).position.z=TZu(u);
-  for(const [u,dir] of [[3,-1],[4,1]]){ const g=leaf(JR.u+.02,.017); SHOJI.leaves.push({g,u,dir}); ZL_DYN.push(g); }
-  shojiPose();
+  // the two middle leaves slide behind the outer ones: a door like the others (shared state, shuts at night, the household opens it)
+  const mid=[[3,-1],[4,1]].map(([u,dir])=>{ const pv=leaf(JR.u+.02,.017); ZL_DYN.push(pv); return {pv,u,dir}; });
+  DOORS.Z={leaves:mid,bar:null,open:true,k:1,barK:0,slide:true,pose(d){ d.barK=0; for(const {pv,u,dir} of d.leaves) pv.position.z=TZu(u+dir*d.k); }}; DOORS.Z.pose(DOORS.Z);
+  DOOR_BLOCKS.push({key:'Z',x0:x-.06,x1:x+.06,z0:TZu(4.5),z1:TZu(2.5)});
   const zEnd=TZu(7);   // past the last leaf, an earthen wall down to the closet
   box(.05,y1-R,zEnd-zF,new THREE.MeshStandardMaterial({color:0xcdb994,roughness:.97}),x,(R+y1)/2,(zEnd+zF)/2,scene,BLOCK);
   OB(x-.05,x+.05,zF,TZu(5.5)); OB(x-.05,x+.05,TZu(1.5),ZP.back); OB(x-.05,x+.05,TZu(5.5),TZu(4.5)-.02); OB(x-.05,x+.05,TZu(2.5)+.02,TZu(1.5));

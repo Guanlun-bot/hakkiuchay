@@ -156,7 +156,7 @@ const STAFF_WOOD=(()=>{ const w=(c,d,l,seed)=>new THREE.MeshStandardMaterial({ma
         // folded: mattress, quilt and pillow in a pile at the head
         const fq=new THREE.Group(); b.add(fq); box(.86,.1,.56,cloth,0,Y+.05,L/2-.31,fq); box(.84,.11,.5,quilt[qi],0,Y+.155,L/2-.31,fq); box(.5,.09,.28,cloth,0,Y+.255,L/2-.29,fq);
         const sq=new THREE.Group(); b.add(sq); box(FW,.05,L-.04,cloth,0,Y+.025,0,sq); box(.54,.09,.32,cloth,0,Y+.09,L/2-.2,sq); box(FW-.06,.37,L-.51,quilt[qi],0,.745,-.235,sq); box(FW-.04,.05,.16,cloth,0,.92,(L-.66)/2-.22,sq); sq.visible=false;
-        BEDS.push({x,z,yaw,fq,sq,W:FW,L,cx:x,ap:{x,z:edge+s*.4},sit:{x,z:edge-s*.14,yaw},pray:{x:34.1,z:19.75}}); NPC_DYN_PRE.push(fq,sq); ids.push(BEDS.length-1); }
+        BEDS.push({x,z,yaw,fq,sq,W:FW,L,cx:x,ap:{x:Math.max(x,33.15),z:edge+s*.4},sit:{x,z:edge-s*.14,yaw},pray:{x:34.1,z:19.75}}); NPC_DYN_PRE.push(fq,sq); ids.push(BEDS.length-1); }
       STANDS.push({x:xc,z:front+s*SH/2,yaw,cab:W,beds:ids,room,top:H+.315,lamps:[32.74,34.165,35.59].map(x=>(x-xc)*-s),lz:0,gz:.1,clock:.7}); } }
   // the two pages' bedroom, the inner half of the east 前過水 (x 27.24–31.56; the wall and the store room are in 18k): two small beds,
   // heads to the window wall, a long cabinet under the window between them with their lamps and clock

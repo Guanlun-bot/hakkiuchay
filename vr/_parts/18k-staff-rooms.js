@@ -2,8 +2,8 @@
 /* ================= 傭人房與書僮房 =================
    床、床頭櫃在 10-eaves-windows-beds.js；這裡是牆面、地板、衣櫃、書桌椅和書僮房的隔牆。
    22 號房（男：許總管、來哥、鴻師、阿翔）、26 號房（女：貞姨、小穎、阿妮、阿玲）左右對稱：靠窗一座三人通舖，對面角落一張
-   單人床（都在 10）；四門衣櫃嵌在加厚的山牆裡、門和牆同色
-   （齋主嫌整座衣櫃突兀），四個人一人一門；沒有窗的那面牆是古典梳妝台；門邊靠牆一張兩人用的桌子；門的一邊是鞋櫃，另一邊是衣帽架。齋主要的就是這幾樣，不要再加小物。
+   單人床（都在 10）；單人床旁靠後牆一座四門大衣櫃，四個人一人
+   一門；山牆前是古典梳妝台和一張兩人用的桌子；門的一邊是鞋櫃，另一邊是衣帽架。齋主要的就是這幾樣，不要再加小物。
    書僮房在 z=0.2 砌牆隔成兩間：裡面靠窗是臥房（衣櫃靠隔牆、正對著床，書桌在床腳和衣櫃之間靠側牆），
    外面靠過廳是日用品儲物間（兩邊櫃子接到天花板），中間的門 dkidr 有人睡覺時關上。椅子能坐（rmchair，文字在後台 rm.seat）。 */
 { const m=(c,r=.9,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:r},o));
@@ -29,24 +29,16 @@
     if(hole&&!door){ const p=new THREE.Path(), [c,h,a,b]=hole; p.moveTo(c-h,a); p.lineTo(c-h,b); p.lineTo(c+h,b); p.lineTo(c+h,a); p.closePath(); sp.holes.push(p); }
     const o=new THREE.Mesh(new THREE.ExtrudeGeometry(sp,{depth:.02,bevelEnabled:false}),lime); o.receiveShadow=true; g.add(o); for(const [a,b] of door?[[-hl,hole[0]-hole[1]],[hole[0]+hole[1],hl]]:[[-hl,hl]]) B(b-a,.045,.03,wood,(a+b)/2,.9,.012,g); }
 
-  /* a two-door wardrobe on low feet, its back at local z=0, facing +z: a drawer under each door, cane above a wooden panel */
-  function wardrobe(x,z,yaw,W=1.2){ const n=2, H=1.84, D=.54, y0=.38, y1=H-.05, g=G(x,z,yaw), pw=W/n, dw=pw-.02, cw=dw-.11, ch=y1-.07-y0-.4875, cm=cane(cw,ch);
+  /* a wardrobe on low feet, its back at local z=0, facing +z: a drawer under each door. With two doors, cane above a wooden panel;
+     with four (one for each of the four in a room), plain limed panels, which weigh less on the room than cane, and a post between the doors */
+  const limed=new THREE.MeshStandardMaterial({map:texRep(T.white,.7,1.6),roughness:.9});
+  function wardrobe(x,z,yaw,W=1.2,n=2,H=1.84){ const D=.54, big=n>2, y0=.38, y1=H-.05, g=G(x,z,yaw), pw=W/n, dw=pw-(big?.05:.02), cw=dw-.11, ch=y1-.07-y0-.4875, cm=big?limed:cane(cw,ch);
     B(W,H-.1,D,wood,0,.1+(H-.1)/2,D/2,g); B(W-.06,.1,D-.06,dark,0,.05,D/2-.01,g); B(W+.03,.03,D+.03,wood,0,H+.012,D/2+.008,g);
+    if(big) for(let i=0;i<=n;i++) B(.03,H-.12,.03,wood,Math.max(-W/2+.015,Math.min(W/2-.015,-W/2+i*pw)),.1+(H-.12)/2,D+.01,g);
     for(let i=0;i<n;i++){ const dx=(i+.5-n/2)*pw, e=i%2?1:-1, h=y1-y0, yc=(y0+y1)/2; B(dw,.24,.02,wood,dx,.24,D+.008,g); const k=C(.012,.012,.02,brass,dx,.24,D+.028,g,12); k.rotation.x=Math.PI/2;
       for(const s of [-1,1]) B(.055,h,.022,wood,dx+s*(dw/2-.0275),yc,D+.011,g); for(const [y,hh] of [[y0+.035,.07],[y0+.46,.055],[y1-.035,.07]]) B(cw,hh,.022,wood,dx,y,D+.011,g);
-      B(cw,.38,.012,wood,dx,y0+.25,D+.006,g); B(cw,ch,.008,cm,dx,y0+.4875+ch/2,D+.007,g); const kn=C(.012,.012,.022,brass,dx-e*(dw/2-.0275),1.06,D+.03,g,12); kn.rotation.x=Math.PI/2; }
+      B(cw,.38,.012,big?limed:wood,dx,y0+.25,D+.006,g); B(cw,ch,.008,cm,dx,y0+.4875+ch/2,D+.007,g); const kn=C(.012,.012,.022,brass,dx-e*(dw/2-.0275),1.06,D+.03,g,12); kn.rotation.x=Math.PI/2; }
     const s=Math.sin(yaw), c=Math.cos(yaw), far=D+.03, a=Math.abs(s)>.5; OB(a?x:x-W/2,a?x+s*far:x+W/2,a?z-W/2:z,a?z+W/2:z+c*far); }
-  /* the built-in closet of rooms 22 and 26: the gable wall is brought forward between the platform and the single bed, and four plain
-     doors, one for each of the four, lie flush in it, painted like the wall, in a thin wooden casing. x: the wall, z: its middle,
-     LN: how long it is, top(u): the roof over local x */
-  function closet(x,z,LN,top){ const D=.57, H=2.14, OW=2.84, g=G(x,z,Math.PI/2), hl=LN/2, ho=OW/2, sp=new THREE.Shape(), cream=new THREE.MeshStandardMaterial({map:texRep(T.white,.7,2),roughness:.9});
-    sp.moveTo(-hl,0); sp.lineTo(-ho,0); sp.lineTo(-ho,H); sp.lineTo(ho,H); sp.lineTo(ho,0); sp.lineTo(hl,0); for(let k=0;k<=24;k++){ const u=hl-LN*k/24; sp.lineTo(u,top(u)); } sp.closePath();
-    const o=new THREE.Mesh(new THREE.ExtrudeGeometry(sp,{depth:D,bevelEnabled:false}),lime); g.add(sh(o));
-    const st=hl-ho; for(const e of [-1,1]){ B(st,.9,.02,mBrick(st*.78,.95),e*(ho+st/2),.45,D+.01,g); B(st,.045,.03,wood,e*(ho+st/2),.9,D+.012,g); B(.02,.9,D+.02,mBrick(D*.78,.95),e*(hl+.01),.45,D/2+.01,g); B(.03,.045,D+.03,wood,e*(hl+.012),.9,D/2+.015,g); B(.045,H,.05,wood,e*(ho-.0225),H/2,D-.002,g); }
-    B(OW,.045,.05,wood,0,H-.0225,D-.002,g); B(OW-.09,.07,.04,wood,0,.035,D-.005,g); B(OW-.09,H-.11,.02,dark,0,.07+(H-.115)/2,D-.05,g);
-    const pw=(OW-.09)/4, w=pw-.016, h=H-.125, f=.07, y=.074+h/2; for(let i=0;i<4;i++){ const dx=(i-1.5)*pw, e=i%2?1:-1; B(w,h,.02,cream,dx,y,D-.036,g);
-      for(const s of [-1,1]) B(f,h,.024,cream,dx+s*(w/2-f/2),y,D-.015,g); for(const yy of [y-h/2+f/2,.98,y+h/2-f/2]) B(w-2*f,f,.024,cream,dx,yy,D-.015,g); const k=C(.011,.011,.022,brass,dx-e*(w/2-f/2),1.06,D+.004,g,12); k.rotation.x=Math.PI/2; }
-    OB(x,x+D+.02,z-hl-.02,z+hl+.02); }
   // a plain writing table, its back at local z=0; two drawers under the top
   function desk(x,z,yaw,W=1.06,D=.48,h=.74){ const g=G(x,z,yaw); B(W,.03,D,wood,0,h-.015,D/2,g); B(W-.08,.1,D-.07,wood,0,h-.08,D/2,g); for(const e of [-1,1]){ for(const zz of [.05,D-.05]) B(.045,h-.03,.045,dark,e*(W/2-.05),(h-.03)/2,zz,g); B(W/2-.09,.075,.012,dark,e*(W/4-.02),h-.08,D-.03,g); B(W/2-.104,.061,.014,wood,e*(W/4-.02),h-.08,D-.0295,g); const k=C(.01,.01,.018,brass,e*(W/4-.02),h-.08,D-.014,g,10); k.rotation.x=Math.PI/2; B(.03,.03,D-.12,dark,e*(W/2-.05),.16,D/2,g); }
     const s=Math.sin(yaw), a=Math.abs(s)>.5; const c=Math.cos(yaw); OB(a?x:x-W/2,a?x+s*D:x+W/2,a?z-W/2:z,a?z+W/2:z+c*D); return {g,h,D}; }
@@ -58,7 +50,7 @@
   // ---- the chair as a seat, with an undrawn box to click on (as in 18j)
   const HITM=new THREE.MeshBasicMaterial({visible:false}), sit=(x,z,yaw,ap,w=.46,h=.94)=>{ const si=addSeat(x,z,yaw,'rmchair'); Object.defineProperty(SEATS[si],'name',{get:()=>NT('rm.seat',0)}); SEATS[si].ap={x:ap[0],z:ap[1]}; const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,w),HITM); o.position.set(x,h/2,z); o.rotation.y=yaw; o.userData={type:'seat',si,aim:()=>NT('rm.seat',0)}; scene.add(o); pickables.push(o); };
 
-  /* the dressing table, by the single bed on the wall without a window: a bow-fronted top and a scalloped apron on four cabriole
+  /* the dressing table, on the gable wall: a bow-fronted top and a scalloped apron on four cabriole
      legs, two little drawers standing on it, an oval mirror swung between turned posts, and a stool on the same legs. Back at local z=0, facing +z */
   const cabriole=(h,x,z,ox,oz,g,mt)=>{ const q=new THREE.LatheGeometry([[0,0],[.024,0],[.03,.014],[.02,.036],[.015,.08],[.017,h*.4],[.024,h*.66],[.036,h*.88],[.034,h],[0,h]].map(v=>new THREE.Vector2(...v)),14), P=q.attributes.position;
       const t=Math.hypot(ox,oz)||1; for(let i=0;i<P.count;i++){ const u=P.getY(i)/h, o=.05*Math.sin(Math.PI*Math.pow(u,1.7))*(u>.45?1:.35)+(u<.12?.022*(1-u/.12):0)-.012*(u<.45?Math.sin(Math.PI*u/.45):0); P.setX(i,P.getX(i)+ox/t*o); P.setZ(i,P.getZ(i)+oz/t*o); } q.computeVertexNormals(); const o=new THREE.Mesh(q,mt); o.position.set(x,0,z); g.add(o); return sh(o); };
@@ -74,8 +66,8 @@
     const mirror=G(0,0,0,0,g); mirror.position.set(0,h+.5,.09); mirror.rotation.x=-.06; const oval=(rx,ry,d,m2,zz)=>{ const s=new THREE.Shape(); s.absellipse(0,0,rx,ry,0,Math.PI*2); const o=new THREE.Mesh(new THREE.ExtrudeGeometry(s,{depth:d,bevelEnabled:false,curveSegments:48}),m2); o.position.z=zz; mirror.add(sh(o)); };
     oval(.275,.4,.016,mt,-.016); oval(.248,.373,.004,glass,.003); { const r=new THREE.Mesh(new THREE.TorusGeometry(1,.06,10,60),mt); r.scale.set(.262,.387,.3); r.position.z=.004; mirror.add(sh(r)); }
     for(const [cx,cy,r] of [[-.075,.415,.03],[.075,.415,.03],[0,.45,.036]]){ const o=new THREE.Mesh(new THREE.TorusGeometry(r,.011,8,22),mt); o.position.set(cx,cy,0); mirror.add(sh(o)); } { const o=new THREE.Mesh(new THREE.SphereGeometry(.016,12,9),brass); o.position.set(0,.45,0); mirror.add(sh(o)); }
-    const c=Math.cos(yaw), sz=z+c*(D+.1), st=G(x,sz,yaw); B(.42,.05,.32,mt,0,.4,0,st); soft(.42,.07,.32,.03,pad,0,.455,0,st); for(const a of [-1,1]) for(const b of [-1,1]) cabriole(.38,a*.165,b*.115,a,b,st,mt);
-    OB(x-W/2,x+W/2,Math.min(z,z+c*D),Math.max(z,z+c*D)); OB(x-.21,x+.21,sz-.16,sz+.16); sit(x,sz,yaw,[x,sz+c*.7],.42,.5); }
+    const c=Math.cos(yaw), q=Math.sin(yaw), sx=x+q*(D+.1), sz=z+c*(D+.1), st=G(sx,sz,yaw), ob=(x0,z0,x1,z1,w)=>OB(Math.min(x0,x1)-Math.abs(c)*w,Math.max(x0,x1)+Math.abs(c)*w,Math.min(z0,z1)-Math.abs(q)*w,Math.max(z0,z1)+Math.abs(q)*w); B(.42,.05,.32,mt,0,.4,0,st); soft(.42,.07,.32,.03,pad,0,.455,0,st); for(const a of [-1,1]) for(const b of [-1,1]) cabriole(.38,a*.165,b*.115,a,b,st,mt);
+    ob(x,z,x+q*D,z+c*D,W/2); ob(sx-q*.16,sz-c*.16,sx+q*.16,sz+c*.16,.21); sit(sx,sz,yaw,[sx+q*.7,sz+c*.7],.42,.5); }
   // by the door: a shoe cabinet with cane doors, low enough to stay under the octagonal window, and across the doorway a coat stand
   function shoeCabinet(x,z){ const W=.94, D=.34, H=.84, g=G(x,z,-Math.PI/2), dw=W/2-.02, h=H-.2, y=.1+h/2+.02; B(W,H-.1,D,wood,0,.1+(H-.1)/2,D/2,g); B(W-.06,.1,D-.05,dark,0,.05,D/2-.01,g); B(W+.03,.028,D+.025,wood,0,H+.012,D/2+.006,g);
     for(const e of [-1,1]){ const dx=e*(W/4-.004); for(const s of [-1,1]) B(.05,h,.02,wood,dx+s*(dw/2-.025),y,D+.01,g); for(const s of [-1,1]) B(dw-.1,.05,.02,wood,dx,y+s*(h/2-.025),D+.01,g); B(dw-.1,h-.1,.008,cane(dw-.1,h-.1),dx,y,D+.006,g); const k=C(.011,.011,.02,brass,dx-e*(dw/2-.025),y+.1,D+.028,g,12); k.rotation.x=Math.PI/2; }
@@ -87,9 +79,8 @@
   const Q=Math.PI/2, X0=31.84, X1=36.48, WX=39.2-(courtAxis-entryWall-.57*roomWidthScale), WH=.55*roomWidthScale+.13;   // the gable wall and the partition; the court window: its middle and half width
   for(const F of [0,1]){ const Z=v=>F?19.6-v:v, back=F?0:Math.PI, W=X1-X0, xc=(X0+X1)/2;   // 26 is 22 mirrored about the axis; back: facing away from the court wall
     floor(X0,X1,Z(0)-4,Z(0)+4); skin(X0,Z(0),Q,8,u=>roofUnder(u)); skin(xc,Z(4),back,W,()=>roofUnder(3.95)+.03,[(F?1:-1)*(WX-xc),WH,.93,2.51]);
-    closet(X0,Z(-.1),3.6,u=>roofUnder(F?-.1+u:-.1-u)); dresser(34.45,Z(-3.97),F?Math.PI:0,F?rust:indigo);
-    shoeCabinet(X1-.005,Z(1.16)); coatStand(36.17,Z(-1.5));
-    { const v=-2.68, t=desk(X1-.005,Z(v),-Q,1.45,.55); lampOn(t.g,0,t.h,.14); for(const e of [-1,1]){ const x=X1-.86, z=Z(v+e*.36); chair(x,z,-Q,F?rust:indigo); sit(x,z,-Q,[x-.62,z]); } }
+    wardrobe(34.77,Z(-3.975),F?Math.PI:0,3.34,4,2.08); shoeCabinet(X1-.005,Z(1.16)); coatStand(36.17,Z(-1.5)); dresser(X0+.025,Z(.9),Q,F?rust:indigo);
+    { const v=-.95, t=desk(X0+.025,Z(v),Q,1.45,.55); lampOn(t.g,0,t.h,.14); for(const e of [-1,1]){ const x=X0+.88, z=Z(v+e*.36); chair(x,z,Q,F?rust:indigo); sit(x,z,Q,[x+.62,z]); } }
     { const o=new THREE.Mesh(new THREE.BoxGeometry(W-.06,.5,2.2),HITM); o.position.set(xc,.27,Z(2.88)); o.userData={type:'rmpuji'}; scene.add(o); pickables.push(o); } }
 
   // room 26 backs onto the bathhouse here, where the octagonal window is walled up: a coat of lime over its frame, from the door to the corner

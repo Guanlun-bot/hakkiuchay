@@ -12,8 +12,8 @@ const KIDS=(()=>{ const t=String(NT('kids.times')).split(/[,，、\s]+/).map(s=>
 const kidAsleep=m=>m<KIDS.wake||m>=KIDS.sleep;
 const minsSince=(m,s)=>((m-s)%1440+1440)%1440;
 const tpMin=t=>((t/60000+480)%1440+1440)%1440, wallNow=()=>Date.now()+MEAL_SHIFT*60000;
-const bedOf=n=>BEDS[STAFF.bed[n.id]], bedIn=b=>b.sd?{x:0,z:b.sd}:{x:Math.sign(b.cx-b.x)||1,z:0};   // which side one gets in from
-const bedAp=b=>{ const s=bedIn(b), d=b.W/2+.38; return {x:b.x+s.x*d,z:b.z+s.z*d}; };
+const bedOf=n=>BEDS[STAFF.bed[n.id]], bedIn=b=>Math.sign(b.cx-b.x)||1;
+const bedAp=b=>({x:b.x+bedIn(b)*(b.W/2+.38),z:b.z});
 function npcStand(n,p){ n.pose=null; n.sSi=-1; n.inSauna=false; n.lie=false; n.atBed=false; if(p) npcPlace(n,p); }
 // the two rounds: from the bed, each blind on their side in turn (nearest next), a few seconds at each
 function staffRoutes(){ if(STAFF.R) return STAFF.R; try{ if(!BLINDS.length||!BEDS.length) return null; }catch{ return null; } const SPD=1.05, DW=3500, R={};
@@ -41,9 +41,9 @@ function staffTL(n,dt){ const T=n.tl, r=T.r, e=Date.now()-T.start; if(e>=r.total
 function goLie(n,now){ const b=bedOf(n); if(!b) return; const lie=()=>{ npcStand(n,null); n.lie=true; n.atBed=true; n.yaw=b.yaw; const lz=b.L/2-.1-1.7*(n.hh||1); n.x=b.x+Math.sin(b.yaw)*lz; n.z=b.z+Math.cos(b.yaw)*lz; n.path=[]; n.act='lie'; n.busyUntil=Date.now()+30000; };
   if(now) return lie(); npcGo(n,bedAp(b),()=>lie()); }
 function bedSit(n,until,pose='bedsit'){ const b=bedOf(n);
-  // prayer is on the floor by the bed (at its foot in 22 and 26, where there is room), facing Mecca (west-north-west of Taiwan: towards -z, a little +x)
-  if(pose==='pray') return npcGo(n,b.sd?{x:b.x+b.L/2+.7,z:b.z+.4}:bedAp(b),m=>{ npcFace(m,{x:m.x+.45,z:m.z-1}); m.pose='pray'; m.atBed=true; m.carry=null; m.act='staff'; m.busyUntil=until; });
-  npcGo(n,bedAp(b),m=>{ const s=bedIn(b); npcPlace(m,{x:b.x+s.x*(b.W/2-.14),z:b.z+s.z*(b.W/2-.14)},Math.atan2(-s.x,-s.z)); m.pose=pose; m.atBed=true; m.carry=null; m.act='staff'; m.busyUntil=until; }); }
+  // prayer is on the floor by the bed, facing Mecca (west-north-west of Taiwan: towards -z, a little +x)
+  if(pose==='pray') return npcGo(n,bedAp(b),m=>{ npcFace(m,{x:m.x+.45,z:m.z-1}); m.pose='pray'; m.atBed=true; m.carry=null; m.act='staff'; m.busyUntil=until; });
+  npcGo(n,bedAp(b),m=>{ const s=bedIn(b); npcPlace(m,{x:b.x+s*(b.W/2-.14),z:b.z},-s*Math.PI/2); m.pose=pose; m.atBed=true; m.carry=null; m.act='staff'; m.busyUntil=until; }); }
 // sitting in one of the bath's places: a stool, the tub, the sauna
 const freeSeat=list=>list.find(si=>si!==ME.seat&&!occupied(si));
 function bathSeat(n,list,pose,until,then){ const si=freeSeat(list); if(si==null){ n.act='idle'; n.st=-1; n.busyUntil=Date.now()+8000; return; } const s=SEATS[si];
@@ -116,7 +116,7 @@ for(const id in NPC){ const n=NPC[id], P=n.g.userData.parts, b=new THREE.Group()
 const BEDSIDE={lamps:[],clocks:[]};
 { const porc=new THREE.MeshStandardMaterial({color:0xefe7d8,roughness:.3}), brassM=new THREE.MeshStandardMaterial({color:0xc29a52,metalness:.8,roughness:.3}), dk=new THREE.MeshStandardMaterial({color:0x2a2420,roughness:.5});
   for(const [si,St] of STANDS.entries()){ const top=.605, c=Math.cos(St.yaw), sn=Math.sin(St.yaw), W2=(x,z)=>({x:St.x+c*x+sn*z, z:St.z-sn*x+c*z});
-    for(const lx of [-(St.cab/2-.16),St.cab/2-.16]){ const p=W2(lx,.04), bi=St.beds.reduce((a,b)=>Math.hypot(BEDS[b].x-p.x,BEDS[b].z-p.z)<Math.hypot(BEDS[a].x-p.x,BEDS[a].z-p.z)?b:a);
+    for(const lx of [-(St.cab/2-.16),St.cab/2-.16]){ const p=W2(lx,.04), bi=St.beds.reduce((a,b)=>Math.abs(BEDS[b].x-p.x)<Math.abs(BEDS[a].x-p.x)?b:a);
       const g=new THREE.Group(); g.position.set(p.x,top,p.z); scene.add(g);
       const base=lathe([[0,0],[.06,0],[.065,.02],[.04,.06],[.05,.12],[.03,.17],[.012,.19],[0,.19]],porc,18); g.add(base);
       const shM=new THREE.MeshStandardMaterial({color:0xf2e6cc,roughness:.9,side:THREE.DoubleSide,emissive:0xffb060,emissiveIntensity:0});

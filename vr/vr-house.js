@@ -999,9 +999,10 @@ const bookIndex = new Map(); // book i -> {caseIdx, x0,x1,y0,y1}
 const caseObjs=[];
 function lum(hex){ const c=new THREE.Color(hex); return .3*c.r+.59*c.g+.11*c.b; }
 
-// Writing at many sizes: the font is always asked for at 20 px and the canvas scaled to the size wanted. Each new font size
-// makes the browser search the hundred-odd pieces of the web font again, and with every spine its own size that took 20 seconds.
-function vtextS(g,weight,str,x,y,fs,maxY,step){ const k=fs/20; g.save(); g.translate(x,y); g.scale(k,k); g.font=F(weight,20); const r=vtext(g,str,0,0,20,(maxY-y)/k,step); g.restore(); return y+(r||0)*k; }
+// Writing at many sizes: sizes go by steps of about a tenth. A size that has not been used before makes the browser search the
+// hundred-odd pieces of the web font again and draw every character afresh; with each spine its own size that took 20 seconds.
+const penSize=fs=>Math.max(6,Math.round(Math.pow(1.1,Math.round(Math.log(fs)/Math.log(1.1)))));
+function vtextS(g,weight,str,x,y,fs,maxY,step){ const q=penSize(fs); g.font=F(weight,q); return vtext(g,str,Math.round(x),Math.round(y),q,maxY,step); }
 function drawCase(ci){
   const C=CASES[ci], W=Math.round(1900*S), H=Math.round(W*CH/CW), ppm=W/CW;
   const cv=document.createElement('canvas'); cv.width=W; cv.height=H; const g=cv.getContext('2d');
@@ -1025,7 +1026,7 @@ function drawCase(ci){
       if(w>=9*S){ const t=b[0].replace(/\s+/g,' ').trim();
         if(isCJK(t)){ const yEnd=vtextS(g,600,t,x+w/2,y0+fs*.7,fs,y0+bh-(b[1]?fs*2.6:fs*.6));
           if(b[1] && yEnd<y0+bh-fs*2.2){ vtextS(g,400,b[1].split(/[、,，]/)[0],x+w/2,y0+bh-fs*2.1,fs*.62,y0+bh-fs*.2,1.05); } }
-        else { g.save(); g.translate(x+w/2,y0+fs*.5); g.rotate(Math.PI/2); g.scale(fs*.04,fs*.04); g.font=F(600,20); g.textBaseline='middle'; g.textAlign='left'; let s=t; const max=(bh-fs)/(fs*.04); while(s.length>1 && g.measureText(s).width>max) s=s.slice(0,-2); if(s!==t) s=s.replace(/\s*$/,'…'); g.fillText(s,0,0); g.restore(); } }
+        else { g.save(); g.translate(x+w/2,y0+fs*.5); g.rotate(Math.PI/2); g.font=F(600,penSize(fs*.8)); g.textBaseline='middle'; g.textAlign='left'; let s=t; const max=bh-fs; while(s.length>1 && g.measureText(s).width>max) s=s.slice(0,-2); if(s!==t) s=s.replace(/\s*$/,'…'); g.fillText(s,0,0); g.restore(); } }
       const rec={ci,x0:x,x1:x+w,y0,y1:base}; layout.push([it.i,rec]); bookIndex.set(it.i,rec); }
     x+=w+0.0012*ppm; }
   for(let rr=0;rr<ROWS;rr++){ g.fillStyle='#4a2e1c'; g.fillRect(0,(rr+1)*rowH-board,W,board); }
@@ -4693,7 +4694,9 @@ function toggleDiag(){ chatUI.diag.style.display=chatUI.diag.style.display==='bl
 // resolution follows the frame rate: down when it stutters, back up when there is room
 const FPS={v:60,n:0,t:0,pr:renderer.getPixelRatio(),max:renderer.getPixelRatio(),good:0};
 function tickFPS(dt){ FPS.n++; FPS.t+=dt; if(FPS.t<2) return; if(FPS.warm===undefined){ FPS.warm=1; FPS.n=0; FPS.t=0; return; } /* the first two seconds are still settling */ FPS.v=FPS.n/FPS.t; FPS.n=0; FPS.t=0;
-  if(FPS.v<38&&FPS.pr>.6){ FPS.pr=Math.max(.6,FPS.pr-.15); renderer.setPixelRatio(FPS.pr); FPS.good=0; }
+  // a lower resolution only helps when the graphics card is what is slow: if two steps down have not made it faster (a screen or a background window held to 30), go back up and leave it
+  if(FPS.tried&&FPS.pr<=FPS.tried.pr-.29){ if(FPS.tried.v>22&&FPS.v<FPS.tried.v*1.1){ FPS.pr=FPS.tried.pr; renderer.setPixelRatio(FPS.pr); FPS.fixed=true; } FPS.tried=null; if(FPS.fixed) return; }
+  if(FPS.v<38&&FPS.pr>.6&&!FPS.fixed){ if(!FPS.tried) FPS.tried={v:FPS.v,pr:FPS.pr}; FPS.pr=Math.max(.6,FPS.pr-.15); renderer.setPixelRatio(FPS.pr); FPS.good=0; }
   else if(FPS.v>56&&FPS.pr<FPS.max){ if(++FPS.good>=3){ FPS.pr=Math.min(FPS.max,FPS.pr+.1); renderer.setPixelRatio(FPS.pr); FPS.good=0; } } else FPS.good=0; }
 
 /* ---------------- toast ---------------- */

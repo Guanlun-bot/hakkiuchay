@@ -236,7 +236,7 @@ window.__coolerAct=u=>{ if(u.type==='popcorn'){ const i=SNACKS.findIndex(x=>x[2]
   for(let i=0;i<8;i++){ const s=new THREE.Sprite(sm2.clone()); s.scale.set(.5,.5,1); scene.add(s); DINE.smoke.push(s); MEAL_DYN.push(s); } }
 NPC_DYN.push(...MEAL_DYN);
 // 鴻師 carries the dishes on a tray
-{ const n=NPC.huo, P=n.g.userData.parts; n.tray=npcTool('tray'); P.F.add(n.tray); n.tray.position.set(0,1.02,-.36); n.tray.visible=false; }
+{ const n=NPC.huo, P=n.g.userData.parts; n.tray=npcTool('tray'); P.U.add(n.tray); n.tray.position.set(0,1.02,-.36); n.tray.visible=false; }
 // who is sitting where at meals; the master's place is left for the master
 SEAT_KIND.bath.hello=NT('bath.hello'); SEAT_KIND.wstool.hello=NT('wash.hello'); SEAT_KIND.wstool.status=()=>NT('bath.status'); SEAT_KIND.sauna.hello=SEAT_KIND.sauna2.hello=NT('sauna.hello'); SEAT_KIND.bath.status=SEAT_KIND.sauna.status=SEAT_KIND.sauna2.status=()=>NT('bath.status'); SEAT_KIND.wc.hello=NT('wc.hello'); SEAT_KIND.wc.status=()=>NT('wc.status'); SEAT_KIND.dine.hello=NT('dine.hello'); SEAT_KIND.dine.status=()=>NT('dine.status');
 const DINE_SEAT={xu:DINE.seats[0].si,huo:DINE.seats[2].si,yu:DINE.seats[6].si,shui:DINE.seats[7].si,chun:DINE.seats[9].si,cai:DINE.seats[10].si};

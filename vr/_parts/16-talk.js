@@ -74,7 +74,7 @@ ZL_ANIM.push(()=>{ const now=Date.now(); if(!window.__entered||now-pairT<1500) r
     npcFace(A,B); npcFace(B,A); npcSay(p.a,String(x).replace(/\{稱呼\}/g,titleFill().稱呼)); setTimeout(()=>{ const y=NT('p.'+p.a+'_'+p.b+'.'+idx,1); if(y) npcSay(p.b,String(y).replace(/\{稱呼\}/g,titleFill().稱呼)); },3200); break; } });
 // ---- small things carried: letters, a sieve, cut flowers, a toolbox
 { const mk=c=>new THREE.MeshStandardMaterial({color:c,roughness:.85});
-  for(const id in NPC){ const n=NPC[id], P0=n.g.userData.parts, g=new THREE.Group(); g.position.set(0,.98,-.28); P0.F.add(g); g.visible=false; n.propG={};
+  for(const id in NPC){ const n=NPC[id], P0=n.g.userData.parts, g=new THREE.Group(); g.position.set(0,.98,-.28); P0.U.add(g); g.visible=false; n.propG={};
     const add=(k,f)=>{ const h=new THREE.Group(); f(h); h.visible=false; g.add(h); n.propG[k]=h; };
     add('mail',h=>{ for(let i=0;i<3;i++){ const b=new THREE.Mesh(new THREE.BoxGeometry(.16,.008,.1),mk(i%2?0xf1e7cf:0xe6d7b4)); b.position.y=i*.009; b.rotation.y=i*.15; h.add(b); } });
     add('sieve',h=>{ const s=new THREE.Mesh(new THREE.CylinderGeometry(.2,.19,.04,20,1,true),mk(0xc8ad74)); s.material.side=THREE.DoubleSide; h.add(s); const bt=new THREE.Mesh(new THREE.CircleGeometry(.19,20),mk(0x6b5a3a)); bt.rotation.x=-Math.PI/2; bt.position.y=-.015; h.add(bt); });

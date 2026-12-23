@@ -208,11 +208,12 @@ const NPCP={};
 const NPC_SKIN=new THREE.MeshStandardMaterial({color:0xc99a78,roughness:.7}), NPC_SKIN_D=new THREE.MeshStandardMaterial({color:0xa8724f,roughness:.7});
 // everyday clothes of today, in place of the side-fastening 衫: a blazer over a T-shirt, a light down vest, an apron, a hoodie,
 // the school's track jacket. Everything goes into `extra`, so it is put away with the rest for the bath
-function npcModern(o,K){ const {B,C,m,extra,sh,waist,F}=K, front=y=>-(waist+.02+(sh-waist-.02)*((y-.79)/.62)), put=x=>{ extra.push(x); return x; };
+function npcModern(o,K){ const {B,C,m,extra,sh,waist,F,R}=K, front=y=>-(waist+.02+(sh-waist-.02)*((y-.79)/.62)), put=x=>{ extra.push(x); return x; };
   const shade=(c,k)=>m(new THREE.Color(c).multiplyScalar(k));
   // a strip of cloth that follows the front of the body, `w` radians wide
   const panel=(c,w,y0,y1,off=.004)=>{ const r=y=>-front(y)+off, k=new THREE.Mesh(new THREE.CylinderGeometry(r(y1),r(y0),y1-y0,10,1,true,Math.PI-w/2,w),m(c)); k.position.y=(y0+y1)/2; F.add(k); return put(k); };
-  if(o.long) put(C(waist+.025,waist+.07,.34,m(o.top),0,.68,0,F,20)); else put(C(waist+.024,waist+.026,.04,m(o.belt||o.low),0,.8,0,F,20));
+  if(o.long) put(C(waist+.025,waist+.07,.37,m(o.top),0,.695,0,R,20));   // a skirt, and the lower half of an apron, stay with the hips when the trunk bends
+  else put(C(waist+.024,waist+.026,.04,m(o.belt||o.low),0,.8,0,F,20));
   if(o.loose) put(C(waist+.026,waist+.038,.16,m(o.top),0,.8,0,F,20));                          // an untucked, roomy T-shirt
   if(o.crew) put(C(.066,.074,.022,shade(o.top,.88),0,1.412,0,F,18));                        // a round ribbed neckline
   if(o.blazer){ panel(o.blazer,.62,.82,1.405); put(C(waist+.028,waist+.036,.13,m(o.top),0,.79,0,F,20)); const lp=shade(o.top,.8);
@@ -220,7 +221,7 @@ function npcModern(o,K){ const {B,C,m,extra,sh,waist,F}=K, front=y=>-(waist+.02+
   if(o.puffer){ const pts=[]; for(let i=0;i<=30;i++){ const y=.8+.6*i/30; pts.push(new THREE.Vector2(-front(y)+.012+.016*Math.abs(Math.sin(i/30*Math.PI*6)),y)); }
     const pm=m(o.puffer); pm.side=THREE.DoubleSide; const v=new THREE.Mesh(new THREE.LatheGeometry(pts,24,Math.PI+.2,Math.PI*2-.4),pm); v.castShadow=true; F.add(v); put(v);
     put(C(.078,.092,.045,pm,0,1.42,0,F,18)); }
-  if(o.bib){ const bm=m(o.bib); panel(o.bib,1.25,.98,1.3,.008); const ap=new THREE.Mesh(new THREE.CylinderGeometry(waist+.034,waist+.07,.5,14,1,true,Math.PI-1.15,2.3),bm); bm.side=THREE.DoubleSide; ap.position.y=.75; ap.castShadow=true; F.add(ap); put(ap); put(C(waist+.034,waist+.036,.022,shade(o.bib,.8),0,.985,0,F,20));
+  if(o.bib){ const bm=m(o.bib); panel(o.bib,1.25,.98,1.3,.008); const ap=new THREE.Mesh(new THREE.CylinderGeometry(waist+.034,waist+.07,.5,14,1,true,Math.PI-1.15,2.3),bm); bm.side=THREE.DoubleSide; ap.position.y=.75; ap.castShadow=true; R.add(ap); put(ap); put(C(waist+.034,waist+.036,.022,shade(o.bib,.8),0,.985,0,F,20));
     for(const sx of [-1,1]){ const st=put(B(.02,.13,.01,bm,sx*.075,1.355,-(sh*.9))); st.rotation.x=-.12; } }
   if(o.chef){ for(const sx of [-1,1]) for(const y of [1.1,1.19,1.28]) put(B(.014,.014,.008,m(0x23272e),sx*.045,y,front(y)-.004)); put(C(.066,.078,.035,m(o.top),0,1.42,0,F,18)); }
   if(o.hood){ const hd=put(new THREE.Mesh(new THREE.TorusGeometry(.085,.036,8,20),shade(o.top,.9))); hd.rotation.x=Math.PI/2-.35; hd.position.set(0,1.41,.035); F.add(hd); panel(shade(o.top,.86).color,.95,.88,1.01,.006); for(const sx of [-1,1]) put(B(.007,.12,.007,m(0xf2f0ea),sx*.028,1.32,front(1.32)-.006)); }
@@ -228,7 +229,8 @@ function npcModern(o,K){ const {B,C,m,extra,sh,waist,F}=K, front=y=>-(waist+.02+
   if(o.strap){ const pm=m(o.strap), n=9, a0=-.75, a1=.95;                                    // a phone on a strap across the body
     for(const bk of [1,-1]) for(let i=0;i<n;i++){ const t=(i+.5)/n, y=1.4-.55*t, r=-front(y)+.008, a=a0+(a1-a0)*t, s=put(B(.014,.075,.008,pm,Math.sin(a)*r,y,-Math.cos(a)*r*bk)); s.rotation.order='YXZ'; s.rotation.y=-a*bk; s.rotation.z=.42; }
     const r=waist+.05, ph=put(B(.075,.145,.014,m(0x23262c),Math.sin(a1)*r,.8,-Math.cos(a1)*r)); ph.rotation.y=-a1; } }
-function npcFigure(o){ const g=new THREE.Group(), F=new THREE.Group(); g.add(F); const H=o.h||1;
+// R is the root (scale, how low the body sits) and carries the legs; F is everything above the hips, on a pivot at the waist
+function npcFigure(o){ const g=new THREE.Group(), R=new THREE.Group(), waistP=new THREE.Group(), F=new THREE.Group(); g.add(R); R.add(waistP); waistP.position.y=.88; waistP.add(F); F.position.y=-.88; const H=o.h||1;
   const m=c=>new THREE.MeshStandardMaterial({color:c,roughness:.88}), top=m(o.top), low=m(o.low), hair=m(o.hair||0x1d1a17), shoe=m(o.shoe||0x2a2420), sole=o.sole?m(o.sole):null, lw=o.leg||1, skin=o.dark?NPC_SKIN_D:NPC_SKIN;
   const C=(r1,r2,h,mt,x,y,z,p=F,s=12)=>{ const k=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,s),mt); k.position.set(x,y,z); k.castShadow=true; p.add(k); return k; };
   const S=(r,mt,x,y,z,p=F)=>{ const k=new THREE.Mesh(new THREE.SphereGeometry(r,12,9),mt); k.position.set(x,y,z); k.castShadow=true; p.add(k); return k; };
@@ -236,12 +238,13 @@ function npcFigure(o){ const g=new THREE.Group(), F=new THREE.Group(); g.add(F);
   const sh=(o.wide?.22:o.fem?.16:.18), waist=o.fem?.15:.17;
   // legs (hip pivots) and trousers
   // hip and knee pivots: thigh .44, shin .42 (the knee bends back: a negative rotation.x)
-  const legs=[], knees=[], shoes=[], soles=[]; for(const sx of [-1,1]){ const p=new THREE.Group(); p.position.set(sx*.08,.88,0); F.add(p); C(.07*Math.min(lw,1.12),.066*lw,.46,low,0,-.22,0,p);
-    const k=new THREE.Group(); k.position.y=-.44; p.add(k); C(.065*lw,(o.cuff?.05:o.boot?.062:.06*(lw>1?lw*1.1:1)),.44,low,0,-.21,0,k); shoes.push(B(.085,.05,.17,shoe,0,-.42,-.03,k)); if(o.boot) shoes.push(C(.068,.064,.24,shoe,0,-.31,0,k)); if(sole) soles.push(B(.092,.02,.182,sole,0,-.018,0,shoes[shoes.length-1])); if(o.side) soles.push(B(.006,.4,.024,m(o.side),sx*.0645,-.2,0,k)); legs.push(p); knees.push(k); }
+  const legs=[], knees=[], ankles=[], shoes=[], soles=[]; for(const sx of [-1,1]){ const p=new THREE.Group(); p.position.set(sx*.08,.88,0); R.add(p); C(.07*Math.min(lw,1.12),.066*lw,.46,low,0,-.22,0,p);
+    const k=new THREE.Group(); k.position.y=-.44; p.add(k); C(.065*lw,(o.cuff?.05:o.boot?.062:.06*(lw>1?lw*1.1:1)),.44,low,0,-.21,0,k); const an=new THREE.Group(); an.position.y=-.4; k.add(an); ankles.push(an); shoes.push(B(.085,.05,.17,shoe,0,-.02,-.03,an)); if(o.boot) shoes.push(C(.068,.064,.24,shoe,0,-.31,0,k)); if(sole) soles.push(B(.092,.02,.182,sole,0,-.018,0,shoes[shoes.length-1])); if(o.side) soles.push(B(.006,.4,.024,m(o.side),sx*.0645,-.2,0,k)); legs.push(p); knees.push(k); }
   // the long top 衫 with the side-fastening front 大襟, a darker hem band
-  const body=C(sh,waist+.02,.62,top,0,1.1,0,F,o.mod?20:12), extra=[...soles]; if(o.mod) npcModern(o,{B,C,m,extra,sh,waist,F}); else { extra.push(C(waist+.025,waist+.03,.06,m(new THREE.Color(o.top).multiplyScalar(.75)),0,.81,0));
+  const body=C(sh,waist+.02,.62,top,0,1.1,0,F,o.mod?20:12), extra=[...soles]; if(o.mod) npcModern(o,{B,C,m,extra,sh,waist,F,R}); else { extra.push(C(waist+.025,waist+.03,.06,m(new THREE.Color(o.top).multiplyScalar(.75)),0,.81,0));
   const lap=B(.02,.3,.01,m(new THREE.Color(o.top).multiplyScalar(.6)),.045,1.27,-(sh-.01)); lap.rotation.z=.55; extra.push(lap); }
-  if(o.apron) extra.push(B(.3,.62,.02,m(o.apron),0,.86,-(waist+.035)));
+  // an apron in two pieces: the bib with the trunk, the lap on a hinge at the waist, lying over the thighs of someone crouching
+  let lapA=null; if(o.apron){ const am=m(o.apron); extra.push(B(.3,.29,.02,am,0,1.025,-(waist+.035))); lapA=new THREE.Group(); lapA.position.set(0,.9,-(waist+.035)); R.add(lapA); extra.push(B(.3,.36,.02,am,0,-.17,0,lapA)); }
   // the scholar's long gown: the 衫 carried on down to the shin
   if(o.gown) extra.push(C(waist+.03,waist+.08,.55,top,0,.55,0));
   if(o.waistcloth) extra.push(o.mod?C(waist+.034,waist+.036,.09,m(o.waistcloth),0,.92,0,F,20):C(waist+.03,waist+.035,.09,m(o.waistcloth),0,.92,0));
@@ -265,7 +268,8 @@ function npcFigure(o){ const g=new THREE.Group(), F=new THREE.Group(); g.add(F);
   if(o.glasses){ const gm=new THREE.MeshStandardMaterial({color:0x2a2622,metalness:.6,roughness:.4}); for(const sx of [-1,1]){ const r=new THREE.Mesh(new THREE.TorusGeometry(.024,.003,6,16),gm); r.position.set(sx*.037,.01,-.1); head.add(r); } const br=new THREE.Mesh(new THREE.BoxGeometry(.026,.003,.003),gm); br.position.set(0,.014,-.101); head.add(br); }
   if(o.bun==='high') S(.06,hair,0,.07,.09,head); if(o.bun==='low') S(.065,hair,0,-.06,.1,head);
   if(o.temples){ const gm=m(0x9a978f); for(const sx of [-1,1]) B(.02,.06,.05,gm,sx*.1,-.01,0,head); }
-  for(const sx of [-1,1]){ const e=new THREE.Mesh(new THREE.SphereGeometry(.011,6,5),hair); e.scale.set(1,.7,.5); e.position.set(sx*.037,.01,-.096); head.add(e); }
+  const eyes=[]; let tail=null;
+  for(const sx of [-1,1]){ const e=new THREE.Mesh(new THREE.SphereGeometry(.011,6,5),hair); eyes.push(e); e.scale.set(1,.7,.5); e.position.set(sx*.037,.01,-.096); head.add(e); }
   if(o.hat==='douli'){ const dl=new THREE.Mesh(new THREE.ConeGeometry(.27,.14,22,1,true),new THREE.MeshStandardMaterial({color:0xc8b27a,roughness:.95,side:THREE.DoubleSide})); dl.position.set(0,.14,0); head.add(dl); extra.push(dl); }
   else if(o.hat==='cap'){ const cm=m(0x1c2438), crown=C(.118,.11,.075,cm,0,.115,0,head,18); extra.push(crown); extra.push(C(.121,.121,.018,m(0xc9a24a),0,.09,0,head,18)); const vis=new THREE.Mesh(new THREE.CylinderGeometry(.11,.11,.008,16,1,false,Math.PI/2,Math.PI),m(0x111111)); vis.position.set(0,.085,-.05); vis.scale.set(1,1,.7); head.add(vis); extra.push(vis); extra.push(S(.012,m(0xc9a24a),0,.12,-.115,head)); }
   else if(o.hat==='ball'){ const cm=m(o.hatc||0x23262c), k=new THREE.Mesh(new THREE.SphereGeometry(.116,22,10,0,Math.PI*2,0,Math.PI/2.15),cm); k.position.set(0,.024,.006); k.rotation.x=-.12; head.add(k); extra.push(k); const v=new THREE.Mesh(new THREE.CylinderGeometry(.088,.088,.01,18,1,false,-Math.PI/2,Math.PI),cm); v.position.set(0,.03,.095); v.rotation.x=.2; head.add(v); extra.push(v); }
@@ -278,7 +282,7 @@ function npcFigure(o){ const g=new THREE.Group(), F=new THREE.Group(); g.add(F);
   // a single long plait down the back
   if(o.braid){ const br=C(.024,.016,.5,hair,0,-.34,.16,head,8); br.rotation.x=.18; }
   // a ponytail tied at the back of the head
-  if(o.tail){ S(.034,hair,0,.035,.125,head); const tl=C(.034,.014,.3,hair,0,-.11,.152,head,12); tl.rotation.x=-.1; for(const sx of [-1,1]){ const lk=C(.013,.005,.14,hair,sx*.094,-.05,-.03,head,7); lk.rotation.z=sx*-.06; } }
+  if(o.tail){ S(.034,hair,0,.035,.125,head); tail=new THREE.Group(); tail.position.set(0,.035,.14); head.add(tail); const tl=C(.034,.014,.3,hair,0,-.145,.012,tail,12); tl.rotation.x=-.1; for(const sx of [-1,1]){ const lk=C(.013,.005,.14,hair,sx*.094,-.05,-.03,head,7); lk.rotation.z=sx*-.06; } }
   if(o.earbud) S(.013,m(0xf2f2f0),.102,-.005,-.012,head);
   // arms (shoulder pivots), sleeves to the wrist
   // shoulder and elbow pivots: upper arm .25, forearm and hand below the elbow (it bends forward: a positive rotation.x);
@@ -289,8 +293,8 @@ function npcFigure(o){ const g=new THREE.Group(), F=new THREE.Group(); g.add(F);
   if(o.watch){ extra.push(C(.042,.042,.022,m(o.watch),0,-.2,0,elbows[0])); extra.push(B(.012,.034,.034,m(0x101216),-.042,-.2,0,elbows[0])); }
   if(o.sunsleeve) for(const e of elbows) extra.push(C(.046,.04,.2,m(o.sunsleeve),0,-.12,0,e));
   if(o.side) for(let i=0;i<2;i++){ const sx=i?1:-1; extra.push(B(.006,.25,.022,m(o.side),sx*.05,-.125,0,arms[i])); extra.push(B(.006,.22,.022,m(o.side),sx*.047,-.11,0,elbows[i])); }
-  const Wd=o.w||1; F.scale.set((o.thin?.92:o.wide?1.08:1)*Wd,H,(o.thin?.92:1)*Wd);
-  g.userData.parts={F,legs,knees,shoes,arms,elbows,head,body,extra,under,towel,htow,mats:{top,low,shoe},cols:{top:top.color.clone(),low:low.color.clone(),shoe:shoe.color.clone()},skin}; return g; }
+  const Wd=o.w||1; R.scale.set((o.thin?.92:o.wide?1.08:1)*Wd,H,(o.thin?.92:1)*Wd);
+  g.userData.parts={F:R,U:F,waist:waistP,lapA,eyes,tail,legs,knees,ankles,shoes,arms,elbows,head,body,extra,under,towel,htow,mats:{top,low,shoe},cols:{top:top.color.clone(),low:low.color.clone(),shoe:shoe.color.clone()},skin}; return g; }
 // the bath look: clothes off (skin where the 衫 and trousers were, bare feet), the towel on; 'soak' moves it to the head
 function npcBathLook(n,mode){ const P=n.g.userData.parts; if(n.look===mode) return; n.look=mode; const bare=!!mode;
   for(const k of ['top','low','shoe']) P.mats[k].color.copy(bare?P.skin.color:P.cols[k]);
@@ -341,9 +345,9 @@ for(const d of NPCS){ const g=npcFigure(d.look); scene.add(g); NPC_DYN.push(g);
   n.toolKind=d.tool||null;
   if(d.tool==='broom'){ n.toolG=npcTool('broom'); n.toolG.position.set(.0,-.3,-.06); n.toolG.rotation.x=.35; P.elbows[1].add(n.toolG); }
   if(d.tool==='book'){ n.toolG=npcTool('book'); n.toolG.position.set(.02,-.25,-.08); n.toolG.rotation.x=-1.2; P.elbows[0].add(n.toolG); }
-  if(d.tool==='tray'){ n.toolG=npcTool('tray'); P.F.add(n.toolG); n.toolG.position.set(0,1.02,-.36); n.toolG.visible=false; }
+  if(d.tool==='tray'){ n.toolG=npcTool('tray'); P.U.add(n.toolG); n.toolG.position.set(0,1.02,-.36); n.toolG.visible=false; }
   if(d.tool==='can'){ n.toolG=npcTool('can'); n.toolG.position.set(0,-.3,-.04); P.elbows[1].add(n.toolG); n.shears=npcTool('shears'); n.shears.position.set(0,-.3,-.03); P.elbows[0].add(n.shears); }
-  if(d.tool==='pole'){ n.toolG=npcTool('pole'); n.toolG.position.set(.0,1.45,.0); n.toolG.rotation.y=Math.PI/2; P.F.add(n.toolG); n.toolG.visible=false;
+  if(d.tool==='pole'){ n.toolG=npcTool('pole'); n.toolG.position.set(.0,1.45,.0); n.toolG.rotation.y=Math.PI/2; P.U.add(n.toolG); n.toolG.visible=false;
     // an axe in the right hand, shown only while splitting wood
     const ax=new THREE.Group(), hw=new THREE.MeshStandardMaterial({map:T.wood,color:0x9a7a52}), ir=new THREE.MeshStandardMaterial({color:0x5a5a58,metalness:.6,roughness:.45});
     const hd=new THREE.Mesh(new THREE.CylinderGeometry(.018,.022,.72,7),hw); hd.rotation.x=Math.PI/2; hd.position.set(0,0,-.3); ax.add(hd);
@@ -547,19 +551,92 @@ function npcProximity(n,dist,now){ if(n.lie||n.look||n.pose||n.tl||n.gather||n.l
   if(n.id==='cai'&&(n.carry==='wood'||n.carry==='both')){ k='cai.stopped'; n.wait=Math.max(n.wait,now+1800); } else if(n.id==='cai'&&n.carry==='water') k='cai.water';
   if(k){ n.lastAuto=now; npcSay(n.id,npcLine(k)); } }
 function tickNPC(dt){ if(!window.__entered) return; NPC_WALK=true; try{ tickNPC1(dt); } finally{ NPC_WALK=false; } }
-// knees and elbows, after the pose has set the hips, shoulders and how low the body sits: seated, the shin goes down to
-// the floor if it can reach (a child's feet hang); walking, the swinging knee bends; lying, kneeling and the bath have their
-// own (n._kneel, n.lie). Elbows come from the work (n._e) or a pose (n._pe).
-function npcJoints(n,P,dt){ const K=P.knees, E=P.elbows; if(!K) return; const H=n.hh||1, k=Math.min(1,dt*10);
-  let kn;
-  if(n.lie) kn=[-.12,-.12];
-  else if(n._kneel) kn=[-1.6,-1.6];
-  else if(n._k) kn=n._k;
-  else { kn=[0,1].map(i=>{ const hip=P.legs[i].rotation.x; if(hip<.5) return -Math.max(0,hip*.2);
-    const hipY=P.F.position.y+.88*H, kneeY=hipY-.44*H*Math.cos(hip), r=(kneeY-.03)/(.44*H), a=r>=1?0:r<=0?Math.PI/2:Math.acos(r);
-    return Math.min(0,Math.max(-2.4,a-hip)); }); }
-  K[0].rotation.x+=(kn[0]-K[0].rotation.x)*k; K[1].rotation.x+=(kn[1]-K[1].rotation.x)*k;
-  const e=n._pe||n._e||[.12,.12]; E[0].rotation.x+=(e[0]-E[0].rotation.x)*k; E[1].rotation.x+=(e[1]-E[1].rotation.x)*k; n._pe=null; n._kneel=false; }
+// ---- moving like a body: a pace that builds up and dies away, corners taken in a curve, feet that stay where they are put
+// the way from a to b is open floor all along
+function npcClear(ax,az,bx,bz){ const L=Math.hypot(bx-ax,bz-az), k=Math.max(1,Math.ceil(L/.14)); for(let i=1;i<=k;i++) if(!walkable(ax+(bx-ax)*i/k,az+(bz-az)*i/k)) return false; return true; }
+function npcWalk(n,dt,now,nowMs,dist){ let t=n.path[0], dx=t.x-n.x, dz=t.z-n.z, d=Math.hypot(dx,dz);
+  let hold=now<=n.wait; if(!hold||n.pushing) hold=npcDoorWait(n,dt,now,nowMs)||hold;
+  // someone in the way, close and ahead: stop and let them by
+  const ahead=!hold&&!n.follow&&dist<.9&&((ME.x-n.x)*dx+(ME.z-n.z)*dz)>0;
+  if(ahead&&(n.blockT=(n.blockT||0)+.7)<2.2){ n.wait=now+700; hold=true; } else if(!hold&&!ahead) n.blockT=0;
+  // near a corner aim past it, along the next stretch, as long as the floor is open that way and no shut door is on it
+  const nx1=n.path[1]; let ax=t.x, az=t.z; const LOOK=.6;
+  if(nx1&&d<LOOK){ const ex=nx1.x-t.x, ez=nx1.z-t.z, eL=Math.hypot(ex,ez)||1, q=Math.min(LOOK-d,eL), px=t.x+ex/eL*q, pz=t.z+ez/eL*q;
+    if(npcClear(n.x,n.z,px,pz)&&!npcDoorAhead(n,{x:px,z:pz})){ ax=px; az=pz; if(d<.3&&npcClear(n.x,n.z,nx1.x,nx1.z)){ n.path.shift(); t=nx1; dx=t.x-n.x; dz=t.z-n.z; d=Math.hypot(dx,dz); } } }
+  const gx=ax-n.x, gz=az-n.z, gd=Math.hypot(gx,gz)||1e-6, ux=gx/gd, uz=gz/gd;
+  if(!n.pushing) n.yaw=Math.atan2(-ux,-uz);
+  let off=n.yaw-(n.vy??n.yaw); off=Math.abs(Math.atan2(Math.sin(off),Math.cos(off)));
+  // the pace: down for a turn still to be made, for the end of the way, and to nothing when waiting
+  const top=(n.follow||n.errand?1.75:n.speed)*(n.carry?.85:1);
+  let want=hold?0:top*Math.max(.12,1-off/1.5); if(n.path.length===1) want=Math.min(want,Math.sqrt(2.4*d)+.12);
+  const v0=n.v||0; n.v=want>v0?Math.min(want,v0+dt*(n.follow?3.4:2)):Math.max(want,v0-dt*3.6); if(n.v<.02&&hold){ n.v=0; return; }
+  const sp=n.v*dt; if(d<=Math.max(sp,.012)){ n.x=t.x; n.z=t.z; n.path.shift(); if(!n.path.length) npcArrived(n); return; }
+  const av=n.follow||hold?null:npcAvoid(n,ux,uz); if(av&&av.wait) n.wait=now+350;
+  // give way sideways by degrees, not in a jerk
+  const L=av?Math.hypot(av.x,av.z)||1:1, k=Math.min(1,dt*5); n.avx=(n.avx||0)+((av?av.x/L*.6:0)-(n.avx||0))*k; n.avz=(n.avz||0)+((av?av.z/L*.6:0)-(n.avz||0))*k;
+  let nx=n.x+ux*sp, nz=n.z+uz*sp; if(Math.abs(n.avx)+Math.abs(n.avz)>.02){ const x=nx+n.avx*sp, z=nz+n.avz*sp; if(walkable(x,z)){ nx=x; nz=z; } }
+  const here=walkable(n.x,n.z), there=walkable(nx,nz), last=n.path.length===1&&d<.75;   // the last step onto a work spot may be inside a counter's or a bed's margin
+  if(there||last||(!here&&(n.offT=(n.offT||0)+sp)<.8)){ n.x=nx; n.z=nz; n.stuck=0; if(there) n.offT=0; }
+  else if(!here){ n.offT=0; npcUnstick(n,true); }     // pushed into a wall: out to the nearest floor, never on through it
+  else { n.stuck=(n.stuck||0)+dt; if(n.stuck>1.2) npcUnstick(n); } }
+// how much of a walk this is (0 standing, 1 walking), from the ground really covered since the last frame, so the feet keep
+// time with the floor however the person is being moved. n.gph: where in the two-step cycle they are; n.gst: length of a cycle
+function npcGait(n,dt){ const H=n.hh||1, d=n.px==null?0:Math.hypot(n.x-n.px,n.z-n.pz); const jump=d>.02+dt*3.2;
+  // set down somewhere a little way off (a chair, the edge of a bed): the body is brought there over a moment, not in one frame
+  if(jump&&d<1.4&&!n.lie){ n.jx=(n.jx||0)+n.px-n.x; n.jz=(n.jz||0)+n.pz-n.z; } else if(jump||n.lie) n.jx=n.jz=0;
+  n.px=n.x; n.pz=n.z; const q=Math.exp(-dt*7); n.jx=(n.jx||0)*q; n.jz=(n.jz||0)*q; if(Math.abs(n.jx)+Math.abs(n.jz)<.002) n.jx=n.jz=0;
+  const v=jump?0:d/Math.max(dt,1e-3); n.gv=(n.gv||0)+(v-(n.gv||0))*Math.min(1,dt*12);
+  n.gst=2*Math.min(.74,.25+.3*n.gv/H)*H; if(n.gph==null) n.gph=Math.random(); if(!jump) n.gph=(n.gph+d/n.gst)%1;
+  // turning round on the spot is done in small steps too
+  const tr=Math.abs(n.vr||0)>.7&&n.gv<.25?1:0; n.gt=(n.gt||0)+(tr-(n.gt||0))*Math.min(1,dt*7); if(n.gt>.05) n.gph=(n.gph+dt*1.25*n.gt)%1;
+  return THREE.MathUtils.smoothstep(n.gv,.03,.5); }
+// one foot in the cycle p (0–.58 on the ground, sliding back under the body; then swung forward): f forward of the hip, up off
+// the floor, tip of the toes. a: half the ground covered while it stands
+function npcFoot(p,a,go,gt){ let f,up,tip; const S=.58; if(p<S){ const u=p/S, e=Math.max(0,(u-.68)/.32); f=a*(1-2*u); up=.055*e*e*go; tip=(-.5*e*e+.22*Math.max(0,1-u/.14))*go; }
+  else { const u=(p-S)/(1-S), m=u*u*(3-2*u); f=a*(2*m-1); up=(.055*(1-u)*(1-u)+.075*Math.sin(Math.PI*u))*go+.045*Math.sin(Math.PI*u)*gt; tip=(-.5*(1-u)*(1-u)+.22*u*u)*go; }
+  return {f:f*go,up:Math.min(.12,up),tip}; }
+// from the pose asked for to the body: everything eases there; the legs of someone on their feet are worked out from where
+// the feet are (thigh .44, shin .40, ankle .045 off the floor), so stooping bends the knees and the soles stay on the floor
+const NT1=.44, NT2=.4, NTA=.046;
+function npcMove(n,P,dt,go,w){ const g=n.g, H=n.hh||1, K=P.knees, E=P.elbows, m=n._m||(n._m={fy:0,l:[0,0],a:[0,0],z:[0,0],hx:0,hy:0,lean:0,turn:0,sx:0,gy:g.position.y,st:1}), ez=r=>1-Math.exp(-dt*r);
+  const fy=P.F.position.y, seat=P.legs[0].rotation.x>.5||n._kneel||!!n.pose||n.lie, stand=!seat;
+  const arm=ez(n._quick?26:n.pose||!go?7:12); n._quick=false;
+  // the way they face, turned to with some weight
+  if(n.vy==null||n.lie){ n.vy=n.yaw; n.vr=0; } else { let q=n.yaw-n.vy; q=Math.atan2(Math.sin(q),Math.cos(q)); const wr=Math.max(-4.6,Math.min(4.6,q*5.5)); n.vr=(n.vr||0)+(wr-(n.vr||0))*Math.min(1,dt*18); n.vy+=n.vr*dt; }
+  g.rotation.y=n.vy; g.position.x=n.x+(n.jx||0); g.position.z=n.z+(n.jz||0);
+  // a step up or down is climbed, not jumped
+  if(n.lie||Math.abs(g.position.y-m.gy)>.9) m.gy=g.position.y; else m.gy+=(g.position.y-m.gy)*ez(9); g.position.y=m.gy;
+  if(n.lie){ m.fy=0; m.l=[0,0]; m.a=[0,0]; m.hx=m.hy=m.lean=m.turn=0; P.waist.rotation.set(0,0,0); P.head.rotation.set(0,0,0); P.F.position.x=0; for(let i=0;i<2;i++){ P.legs[i].rotation.set(0,0,0); K[i].rotation.x=-.12; P.ankles[i].rotation.x=0; E[i].rotation.x=.12; P.arms[i].rotation.z=0; } if(n.blob) n.blob.visible=false; return; }
+  m.st+=((stand?1:0)-m.st)*ez(8); const c2=Math.cos(n.gph*Math.PI*4), s1=Math.sin(n.gph*Math.PI*2);
+  if(stand){ const a=.29*n.gst/H, ft=[npcFoot(n.gph,a,go,n.gt),npcFoot((n.gph+.5)%1,a,go,n.gt)];
+    // the hips are as high as the legs allow: lowest with the feet apart, highest passing over the standing foot
+    let hip=.884+fy/H-.012*go; for(const q of ft) hip=Math.min(hip,NTA+q.up+Math.sqrt(Math.max(.2,.838*.838-q.f*q.f))); m.fy+=((hip-.88)*H-m.fy)*ez(go>.3?20:8);
+    // the weight goes over to the foot that is standing; at rest it shifts now and then
+    const sway=go>.05?-s1*.016*go:Math.sin(w*.37+(n.ioff||0))*.012+Math.sin(w*.23)*.006; m.sx+=(sway-m.sx)*ez(6); P.F.position.x=m.sx;
+    const hy=.88+m.fy/H, ks=m.st>.97?1:ez(10);
+    for(let i=0;i<2;i++){ const q=ft[i], dn=hy-NTA-q.up, D=Math.min(NT1+NT2-.0005,Math.max(.2,Math.hypot(q.f,dn))), ck=(D*D-NT1*NT1-NT2*NT2)/(2*NT1*NT2), kn=Math.acos(Math.max(-1,Math.min(1,ck))), h=Math.atan2(q.f,dn)+Math.asin(Math.min(1,NT2*Math.sin(kn)/D));
+      P.legs[i].rotation.x=m.l[i]+=(h-m.l[i])*ks; K[i].rotation.x+=(-kn-K[i].rotation.x)*ks; P.ankles[i].rotation.x+=(kn-h+q.tip-P.ankles[i].rotation.x)*ks; P.legs[i].rotation.z=Math.atan2(-m.sx,.84); } }
+  else { m.fy+=(fy-m.fy)*ez(7); m.sx+=(0-m.sx)*ez(6); P.F.position.x=m.sx;
+    // seated, the shin goes down to the floor if it can reach (a child's feet hang); kneeling, folded under
+    for(let i=0;i<2;i++){ P.legs[i].rotation.x=m.l[i]+=(P.legs[i].rotation.x-m.l[i])*ez(7); P.legs[i].rotation.z=0; const hip=m.l[i]; let kn=-1.6;
+      if(!n._kneel){ if(hip<.5) kn=-Math.max(0,hip*.2); else { const kneeY=m.fy+.88*H-.44*H*Math.cos(hip), r=(kneeY-.03)/(.44*H), a=r>=1?0:r<=0?Math.PI/2:Math.acos(r); kn=Math.min(0,Math.max(-2.4,a-hip)); } }
+      K[i].rotation.x+=(kn-K[i].rotation.x)*ez(9); P.ankles[i].rotation.x+=((n._kneel?-.7:Math.max(-.5,Math.min(.5,-(hip+K[i].rotation.x))))-P.ankles[i].rotation.x)*ez(9); } }
+  P.F.position.y=m.fy; if(P.lapA) P.lapA.rotation.x=Math.max(0,Math.min(1.35,Math.max(m.l[0],m.l[1])-.12*go));
+  // the trunk: a lean, a turn against the hips with each step, a breath
+  const br=Math.sin(n.walkPh)*.008*(1-go); m.lean+=((n._ul??n._lean??0)-m.lean)*ez(n._ul!=null?3.5:7); m.turn+=((n._turn||0)-m.turn)*ez(7);
+  P.waist.rotation.x=-m.lean+br; P.waist.rotation.y=m.turn+Math.cos(n.gph*Math.PI*2)*.085*go; P.waist.rotation.z=(go>.05?s1*.018*go:0)-m.sx*.9;
+  const e=n._pe||n._e||[.12,.12], z=n._z||[0,0];
+  for(let i=0;i<2;i++){ P.arms[i].rotation.x=m.a[i]+=(P.arms[i].rotation.x-m.a[i])*arm; P.arms[i].rotation.z=m.z[i]+=(z[i]-m.z[i])*ez(8); E[i].rotation.x+=(e[i]-E[i].rotation.x)*arm; }
+  // the head: positive is down in the poses; it stays level and ahead while the trunk works under it
+  m.hx+=(P.head.rotation.x-m.hx)*ez(5); m.hy+=((n._hy||0)-m.hy)*ez(4.5);
+  P.head.rotation.x=-m.hx+(go>.05?-c2*.012*go+m.lean*.8:0); P.head.rotation.y=m.hy-(P.waist.rotation.y-m.turn);
+  if(P.tail){ P.tail.rotation.x=m.hx*.8+Math.min(.22,n.gv*.1)+c2*.07*go; P.tail.rotation.z=-s1*.16*go-Math.max(-.3,Math.min(.3,(n.vr||0)*.08)); }
+  // a blink every few seconds
+  if(w>(n.blinkAt||0)+.13) { if(n.blinkAt!=null) for(const y of P.eyes) y.scale.y=.7; n.blinkAt=w+2+Math.random()*4; } else if(w>n.blinkAt) for(const y of P.eyes) y.scale.y=.08;
+  if(n.blob){ n.blob.visible=stand&&!n.look; n.blob.position.x=m.sx; }
+  n._pe=null; n._kneel=false; n._ul=null; }
+// the soft dark patch under someone standing: the house's own shadows are not redrawn for people walking about
+for(const id in NPC){ const n=NPC[id], b=new THREE.Mesh(new THREE.PlaneGeometry(.62,.62),new THREE.MeshBasicMaterial({map:SOFT_TEX0(),color:0x000000,transparent:true,opacity:.34,depthWrite:false})); b.rotation.x=-Math.PI/2; b.position.y=.012; b.raycast=()=>{}; b.scale.setScalar(n.hh||1); n.g.add(b); n.blob=b; n.ioff=Math.random()*54; }
 function tickNPC1(dt){ const now=performance.now(), nowMs=Date.now();
   tickSub();
   if(NS.cake.st===2&&nowMs-NS.cake.t>CAKE_STEAM*1000) cakeSet(3);
@@ -577,64 +654,53 @@ function tickNPC1(dt){ const now=performance.now(), nowMs=Date.now();
     if(n.lead){ const L=n.lead; if(n.act==='tourStop'){ if(now>L.resume&&dist<8&&window.__butler) window.__butler.tourNext(n); } else if(n.act==='waitGuest'){ if(dist<3.5) leadNext(n); else if(now-L.waitSaid>12000&&dist<18){ L.waitSaid=now; npcSay('xu',npcLine('xu.wait')); } }
       if(dist>25){ L.lost+=dt; if(L.lost>10) leadEnd(false); } else L.lost=0; }
     // talking stops the work; afterwards it carries on
-    const talking=now<n.talk;
+    const talking=now<n.talk; let walked=false;
     if(n.tl&&window.__staffTL) window.__staffTL(n,dt);
     else if(talking&&!n.lie&&!n.pose&&!n.gather){ const want=Math.atan2(-(ME.x-n.x),-(ME.z-n.z)); let dy=want-n.yaw; dy=Math.atan2(Math.sin(dy),Math.cos(dy)); n.yaw+=dy*Math.min(1,dt*4); }
-    else if(n.act==='walk'&&n.path.length&&now>n.wait&&!npcDoorWait(n,dt,now,nowMs)){ const t=n.path[0], dx=t.x-n.x, dz=t.z-n.z, d=Math.hypot(dx,dz);
-      // someone in the way, close and ahead: stop and let them by
-      const ahead=!n.follow&&dist<.9&&((ME.x-n.x)*dx+(ME.z-n.z)*dz)>0;
-      if(ahead&&(n.blockT=(n.blockT||0)+.7)<2.2){ n.wait=now+700; }
-      else { if(!ahead) n.blockT=0; const sp=(n.follow||n.errand?1.75:n.speed)*(n.carry?.85:1)*dt; n.curSp=sp/Math.max(dt,1e-3); const want=Math.atan2(-dx,-dz); let dy=want-n.yaw; dy=Math.atan2(Math.sin(dy),Math.cos(dy)); n.yaw+=dy*Math.min(1,dt*6);
-        if(d<=sp){ n.x=t.x; n.z=t.z; n.path.shift(); if(!n.path.length) npcArrived(n); }
-        else { const ux=dx/d, uz=dz/d; let nx=n.x+ux*sp, nz=n.z+uz*sp;
-          const av=n.follow?null:npcAvoid(n,ux,uz);
-          if(av&&av.wait){ n.wait=now+350; }
-          else { if(av){ const L=Math.hypot(av.x,av.z)||1, ax=nx+av.x/L*sp*.7, az=nz+av.z/L*sp*.7; if(walkable(ax,az)){ nx=ax; nz=az; } }
-            const here=walkable(n.x,n.z), there=walkable(nx,nz), last=n.path.length===1&&d<.75;   // the last step onto a work spot may be inside a counter's or a bed's margin
-            if(there||last||(!here&&(n.offT=(n.offT||0)+sp)<.8)){ n.x=nx; n.z=nz; n.stuck=0; if(there) n.offT=0; }
-            else if(!here){ n.offT=0; npcUnstick(n,true); }     // pushed into a wall: out to the nearest floor, never on through it
-            else { n.stuck=(n.stuck||0)+dt; if(n.stuck>1.2) npcUnstick(n); } } } } }
+    else if(n.act==='walk'&&n.path.length){ walked=true; npcWalk(n,dt,now,nowMs,dist); }
     else if(n.act!=='walk'&&!n.lead&&nowMs>(n.busyUntil||0)){ const f=n.next; n.next=null; if(f) f(); else npcPlan(n); }
+    if(!walked) n.v=0;
     // animate: walking legs and arms, work motions, a breath when still
     // stand on the floor that is there (the 知了間 tatami, the classroom dais, a step, the ground outside the walls) while
     // walking or standing; seated and lying poses keep their own heights
     const posed=n.pose||n.lie||n.seated||n.sSi>=0||n.atBed;
     n.g.position.set(n.x,(n.ext||!posed)?(floorY(n.x,n.z)||0):0,n.z); n.g.rotation.y=n.yaw;
-    // walking: the stride follows the real speed (a step about .62 m, shorter for the children), knees bend on the swing
-    const moving=n.act==='walk'&&!talking&&now>n.wait;
-    n.walkPh+=dt*(moving?Math.max(3,(n.curSp||n.speed)/(.62*(n.hh||1))*Math.PI):1.2); const s=Math.sin(n.walkPh), c=Math.cos(n.walkPh);
-    P.legs[0].rotation.x=moving?s*.42:0; P.legs[1].rotation.x=moving?-s*.42:0; n._k=moving?[-.75*Math.max(0,c)-.05,-.75*Math.max(0,-c)-.05]:null;
-    P.F.position.y=moving?-Math.abs(s)*.018:Math.sin(n.walkPh)*.004;
-    let aL=moving?-s*.32:0, aR=moving?s*.32:0, zL=0, zR=0, headX=0, eL=moving?.3:.12, eR=moving?.3:.12, headY=0;
+    // what follows only says what the pose should be; npcMove() at the end brings the body there, and works out the legs
+    const go=npcGait(n,dt), moving=go>.25;
+    n.walkPh+=dt*1.2; const s=Math.cos(n.gph*Math.PI*2);
+    P.legs[0].rotation.x=P.legs[1].rotation.x=0; n._k=null; P.F.position.y=0;
+    // the arms swing against the legs, the elbow closing as the hand comes forward
+    let aL=.03-s*.34*go, aR=.03+s*.34*go, zL=-.05, zR=.05, headX=0, eL=.16+go*(.14-.16*s), eR=.16+go*(.14+.16*s), headY=0, lean=.05*go, turn=0;
     const w=now/1000;
     if(!moving&&!talking){ switch(n.act){
-      case 'sweep': aL=.45; eL=1.0; aR=.35+Math.sin(w*3)*.2; eR=.9; zR=Math.sin(w*3)*.2; n.toolG&&(n.toolG.rotation.z=Math.sin(w*3)*.4); headX=.3; break;
-      case 'book': aL=.35; eL=1.4; aR=.3+Math.sin(w*.7)*.05; eR=1.3; headX=.4; break;
-      case 'write': aL=.5; eL=1.0; aR=.55; eR=1.0+Math.sin(w*6)*.06; headX=.5; break;
-      case 'prep': aL=.45+Math.sin(w*1.3)*.12; eL=.9; aR=.5; eR=.9+Math.sin(w*1.7)*.15; headX=.35; break;
-      case 'water': aR=.75+Math.sin(w*1.4)*.1; eR=.5; aL=.15; eL=.4; headX=.45; break;
-      case 'prune': aL=.6; eL=1.0; aR=.6; eR=1.0+Math.sin(w*5)*.12; headX=.4; break;
-      case 'steam': case 'cook': { const up=Math.sin(w*.8)>.6; aR=up?1.2:.45; eR=up?.5:1.0; aL=.4; eL=.9; if(up) n.act='steam'; headX=.25; break; }
-      case 'fire': aL=.7; eL=.6; aR=.7; eR=.6; P.F.position.y=-.25; headX=.5; break;
-      case 'load': case 'unload': case 'draw': aL=.8+Math.sin(w*3)*.2; eL=.5; aR=.8+Math.sin(w*3)*.2; eR=.5; P.F.position.y=-.1; headX=.45; break;
-      case 'iron': aR=.5+Math.sin(w*2.2)*.12; eR=.9; zR=-.12; aL=.45; eL=.9; headX=.45; break;
-      case 'mend2': aL=.55; eL=1.2+Math.sin(w*5)*.05; aR=.55; eR=1.2+Math.sin(w*5+1)*.05; headX=.5; break;
-      case 'mill': aR=.75+Math.sin(w*2.2)*.3; eR=.7; zR=-.2+Math.cos(w*2.2)*.15; aL=.5+Math.max(0,Math.sin(w*.7))*.4; eL=.8; headX=.4; break;
-      case 'chop': { const k=Math.sin(w*3.2); aL=aR=1.7+k*1.05; eL=eR=.25-k*.15; P.F.position.y=-.06; headX=.45; break; }
-      case 'tie': aL=.6+Math.sin(w*4)*.15; eL=1.0; aR=.6-Math.sin(w*4)*.15; eR=1.0; P.F.position.y=-.3; headX=.5; break;
-      case 'sit': P.F.position.y=-.4*(n.hh||1); P.legs[0].rotation.x=P.legs[1].rotation.x=1.5; aL=aR=.35; eL=eR=.7; headX=.1; break;
-      case 'eat': { const ph=w*1.3+(n.walkPh||0), up=Math.sin(ph)>.55; P.F.position.y=-.33; P.legs[0].rotation.x=P.legs[1].rotation.x=1.5; aL=.55; eL=1.0; aR=up?.75:.5; eR=up?1.9:1.1; headX=up?.05:.3; break; }
-      case 'tea': { const ph=w*.45+(n.walkPh||0), up=Math.sin(ph)>.75; aL=.45; eL=1.15; aR=up?.6:.4; eR=up?2.0:1.2; headX=up?-.05:.15; break; }
-      case 'chat': { const ph=w*1.1+(n.walkPh||0); aR=.35+Math.max(0,Math.sin(ph))*.35; eR=.9+Math.sin(ph*1.7)*.25; aL=.15; eL=.5; headY=Math.sin(ph*.4)*.25; break; }
-      case 'wash': aL=.5+Math.sin(w*4)*.1; eL=.9; aR=.5-Math.sin(w*4)*.1; eR=.9; headX=.45; break;
-      case 'noodle': aR=.7+Math.sin(w*5)*.2; eR=.9; aL=.45; eL=.9; headX=.35; break;
-      case 'stir': aR=.6+Math.sin(w*6)*.15; eR=1.0; aL=.45; eL=.9+Math.sin(w*3)*.1; headX=.3; break;
-      case 'bai': { const bow=((w/7+(n.ioff||0))%1)>.8; aL=aR=.45; eL=eR=1.7; zL=.32; zR=-.32; headX=bow?.65:.15; break; }
+      case 'sweep': { const q=Math.sin(w*2.1), r=Math.sin(w*2.1-.5); aL=.5+r*.1; eL=1.0; aR=.4+q*.16; eR=.85; zR=.05+q*.16; turn=r*.26; lean=.17; if(n.toolG&&n.toolKind==='broom'){ n.toolG.position.x=.05; n.toolG.rotation.x=.4-(aR+eR-lean); n.toolG.rotation.z=q*.3; } headX=.25; break; }
+      case 'book': aL=.35; eL=1.4; aR=.3+Math.sin(w*.7)*.05; eR=1.3; headX=.4; lean=.03; headY=Math.sin(w*.5)*.08; break;
+      case 'write': aL=.5; eL=1.0; aR=.55+Math.sin(w*1.1)*.04; eR=1.0+Math.sin(w*6)*.05; headX=.4; lean=.12; break;
+      case 'prep': aL=.45+Math.sin(w*1.3)*.12; eL=.9; aR=.5; eR=.9+Math.sin(w*1.7)*.15; headX=.3; lean=.1; turn=Math.sin(w*.6)*.1; break;
+      case 'water': aR=.75+Math.sin(w*1.4)*.08; eR=.5; aL=.1; eL=.35; headX=.3; lean=.14; turn=Math.sin(w*.55)*.24; if(n.toolG) n.toolG.rotation.x=-.25-(aR+eR-lean); break;
+      case 'prune': aL=.6+Math.sin(w*.8)*.1; eL=1.0; aR=.62+Math.sin(w*.8+.3)*.08; eR=1.0+Math.max(0,Math.sin(w*4.4))*.14; headX=.3; lean=.12; turn=Math.sin(w*.35)*.18; break;
+      case 'steam': case 'cook': { const up=Math.sin(w*.8)>.6; aR=up?1.2:.45+Math.sin(w*2.6)*.1; eR=up?.5:1.0; aL=.4; eL=.9; if(up) n.act='steam'; headX=.25; lean=up?.02:.1; turn=up?.05:Math.sin(w*.5)*.12; break; }
+      case 'fire': aL=.7; eL=.6; aR=.7+Math.max(0,Math.sin(w*1.3))*.25; eR=.6; P.F.position.y=-.25; headX=.2; lean=.42; break;
+      case 'load': case 'unload': case 'draw': { const q=Math.sin(w*2.2); aL=aR=.75+q*.2; eL=eR=.5; P.F.position.y=-.09+q*.05; headX=.2; lean=.4-q*.22; break; }
+      case 'iron': aR=.5+Math.sin(w*2.2)*.12; eR=.9; zR=-.12; aL=.45; eL=.9; headX=.3; lean=.15; turn=Math.sin(w*2.2-.3)*.1; break;
+      case 'mend2': aL=.55; eL=1.2+Math.sin(w*5)*.05; aR=.55; eR=1.2+Math.sin(w*5+1)*.05; headX=.4; lean=.08; break;
+      case 'mill': aR=.75+Math.sin(w*2.2)*.3; eR=.7; zR=-.2+Math.cos(w*2.2)*.15; aL=.5+Math.max(0,Math.sin(w*.7))*.4; eL=.8; headX=.25; lean=.16+Math.sin(w*2.2)*.06; turn=Math.cos(w*2.2)*.1; break;
+      // a slow lift, a held breath, a quick fall, and the time it takes to set up the next one
+      case 'chop': { const f=(w*.46)%1, k=f<.45?THREE.MathUtils.smoothstep(f,0,.45):f<.52?1:f<.62?1-(f-.52)/.1:0; aL=aR=.7+k*2.0; eL=eR=.12+k*.35; P.F.position.y=-.09+k*.07; lean=.34-k*.42; headX=.3-k*.1; n._quick=f>.5&&f<.7; break; }
+      case 'tie': aL=.6+Math.sin(w*3)*.13; eL=1.0; aR=.6-Math.sin(w*3)*.13; eR=1.0; P.F.position.y=-.3; headX=.2; lean=.36; break;
+      case 'sit': P.F.position.y=-.4*(n.hh||1); P.legs[0].rotation.x=P.legs[1].rotation.x=1.5; aL=aR=.35; eL=eR=.7; headX=.1; lean=.03; break;
+      case 'eat': { const ph=w*1.3+(n.ioff||0), up=Math.sin(ph)>.55; P.F.position.y=-.33; P.legs[0].rotation.x=P.legs[1].rotation.x=1.5; aL=.55; eL=1.0; aR=up?.75:.5; eR=up?1.9:1.1; headX=up?.1:.3; lean=up?.16:.08; break; }
+      case 'tea': { const ph=w*.45+(n.ioff||0), up=Math.sin(ph)>.75; aL=.45; eL=1.15; aR=up?.6:.4; eR=up?2.0:1.2; headX=up?-.05:.15; break; }
+      case 'chat': { const ph=w*1.1+(n.ioff||0); aR=.3+Math.max(0,Math.sin(ph))*.35; eR=.85+Math.sin(ph*1.7)*.25; aL=.1; eL=.45; headY=Math.sin(ph*.4)*.25; headX=Math.sin(ph*1.3)*.07; turn=Math.sin(ph*.5)*.08; break; }
+      case 'wash': aL=.55+Math.sin(w*3.4)*.12; eL=.9; aR=.55-Math.sin(w*3.4)*.12; eR=.9; headX=.25; lean=.28+Math.sin(w*3.4)*.03; turn=Math.sin(w*3.4)*.07; break;
+      case 'noodle': aR=.7+Math.sin(w*4.2)*.2; eR=.9; aL=.45; eL=.9; headX=.25; lean=.12; turn=Math.sin(w*4.2-.4)*.06; break;
+      case 'stir': aR=.6+Math.sin(w*4.6)*.15; zR=.05+Math.cos(w*4.6)*.1; eR=1.0; aL=.45; eL=.9+Math.sin(w*3)*.06; headX=.25; lean=.12; break;
+      case 'bai': { const f=(w/7+(n.ioff||0))%1, bow=f>.74?Math.sin((f-.74)/.26*Math.PI):0; aL=aR=.45; eL=eR=1.7; zL=.32; zR=-.32; headX=.1+bow*.3; lean=bow*.62; break; }
       case 'idle': case 'blind': case 'staff': break; } }
     // small things people do when there is nothing in their hands: look round, stretch, put their hands behind their back
     if(!moving&&!talking&&n.act==='idle'&&!posed){ const o=n.ioff??(n.ioff=Math.random()*54), k=Math.floor((w+o)/9)%6, f=((w+o)%9)/9;
-      if(k===1){ headY=Math.sin(f*Math.PI*2)*.6; }
-      else if(k===3&&f<.45){ const u=Math.sin(f/.45*Math.PI); aL=aR=u*2.9; eL=eR=.15; headX=-u*.3; }
+      if(k===1){ headY=Math.sin(f*Math.PI*2)*.6; turn=headY*.3; }
+      else if(k===3&&f<.45){ const u=Math.sin(f/.45*Math.PI); aL=aR=u*2.9; eL=eR=.15; headX=-u*.3; lean=-u*.12; }
       else if(k===4||(n.id==='xu'&&k!==3)){ aL=aR=-.35; eL=eR=1.2; zL=-.15; zR=.15; } }
     if(n.id==='huo'){ n.act=n.act==='steam'&&NS.cake.st!==2?'cook':n.act; NPCP.lid.position.y=1.37+(NS.cake.st===2&&aR>1.1?.12:0); }
     // carrying in both hands (the tray, a dish, the basin): forearms level under it
@@ -652,16 +718,14 @@ function tickNPC1(dt){ const now=performance.now(), nowMs=Date.now();
     if(n.id==='huo'&&n.tray){ n.tray.visible=n.carry==='dish'; if(n.tray.visible) hold(); }
     if(n.id==='huo'&&MILL.run){ const on=n.act==='mill'&&!talking&&Math.hypot(n.x-MILL.at.x,n.z-MILL.at.z)<.6; if(on) MILL.run.rotation.y-=dt*2.2; const f=millTime(); MILL.stream.visible=on; MILL.milk.position.y=.02+.22*(f>=0?f:0); MILL.milk.visible=f>=0||on; }
     if(n.id==='cai'&&n.axe){ n.axe.visible=n.act==='chop'&&!talking; CAI.set.visible=n.act==='chop'; }
-    if(n.id==='cai'){ const pole=n.toolG, cc=n.carry&&n.carry!=='basin'?n.carry:null; pole.visible=!!cc; if(cc&&pole.userData.what!==cc){ pole.userData.what=cc; npcLoad(pole,cc); } if(cc){ aR=2.3; eR=1.5; aL=moving?-s*.3:.1; P.F.position.y-=.02; } }
+    if(n.id==='cai'){ const pole=n.toolG, cc=n.carry&&n.carry!=='basin'?n.carry:null; pole.visible=!!cc; if(cc&&pole.userData.what!==cc){ pole.userData.what=cc; npcLoad(pole,cc); } if(cc){ aR=2.3; eR=1.5; aL=.1-s*.3*go; lean+=.04; } }
     if(n.pushing&&now<n.wait+200){ aR=1.25; eR=.35; }   // a hand to the door while it swings open
     if(talking&&!posed){ aR=Math.max(aR,.25); eR=Math.max(eR,.8+Math.sin(w*2.3)*.2); }
-    const kk=Math.min(1,dt*8);
-    P.arms[0].rotation.x+=((aL)-P.arms[0].rotation.x)*kk; P.arms[1].rotation.x+=((aR)-P.arms[1].rotation.x)*kk;
-    P.arms[0].rotation.z=zL; P.arms[1].rotation.z=zR; P.head.rotation.x+=(headX*(talking?0:1)-P.head.rotation.x)*Math.min(1,dt*5);
-    P.head.rotation.y+=(headY-P.head.rotation.y)*Math.min(1,dt*3);
-    n._e=[eL,eR];
-    if(window.__staffPose) window.__staffPose(n,P,dt,w); else n.g.position.y=0;
-    npcJoints(n,P,dt);
+    // the eyes go to whoever is close by when the hands are free, and to the guest while talking
+    if((talking||(!moving&&n.act==='idle'&&dist<3))&&!n.lie){ let q=Math.atan2(-(ME.x-n.x),-(ME.z-n.z))-(n.vy??n.yaw); q=Math.atan2(Math.sin(q),Math.cos(q)); if(Math.abs(q)<1.7) headY=Math.max(-.8,Math.min(.8,q)); if(talking) headX=Math.sin(w*1.9)*.05; }
+    P.arms[0].rotation.x=aL; P.arms[1].rotation.x=aR; P.head.rotation.x=headX; n._e=[eL,eR]; n._z=[zL,zR]; n._hy=headY; n._lean=lean; n._turn=turn;
+    if(window.__staffPose) window.__staffPose(n,P,dt,w);
+    npcMove(n,P,dt,go,w);
     // the guest is close and looking at this person: offer to talk
     if(n.g.visible&&dist<2.6){ const dot=((n.x-ME.x)*fx+(n.z-ME.z)*fz)/Math.max(.01,dist); if(dot>.8&&dist<bestD){ best=id; bestD=dist; } }
     npcProximity(n,dist,now); }

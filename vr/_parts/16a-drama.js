@@ -6,10 +6,10 @@
    DR    what this browser remembers: scenes played, what you have on your mind, who has heard what, moods, trust
    SCN   the scenes: who, where, at what hours, and a generator that plays it (each yield waits: ms, or until a test is true)
    DUO   small things two people do together when nobody is acting
-   To try a scene at once: ?scene=1 … 4 in the address (nothing is saved then). */
-const DR_LS='hkDrama1', DR_TEST=(()=>{ const k=+(new URLSearchParams(location.search).get('scene')||0); return k>=1&&k<=4?k:0; })();
+   To try a scene at once: ?scene=1 … 4 (or a name from 16c: rain, dish, glass …) in the address (nothing is saved then). */
+const DR_LS='hkDrama1', DR_TEST=(()=>{ const v=new URLSearchParams(location.search).get('scene')||''; return /^[1-4]$/.test(v)?+v:/^[a-z]{3,6}$/.test(v)?v:0; })();   // a number: that chapter; a name: one of the scenes in 16c
 const DR=(()=>{ let s=null; if(!DR_TEST) try{ s=JSON.parse(localStorage.getItem(DR_LS)||'null'); }catch{}
-  return Object.assign({done:{},miss:{},tries:{},next:{},notes:{},trust:{},know:{},mood:{},seen:{},tell:[],acts:{}},s||{}); })();
+  return Object.assign({done:{},miss:{},tries:{},next:{},notes:{},trust:{},know:{},mood:{},seen:{},tell:[],acts:{},day:{},dayAt:0,rift:{},msgs:[]},s||{}); })();
 let drT=0; function drSave(){ if(DR_TEST||drT) return; drT=setTimeout(()=>{ drT=0; try{ localStorage.setItem(DR_LS,JSON.stringify(DR)); }catch{} },400); }
 const H1=3600e3, trust=(id,k=0)=>{ if(k){ DR.trust[id]=Math.max(-3,Math.min(12,(DR.trust[id]||0)+k)); drSave(); } return DR.trust[id]||0; };
 const moodOf=id=>{ const m=DR.mood[id]; return m&&m.u>Date.now()?m.k:'calm'; };
@@ -25,11 +25,14 @@ const ASK_GIVE={'page.xu':'flat','gap.xu':'flat','page.chun':'out','gap.chun':'o
 const ASK_NEED={'first.shui':1,'been.shui':1,'friend.shui':2,'q2.shui':2,'q4.shui':1,'friend.cai':2,'car.li':1};
 const NEWS={1:'yu',2:'he',3:'huo',4:'yu'}, NEWS_GIVE={2:'voice',3:'recite',4:'been'};
 // ---- word gets round: who passes things on, and to whom. Asking somebody is telling them.
-const TELL={he:['chun'],fu:['xu','lai'],huo:['cai'],chun:['xu']};
+const TELL={he:['chun'],fu:['xu','lai'],huo:['cai','shui'],chun:['xu'],shui:['li'],li:['shui'],cai:['lai']};
+// 貞姨 says it once, only to the one it is about; 許總管 and 阿恩 pass nothing on
+const ABOUT={page:'xu',gap:'xu',flat:'xu',recite:'xu',tape:'cai',voice:'he',car:'shui',been:'shui',friend:'shui',glass:'he',cat:'xu',look:'cai'};
+const tellTo=(id,k)=>id==='yu'?(ABOUT[k]?[ABOUT[k]]:[]):TELL[id]||[];
 const knows=(id,k)=>!!(DR.know[id]&&DR.know[id][k]);
 function learn(id,k,from){ if(knows(id,k)) return; (DR.know[id]=DR.know[id]||{})[k]={f:from||'',t:Date.now()};
   if(from&&from!=='me') setMood(id,id==='xu'||id==='cai'?'avoid':'worry',6);
-  for(const to of TELL[id]||[]) if(!knows(to,k)&&!DR.tell.some(x=>x.b===to&&x.k===k)) DR.tell.push({a:id,b:to,k,at:Date.now()+(DR_TEST?20e3:6*60e3)}); drSave(); }
+  for(const to of tellTo(id,k)) if(!knows(to,k)&&!DR.tell.some(x=>x.b===to&&x.k===k)) DR.tell.push({a:id,b:to,k,at:Date.now()+(DR_TEST?20e3:6*60e3)}); drSave(); }
 // ================= faces
 const NFACE={n:{by:0,br:0,mr:.1},smile:{by:.002,br:-.06,mr:.5},frown:{by:-.005,br:.4,mr:-.25},sad:{by:.003,br:-.42,mr:-.45},shock:{by:.013,br:-.12,mr:0,mo:.009},hold:{by:-.003,br:.18,mr:-.05},worry:{by:.004,br:-.32,mr:-.18}};
 const NFACE_MOOD={worry:'worry',avoid:'hold'}, NFACE_OWN={huo:'smile',he:'smile'};
@@ -39,37 +42,54 @@ function npcFaceTick(n,w,dt){ const P=n.g.userData.parts; if(!P.brows) return; c
   for(let i=0;i<2;i++){ const sx=i?1:-1; P.brows[i].position.y=.036+c.by; P.brows[i].rotation.z=sx*c.br; P.lips[i].rotation.z=sx*c.mr; P.lips[i].position.y=-.043+c.mo*.75; }
   P.mouthO.visible=c.mo>.0015; P.mouthO.scale.y=Math.max(.0005,c.mo); }
 // ================= gestures: how the arms, head and trunk go (e: 0–1 in and out; t: 0–1 through it; w: seconds)
+// H(i,{…}) asks for a hand (handTo, 11a-npc-hands.js); y(k,side): a place on the other one's body; mid(dy): between the two; dn: how far to stoop
 const GEST={
-  give:(o,m)=>{ m('aR',1.0); m('eR',.42); m('lean',.08); m('headX',.08); }, take:(o,m)=>{ m('aR',.95); m('eR',.5); m('lean',.06); m('headX',.12); },
-  heavy:(o,m)=>{ m('aL',.62); m('aR',.62); m('eL',.7); m('eR',.7); m('lean',.24); m('headX',.2); },
-  pat:(o,m,t,w)=>{ m('aR',1.42+Math.sin(w*9)*.07); m('eR',.35); m('lean',.05); },
+  // handed over with the right hand, taken with both
+  give:(o,m,t,w,H,y,n,mid)=>{ m('lean',.08); m('headX',.12); const q=mid(0); H(1,q?{at:q,off:[.035,0,0],n:[-1,.1,0],g:[-.15,0,-1],sh:'cup',grip:true}:{p:[.06,1.1,-.46],n:[-1,.25,0],g:[-.15,0,-1],sh:'cup',grip:true}); },
+  take:(o,m,t,w,H,y,n,mid)=>{ m('lean',.06); m('headX',.14); const q=mid(0), k=t>.45; if(q&&!k){ H(1,{at:q,off:[.045,-.01,0],n:[-1,.1,0],g:[-.15,0,-1],sh:t>.25?'cup':'open',grip:true}); H(0,{at:q,off:[.0,-.06,.02],n:[0,1,0],g:[-.5,.05,-1],sh:'under'}); } else { H(1,{p:[.04,1.08,-.33],n:[-1,.1,0],g:[-.3,.05,-1],sh:'cup',grip:true}); H(0,{p:[-.02,1.02,-.32],n:[0,1,0],g:[-.7,.05,-.8],sh:'under'}); } },
+  heavy:(o,m,t,w,H)=>{ m('lean',.2); m('headX',.2); for(const i of [0,1]) H(i,{p:[.17,.9,-.36],n:[-.75,.65,0],g:[-.15,-.1,-1],sh:'under'}); },
+  pat:(o,m,t,w,H,y,n,mid,dn)=>{ m('lean',.06+dn); m('headX',.06); const q=y('shoulder',1), k=Math.max(0,Math.sin(w*8)); H(1,q?{at:q,off:[0,.012+.045*k,0],n:[0,-1,-.1],g:[-.05,-.12,-1],sh:'lap'}:{p:[.05,1.36+.03*k,-.42],n:[0,-1,0],g:[0,0,-1],sh:'lap'}); },
   patted:(o,m)=>{ m('headX',.14); m('lean',.05); },
-  collar:(o,m,t,w)=>{ m('aL',1.15); m('aR',1.15+Math.sin(w*3)*.05); m('eL',.65); m('eR',.65+Math.sin(w*3.6)*.08); m('zL',.16); m('zR',-.16); m('headX',.12); },
-  still:(o,m)=>{ m('aL',.02); m('aR',.02); m('eL',.08); m('eR',.08); m('headX',-.08); m('lean',-.02); },
-  teach:(o,m,t,w)=>{ m('aR',.8); m('eR',.75+Math.sin(w*2.4)*.12); m('zR',-.08+Math.sin(w*1.7)*.06); m('lean',.26); m('headX',.38); },
-  study:(o,m,t,w)=>{ m('aL',.5); m('eL',1.1); m('aR',.55); m('eR',1.05+Math.sin(w*6)*.05); m('lean',.14); m('headX',.42); },
-  grab:(o,m,t)=>{ m('aR',1.75); m('eR',.55); m('lean',.1); }, ear:(o,m)=>{ m('aR',1.05); m('eR',2.2); m('zR',.12); m('headX',.1); },
-  laugh:(o,m,t,w)=>{ m('aR',.95); m('eR',2.25); m('zR',-.18); m('headX',.22); m('lean',.12+Math.sin(w*17)*.018); },
-  aside:(o,m)=>{ m('headY',o.away*.95); m('turn',o.away*.3); m('headX',-.04); m('aL',-.3); m('aR',-.3); m('eL',1.1); m('eR',1.1); m('zL',-.14); m('zR',.14); },
-  whisper:(o,m)=>{ m('aR',1.25); m('eR',1.95); m('zR',.1); m('lean',.2); m('headX',.05); },
-  listen:(o,m)=>{ m('lean',.08); m('headY',.35); m('headX',.12); },
-  point:(o,m)=>{ m('aR',.92); m('eR',.38); m('lean',.16); m('headX',.32); },
+  // the collar pulled straight, then smoothed down over the shoulders
+  collar:(o,m,t,w,H,y,n,mid,dn)=>{ m('headX',.14); m('lean',.05+dn); const k=t>.62; for(const i of [0,1]){ const s=i?1:-1, q=k?y('shoulder',s):y('collar',s); H(i,q?{at:q,off:[k?-.01:.0,k?.005:.004*Math.sin(w*4+i),k?.03:.012],n:k?[-.15,-.9,-.3]:[-.45,-.1,-.9],g:k?[.05,.1,-1]:[-.3,.75,-.6],sh:k?'lap':'pinch'}:{p:[.06,1.32,-.42],n:[-.5,0,-.9],g:[-.2,.6,-.7],sh:'pinch'}); } },
+  still:(o,m)=>{ m('headX',-.08); m('lean',-.02); },
+  teach:(o,m,t,w,H,y,n)=>{ m('lean',.2); m('headX',.36); H(1,{p:[-.03+.05*Math.sin(w*1.7),1.0+.012*Math.sin(w*4.8),-.44],n:[-.2,-1,.1],g:[-.25,-.35,-.9],sh:'point'}); handHip(n,0); },
+  study:(o,m,t,w,H)=>{ m('lean',.14); m('headX',.42); H(0,{p:[.04,1.04,-.31],n:[0,.95,.3],g:[-.5,.1,-.85],sh:'under'}); H(1,{p:[.01+.03*Math.sin(w*.9)+.004*Math.sin(w*9),1.085,-.345],n:[-.7,-.65,.1],g:[-.35,-.35,-.9],sh:'pinch'}); },
+  grab:(o,m,t,w,H,y)=>{ m('lean',.12); const q=t<.5&&y('ear',1); H(1,q?{at:q,off:[.03,0,.01],n:[-1,0,-.1],g:[-.1,.35,-1],sh:t>.3?'pinch':'open',quick:t>.15}:{p:[.1,1.22,-.3],n:[-.7,.4,.3],g:[-.3,.6,-.7],sh:'pinch',quick:t<.6}); },
+  ear:(o,m,t,w,H)=>{ m('headX',.1); H(1,{head:true,p:[.118,-.008,-.018],n:[-1,0,-.1],g:[-.05,.9,.3],sh:'pinch',pole:[.7,-1,-.25]}); },
+  // everybody has a laugh of their own: a hand before the mouth, or on the belly
+  laugh:(o,m,t,w,H,y,n)=>{ m('lean',.1+Math.sin(w*17)*.016); if(n.fem0){ m('headX',.2); H(1,{head:true,p:[-.004,-.05,-.128],n:[0,.05,1],g:[-.72,.68,.05],sh:'flat',pole:[.6,-1,0]}); H(0,{p:[-.01,1.03,-(frontOf(n)+.03)],n:[0,0,1],g:[-.95,.1,0],sh:'soft'}); } else if(n.kid){ m('headX',.1); for(const i of [0,1]) H(i,{p:[.05,1.03,-(frontOf(n)+.03)],n:[0,0,1],g:[-.95,.05,0],sh:'soft'}); } else { m('headX',-.16); if(n.id==='cai') handHip(n,0); H(1,{p:[-.01,1.05,-(frontOf(n)+.03)],n:[0,0,1],g:[-.95,.1,0],sh:'soft'}); } },
+  aside:(o,m,t,w,H,y,n)=>{ m('headY',o.away*.95); m('turn',o.away*.3); m('headX',-.04); handsBehind(n); },
+  whisper:(o,m,t,w,H)=>{ m('lean',.2); m('headX',.05); H(1,{head:true,p:[.062,-.04,-.125],n:[-.9,0,.4],g:[-.1,1,-.12],sh:'flat',pole:[.5,-1,0]}); },
+  listen:(o,m,t,w,H,y,n)=>{ m('lean',.1); m('headY',.35); m('headX',.12); if(n.fem0) handsClasp(n); else handsBehind(n); },
+  point:(o,m,t,w,H)=>{ m('lean',.12); m('headX',.26); const k=t>.2&&t<.45?Math.sin(w*9)*.02:0; H(1,{p:[.05,1.05+k,-.49],n:[-.35,-.9,0],g:[-.05,-.18,-1],sh:'point'}); },
   nod:(o,m,t)=>{ o.headX+=Math.max(0,Math.sin(t*Math.PI*4))*.28; }, shake:(o,m,t)=>{ o.headY+=Math.sin(t*Math.PI*4)*.3; },
-  fold:(o,m)=>{ m('aL',.5); m('aR',.55); m('eL',1.85); m('eR',1.75); m('zL',.3); m('zR',-.3); },
-  hands:(o,m,t,w)=>{ m('aL',.28); m('aR',.28); m('eL',1.35+Math.sin(w*3)*.06); m('eR',1.35-Math.sin(w*3)*.06); m('zL',.2); m('zR',-.2); m('headX',.22); },
-  wipe:(o,m,t,w)=>{ m('aL',.1); m('aR',.1); m('eL',.55+Math.sin(w*8)*.12); m('eR',.55-Math.sin(w*8)*.12); m('headX',.3); m('lean',.06); },
-  freeze:(o,m)=>{ m('aR',.75); m('eR',1.0); m('headX',-.05); m('lean',-.04); },
-  stare:(o,m)=>{ m('aL',.05); m('aR',.6); m('eR',1.5); m('headX',.42); m('lean',.05); } };
-function gest(n,k,ms=2200,away=1){ n.dp={k,t0:performance.now(),ms,away}; }
+  fold:(o,m,t,w,H,y,n)=>{ handsFold(n); m('lean',-.02); },
+  hands:(o,m,t,w,H,y,n)=>{ m('headX',.22); handsClasp(n,1.0,.016*Math.sin(w*3)); },
+  wipe:(o,m,t,w,H,y,n)=>{ m('headX',.3); m('lean',.08); const z=-(frontOf(n)+.04); for(const i of [0,1]){ const q=Math.sin(w*7+i*2.6); H(i,{p:[.085,.92+.05*q,z],n:[0,.05+.5*(t>.5?-.2:0),1],g:[-.35,-1,-.05],sh:'flat',pole:[1,-.6,.5]}); } },
+  freeze:(o,m,t,w,H)=>{ m('headX',-.05); m('lean',-.05); H(1,{p:[.15,1.17,-.27],n:[-.25,.05,-1],g:[.05,1,-.2],sh:'open',quick:true}); },
+  stare:(o,m,t,w,H,y,n)=>{ m('headX',.4); m('lean',.06); handChin(n,1); } };
+// who a gesture is meant for: named, or whoever they are looking at from close by
+function gest(n,k,ms=2200,away=1,to){ n.dp={k,t0:performance.now(),ms,away,to:to||null}; }
+function gestMate(n,d){ let q=d.to||(typeof n.lookAt==='string'?n.lookAt:null); if(q==='me') return ME; let b=q&&NPC[q]; if(!b){ let r=1.15; for(const k in NPC){ const e=NPC[k], c=Math.hypot(e.x-n.x,e.z-n.z); if(e!==n&&c<r&&!e.lie){ r=c; b=e; } } } return b&&Math.hypot(b.x-n.x,b.z-n.z)<1.35?b:null; }
+const _gv=[0,1,2].map(()=>new THREE.Vector3());
 const lookPt=n=>n.lookAt?(n.lookAt==='me'?ME:typeof n.lookAt==='string'?NPC[n.lookAt]:n.lookAt):null;
 window.__dramaPose=(n,o,w,go,posed)=>{ const now=performance.now(), dt=Math.min(.1,(now-(n._ft||now))/1000); n._ft=now; npcFaceTick(n,w,dt);
   const md=moodOf(n.id); if(md==='worry'&&!posed){ o.headX+=.1; o.lean+=.035; o.aL+=.04; o.aR+=.04; }
   if(md==='avoid'&&!n.scene&&!posed&&go<.25&&n.act==='idle'&&Math.hypot(ME.x-n.x,ME.z-n.z)<3.2&&now>n.talk){ o.headY=-Math.sign(o.headY||1)*.55; o.headX=.12; }
-  if(n.scene&&!posed&&go<.25&&(n.act==='idle'||n.act==='walk')&&now<(n.mouth||0)){ const s=Math.sin(w*2.6+n.ioff); o.aR=.26+Math.max(0,s)*.32; o.eR=.9+Math.sin(w*4.1)*.18; o.turn=Math.sin(w*1.1)*.06; o.headX+=Math.sin(w*3.3)*.05; }
+  if(n.scene&&!posed&&go<.25&&(n.act==='idle'||n.act==='walk')&&now<(n.mouth||0)){ o.turn=Math.sin(w*1.1)*.06; o.headX+=Math.sin(w*3.3)*.05; }
   if(n.scene&&!posed){ const q=lookPt(n); if(q){ let a=Math.atan2(-(q.x-n.x),-(q.z-n.z))-(n.vy??n.yaw); a=Math.atan2(Math.sin(a),Math.cos(a)); if(Math.abs(a)<2) o.headY=Math.max(-1,Math.min(1,a)); } }
-  if(n.held&&!n.dp){ o.aR=.32; o.eR=1.35; }
+  if(n.held&&!n.dp) holdPose(n);
   const d=n.dp; if(!d) return; const t=(now-d.t0)/d.ms; if(t>=1||t<0||posed){ n.dp=null; return; }
-  const T=d.ms/1000, e0=Math.min(1,t*T/.35,(1-t)*T/.4), e=e0*e0*(3-2*e0); o.away=d.away; const m=(k,v)=>{ o[k]+=(v-o[k])*e; }; const G=GEST[d.k]; if(G) G(o,m,t,w); };
+  const T=d.ms/1000, e0=Math.min(1,t*T/.35,(1-t)*T/.4), e=e0*e0*(3-2*e0); o.away=d.away; const m=(k,v)=>{ o[k]+=(v-o[k])*e; }; const G=GEST[d.k]; if(!G) return;
+  // the hands set out at once and are let go a little before the end, so that they are back when it is over
+  const on=(1-t)*T>.38, mate=gestMate(n,d); let v=0; const H=(i,q)=>{ if(on) handTo(n,i,q); }, y=(k,s)=>mate&&mate.g?bodyAt(mate,k,s,_gv[v++%3]):null,
+    mid=dy=>mate?_gv[v++%3].set((n.x+mate.x)/2,(mate.g?Math.min(n.hh||1,mate.hh||1):n.hh||1)*1.1+(n.g.position.y||0)+dy,(n.z+mate.z)/2):null;
+  const dn=mate&&mate.g?Math.max(0,(n.hh||1)-(mate.hh||1))*1.2:0;   // stooping to somebody smaller
+  if(!on){ const a=nHands(n).map(h=>h.ask); G(o,m,t,w,H,y,n,mid,dn); nHands(n).forEach((h,i)=>{ h.ask=a[i]; }); } else G(o,m,t,w,H,y,n,mid,dn); if(n.held&&!nHands(n)[1].ask) holdPose(n); };
+// something in the hand: a cup upright, a plate or a book on the open palm
+const HOLD_FLAT={dish:1,ledger:1,book:1,towel:1,note:1,mush:1}, HOLD_TWO={quilt:.08,quilt2:.09,basket:.07,wood:.035,plant:.05,leaf:.01};   // these in both arms (how high the middle of it is above the palms)
+function holdPose(n){ if(HOLD_TWO[n.held]){ for(const i of [0,1]) handTo(n,i,{p:[.1,1.0,-.34],n:[-.2,1,0],g:[-.35,0,-1],sh:'under'}); return; } if(HOLD_FLAT[n.held]) handTo(n,1,{p:[.06,1.03,-.33],n:[0,1,0],g:[-.35,.05,-1],sh:'under',grip:true}); else handTo(n,1,{p:[.1,1.08,-.32],n:[-1,.05,0],g:[-.2,.1,-1],sh:n.held==='bud'?'pinch':n.held==='phone'?'phone':'cup',grip:true}); }
 // ================= things handed from one to another: each knows where it is (in a hand, on a table, on the way)
 const DOBJ=(()=>{ const O={}, M=(c,r=.7)=>new THREE.MeshStandardMaterial({color:c,roughness:r}), mk=(k,f)=>{ const g=new THREE.Group(); f(g); g.visible=false; g.traverse(o=>o.raycast=()=>{}); scene.add(g); NPC_DYN.push(g); O[k]={g,at:null,mv:null}; };
   const cup=(c,liq)=>g=>{ const b=new THREE.Mesh(new THREE.CylinderGeometry(.034,.028,.075,18),M(c,.35)); g.add(b); const t=new THREE.Mesh(new THREE.CircleGeometry(.03,18),M(liq,.4)); t.rotation.x=-Math.PI/2; t.position.y=.0382; g.add(t); };
@@ -80,7 +100,8 @@ const DOBJ=(()=>{ const O={}, M=(c,r=.7)=>new THREE.MeshStandardMaterial({color:
   mk('book',g=>{ g.add(new THREE.Mesh(new THREE.BoxGeometry(.17,.012,.23),M(0x4f7fa8))); });
   return O; })();
 const _hv=new THREE.Vector3(), _hw=new THREE.Vector3();
-function handPos(id,v){ if(id==='me'){ return v.set(ME.x-Math.sin(ME.yaw)*.45+Math.cos(ME.yaw)*.18,1.15,ME.z-Math.cos(ME.yaw)*.45-Math.sin(ME.yaw)*.18); } const E=NPC[id].g.userData.parts.elbows[1]; E.updateWorldMatrix(true,false); return v.set(0,-.27,-.05).applyMatrix4(E.matrixWorld); }
+const _hp=new THREE.Vector3();
+function handPos(id,v){ if(id==='me'){ return v.set(ME.x-Math.sin(ME.yaw)*.45+Math.cos(ME.yaw)*.18,1.15,ME.z-Math.cos(ME.yaw)*.45-Math.sin(ME.yaw)*.18); } const n=NPC[id], h=HOLD_TWO[n.held]; if(!h) return palmPos(n,v); palmPos(n,v,0); return v.add(palmPos(n,_hp,1)).multiplyScalar(.5).setY(v.y+h); }
 const objPos=(at,v)=>typeof at==='string'?handPos(at,v):v.set(at.x,at.y,at.z);
 function objTo(k,at,ms=0){ const o=DOBJ[k]; if(typeof o.at==='string'&&NPC[o.at]) NPC[o.at].held=null; if(at==null){ o.at=null; o.g.visible=false; return; } o.mv=ms&&o.at?{from:o.at,t0:performance.now(),ms}:null; o.at=at; o.g.visible=true; if(typeof at==='string'&&NPC[at]) NPC[at].held=k; }
 function objTick(){ const now=performance.now(); for(const k in DOBJ){ const o=DOBJ[k]; if(!o.at) continue; objPos(o.at,_hv); if(o.mv){ const t=(now-o.mv.t0)/o.mv.ms; if(t>=1) o.mv=null; else { objPos(o.mv.from,_hw); const e=t*t*(3-2*t); _hv.lerpVectors(_hw,_hv,e); _hv.y+=Math.sin(e*Math.PI)*.04; } } o.g.position.copy(_hv); if(typeof o.at==='string'&&NPC[o.at]) o.g.rotation.y=NPC[o.at].vy||0; if(o.until&&now>o.until){ o.until=0; objTo(k,null); } } }
@@ -101,7 +122,7 @@ function* line(j,id,o={}){ const S=ST, t=NT('d.'+S.k+'.'+j,0); if(!t) return; co
   if(n){ if(o.to){ n.lookAt=o.to; if(o.turn!==false&&n.act!=='walk') npcFace(n,NPC[o.to]||n); } if(o.f) n.face=o.f; if(o.g) gest(n,o.g,o.gm||ms,o.away||1); n.mouth=performance.now()+ms-350; }
   S.n=(S.n||0)+1; S.line={id,name:n?npcName(id):NT('d.jfu'),t,c:0,at:n?null:o.at,note:o.note||null,until:performance.now()+ms}; if(S.log.push(S.line)>2) S.log.shift(); yield ms+(o.wait??260); }
 const until=(f,max=25000)=>{ const t0=performance.now(); return ()=>f()||performance.now()-t0>max; };
-function* hand(a,b,k){ npcFace(NPC[a],NPC[b]); npcFace(NPC[b],NPC[a]); gest(NPC[a],'give',1500); gest(NPC[b],'take',1700); yield 560; objTo(k,b,380); yield 700; }
+function* hand(a,b,k){ npcFace(NPC[a],NPC[b]); npcFace(NPC[b],NPC[a]); gest(NPC[a],'give',1500,1,b); gest(NPC[b],'take',1700,1,a); yield 560; objTo(k,b,380); yield 700; }
 const SCN={
  1:{cast:['xu','chun','yu'],at:P2(19.9,21.6),clear:5.9,faint:10.5,wit:'yu',win:[[1110,1325]],
   set:{xu:[P2(19.85,22.72),P2(19.9,20)],chun:[P2(24.2,9.4),P2(20,9.8)],yu:[P2(27.0,10.0),P2(20,9.8)]},
@@ -142,31 +163,37 @@ function horn(off){ try{ actx=actx||new (window.AudioContext||window.webkitAudio
 // ---- when a scene may begin: the one before it is over (and a day, or an hour and a half, has gone by), it is the right
 //      time of day, no meal is near, and everybody in it is free
 const dayKey=t=>new Date(t).toLocaleDateString('sv',{timeZone:'Asia/Taipei'});
-function nextScene(){ for(const k of [1,2,3,4]) if(!DR.done[k]) return k; return 0; }
-function sceneDue(k){ if(DR_TEST) return true; const now=Date.now(), p=DR.done[k-1]; if(k>2&&!isBoss()) return false; if((DR.next[k]||0)>now) return false; if(k>1&&(!p||(k===3?now-p<1.5*H1:dayKey(p)===dayKey(now)))) return false;
+// the next chapter first; then the scenes of 16c: KNOT (one after another, once) and DAILY (each at most once a day, forty minutes apart)
+const KNOT=[], DAILY=[];
+function pickScene(){ if(typeof DR_TEST==='string') return SCN[DR_TEST]&&!DR.done[DR_TEST]&&!DR.day[DR_TEST]?DR_TEST:0; const free=k=>sceneDue(k)&&SCN[k].cast.every(id=>DR_TEST||canAct(NPC[id]));
+  const k=[1,2,3,4].find(k=>!DR.done[k]); if(k&&free(k)) return k; if(DR_TEST) return 0; const q=KNOT.find(k=>!DR.done[k]); if(q&&free(q)) return q;
+  if(Date.now()-DR.dayAt<40*60e3) return 0; const L=DAILY.filter(free); return L.length?L[Math.floor(Math.random()*L.length)]:0; }
+function sceneDue(k){ if(DR_TEST) return true; const now=Date.now(), p=DR.done[k-1]; const C=SCN[k]; if((k>2||C.knot)&&!isBoss()) return false; if((DR.next[k]||0)>now) return false;
+  if(C.daily){ if(DR.day[k]===dayKey(now)||(C.when&&!C.when())) return false; } else if(C.knot){ const q=DR.done[C.after]; if(!q||dayKey(q)===dayKey(now)) return false; } else if(k>1&&(!p||(k===3?now-p<1.5*H1:dayKey(p)===dayKey(now)))) return false;
   const m=taipeiNow().min; if(!SCN[k].win.some(([a,b])=>m>=a&&m<b)) return false; if(mealState().phase) return false; const M=nextMeal(); return !(M.at>m&&M.at-m<9); }
 function sceneStart(k){ const C=SCN[k]; ST={k,C,ph:'set',t0:performance.now(),log:[],heard:0,n:0,wait:null,ready:{},called:false}; for(const id of C.cast){ castTake(NPC[id]); const [p,f,act]=C.set[id]; const n=NPC[id], far=mDist(n)>22&&mDist(p)>22; if(far){ npcPlace(n,p); } ST.ready[id]=walkTo(id,p,f,1.35); } }
-function sceneFree(){ const S=ST; if(!S) return; ST=null; for(const id of S.C.cast){ const n=NPC[id]; n.noLook=false; castFree(n); } for(const k of ['ledger','bud','dish','book']) objTo(k,null); if(!DOBJ.milk.until) DOBJ.milk.until=performance.now()+30e3; }
-function sceneDone(S,unseen){ DR.done[S.k]=Date.now(); S.C.end(); if(unseen||!S.heard) DR.miss[S.k]=1; if(S.saw) DR.seen[S.k]=1; drSave(); sceneFree(); if(window.__dSceneEnd) window.__dSceneEnd(S); }
+function sceneFree(){ const S=ST; if(!S) return; if(S.asking) closeChoices(); ST=null; for(const id of S.C.cast){ const n=NPC[id]; n.noLook=false; castFree(n); } for(const k in DOBJ) if(k!=='milk'&&k!=='tea') objTo(k,null); if(!DOBJ.milk.until) DOBJ.milk.until=performance.now()+30e3; }
+function sceneDone(S,unseen){ if(S.C.daily){ DR.day[S.k]=dayKey(Date.now()); DR.dayAt=Date.now(); if(!unseen) S.C.end(S); drSave(); sceneFree(); return; }
+   DR.done[S.k]=Date.now(); S.C.end(S); if(unseen||!S.heard) DR.miss[S.k]=1; if(S.saw) DR.seen[S.k]=1; drSave(); sceneFree(); if(window.__dSceneEnd) window.__dSceneEnd(S); }
 // you walk in on them: they stop and talk of something else; late in the scene it counts as over
-function sceneBreak(){ const S=ST; if(!S||S.ph!=='play') return; const late=S.n/S.total>.75; S.ph='out'; S.line=null; S.log=[]; for(const id of S.C.cast) if(!NPC[id].path.length||NPC[id].act==='walk'){ const n=NPC[id]; n.path=[]; n.then=null; n.act='idle'; n.lookAt='me'; n.dp=null; if(mDist(n)<7) npcFace(n,ME); }
+function sceneBreak(){ const S=ST; if(!S||S.ph!=='play'||S.C.daily) return; const late=S.n/S.total>.75; S.ph='out'; S.line=null; S.log=[]; for(const id of S.C.cast) if(!NPC[id].path.length||NPC[id].act==='walk'){ const n=NPC[id]; n.path=[]; n.then=null; n.act='idle'; n.lookAt='me'; n.dp=null; if(mDist(n)<7) npcFace(n,ME); }
   S.g=(function*(){ for(const j of ['x1','x2']){ const m=XWHO[S.k][j]; yield* line(j,m,{f:'smile',g:'hands'}); NPC[m].lookAt='me'; } })(); S.wait=null; S.after=()=>{ if(late) sceneDone(S); else { DR.next[S.k]=Date.now()+(DR_TEST?0:40*60e3); for(const c of S.C.cast) if(moodOf(c)==='calm') setMood(c,'avoid',1); drSave(); sceneFree(); if(DR_TEST) drPause=performance.now()+20e3; } }; }
-const XWHO={1:{x1:'xu',x2:'chun'},2:{x1:'cai',x2:'fu'},3:{x1:'xu',x2:'huo'},4:{x1:'yu',x2:'xu'}};
+const XWHO={glass:{x1:'cai',x2:'chun'},cat:{x1:'xu',x2:'chun'},look:{x1:'cai',x2:'he'},1:{x1:'xu',x2:'chun'},2:{x1:'cai',x2:'fu'},3:{x1:'xu',x2:'huo'},4:{x1:'yu',x2:'xu'}};
 let drNext=0, drPause=0, drBump=0;
 function stageTick(dt){ const now=performance.now(), S=ST;
   if(!S){ if(now<drNext) return; drNext=now+(DR_TEST?1000:4000); if(now<drPause||DU||(window.__dTalking&&window.__dTalking())) return; const s=SEATS[ME.seat]; if(s&&String(s.kind).startsWith('cine')||!(ME.x>-20&&ME.x<62)) return;
-    if(DR_TEST&&!stageTick.t){ stageTick.t=1; for(let i=1;i<DR_TEST;i++) DR.done[i]=1; if(DR_TEST>1) for(const k of ['page','gap','flat','out','first']) noteAdd(k,'chun'); if(DR_TEST>2) for(const k of ['tape','voice']) noteAdd(k,'he'); if(DR_TEST>3) noteAdd('recite','xu'); }
-    const k=nextScene(); if(k&&sceneDue(k)&&SCN[k].cast.every(id=>DR_TEST||canAct(NPC[id]))) sceneStart(k); return; }
+    if(DR_TEST&&!stageTick.t){ stageTick.t=1; if(typeof DR_TEST==='string') for(const i of [1,2,3,4]) DR.done[i]=1; for(let i=1;i<DR_TEST;i++) DR.done[i]=1; if(DR_TEST>1) for(const k of ['page','gap','flat','out','first']) noteAdd(k,'chun'); if(DR_TEST>2) for(const k of ['tape','voice']) noteAdd(k,'he'); if(DR_TEST>3) noteAdd('recite','xu'); }
+    const k=pickScene(); if(k) sceneStart(k); return; }
   if(S.C.cast.some(castLost)){ DR.next[S.k]=Date.now()+(DR_TEST?0:20*60e3); drSave(); sceneFree(); return; }
   if(S.ph==='set'){ const all=S.C.cast.every(id=>S.ready[id]()); for(const id of S.C.cast) if(S.ready[id]()&&S.C.set[id][2]) NPC[id].act=S.C.set[id][2];
     if(!all){ if(now-S.t0>120e3){ DR.next[S.k]=Date.now()+15*60e3; sceneFree(); } return; }
     if(!S.called){ S.called=true; S.t1=now; if(mDist(S.C.at)>S.C.clear) toast(NT('d.call.'+S.k),7000); }
     if(mDist(S.C.at)<S.C.faint+2){ S.ph='play'; let c=1; while(NT('d.'+S.k+'.'+String(c).padStart(2,'0'))) c++; S.total=c-1; S.g=S.C.run(); S.after=()=>sceneDone(S); }
-    else if(now-S.t1>8*60e3){ DR.tries[S.k]=(DR.tries[S.k]||0)+1; if(DR.tries[S.k]>=2) sceneDone(S,true); else { DR.next[S.k]=Date.now()+H1; drSave(); sceneFree(); } } return; }
+    else if(S.C.daily&&now-S.t1>4*60e3) sceneDone(S,true); else if(now-S.t1>8*60e3){ DR.tries[S.k]=(DR.tries[S.k]||0)+1; if(DR.tries[S.k]>=2) sceneDone(S,true); else { DR.next[S.k]=Date.now()+H1; drSave(); sceneFree(); } } return; }
   // how clearly the line comes over from here; a line heard whole stays with you
   const L=S.line; if(L&&now<L.until+400){ const q=L.at||NPC[L.id]||S.C.at, d=mDist(q), c=d<=S.C.clear?1:d>=S.C.faint?0:1-(d-S.C.clear)/(S.C.faint-S.C.clear); if(c>L.c) L.c=c; if(L.c>.8){ if(!L.ok){ L.ok=true; S.heard++; } if(L.note&&S.ph==='play'&&noteAdd(L.note,L.id)) L.note=null; } }
   if(S.ph==='play'){ if(S.wit&&!S.saw){ const n=NPC[S.C.wit], d=mDist(n), f=(-Math.sin(n.vy)*(ME.x-n.x)-Math.cos(n.vy)*(ME.z-n.z))/Math.max(.1,d); if(d<(ME.crouch?2.4:3.6)||(f>.55&&d<(ME.crouch?4:6.5))){ S.saw=true; S.sawAt=now; n.lookAt='me'; } }
-    let bump=false; for(const id of S.C.cast){ const n=NPC[id], d=mDist(n), f=(-Math.sin(n.vy)*(ME.x-n.x)-Math.cos(n.vy)*(ME.z-n.z))/Math.max(.1,d); if(d<(ME.crouch?1.1:1.7)&&f>.1) bump=true; } drBump=bump?drBump+dt:0; if(drBump>1.1){ drBump=0; sceneBreak(); return; } }
+    let bump=false; for(const id of S.C.cast){ const n=NPC[id], d=mDist(n), f=(-Math.sin(n.vy)*(ME.x-n.x)-Math.cos(n.vy)*(ME.z-n.z))/Math.max(.1,d); if(d<(ME.crouch?1.1:1.7)&&f>.1) bump=true; } drBump=bump?drBump+dt:0; if(drBump>1.1&&!S.C.daily){ drBump=0; sceneBreak(); return; } }
   for(let i=0;i<8&&ST===S;i++){ if(S.wait){ if(typeof S.wait==='function'?!S.wait():now<S.wait) return; S.wait=null; } const r=S.g.next(); if(r.done){ S.line=null; S.after(); return; } S.wait=typeof r.value==='function'?r.value:now+r.value; } }
 // ================= two of them, now and then: a thing handed over, a collar put straight, a laugh held in …
 const DUO={give:['give','take','tea'],heavy:['heavy','heavy'],pat:['pat','patted'],collar:['collar','still'],sweep2:['',''],teach:['teach','study'],bud:['grab','aside','bud'],laugh:['laugh','laugh'],aside:['aside','aside'],whisper:['whisper','listen']};
@@ -176,22 +203,23 @@ let DU=null, duNext=0;
 const duoPass=n=>canAct(n)&&!n.pose&&!n.seated&&n.sSi<0&&n.act==='walk'&&n.path.length>0&&!n.pushing&&!n.meal0&&!n.carry&&performance.now()>n.talk;
 const duoFree=n=>canAct(n)&&!n.pose&&!n.seated&&n.sSi<0&&n.act!=='walk'&&n.act!=='steam'&&!n.meal0&&performance.now()>n.talk;
 function duoStart(a,b,k,tell){ const A=NPC[a], B=NPC[b], D=DUO[k]; const sv=[A,B].map(n=>({n,act:n.act,busy:n.busyUntil,x:n.x,z:n.z,yaw:n.yaw,next:n.next,then:n.then,goal:n.act==='walk'?n.goal:null}));
-  for(const n of [A,B]){ n.scene=true; n.busyUntil=Infinity; n.lookAt=null; } const kids=k==='collar'||k==='pat'?.52:k==='heavy'?.8:k==='sweep2'?1.1:.66;
+  for(const n of [A,B]){ n.scene=true; n.busyUntil=Infinity; n.lookAt=null; } const kids=k==='collar'||k==='pat'||k==='bud'?.52:k==='heavy'?.8:k==='sweep2'?1.1:DUO[k][3]||.66;
   const g=(function*(){ const dx=A.x-B.x, dz=A.z-B.z, d=Math.hypot(dx,dz)||1; let p={x:B.x+dx/d*kids,z:B.z+dz/d*kids}; if(d>kids+.18&&walkable(p.x,p.z)){ const w=walkTo(a,p,b,1.1); yield until(w,16000); if(Math.hypot(A.x-B.x,A.z-B.z)>1.5) return; }
-    if(k==='sweep2'){ A.act=B.act='sweep'; A.yaw=B.yaw; yield 9000; } else { npcFace(A,B); npcFace(B,A); A.lookAt=b; B.lookAt=a; B.act=A.act='idle'; yield 550; const o=D[2]; if(o) objTo(o,k==='bud'?b:a);
-      const ms=k==='collar'?3200:k==='teach'?5200:k==='heavy'?3200:tell?3600:k==='give'?1500:2600; gest(A,D[0],ms); if(k==='aside') yield 350; gest(B,D[1],ms+(k==='give'?200:0),-1); if(k==='laugh') A.face=B.face='smile';
-      if(tell) duoTell(tell); if(o){ yield 560; objTo(o,k==='bud'?a:b,380); yield 700; } yield ms*(o?.4:1)+200; if(tell){ gest(B,'nod',1500); yield 1800; } if(o) objTo(o,null); } })();
+    if(k==='sweep2'){ A.act=B.act='sweep'; A.yaw=B.yaw; yield 9000; } else { npcFace(A,B); npcFace(B,A); A.lookAt=b; B.lookAt=a; B.act=A.act='idle'; yield 550; const o=D[2]; if(k==='sheet'){ objTo(o,{x:(A.x+B.x)/2,y:1.02,z:(A.z+B.z)/2}); DOBJ[o].g.rotation.y=A.yaw; } else if(o) objTo(o,k==='bud'?b:a);
+      const ms=DUO_MS[k]||(k==='collar'?3200:k==='teach'?5200:k==='heavy'?3200:tell?3600:k==='give'?1500:2600); gest(A,D[0],ms,1,b); if(k==='aside') yield 350; gest(B,D[1],ms+(k==='give'?200:0),-1,a); if(k==='sorry') riftEnd(a,b,true); if(k==='laugh'||k==='rps'||k==='five'||k==='height') A.face=B.face='smile';
+      if(tell) duoTell(tell); if(o&&k!=='sheet'&&k!=='show'){ yield 560; objTo(o,k==='bud'?a:b,380); yield 700; } yield ms*(o?.4:1)+200; if(tell){ gest(B,'nod',1500); yield 1800; } if(o) objTo(o,null); } })();
   DU={g,sv,wait:null}; }
-function duoEnd(){ const D=DU; DU=null; for(const s of D.sv){ const n=s.n; if(!n.scene) continue; n.scene=false; n.lookAt=null; n.face=null; n.dp=null; if(n.follow||n.gather||n.lead||n.errand) continue; n.path=[]; n.act=s.act; n.busyUntil=s.busy===Infinity?Date.now()+500:s.busy; n.next=s.next; if(s.goal){ npcGo(n,s.goal,s.then); n.next=s.next; continue; } n.yaw=s.yaw; if(Math.hypot(n.x-s.x,n.z-s.z)>.3){ const go=s; npcGo(n,{x:s.x,z:s.z},m=>{ m.act=go.act; m.yaw=go.yaw; m.next=go.next; m.busyUntil=Math.max(Date.now()+1500,go.busy===Infinity?0:go.busy); }); } } for(const k of ['tea','bud']) if(!ST) objTo(k,null); }
+function duoEnd(){ const D=DU; DU=null; for(const s of D.sv){ const n=s.n; if(!n.scene) continue; n.scene=false; n.lookAt=null; n.face=null; n.dp=null; if(n.follow||n.gather||n.lead||n.errand) continue; n.path=[]; n.act=s.act; n.busyUntil=s.busy===Infinity?Date.now()+500:s.busy; n.next=s.next; if(s.goal){ npcGo(n,s.goal,s.then); n.next=s.next; continue; } n.yaw=s.yaw; if(Math.hypot(n.x-s.x,n.z-s.z)>.3){ const go=s; npcGo(n,{x:s.x,z:s.z},m=>{ m.act=go.act; m.yaw=go.yaw; m.next=go.next; m.busyUntil=Math.max(Date.now()+1500,go.busy===Infinity?0:go.busy); }); } } if(!ST) for(const k in DOBJ) if(k!=='milk') objTo(k,null); }
 function duoTell(x){ npcSay(x.a,NT('tell.'+x.a)+NT('tell.'+x.a,1)+'「'+NT('n.'+x.k,1)+'」。'); const r=NT('told.'+x.b); if(r) npcSay(x.b,r); }
 function tellTick(){ const now=Date.now(); for(const x of [...DR.tell]){ if(now<x.at) continue; const A=NPC[x.a], B=NPC[x.b]; const here=A&&B&&Math.hypot(A.x-B.x,A.z-B.z)<4.5&&mDist(A)<12&&duoFree(A)&&duoFree(B)&&!DU&&!ST; if(!here&&now<x.at+(DR_TEST?60e3:15*60e3)) continue;
     DR.tell=DR.tell.filter(y=>y!==x); if(here) duoStart(x.a,x.b,'whisper',x); learn(x.b,x.k,x.a); return; } }
 function duoTick(){ const now=performance.now(); if(DU){ const D=DU; if(D.sv.some(s=>!s.n.scene||s.n.follow||s.n.gather||s.n.lead)) return duoEnd(); for(let i=0;i<6;i++){ if(D.wait){ if(typeof D.wait==='function'?!D.wait():now<D.wait) return; D.wait=null; } const r=D.g.next(); if(r.done) return duoEnd(); D.wait=typeof r.value==='function'?r.value:now+r.value; } return; }
-  if(now<duNext) return; duNext=now+5000; const mp=mealState().phase; if(ST||mp==='serve'||mp==='eat'||(window.__dTalking&&window.__dTalking())) return; tellTick(); if(DU||now<(duoTick.rest||0)) return;
-  const L=Object.values(NPC).filter(n=>!n.ext&&mDist(n)<14), W=L.filter(duoFree), c=[]; for(const a of L) for(const b of W){ if(a===b||!DUO_OF[a.id+'_'+b.id]) continue; const d=Math.hypot(a.x-b.x,a.z-b.z); if(d<3.4&&W.includes(a)||d<8&&duoPass(a)) c.push([a.id,b.id]); } if(!c.length) return;
-  const [a,b]=c[Math.floor(Math.random()*c.length)], K=DUO_OF[a+'_'+b]; duoTick.rest=now+50e3+Math.random()*40e3; duoStart(a,b,K[Math.floor(Math.random()*K.length)]); }
+  if(now<duNext) return; duNext=now+5000; const mp=mealState().phase; if(ST||mp==='serve'||mp==='eat'||(window.__dTalking&&window.__dTalking())) return; tellTick(); const go=Object.values(DR.rift).some(R=>R.go); if(DU||now<(duoTick.rest||0)&&!go) return;   // making up does not wait its turn
+  const L=Object.values(NPC).filter(n=>!n.ext&&mDist(n)<14), W=L.filter(duoFree), c=[]; for(const a of L) for(const b of W){ if(a===b||!(DUO_OF[a.id+'_'+b.id]||riftOf(a.id,b.id))) continue; const d=Math.hypot(a.x-b.x,a.z-b.z); if(d<3.4&&W.includes(a)||d<8&&duoPass(a)) c.push([a.id,b.id]); } if(go) for(let i=c.length-1;i>=0;i--) if(!riftOf(...c[i])?.go) c.splice(i,1); if(!c.length) return;
+  const [a,b]=c[Math.floor(Math.random()*c.length)], R=riftOf(a,b); duoTick.rest=now+50e3+Math.random()*40e3; if(R){ duoStart(a,b,R.go?'sorry':'cold'); return; }
+  let K=DUO_OF[a+'_'+b]; if(moodOf(b)==='worry'){ const q=K.filter(k=>DUO_SOFT.has(k)); if(q.length) K=q; } K=K.length>1?K.filter(k=>k!==duoTick.last):K; const k=duoTick.last=K[Math.floor(Math.random()*K.length)]; duoStart(a,b,k); }
 // the pair lines (16-talk.js) come with a gesture, and the two look at each other
-window.__dPair=(A,B)=>{ const t=performance.now()+6500; A.talkTo=B; A.talkToT=t; B.talkTo=A; B.talkToT=t; if(A.pose||B.pose||A.seated||B.seated) return; const d=Math.hypot(A.x-B.x,A.z-B.z); gest(A,d<.9?'pat':'nod',1700); setTimeout(()=>gest(B,Math.random()<.5?'laugh':'nod',1700),3300); };
+window.__dPair=(A,B)=>{ const t=performance.now()+6500; A.talkTo=B; A.talkToT=t; B.talkTo=A; B.talkToT=t; if(A.pose||B.pose||A.seated||B.seated) return; const d=Math.hypot(A.x-B.x,A.z-B.z); gest(A,d<.9?'pat':'nod',1700,1,B.id); setTimeout(()=>gest(B,Math.random()<.5?'laugh':'nod',1700),3300); };
 window.__dBusy=n=>!!(ST&&ST.ph!=='set'&&mDist(ST.C.at)<ST.C.faint+2);
-window.__dramaTick=dt=>{ if(!NPC.lai||!SEATS.length) return; stageTick(dt); duoTick(); objTick(); if(window.__dUi) window.__dUi(dt); };
+window.__dramaTick=dt=>{ if(!NPC.lai||!SEATS.length) return; stageTick(dt); duoTick(); if(window.__dDaily) window.__dDaily(dt); objTick(); if(window.__dUi) window.__dUi(dt); };
 // {% endraw %}

@@ -236,12 +236,12 @@ NPC_DYN.push(...MEAL_DYN);
 // who is sitting where at meals; the master's place is left for the master
 SEAT_KIND.bath.hello=NT('bath.hello'); SEAT_KIND.wstool.hello=NT('wash.hello'); SEAT_KIND.wstool.status=()=>NT('bath.status'); SEAT_KIND.sauna.hello=SEAT_KIND.sauna2.hello=NT('sauna.hello'); SEAT_KIND.bath.status=SEAT_KIND.sauna.status=SEAT_KIND.sauna2.status=()=>NT('bath.status'); SEAT_KIND.wc.hello=NT('wc.hello'); SEAT_KIND.wc.status=()=>NT('wc.status'); SEAT_KIND.dine.hello=NT('dine.hello'); SEAT_KIND.dine.status=()=>NT('dine.status');
 const DINE_SEAT={xu:DINE.seats[0].si,huo:DINE.seats[2].si,yu:DINE.seats[6].si,shui:DINE.seats[7].si,chun:DINE.seats[9].si,cai:DINE.seats[10].si};
-window.__seatNpc=si=>{ for(const id in DINE_SEAT){ const n=NPC[id]; if(DINE_SEAT[id]===si&&n&&n.seated) return true; } return false; };
+window.__seatNpc=si=>{ for(const id in DINE_SEAT){ const n=NPC[id]; if(n&&n.seated&&(n.mealSi??DINE_SEAT[id])===si) return true; } return false; };
 
 /* ---- the meal plan for each person, asked by npcPlan before the usual work ---- */
-function mealSend(n,M){ n.meal=M.id; n.next=null; n.then=null; n.carry=n.id==='huo'?null:n.carry; const s=SEATS[DINE_SEAT[n.id]];
+function mealSend(n,M){ n.meal=M.id; n.next=null; n.then=null; n.carry=n.id==='huo'?null:n.carry; n.mealSi=window.__dSeat?window.__dSeat(n.id):DINE_SEAT[n.id]; const s=SEATS[n.mealSi];
   npcGo(n,s.ap,m=>{ const P=seatPlace(s); npcPlace(m,{x:P.x,z:P.z},s.yaw); m.seated=true; m.act='eat'; m.busyUntil=M.endMs; }); }
-function mealStand(n){ n.seated=false; const s=SEATS[DINE_SEAT[n.id]]; npcPlace(n,s.ap); }
+function mealStand(n){ n.seated=false; const s=SEATS[n.mealSi??DINE_SEAT[n.id]]; npcPlace(n,s.ap); }
 window.__mealPlan=n=>{ const M=mealState();
   if(n.seated&&!(M.phase==='eat'&&n.meal===M.id)) mealStand(n);
   if(M.phase==='eat'){ if(n.meal!==M.id){ mealSend(n,M); return true; } if(n.seated){ n.act='eat'; n.busyUntil=M.endMs; return true; } }

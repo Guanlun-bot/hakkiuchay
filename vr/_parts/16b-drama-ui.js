@@ -56,13 +56,15 @@ let CONV=null;   // {id, me: you just spoke, idle: when the last words were over
 window.__dTalking=()=>!!CONV||dBook.style.display==='flex';
 function convStart(id){ if(CONV&&CONV.id===id) return; CONV={id,t0:performance.now(),idle:0,x:ME.x,z:ME.z}; dBar.dataset.s=''; dBar.innerHTML=`<div class="l"></div><div class="k">${isBoss()?keyRow(['Q','F','J','Esc'],'tk.bar'):keyRow(['','F','','Esc'],'tk.bar')}</div>`; }
 function convEnd(){ if(!CONV) return; CONV=null; closeChoices(); const n=performance.now(); subUntil=Math.min(subUntil,n+400); }
-window.__dOpen=id=>{ const n=NPC[id]; if(n&&mDist(n)<4.5&&!n.ext) convStart(id); };
+window.__dOpen=id=>{ const n=NPC[id]; if(n&&mDist(n)<4.5&&!n.ext&&!n.scene) convStart(id); };
 window.__dLine=(id,text)=>{ if(ST&&ST.ph!=='set'&&NPC[id]&&!NPC[id].scene&&mDist(ST.C.at)<ST.C.faint+2&&!(CONV&&CONV.id===id)) return true;   // a scene is on: small talk around it is not shown
   if(!CONV||(id!==CONV.id&&id!=='me')) return false; const l=dBar.querySelector('.l'); if(l) l.innerHTML=`<b>${esc(id==='me'?youName():npcName(id))}</b>${esc(text)}`; CONV.idle=0; return true; };
+// what you choose is answered at once: words still waiting to be said are dropped
+window.__dPick=()=>{ if(CONV){ subQ.length=0; subUntil=0; } };
 window.__dQuiet=()=>{ if(CONV&&!CONV.idle) CONV.idle=performance.now(); };
 const npcOnTheWay=n=>n.errand||n.lead||n.lie||(n.act==='walk'&&n.path.length>0&&performance.now()>n.talk);
 // E on somebody: in a scene it is walking in on them; in a talk it hurries the line along
-window.__dTalk=id=>{ const n=NPC[id]; if(ST&&n.scene&&ST.C.cast.includes(id)){ if(ST.ph==='play') sceneBreak(); return true; }
+window.__dTalk=id=>{ const n=NPC[id]; if(CONV&&CONV.id===id&&CONV.work){ workStep(); return true; } if(ST&&n.scene&&ST.C.cast.includes(id)){ if(ST.ph==='play') sceneBreak(); return true; }
   if(DU&&n.scene) duoEnd(); if(CONV&&CONV.id===id){ subUntil=0; return true; } if(!n.ext&&!n.lie&&!n.look) convStart(id); return false; };
 // the first words: what they saw of you, if they saw you listening; word that has reached them
 window.__dGreet=id=>{ for(const k in SCN) if(SCN[k].wit===id&&DR.seen[k]===1&&DR.done[k]){ DR.seen[k]=2; drSave(); askSay('seen.'+k,id,null); return true; } return false; };
@@ -71,7 +73,7 @@ window.__dTop=(id,top)=>{ if(NPC[id].ext) return; const add=[]; for(const k in N
   if(isBoss()&&Object.keys(DR.notes).length) add.push([NT('tk.mine'),()=>askMenu(id,0)]); top.unshift(...add); };
 const askable=id=>Object.keys(DR.notes).sort((a,b)=>(NT('ask.'+b+'.'+id)?1:0)-(NT('ask.'+a+'.'+id)?1:0)||DR.notes[b].t-DR.notes[a].t);
 function askMenu(id,at){ const L=askable(id), pg=L.slice(at,at+6).map(k=>[NT('n.'+k),()=>askNote(id,k)]); if(L.length>at+6) pg.push([NT('tk.more'),()=>askMenu(id,at+6)]); pg.push([NT('ui.back'),()=>talkMenu(id)]); npcChoices(id,pg); }
-function askNote(id,k){ subQ.length=0; subUntil=0; const key=k+'.'+id, had=DR.know[id]&&DR.know[id][k], from=had&&had.f&&had.f!=='me'?had.f:null; dBook.hold=null;
+function askNote(id,k){ __dPick(); const key=k+'.'+id, had=DR.know[id]&&DR.know[id][k], from=had&&had.f&&had.f!=='me'?had.f:null; dBook.hold=null;
   if(from&&!had.said){ had.said=1; npcSay(id,NT('heard').replace('{誰}',npcName(from))); }
   if(!NT('ask.'+key)){ sayK(id,'ask.no.'+id); learn(id,k,'me'); return; }
   if(trust(id)<(ASK_NEED[key]||0)){ npcSay(id,NT('ask.lo.'+id)); return; }
@@ -82,11 +84,11 @@ function askSay(key,id,gk){ npcSay(id,NT(key)); if(gk&&ASK_GIVE[gk]) noteAdd(ASK
   npcChoices(id,L); if(CONV) CONV.wait=key; }
 // ================= things to do without a word
 const D_WORK=new Set(['sweep','load','unload','draw','wash','iron','prune','water','prep','stir','noodle','mill','tie','chop','mend2','cook']);
-function actList(n){ const L=[]; if(D_WORK.has(n.act)) L.push('help'); if(n.kid) L.push('squat'); L.push('tea','nod'); if(!n.pose&&!n.seated&&n.act!=='walk') L.push('walk'); L.push('still','away'); return L.slice(0,6); }
+function actList(n){ const L=[]; if(workCan(n)) L.push('join'); else if(D_WORK.has(n.act)) L.push('help'); if(n.kid) L.push('squat'); L.push('tea','nod'); if(!n.pose&&!n.seated&&n.act!=='walk') L.push('walk'); L.push('still','away'); return L.slice(0,6); }
 function actOpen(id){ const n=NPC[id]; if(!n||n.scene||n.lie||n.look||n.ext) return; convStart(id); npcFace(n,ME); n.talk=performance.now()+30000; closeChoices(); boxFor=id;
-  const L=actList(n).map(k=>[NT('do.'+k),()=>actDo(id,k)]); npcBox._list=L; CONV.act=L; dAct.innerHTML=''; L.forEach(([t,f],i)=>{ const b=document.createElement('button'); b.type='button'; b.innerHTML=`<kbd>${i+1}</kbd>${esc(t)}`; b.onclick=e=>{ e.stopPropagation(); closeChoices(); f(); }; dAct.append(b); });
+  const L=actList(n).map(k=>[k==='join'?NT('wk.'+id):NT('do.'+k),()=>actDo(id,k)]); npcBox._list=L; CONV.act=L; dAct.innerHTML=''; L.forEach(([t,f],i)=>{ const b=document.createElement('button'); b.type='button'; b.innerHTML=`<kbd>${i+1}</kbd>${esc(t)}`; b.onclick=e=>{ e.stopPropagation(); closeChoices(); f(); }; dAct.append(b); });
   const l=dBar.querySelector('.l'); if(l) l.innerHTML=''; }
-function actDo(id,k){ const n=NPC[id], day=dayKey(Date.now())+k+id, now=performance.now(), rep=()=>{ const t=NT('do.'+k+'.'+id)||NT('do.nod.'+id); if(t) npcSay(id,t); };
+function actDo(id,k){ if(k==='join') return workStart(id); const n=NPC[id], day=dayKey(Date.now())+k+id, now=performance.now(), rep=()=>{ const t=NT('do.'+k+'.'+id)||NT('do.nod.'+id); if(t) npcSay(id,t); };
   if(DR.acts.d!==dayKey(Date.now())) DR.acts={d:dayKey(Date.now())}; if(k!=='away'&&!DR.acts[k+id]){ DR.acts[k+id]=1; trust(id,1); }
   n.face=k==='away'?'hold':'smile'; setTimeout(()=>{ if(!n.scene) n.face=null; },6000);
   if(k==='tea'){ objTo('tea','me'); gest(n,'take',2200); setTimeout(()=>{ objTo('tea',id,450); rep(); DOBJ.tea.until=performance.now()+9000; },500); }
@@ -102,7 +104,7 @@ window.__dNote=()=>{ toast(NT('hr.got'),2600); };
 function whenOf(N){ const D=nSplit('nb.day'), d=Math.round((Date.parse(dayKey(Date.now()))-Date.parse(dayKey(N.t)))/864e5); return d<3?D[Math.max(0,d)]:String(D[3]||'').replace('{n}',d); }
 function noteSrc(k){ const N=DR.notes[k]; if(k[0]==='q') return NT('nb.you',1); if(!N.w) return NT('nb.you',0); const s=String(NT('nb.when')).replace('{誰}',npcName(N.w)).replace('{日}',whenOf(N)); return N.z?s.replace('{處}',N.z):s.replace(/[，,]?\{處\}/,''); }
 function bookOpen(on){ on=on??dBook.style.display!=='flex'; if(!on){ dBook.style.display='none'; return; } if(!isBoss()) return; convEnd(); nbSel=[]; if(document.pointerLockElement===canvas) document.exitPointerLock(); dBook.style.display='flex'; bookDraw(); }
-function bookDraw(){ const K=Object.keys(DR.notes).sort((a,b)=>DR.notes[b].t-DR.notes[a].t), card=k=>`<button type="button" class="n${nbSel.includes(k)?' on':''}${k[0]==='q'?' q':''}" data-n="${k}">${esc(NT('n.'+k))}<small>${esc(noteSrc(k))}</small></button>`;
+let bookDraw=function(){ const K=Object.keys(DR.notes).sort((a,b)=>DR.notes[b].t-DR.notes[a].t), card=k=>`<button type="button" class="n${nbSel.includes(k)?' on':''}${k[0]==='q'?' q':''}" data-n="${k}">${esc(NT('n.'+k))}<small>${esc(noteSrc(k))}</small></button>`;
   let r='', about=null; const [a,b]=nbSel; if(!K.length) r=''; else if(!a) r=`<p>${esc(NT('nb.pick'))}</p>`;
   else if(!b){ about=a; r=`<h3>${esc(NT('nb.one'))}</h3><div class="n on">${esc(NT('n.'+a))}</div>`; }
   else { const q=noteLink(a,b); r=(q?`<h3>${esc(NT('nb.link'))}</h3>`:'')+`<div class="n on">${esc(NT('n.'+a))}</div>${q?'<div class="r"></div>':''}<div class="n on">${esc(NT('n.'+b))}</div>`; if(q){ if(!DR.notes[q]){ DR.notes[q]={t:Date.now(),w:'',z:''}; drSave(); } r+=`<div class="r"></div><div class="n q">${esc(NT('n.'+q))}</div>`; about=q; } else r+=`<p>${esc(NT('nb.no'))}</p>`; }
@@ -119,7 +121,7 @@ addEventListener('keydown',e=>{ if(!window.__entered||e.repeat||e.ctrlKey||e.met
   if(panel.classList.contains('open')) return;
   if(k==='j'&&isBoss()){ eat(); bookOpen(true); return; }
   if(k==='f'&&(CONV||hintFor)){ const id=CONV?CONV.id:hintFor; if(CONV&&CONV.act&&npcBox._list===CONV.act){ eat(); closeChoices(); CONV.act=null; talkMenu(id); return; } if(!NPC[id].scene&&!NPC[id].ext){ eat(); actOpen(id); } return; }
-  if(CONV){ if(k==='escape'){ eat(); convEnd(); } else if(k==='q'&&isBoss()){ eat(); if(Object.keys(DR.notes).length) askMenu(CONV.id,0); else toast(NT('tk.none'),2600); } else if(k==='e'&&!hintFor){ eat(); subUntil=0; } return; }
+  if(CONV){ if(k==='escape'){ eat(); convEnd(); } else if(k==='q'&&isBoss()){ eat(); if(Object.keys(DR.notes).length) askMenu(CONV.id,0); else toast(NT('tk.none'),2600); } else if(k==='e'&&CONV.work){ eat(); workStep(); } else if(k==='e'&&!hintFor){ eat(); subUntil=0; } return; }
   if(k==='e'&&ST&&ST.ph==='play'&&ST.line&&!hintFor&&mDist(ST.C.at)<ST.C.clear+1){ eat(); sceneBreak(); } },true);
 // ================= every frame
 const _cv=new THREE.Vector3();
@@ -135,16 +137,17 @@ window.__dUi=dt=>{ const now=performance.now(); let bar=false;
       if(CONV.still){ const S=CONV.still; if(Math.hypot(ME.x-S.x,ME.z-S.z)>.5) CONV.still=null; else if(now-S.t>5000){ CONV.still=null; S.rep(); } }
       const t=npcName(CONV.id)+'|'+NT('cue.'+CONV.id+'.'+moodOf(CONV.id)); if(dCue.dataset.t!==t){ dCue.dataset.t=t; const [a,b]=t.split('|'); dCue.innerHTML=`<b>${esc(a)}</b>${esc(b)}`; } cueAt(dCue,n);
       // the words are over and nothing is on offer: what else would you like to say? unless they have somewhere to go
-      if(CONV.idle&&!npcBox._list&&!CONV.still&&now-CONV.idle>250){ if(npcOnTheWay(n)) convEnd(); else if(now-CONV.t0>400) talkMenu(CONV.id); }
+      if(CONV.idle&&!npcBox._list&&!CONV.still&&!CONV.work&&now-CONV.idle>250){ if(npcOnTheWay(n)) convEnd(); else if(now-CONV.t0>400) talkMenu(CONV.id); }
       if(CONV&&CONV.wait&&npcBox._list&&CONV.idle&&now-CONV.idle>25000){ CONV.wait=null; closeChoices(); npcSay(CONV.id,NT('ask.lo.'+CONV.id)); } if(CONV&&!npcBox._list) CONV.wait=null; } }
   if(!CONV){ dCue.style.display=dAct.style.display='none'; }
   // listening to a scene
   let hear=false; if(!CONV&&ST&&ST.ph!=='set'&&ST.line&&mDist(ST.C.at)<ST.C.faint+1.5&&!panel.classList.contains('open')){ const S=ST, L=S.line; hear=bar=true;
-    const h=S.log.map(l=>{ const c=l.c, body=dimText(l.t,c); return c<.06?`<div class="l"><s>⋯⋯⋯</s></div>`:`<div class="l${l===L?'':' old'}"><b>${esc(l.name)}</b>${body}</div>`; }).join('')+`<div class="k">${isBoss()?keyRow(['W','Z','E','J'],'hr.bar'):keyRow(['W','Z','E',''],'hr.bar')}</div>`; if(dSceneTxt!==h){ dSceneTxt=h; dBar.innerHTML=h; }
+    const h=S.log.map(l=>{ const c=l.c, body=dimText(l.t,c); return c<.06?`<div class="l"><s>⋯⋯⋯</s></div>`:`<div class="l${l===L?'':' old'}"><b>${esc(l.name)}</b>${body}</div>`; }).join('')+`<div class="k">${S.C.daily?keyRow(['','','',isBoss()?'J':''],'hr.bar'):isBoss()?keyRow(['W','Z','E','J'],'hr.bar'):keyRow(['W','Z','E',''],'hr.bar')}</div>`; if(dSceneTxt!==h){ dSceneTxt=h; dBar.innerHTML=h; }
     const near=L.c>.8, saw=S.sawAt&&now-S.sawAt<3500, t=saw?NT('hr.seen').replace('{名}',npcName(S.C.wit)):NT('hr.title',near?0:1)+'|'+NT('hr.note',near?0:1); if(dHear.dataset.t!==t){ dHear.dataset.t=t; const [a,b]=t.split('|'); dHear.innerHTML=b?`<b>${esc(a)}</b>${esc(b)}`:esc(a); }
-    if(saw) cueAt(dHear,NPC[S.C.wit]); else { dHear.style.left='190px'; dHear.style.top='16px'; dHear.style.display='block'; } }
+    if(S.C.daily&&near) dHear.style.display='none'; else if(saw) cueAt(dHear,NPC[S.C.wit]); else {   // the everyday scenes are nobody's secret
+      dHear.style.left='190px'; dHear.style.top='16px'; dHear.style.display='block'; } }
   else { dSceneTxt=''; dHear.style.display='none'; }
-  const v=bar?'block':'none'; if(dBar.style.display!==v){ dBar.style.display=v; document.body.classList.toggle('dbar',bar); } if(hear) npcSub.style.display='none'; };
+  const v=bar?'block':'none'; if(dBar.style.display!==v){ dBar.style.display=v; document.body.classList.toggle('dbar',bar); } if(hear) npcSub.style.display='none'; if(bar) npcHint.style.display='none'; };
 // a question chosen in 心事簿 comes first when you find the one to ask
 { const g0=window.__dGreet; window.__dGreet=id=>{ const h=dBook.hold; if(h&&h.id===id&&DR.notes[h.k]){ dBook.hold=null; askNote(id,h.k); return true; } return g0(id); }; }
 // {% endraw %}

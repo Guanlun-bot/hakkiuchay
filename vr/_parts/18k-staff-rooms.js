@@ -2,8 +2,8 @@
 /* ================= 傭人房與書僮房 =================
    床、床頭櫃在 10-eaves-windows-beds.js；這裡是牆面、地板、衣櫃、書桌椅和書僮房的隔牆。
    22 號房（男：許總管、來哥、鴻師、阿翔）、26 號房（女：貞姨、小穎、阿妮、阿玲）左右對稱：靠窗一座三人通舖，分三段：前段是
-   通舖，後段沿後牆是同樣做法的單人床（床在 10）和一座四門衣櫃，兩者前緣切齊、和通舖相對；中段門的中線上一張方桌、四張方凳、一盞吊燈。
-   古典梳妝台靠山牆，不正對門。門楣高一圈木線把門、窗、衣櫃頂收在同一條線上。門的一邊是鞋櫃，另一邊是衣帽架。不要再加小物。
+   通舖，後段是同樣做法、同樣方向的單人床（床在 10），靠隔間牆那個角落、床頭靠後牆，旁邊一座四門衣櫃；中段門的中線上一張方桌、四張方凳、一盞吊燈。
+   山牆正對門的一段是矮櫃和一幅橫畫，古典梳妝台在它旁邊、不正對門。門楣高一圈木線把門、窗、衣櫃頂收在同一條線上。門的一邊是鞋櫃，另一邊是衣帽架。不要再加小物。
    書僮房在 z=0.2 砌牆隔成兩間：裡面靠窗是臥房（衣櫃靠隔牆、正對著床，書桌在床腳和衣櫃之間靠側牆），
    外面靠過廳是日用品儲物間（兩邊櫃子接到天花板），中間的門 dkidr 有人睡覺時關上。椅子能坐（rmchair，文字在後台 rm.seat）。 */
 { const m=(c,r=.9,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:r},o));
@@ -68,6 +68,14 @@
     for(const [cx,cy,r] of [[-.075,.415,.03],[.075,.415,.03],[0,.45,.036]]){ const o=new THREE.Mesh(new THREE.TorusGeometry(r,.011,8,22),mt); o.position.set(cx,cy,0); mirror.add(sh(o)); } { const o=new THREE.Mesh(new THREE.SphereGeometry(.016,12,9),brass); o.position.set(0,.45,0); mirror.add(sh(o)); }
     const c=Math.cos(yaw), q=Math.sin(yaw), sx=x+q*(D+.1), sz=z+c*(D+.1), st=G(sx,sz,yaw), ob=(x0,z0,x1,z1,w)=>OB(Math.min(x0,x1)-Math.abs(c)*w,Math.max(x0,x1)+Math.abs(c)*w,Math.min(z0,z1)-Math.abs(q)*w,Math.max(z0,z1)+Math.abs(q)*w); B(.42,.05,.32,mt,0,.4,0,st); soft(.42,.07,.32,.03,pad,0,.455,0,st); for(const a of [-1,1]) for(const b of [-1,1]) cabriole(.38,a*.165,b*.115,a,b,st,mt);
     ob(x,z,x+q*D,z+c*D,W/2); ob(sx-q*.16,sz-c*.16,sx+q*.16,sz+c*.16,.21); sit(sx,sz,yaw,[sx+q*.7,sz+c*.7],.42,.5); }
+  // facing the door, a low sideboard on the gable wall (three drawers over three doors) and over it a long ink view, painted here
+  function sideboard(x,z){ const W=1.56, D=.42, H=.84, n=3, g=G(x,z,Math.PI/2), pw=W/n, dw=pw-.03; B(W,H-.1,D,wood,0,.1+(H-.1)/2,D/2,g); B(W-.06,.1,D-.05,dark,0,.05,D/2-.01,g); B(W+.04,.03,D+.03,wood,0,H+.013,D/2+.008,g);
+    for(let i=0;i<n;i++){ const dx=(i-1)*pw; for(const [y0,y1] of [[.12,H-.23],[H-.2,H-.03]]){ const h=y1-y0, y=(y0+y1)/2; for(const s of [-1,1]){ B(.04,h,.016,dark,dx+s*(dw/2-.02),y,D+.006,g); B(dw-.08,.04,.016,dark,dx,y+s*(h/2-.02),D+.006,g); } const k=C(.011,.011,.022,brass,dx,h>.3?y1-.1:y,D+(h>.3?.012:.012),g,12); k.rotation.x=Math.PI/2; } }
+    OB(x,x+D+.03,z-W/2-.02,z+W/2+.02); }
+  const inkT=textCanvas(1536,512,(c,w,h)=>{ c.fillStyle='#e8dfca'; c.fillRect(0,0,w,h); const R=rnd(67), hill=(y,a,al,p)=>{ const q=c.createLinearGradient(0,y-a*1.2,0,y+90); q.addColorStop(0,`rgba(48,54,52,${al})`); q.addColorStop(1,'rgba(48,54,52,0)'); c.fillStyle=q; c.beginPath(); c.moveTo(0,h); for(let x=0;x<=w;x+=6) c.lineTo(x,y-a*Math.max(0,.5*Math.sin(x/w*7+p)+.28*Math.sin(x/130+p*2)+.09*Math.sin(x/41+p)+.03*Math.sin(x/13)+.3)); c.lineTo(w,h); c.fill(); };
+    hill(250,150,.22,.6); hill(290,120,.3,2.6); hill(330,70,.46,4.4); for(let i=0;i<26;i++){ const x=R()*w, y=380+R()*95; c.strokeStyle='rgba(60,58,52,.15)'; c.lineWidth=1+R(); c.beginPath(); c.moveTo(x,y); c.quadraticCurveTo(x+60,y-3,x+90+R()*90,y); c.stroke(); }
+    c.strokeStyle='rgba(38,36,32,.8)'; c.lineWidth=5; c.beginPath(); c.moveTo(470,418); c.quadraticCurveTo(530,430,592,415); c.stroke(); c.lineWidth=3; c.beginPath(); c.moveTo(552,418); c.lineTo(548,386); c.stroke(); });
+  function picture(x,z,y){ const g=G(x,z,Math.PI/2); B(1.6,.6,.024,dark,0,y,.012,g); B(1.54,.54,.01,m(0xf0eadc,.95),0,y,.022,g); const o=new THREE.Mesh(new THREE.PlaneGeometry(1.35,.45),new THREE.MeshStandardMaterial({map:inkT,roughness:.95})); o.position.set(0,y,.029); g.add(o); }
   // by the door: a shoe cabinet with cane doors, low enough to stay under the octagonal window, and across the doorway a coat stand
   function shoeCabinet(x,z){ const W=.94, D=.34, H=.84, g=G(x,z,-Math.PI/2), dw=W/2-.02, h=H-.2, y=.1+h/2+.02; B(W,H-.1,D,wood,0,.1+(H-.1)/2,D/2,g); B(W-.06,.1,D-.05,dark,0,.05,D/2-.01,g); B(W+.03,.028,D+.025,wood,0,H+.012,D/2+.006,g);
     for(const e of [-1,1]){ const dx=e*(W/4-.004); for(const s of [-1,1]) B(.05,h,.02,wood,dx+s*(dw/2-.025),y,D+.01,g); for(const s of [-1,1]) B(dw-.1,.05,.02,wood,dx,y+s*(h/2-.025),D+.01,g); B(dw-.1,h-.1,.008,cane(dw-.1,h-.1),dx,y,D+.006,g); const k=C(.011,.011,.02,brass,dx-e*(dw/2-.025),y+.1,D+.028,g,12); k.rotation.x=Math.PI/2; }
@@ -79,7 +87,7 @@
   const Q=Math.PI/2, X0=31.84, X1=36.48, WX=39.2-(courtAxis-entryWall-.57*roomWidthScale), WH=.55*roomWidthScale+.13;   // the gable wall and the partition; the court window: its middle and half width
   for(const F of [0,1]){ const Z=v=>F?19.6-v:v, back=F?0:Math.PI, W=X1-X0, xc=(X0+X1)/2;   // 26 is 22 mirrored about the axis; back: facing away from the court wall
     floor(X0,X1,Z(0)-4,Z(0)+4); skin(X0,Z(0),Q,8,u=>roofUnder(u)); skin(xc,Z(4),back,W,()=>roofUnder(3.95)+.03,[(F?1:-1)*(WX-xc),WH,.93,2.51]);
-    wardrobe((33.95+X1)/2,Z(-3.98),F?Math.PI:0,X1-33.95-.01,4,2.53,.97); shoeCabinet(X1-.005,Z(1.16)); coatStand(36.17,Z(-1.5)); dresser(X0+.025,Z(-1.9),Q,F?rust:indigo);
+    wardrobe((X0+35.38)/2,Z(-3.98),F?Math.PI:0,35.38-X0-.02,4,2.53,.6); shoeCabinet(X1-.005,Z(1.16)); coatStand(36.17,Z(-1.5)); dresser(X0+.025,Z(1.1),Q,F?rust:indigo); sideboard(X0+.025,Z(-.32)); picture(X0+.025,Z(-.32),1.68);
     // a wooden line round the room at the height of the door head: doors, window and wardrobe all end at it
     { const y=2.605, h=.07, t=.03; B(t,h,8,wood,X0+.03,y,Z(0)); B(t,h,8,wood,X1-.012,y,Z(0)); for(const v of [3.97,-3.97]) B(W,h,t,wood,xc,y,Z(v)); }
     // the table on the line of the door, a stool on each side, a lamp over it

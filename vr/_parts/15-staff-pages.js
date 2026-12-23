@@ -174,7 +174,7 @@ const P=(x,z)=>({x,z});
 const TASKS={
   禮拜:{bed:true,pose:'pray'}, 休息:{bed:true,pose:'bedsit'}, 補衣:{bed:true,pose:'mend'}, 梳洗:{bed:true,pose:'bedsit'},
   午睡:{nap:true},
-  收衣:{spots:[P(33.3,18.25),P(35.3,21.6),P(35.3,1.3),P(29.4,1.2)],act:'load',dur:20000},
+  收衣:{spots:[P(33.3,18.25),P(34.2,21.7),P(35.3,1.3),P(29.4,1.2)],act:'load',dur:20000},
   // 阿妮's work in the laundry (west 前過水): the washers, the dryers, the drying yard (the dryers when it rains), the iron,
   // the folding table, the sewing machine
   洗衣:{spots:[{x:28.75,z:17.95},{x:28.75,z:18.95},{x:28.75,z:19.75}],act:'load',dur:40000,face:()=>({x:27,z:NPC.li?NPC.li.z:18.5})},
@@ -221,7 +221,7 @@ const TASKS={
   醃菜脯:{spots:[()=>NP.sink],act:'prep',dur:60000}, 泡豆子:{spots:[()=>NP.sink],act:'wash',dur:60000},
   修門:{spots:[P(10.6,21.4)],act:'prep',dur:60000,hold:'tools'},
   巡院:{spots:[P(39.2,9.8),P(20,9.8),P(0,10.2),P(51.0,12.6)],act:'idle',dur:7000},
-  換床單:{spots:[P(34.17,18.25),P(33.3,22.18),P(34.17,1.35),P(33.3,-2.58)],act:'load',dur:20000},
+  換床單:{spots:[P(34.17,18.25),P(35.08,22.57),P(34.17,1.35),P(35.08,-2.97)],act:'load',dur:20000},
   巡夜:{spots:[P(50.2,9.8),P(39.2,9.8),P(29.4,9.8),P(20,9.8),P(9.8,9.8),P(.4,9.8),P(-3,19.9),P(10.6,21.4)],act:'idle',dur:12000},
   點燈:{spots:[P(39.2,13.9),P(20,13.9),P(0,5.6),P(-3,19.9)],act:'blind',dur:9000} };
 // the old six keep their own rounds, with a few windows of other work (back office plan.<id>: "08:30-08:50 送信、…")

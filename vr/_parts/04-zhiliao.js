@@ -364,11 +364,11 @@ const IRC={x:TXu(2.5), z:TZu(6.5)};   // the middle of the 次の間
       const m=new THREE.MeshStandardMaterial({map:t,transparent:true,depthWrite:false,side:THREE.DoubleSide,roughness:.7});
       for(const q of [-1,1]){ box(S-.12,b-a-.1,.012,m,cx+q*S/2,(a+b)/2,zK); for(const y of [a+.025,b-.025]) box(S-.06,.05,.04,sugi,cx+q*S/2,y,zK); }
       for(const x of [xs+.08,cx,xw-.08]) box(.09,b-a,.05,sugiV,x,(a+b)/2,zK); } for(const q of [-1,1]) box(L,.05,.04,sugi,cx,CEIL-.005,zK+q*.035); }
-  { const x0=xs+.0525, x1=xw-.0825, w=(x1-x0)/4, pick={type:'door',key:'W'};   // the same latticed shoji as toward the 土間, the lattice on both faces; the middle pair is the door (key W), on the 座敷's track
+  { const x0=xs+.0525, x1=xw-.0825, w=(x1-x0)/4, pick={type:'door',key:'Z2'};   // the same latticed shoji as toward the 土間, the lattice on both faces; the middle pair is the door (key Z2; W is a 正廳 door), on the 座敷's track
     const pane=(i,dz)=>{ const m=new THREE.Mesh(new THREE.BoxGeometry(w+.02,H,.028),[sugiV,sugiV,sugi,sugi,inner,inner]); m.position.set(x0+w*(i+.5),R+H/2,zK+dz); m.userData=pick; scene.add(m); pickables.push(m); return m; };
     pane(0,-.016); pane(3,-.016); const mv=[[1,-1],[2,1]].map(([i,dir])=>{ const pv=pane(i,.016); ZL_DYN.push(pv); return {pv,i,dir}; });
-    DOORS.W={leaves:mv,bar:null,open:true,k:1,barK:0,slide:true,pose(d){ d.barK=0; for(const {pv,i,dir} of d.leaves) pv.position.x=x0+w*(i+.5+dir*d.k*.98); }}; DOORS.W.pose(DOORS.W);
-    DOOR_BLOCKS.push({key:'W',x0:x0+w,x1:x1-w,z0:zK-.05,z1:zK+.05}); OB(xs,x0+w-.02,zK-.04,zK+.04); OB(x1-w+.02,xw,zK-.04,zK+.04); }
+    DOORS.Z2={leaves:mv,bar:null,open:true,k:1,barK:0,slide:true,pose(d){ d.barK=0; for(const {pv,i,dir} of d.leaves) pv.position.x=x0+w*(i+.5+dir*d.k*.98); }}; DOORS.Z2.pose(DOORS.Z2);
+    DOOR_BLOCKS.push({key:'Z2',x0:x0+w,x1:x1-w,z0:zK-.05,z1:zK+.05}); OB(xs,x0+w-.02,zK-.04,zK+.04); OB(x1-w+.02,xw,zK-.04,zK+.04); }
   // ---- window wall: earthen, with a pair of shoji inside the stone frame, boards beneath
   { const wx0=4.42, wx1=5.83, yb=R+.62, z=zF+.05, w=(wx1-wx0)/2;
     for(const [a,b] of [[xs,wx0],[wx1,xw]]) earth(b-a,nag-R,.03,(a+b)/2,(R+nag)/2,z-.02);

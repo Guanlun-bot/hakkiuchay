@@ -109,7 +109,7 @@ function optimizeScene(){
     if(m.vertexColors) return;   // its colours are in its vertices, which the merging below drops: the gilt 釋迦佛 turned black when it arrived before this ran
     const g=o.geometry; if(!g.attributes.position||!g.attributes.normal) return;
     const gg=g.clone().applyMatrix4(o.matrixWorld); for(const name of Object.keys(gg.attributes)) if(!['position','normal','uv'].includes(name)) gg.deleteAttribute(name);
-    victims.push(o);
+    victims.push(o); solidAdd(gg,m);
     if(u&&!pickId.has(u)) pickId.set(u,pickId.size+1);
     /* plain opaque things go to the batches (19y), whatever they are for; what can be clicked keeps an undrawn copy to click on */
     if(BATCH.look(m)&&(gg.attributes.uv||!BATCH.look(m).tex)){ baked.push({g:gg,m,cast:o.castShadow,recv:o.receiveShadow,ro:o.renderOrder,mask:o.layers.mask});
@@ -118,6 +118,7 @@ function optimizeScene(){
     const key=cm.m.uuid+'|'+(o.castShadow?1:0)+(o.receiveShadow?1:0)+'|'+(u?pickId.get(u):0); if(!groups.has(key)) groups.set(key,{m:cm.m,u,cast:o.castShadow,recv:o.receiveShadow,geos:[]});
     if(cm.uv&&gg.attributes.uv){ const a=gg.attributes.uv, v=new THREE.Vector3(); for(let i=0;i<a.count;i++){ v.set(a.getX(i),a.getY(i),1).applyMatrix3(cm.uv); a.setXY(i,v.x,v.y); } }
     groups.get(key).geos.push(gg); });
+  solidWindows(); SOLID.ready=!!SOLID.body;
   const gone=new Set(victims); for(const o of victims) o.parent.remove(o);
   for(let i=pickables.length-1;i>=0;i--) if(gone.has(pickables[i])) pickables.splice(i,1);
   for(const {m,u,cast,recv,geos} of groups.values()){ for(let i=0;i<geos.length;i+=4000){ const mesh=new THREE.Mesh(mergeGeos(geos.slice(i,i+4000)),m); mesh.castShadow=cast; mesh.receiveShadow=recv; mesh.matrixAutoUpdate=false; if(u){ mesh.userData=u; pickables.push(mesh); } scene.add(mesh); } for(const g of geos) g.dispose(); }

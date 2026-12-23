@@ -217,7 +217,7 @@ function npcModern(o,K){ const {B,C,m,extra,sh,waist,F,R}=K, front=y=>-(waist+.0
   if(o.loose) put(C(waist+.026,waist+.038,.16,m(o.top),0,.8,0,F,20));                          // an untucked, roomy T-shirt
   if(o.crew) put(C(.066,.074,.022,shade(o.top,.88),0,1.412,0,F,18));                        // a round ribbed neckline
   if(o.blazer){ panel(o.blazer,.62,.82,1.405); put(C(waist+.028,waist+.036,.13,m(o.top),0,.79,0,F,20)); const lp=shade(o.top,.8);
-    for(const sx of [-1,1]){ const l=put(B(.034,.27,.01,lp,sx*.062,1.25,front(1.25)-.004)); l.rotation.z=sx*-.16; l.rotation.y=sx*-.3; put(B(.055,.012,.008,lp,sx*.095,.92,front(.92)*.88)).rotation.y=sx*-.5; } }
+    for(const sx of [-1,1]){ const l=put(B(.034,.27,.01,lp,sx*.062,1.25,-Math.sqrt(front(1.25)**2-.062**2)-.002)); l.rotation.z=sx*-.16; l.rotation.y=sx*-.3; put(B(.055,.012,.008,lp,sx*.095,.92,front(.92)*.88)).rotation.y=sx*-.5; } }
   if(o.puffer){ const pts=[]; for(let i=0;i<=30;i++){ const y=.8+.6*i/30; pts.push(new THREE.Vector2(-front(y)+.012+.016*Math.abs(Math.sin(i/30*Math.PI*6)),y)); }
     const pm=m(o.puffer); pm.side=THREE.DoubleSide; const v=new THREE.Mesh(new THREE.LatheGeometry(pts,24,Math.PI+.2,Math.PI*2-.4),pm); v.castShadow=true; F.add(v); put(v);
     put(C(.078,.092,.045,pm,0,1.42,0,F,18)); }

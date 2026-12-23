@@ -7,9 +7,9 @@
    SCN   the scenes: who, where, at what hours, and a generator that plays it (each yield waits: ms, or until a test is true)
    DUO   small things two people do together when nobody is acting
    To try a scene at once: ?scene=1 … 4 (or a name from 16c: rain, dish, glass …) in the address (nothing is saved then). */
-const DR_LS='hkDrama1', DR_TEST=(()=>{ const v=new URLSearchParams(location.search).get('scene')||''; return /^[1-4]$/.test(v)?+v:/^[a-z]{3,6}$/.test(v)?v:0; })();   // a number: that chapter; a name: one of the scenes in 16c
+const DR_LS='hkDrama1', DR_TEST=(()=>{ const v=new URLSearchParams(location.search).get('scene')||''; return /^[1-4]$/.test(v)?+v:/^[a-z]{3,7}$/.test(v)?v:0; })();   // a number: that chapter; a name: one of the scenes in 16c
 const DR=(()=>{ let s=null; if(!DR_TEST) try{ s=JSON.parse(localStorage.getItem(DR_LS)||'null'); }catch{}
-  return Object.assign({done:{},miss:{},tries:{},next:{},notes:{},trust:{},know:{},mood:{},seen:{},tell:[],acts:{},day:{},dayAt:0,rift:{},msgs:[]},s||{}); })();
+  return Object.assign({done:{},miss:{},tries:{},next:{},notes:{},trust:{},know:{},mood:{},seen:{},tell:[],acts:{},day:{},dayAt:0,rift:{},msgs:[],pick:{},say:{}},s||{}); })();
 let drT=0; function drSave(){ if(DR_TEST||drT) return; drT=setTimeout(()=>{ drT=0; try{ localStorage.setItem(DR_LS,JSON.stringify(DR)); }catch{} },400); }
 const H1=3600e3, trust=(id,k=0)=>{ if(k){ DR.trust[id]=Math.max(-3,Math.min(12,(DR.trust[id]||0)+k)); drSave(); } return DR.trust[id]||0; };
 const moodOf=id=>{ const m=DR.mood[id]; return m&&m.u>Date.now()?m.k:'calm'; };
@@ -28,14 +28,16 @@ const NEWS={1:'yu',2:'he',3:'huo',4:'yu'}, NEWS_GIVE={2:'voice',3:'recite',4:'be
 const TELL={he:['chun'],fu:['xu','lai'],huo:['cai','shui'],chun:['xu'],shui:['li'],li:['shui'],cai:['lai']};
 // 貞姨 says it once, only to the one it is about; 許總管 and 阿恩 pass nothing on
 const ABOUT={page:'xu',gap:'xu',flat:'xu',recite:'xu',tape:'cai',voice:'he',car:'shui',been:'shui',friend:'shui',glass:'he',cat:'xu',look:'cai'};
-const tellTo=(id,k)=>id==='yu'?(ABOUT[k]?[ABOUT[k]]:[]):TELL[id]||[];
+const SECRET=new Set();   // these nobody passes on, and you do not bring them up with somebody who has no part in them
+const KEEP=new Set();     // 'chun.left': this one keeps that to themselves
+const tellTo=(id,k)=>SECRET.has(k)||KEEP.has(id+'.'+k)?[]:id==='yu'?(ABOUT[k]?[ABOUT[k]]:[]):TELL[id]||[];
 const knows=(id,k)=>!!(DR.know[id]&&DR.know[id][k]);
 function learn(id,k,from){ if(knows(id,k)) return; (DR.know[id]=DR.know[id]||{})[k]={f:from||'',t:Date.now()};
   if(from&&from!=='me') setMood(id,id==='xu'||id==='cai'?'avoid':'worry',6);
   for(const to of tellTo(id,k)) if(!knows(to,k)&&!DR.tell.some(x=>x.b===to&&x.k===k)) DR.tell.push({a:id,b:to,k,at:Date.now()+(DR_TEST?20e3:6*60e3)}); drSave(); }
 // ================= faces
 const NFACE={n:{by:0,br:0,mr:.1},smile:{by:.002,br:-.06,mr:.5},frown:{by:-.005,br:.4,mr:-.25},sad:{by:.003,br:-.42,mr:-.45},shock:{by:.013,br:-.12,mr:0,mo:.009},hold:{by:-.003,br:.18,mr:-.05},worry:{by:.004,br:-.32,mr:-.18}};
-const NFACE_MOOD={worry:'worry',avoid:'hold'}, NFACE_OWN={huo:'smile',he:'smile'};
+const NFACE_MOOD={worry:'worry',avoid:'hold',far:'hold',near:'smile'}, NFACE_OWN={huo:'smile',he:'smile'};
 function npcFaceTick(n,w,dt){ const P=n.g.userData.parts; if(!P.brows) return; const f=NFACE[n.face||NFACE_MOOD[moodOf(n.id)]||(n.act==='chat'||n.act==='tea'?'smile':NFACE_OWN[n.id])||'n'], c=n._fc||(n._fc={by:0,br:0,mr:0,mo:0}), k=1-Math.exp(-dt*7);
   const say=performance.now()<(n.mouth||0), mo=say?.0025+.0075*Math.abs(Math.sin(w*9.7+n.ioff)*Math.sin(w*5.9)):(f.mo||0);
   c.by+=(f.by-c.by)*k; c.br+=(f.br-c.br)*k; c.mr+=(f.mr-c.mr)*k; c.mo+=(mo-c.mo)*(1-Math.exp(-dt*22));
@@ -120,7 +122,7 @@ function speakMs(t){ return Math.max(1700,1000+t.length*165); }
 function* line(j,id,o={}){ const S=ST, t=NT('d.'+S.k+'.'+j,0); if(!t) return; const n=NPC[id], ms=speakMs(t);
   for(const c of S.C.cast) if(c!==id&&!NPC[c].noLook&&NPC[c].act!=='walk') NPC[c].lookAt=n?id:(o.at||null);
   if(n){ if(o.to){ n.lookAt=o.to; if(o.turn!==false&&n.act!=='walk') npcFace(n,NPC[o.to]||n); } if(o.f) n.face=o.f; if(o.g) gest(n,o.g,o.gm||ms,o.away||1); n.mouth=performance.now()+ms-350; }
-  S.n=(S.n||0)+1; S.line={id,name:n?npcName(id):NT('d.jfu'),t,c:0,at:n?null:o.at,note:o.note||null,until:performance.now()+ms}; if(S.log.push(S.line)>2) S.log.shift(); yield ms+(o.wait??260); }
+  S.n=(S.n||0)+1; S.line={id,name:n?npcName(id):NT('d.'+id),t,c:0,at:n?null:o.at,note:o.note||null,until:performance.now()+ms}; if(S.log.push(S.line)>2) S.log.shift(); yield ms+(o.wait??260); }
 const until=(f,max=25000)=>{ const t0=performance.now(); return ()=>f()||performance.now()-t0>max; };
 function* hand(a,b,k){ npcFace(NPC[a],NPC[b]); npcFace(NPC[b],NPC[a]); gest(NPC[a],'give',1500,1,b); gest(NPC[b],'take',1700,1,a); yield 560; objTo(k,b,380); yield 700; }
 const SCN={
@@ -163,20 +165,20 @@ function horn(off){ try{ actx=actx||new (window.AudioContext||window.webkitAudio
 // ---- when a scene may begin: the one before it is over (and a day, or an hour and a half, has gone by), it is the right
 //      time of day, no meal is near, and everybody in it is free
 const dayKey=t=>new Date(t).toLocaleDateString('sv',{timeZone:'Asia/Taipei'});
-// the next chapter first; then the scenes of 16c: KNOT (one after another, once) and DAILY (each at most once a day, forty minutes apart)
+// the next chapter first; then the scenes of 16c and 16d: KNOT (once each, as soon as what comes before is over) and DAILY (each at most once a day, forty minutes apart)
 const KNOT=[], DAILY=[];
 function pickScene(){ if(typeof DR_TEST==='string') return SCN[DR_TEST]&&!DR.done[DR_TEST]&&!DR.day[DR_TEST]?DR_TEST:0; const free=k=>sceneDue(k)&&SCN[k].cast.every(id=>DR_TEST||canAct(NPC[id]));
-  const k=[1,2,3,4].find(k=>!DR.done[k]); if(k&&free(k)) return k; if(DR_TEST) return 0; const q=KNOT.find(k=>!DR.done[k]); if(q&&free(q)) return q;
+  const k=[1,2,3,4].find(k=>!DR.done[k]); if(k&&free(k)) return k; if(DR_TEST) return 0; const q=KNOT.find(k=>!DR.done[k]&&free(k)); if(q) return q;
   if(Date.now()-DR.dayAt<40*60e3) return 0; const L=DAILY.filter(free); return L.length?L[Math.floor(Math.random()*L.length)]:0; }
 function sceneDue(k){ if(DR_TEST) return true; const now=Date.now(), p=DR.done[k-1]; const C=SCN[k]; if((k>2||C.knot)&&!isBoss()) return false; if((DR.next[k]||0)>now) return false;
-  if(C.daily){ if(DR.day[k]===dayKey(now)||(C.when&&!C.when())) return false; } else if(C.knot){ const q=DR.done[C.after]; if(!q||dayKey(q)===dayKey(now)) return false; } else if(k>1&&(!p||(k===3?now-p<1.5*H1:dayKey(p)===dayKey(now)))) return false;
+  if(C.daily){ if(DR.day[k]===dayKey(now)||(C.when&&!C.when())) return false; } else if(C.knot){ if([].concat(C.after).some(a=>!DR.done[a]||dayKey(DR.done[a])===dayKey(now))) return false; } else if(k>1&&(!p||(k===3?now-p<1.5*H1:dayKey(p)===dayKey(now)))) return false;
   const m=taipeiNow().min; if(!SCN[k].win.some(([a,b])=>m>=a&&m<b)) return false; if(mealState().phase) return false; const M=nextMeal(); return !(M.at>m&&M.at-m<9); }
 function sceneStart(k){ const C=SCN[k]; ST={k,C,ph:'set',t0:performance.now(),log:[],heard:0,n:0,wait:null,ready:{},called:false}; for(const id of C.cast){ castTake(NPC[id]); const [p,f,act]=C.set[id]; const n=NPC[id], far=mDist(n)>22&&mDist(p)>22; if(far){ npcPlace(n,p); } ST.ready[id]=walkTo(id,p,f,1.35); } }
 function sceneFree(){ const S=ST; if(!S) return; if(S.asking) closeChoices(); ST=null; for(const id of S.C.cast){ const n=NPC[id]; n.noLook=false; castFree(n); } for(const k in DOBJ) if(k!=='milk'&&k!=='tea') objTo(k,null); if(!DOBJ.milk.until) DOBJ.milk.until=performance.now()+30e3; }
-function sceneDone(S,unseen){ if(S.C.daily){ DR.day[S.k]=dayKey(Date.now()); DR.dayAt=Date.now(); if(!unseen) S.C.end(S); drSave(); sceneFree(); return; }
+function sceneDone(S,unseen){ if(S.void){ DR.next[S.k]=Date.now()+20*H1; drSave(); sceneFree(); return; } if(S.C.daily){ DR.day[S.k]=dayKey(Date.now()); DR.dayAt=Date.now(); if(!unseen) S.C.end(S); drSave(); sceneFree(); return; }
    DR.done[S.k]=Date.now(); S.C.end(S); if(unseen||!S.heard) DR.miss[S.k]=1; if(S.saw) DR.seen[S.k]=1; drSave(); sceneFree(); if(window.__dSceneEnd) window.__dSceneEnd(S); }
 // you walk in on them: they stop and talk of something else; late in the scene it counts as over
-function sceneBreak(){ const S=ST; if(!S||S.ph!=='play'||S.C.daily) return; const late=S.n/S.total>.75; S.ph='out'; S.line=null; S.log=[]; for(const id of S.C.cast) if(!NPC[id].path.length||NPC[id].act==='walk'){ const n=NPC[id]; n.path=[]; n.then=null; n.act='idle'; n.lookAt='me'; n.dp=null; if(mDist(n)<7) npcFace(n,ME); }
+function sceneBreak(){ const S=ST; if(!S||S.ph!=='play'||S.C.daily||S.C.open) return; const late=S.n/S.total>.75; S.ph='out'; S.line=null; S.log=[]; for(const id of S.C.cast) if(!NPC[id].path.length||NPC[id].act==='walk'){ const n=NPC[id]; n.path=[]; n.then=null; n.act='idle'; n.lookAt='me'; n.dp=null; if(mDist(n)<7) npcFace(n,ME); }
   S.g=(function*(){ for(const j of ['x1','x2']){ const m=XWHO[S.k][j]; yield* line(j,m,{f:'smile',g:'hands'}); NPC[m].lookAt='me'; } })(); S.wait=null; S.after=()=>{ if(late) sceneDone(S); else { DR.next[S.k]=Date.now()+(DR_TEST?0:40*60e3); for(const c of S.C.cast) if(moodOf(c)==='calm') setMood(c,'avoid',1); drSave(); sceneFree(); if(DR_TEST) drPause=performance.now()+20e3; } }; }
 const XWHO={glass:{x1:'cai',x2:'chun'},cat:{x1:'xu',x2:'chun'},look:{x1:'cai',x2:'he'},1:{x1:'xu',x2:'chun'},2:{x1:'cai',x2:'fu'},3:{x1:'xu',x2:'huo'},4:{x1:'yu',x2:'xu'}};
 let drNext=0, drPause=0, drBump=0;
@@ -189,11 +191,11 @@ function stageTick(dt){ const now=performance.now(), S=ST;
     if(!all){ if(now-S.t0>120e3){ DR.next[S.k]=Date.now()+15*60e3; sceneFree(); } return; }
     if(!S.called){ S.called=true; S.t1=now; if(mDist(S.C.at)>S.C.clear) toast(NT('d.call.'+S.k),7000); }
     if(mDist(S.C.at)<S.C.faint+2){ S.ph='play'; let c=1; while(NT('d.'+S.k+'.'+String(c).padStart(2,'0'))) c++; S.total=c-1; S.g=S.C.run(); S.after=()=>sceneDone(S); }
-    else if(S.C.daily&&now-S.t1>4*60e3) sceneDone(S,true); else if(now-S.t1>8*60e3){ DR.tries[S.k]=(DR.tries[S.k]||0)+1; if(DR.tries[S.k]>=2) sceneDone(S,true); else { DR.next[S.k]=Date.now()+H1; drSave(); sceneFree(); } } return; }
+    else if(S.C.daily&&now-S.t1>4*60e3) sceneDone(S,true); else if(now-S.t1>8*60e3){ DR.tries[S.k]=(DR.tries[S.k]||0)+1; if(S.C.must){ S.void=true; sceneDone(S); } else if(DR.tries[S.k]>=2) sceneDone(S,true); else { DR.next[S.k]=Date.now()+H1; drSave(); sceneFree(); } } return; }
   // how clearly the line comes over from here; a line heard whole stays with you
   const L=S.line; if(L&&now<L.until+400){ const q=L.at||NPC[L.id]||S.C.at, d=mDist(q), c=d<=S.C.clear?1:d>=S.C.faint?0:1-(d-S.C.clear)/(S.C.faint-S.C.clear); if(c>L.c) L.c=c; if(L.c>.8){ if(!L.ok){ L.ok=true; S.heard++; } if(L.note&&S.ph==='play'&&noteAdd(L.note,L.id)) L.note=null; } }
   if(S.ph==='play'){ if(S.wit&&!S.saw){ const n=NPC[S.C.wit], d=mDist(n), f=(-Math.sin(n.vy)*(ME.x-n.x)-Math.cos(n.vy)*(ME.z-n.z))/Math.max(.1,d); if(d<(ME.crouch?2.4:3.6)||(f>.55&&d<(ME.crouch?4:6.5))){ S.saw=true; S.sawAt=now; n.lookAt='me'; } }
-    let bump=false; for(const id of S.C.cast){ const n=NPC[id], d=mDist(n), f=(-Math.sin(n.vy)*(ME.x-n.x)-Math.cos(n.vy)*(ME.z-n.z))/Math.max(.1,d); if(d<(ME.crouch?1.1:1.7)&&f>.1) bump=true; } drBump=bump?drBump+dt:0; if(drBump>1.1&&!S.C.daily){ drBump=0; sceneBreak(); return; } }
+    let bump=false; for(const id of S.C.cast){ const n=NPC[id], d=mDist(n), f=(-Math.sin(n.vy)*(ME.x-n.x)-Math.cos(n.vy)*(ME.z-n.z))/Math.max(.1,d); if(d<(ME.crouch?1.1:1.7)&&f>.1) bump=true; } drBump=bump?drBump+dt:0; if(drBump>1.1&&!S.C.daily&&!S.C.open){ drBump=0; sceneBreak(); return; } }
   for(let i=0;i<8&&ST===S;i++){ if(S.wait){ if(typeof S.wait==='function'?!S.wait():now<S.wait) return; S.wait=null; } const r=S.g.next(); if(r.done){ S.line=null; S.after(); return; } S.wait=typeof r.value==='function'?r.value:now+r.value; } }
 // ================= two of them, now and then: a thing handed over, a collar put straight, a laugh held in …
 const DUO={give:['give','take','tea'],heavy:['heavy','heavy'],pat:['pat','patted'],collar:['collar','still'],sweep2:['',''],teach:['teach','study'],bud:['grab','aside','bud'],laugh:['laugh','laugh'],aside:['aside','aside'],whisper:['whisper','listen']};

@@ -54,7 +54,7 @@ for(const [k,v] of Object.entries({yu_he:'count towel',yu_li:'count sky',yu_shui
 const riftKey=(a,b)=>a<b?a+'_'+b:b+'_'+a, riftOf=(a,b)=>DR.rift[riftKey(a,b)]||null;
 const riftsOf=id=>Object.keys(DR.rift).map(k=>k.split('_')).filter(p=>p.includes(id)).map(p=>p[0]===id?p[1]:p[0]);
 function setRift(a,b,why,h=44){ DR.rift[riftKey(a,b)]={why,u:Date.now()+h*H1,go:0}; setMood(a,'avoid',h); if(moodOf(b)==='calm') setMood(b,'worry',h); phoneEvent('rift_'+why); drSave(); }
-function riftEnd(a,b,seen){ const k=riftKey(a,b), R=DR.rift[k]; if(!R) return; delete DR.rift[k]; for(const i of [a,b]) if(!riftsOf(i).length) delete DR.mood[i]; if(seen){ npcSay(a,NT('rift.sorry.'+a)); npcSay(b,NT('rift.ok.'+b)); } phoneEvent('peace_'+R.why); drSave(); }
+function riftEnd(a,b,seen){ const k=riftKey(a,b), R=DR.rift[k]; if(!R) return; delete DR.rift[k]; for(const i of [a,b]) if(!riftsOf(i).length) delete DR.mood[i]; if(seen){ npcSay(a,NT('rift.sorry.'+R.why+'.'+a)||NT('rift.sorry.'+a)); npcSay(b,NT('rift.ok.'+R.why+'.'+b)||NT('rift.ok.'+b)); } phoneEvent('peace_'+R.why); drSave(); }
 window.__dRift=(a,b)=>!!riftOf(a,b);
 let rfT=0; const rfSeen={};
 function riftTick(){ const now=performance.now(), t=Date.now(); if(now<rfT) return; rfT=now+400; for(const k in DR.rift){ const R=DR.rift[k], [a,b]=k.split('_'), A=NPC[a], B=NPC[b];
@@ -97,7 +97,7 @@ function workStep(){ const W=CONV.work, id=CONV.id, n=NPC[id], now=performance.n
 // ================= the small scenes
 // one of them turns to 頭家. Gives back 'a', 'b', or 'c' when 頭家 is not there, is a guest, or says nothing
 function* askBoss(id,o={}){ const S=ST, n=NPC[id]; if(!isBoss()||mDist(n)>6.5) return 'c'; n.lookAt='me'; npcFace(n,ME); yield* line('q',id,Object.assign({f:'smile',wait:0},o)); n.lookAt='me'; let pick=null; const say=k=>()=>{ pick=k; S.asking=null; const t=NT('d.'+S.k+'.q'+k).replace(/^「|」$/g,''); S.line={id:'me',name:youName(),t,c:1,ok:true,until:performance.now()+1500}; if(S.log.push(S.line)>2) S.log.shift(); };
-  S.asking=id; npcChoices(id,[[NT('d.'+S.k+'.qa'),say('a')],[NT('d.'+S.k+'.qb'),say('b')]]); const t0=performance.now(); yield ()=>pick||!npcBox._list||performance.now()-t0>16000; if(S.asking){ S.asking=null; closeChoices(); } if(pick) yield 1300; return pick||'c'; }
+  S.asking=id; npcChoices(id,[[NT('d.'+S.k+'.qa'),say('a')],[NT('d.'+S.k+'.qb'),say('b')]]); const t0=performance.now(); yield ()=>pick||!npcBox._list||performance.now()-t0>(o.ms||16000); if(S.asking){ S.asking=null; closeChoices(); } if(pick) yield 1300; return pick||'c'; }
 const reRun=(id,p,face,pace)=>walkTo(id,p,face,pace), all=function*(L,ms=9000){ const t0=performance.now(); yield ()=>L.every(f=>f())||performance.now()-t0>ms; };
 Object.assign(SCN,{
  rain:{daily:1,when:()=>typeof DR_TEST==='string'||raining(),cast:['li','he','cai','lai'],at:P2(40,11),clear:8,faint:16,win:[[420,675],[770,838],[1020,1035]],

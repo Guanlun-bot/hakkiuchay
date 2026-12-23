@@ -67,20 +67,21 @@ const npcOnTheWay=n=>n.errand||n.lead||n.lie||(n.act==='walk'&&n.path.length>0&&
 window.__dTalk=id=>{ const n=NPC[id]; if(CONV&&CONV.id===id&&CONV.work){ workStep(); return true; } if(ST&&n.scene&&ST.C.cast.includes(id)){ if(ST.ph==='play') sceneBreak(); return true; }
   if(DU&&n.scene) duoEnd(); if(CONV&&CONV.id===id){ subUntil=0; return true; } if(!n.ext&&!n.lie&&!n.look) convStart(id); return false; };
 // the first words: what they saw of you, if they saw you listening; word that has reached them
-window.__dGreet=id=>{ for(const k in SCN) if(SCN[k].wit===id&&DR.seen[k]===1&&DR.done[k]){ DR.seen[k]=2; drSave(); askSay('seen.'+k,id,null); return true; } return false; };
+window.__dGreet=id=>{ if(DR.say[id]&&isBoss()){ const t=NT('say.'+DR.say[id]+'.'+id); delete DR.say[id]; drSave(); if(t){ npcSay(id,t); return true; } } for(const k in SCN) if(SCN[k].wit===id&&DR.seen[k]===1&&DR.done[k]){ DR.seen[k]=2; drSave(); askSay('seen.'+k,id,null); return true; } return false; };
 // more to talk about, above the everyday things
 window.__dTop=(id,top)=>{ if(NPC[id].ext) return; const add=[]; for(const k in NEWS) if(NEWS[k]===id&&DR.miss[k]===1&&NT('news.'+k+'.'+id)) { add.push([NT('tk.news'),()=>{ DR.miss[k]=2; drSave(); npcSay(id,NT('news.'+k+'.'+id)); if(NEWS_GIVE[k]) noteAdd(NEWS_GIVE[k],id); }]); break; }
   if(isBoss()&&Object.keys(DR.notes).length) add.push([NT('tk.mine'),()=>askMenu(id,0)]); top.unshift(...add); };
-const askable=id=>Object.keys(DR.notes).sort((a,b)=>(NT('ask.'+b+'.'+id)?1:0)-(NT('ask.'+a+'.'+id)?1:0)||DR.notes[b].t-DR.notes[a].t);
+const ASK_AS={}, ASK_DO={};   // the same thing asked under another key (as things stand), and what a choice brings about
+const askable=id=>Object.keys(DR.notes).filter(k=>!SECRET.has(k)||NT('ask.'+k+'.'+id)).sort((a,b)=>(NT('ask.'+b+'.'+id)?1:0)-(NT('ask.'+a+'.'+id)?1:0)||DR.notes[b].t-DR.notes[a].t);
 function askMenu(id,at){ const L=askable(id), pg=L.slice(at,at+6).map(k=>[NT('n.'+k),()=>askNote(id,k)]); if(L.length>at+6) pg.push([NT('tk.more'),()=>askMenu(id,at+6)]); pg.push([NT('ui.back'),()=>talkMenu(id)]); npcChoices(id,pg); }
-function askNote(id,k){ __dPick(); const key=k+'.'+id, had=DR.know[id]&&DR.know[id][k], from=had&&had.f&&had.f!=='me'?had.f:null; dBook.hold=null;
+function askNote(id,k){ __dPick(); const key=(ASK_AS[k+'.'+id]?ASK_AS[k+'.'+id]():k)+'.'+id, had=DR.know[id]&&DR.know[id][k], from=had&&had.f&&had.f!=='me'?had.f:null; dBook.hold=null;
   if(from&&!had.said){ had.said=1; npcSay(id,NT('heard').replace('{誰}',npcName(from))); }
   if(!NT('ask.'+key)){ sayK(id,'ask.no.'+id); learn(id,k,'me'); return; }
   if(trust(id)<(ASK_NEED[key]||0)){ npcSay(id,NT('ask.lo.'+id)); return; }
   learn(id,k,'me'); askSay('ask.'+key,id,key); }
 // what they say, then what you may answer (the tone stands beside it); long silence is an answer too
 function askSay(key,id,gk){ npcSay(id,NT(key)); if(gk&&ASK_GIVE[gk]) noteAdd(ASK_GIVE[gk],id); const T=TONES[key]; if(!T) return; const w=nSplit('tk.tone'), W={t:w[0],h:w[1],a:w[2],s:w[3]};
-  const L=[...T].map((c,i)=>[NT(key+'.c'+(i+1),0),()=>{ const mine=NT(key+'.c'+(i+1),0); if(c!=='s') npcSay('me',mine.replace(/^「|」$/g,'')); npcSay(id,NT(key+'.c'+(i+1),1)); trust(id,c==='h'?-1:1); if(gk&&ASK_GIVE[gk+'.'+(i+1)]) noteAdd(ASK_GIVE[gk+'.'+(i+1)],id); },W[c]]);
+  const L=[...T].map((c,i)=>[NT(key+'.c'+(i+1),0),()=>{ const mine=NT(key+'.c'+(i+1),0); if(c!=='s') npcSay('me',mine.replace(/^「|」$/g,'')); npcSay(id,NT(key+'.c'+(i+1),1)); trust(id,c==='h'?-1:1); if(gk&&ASK_DO[gk+'.'+(i+1)]) ASK_DO[gk+'.'+(i+1)](); if(gk&&ASK_GIVE[gk+'.'+(i+1)]) noteAdd(ASK_GIVE[gk+'.'+(i+1)],id); },W[c]]);
   npcChoices(id,L); if(CONV) CONV.wait=key; }
 // ================= things to do without a word
 const D_WORK=new Set(['sweep','load','unload','draw','wash','iron','prune','water','prep','stir','noodle','mill','tie','chop','mend2','cook']);
@@ -142,9 +143,9 @@ window.__dUi=dt=>{ const now=performance.now(); let bar=false;
   if(!CONV){ dCue.style.display=dAct.style.display='none'; }
   // listening to a scene
   let hear=false; if(!CONV&&ST&&ST.ph!=='set'&&ST.line&&mDist(ST.C.at)<ST.C.faint+1.5&&!panel.classList.contains('open')){ const S=ST, L=S.line; hear=bar=true;
-    const h=S.log.map(l=>{ const c=l.c, body=dimText(l.t,c); return c<.06?`<div class="l"><s>⋯⋯⋯</s></div>`:`<div class="l${l===L?'':' old'}"><b>${esc(l.name)}</b>${body}</div>`; }).join('')+`<div class="k">${S.C.daily?keyRow(['','','',isBoss()?'J':''],'hr.bar'):isBoss()?keyRow(['W','Z','E','J'],'hr.bar'):keyRow(['W','Z','E',''],'hr.bar')}</div>`; if(dSceneTxt!==h){ dSceneTxt=h; dBar.innerHTML=h; }
+    const h=S.log.map(l=>{ const c=l.c, body=dimText(l.t,c); return c<.06?`<div class="l"><s>⋯⋯⋯</s></div>`:`<div class="l${l===L?'':' old'}"><b>${esc(l.name)}</b>${body}</div>`; }).join('')+`<div class="k">${S.C.daily||S.C.open?keyRow(['','','',isBoss()?'J':''],'hr.bar'):isBoss()?keyRow(['W','Z','E','J'],'hr.bar'):keyRow(['W','Z','E',''],'hr.bar')}</div>`; if(dSceneTxt!==h){ dSceneTxt=h; dBar.innerHTML=h; }
     const near=L.c>.8, saw=S.sawAt&&now-S.sawAt<3500, t=saw?NT('hr.seen').replace('{名}',npcName(S.C.wit)):NT('hr.title',near?0:1)+'|'+NT('hr.note',near?0:1); if(dHear.dataset.t!==t){ dHear.dataset.t=t; const [a,b]=t.split('|'); dHear.innerHTML=b?`<b>${esc(a)}</b>${esc(b)}`:esc(a); }
-    if(S.C.daily&&near) dHear.style.display='none'; else if(saw) cueAt(dHear,NPC[S.C.wit]); else {   // the everyday scenes are nobody's secret
+    if((S.C.daily||S.C.open)&&near) dHear.style.display='none'; else if(saw) cueAt(dHear,NPC[S.C.wit]); else {   // the everyday scenes are nobody's secret
       dHear.style.left='190px'; dHear.style.top='16px'; dHear.style.display='block'; } }
   else { dSceneTxt=''; dHear.style.display='none'; }
   const v=bar?'block':'none'; if(dBar.style.display!==v){ dBar.style.display=v; document.body.classList.toggle('dbar',bar); } if(hear) npcSub.style.display='none'; if(bar) npcHint.style.display='none'; };

@@ -30,6 +30,7 @@
 | `16d-drama-names.js` | 〈名單〉與〈小穎〉兩條線的九場戲（dream、grab、case、last；mirror、cup、plaster、own；lamp）、頭家的選擇與後果 |
 | `16e-doctor.js` | 中醫師吳玉蘭：隔天來南廳抓藥、送藥材到灶腳、對話 |
 | `16f-drama-hearth.js` | 〈灶前〉〈溫室〉〈金順發號〉三條線的九場戲（knife、dry、stove；hum、oil、back；sea、boys、boat）、宅後來哥的小溫室、大門外騎機車的少年 |
+| `16g-drama-hall.js` | 〈正廳那一晚〉：前面的線收在一起的四場戲（paper、light、hall、morn）、油燈桌、走進大門的阿福 |
 | `17-steward.js` | 許總管面板 |
 | `18-snacks-gramophone.js` | 茶點與客飯、過廳的留聲機 |
 | `18a-guoting-hall.js` | 過廳：大正喫茶室的擺設（L 型吧檯與後架、咖啡機、甜點櫃、壁爐、躺椅、棋桌、沙發、圓形花磚、吊燈） |

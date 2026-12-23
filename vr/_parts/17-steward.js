@@ -73,26 +73,43 @@ setInterval(()=>{ const n=NPC.xu; if(!n||!n.butler||n.lead) return; const d=Math
 
 /* ---- the panel ---- */
 const TABS=['today','staff','lead','food','house','plan'], GUEST_TABS=['today','lead','food','plan'];   // bTab: the place in TABS; 'light' (18f) is pushed on at the end and has no tab of its own
-{ const st=document.createElement('style'); st.textContent=`#panel:has(#bpane){width:min(440px,100vw)}
-#panel:has(#bpane) .ph{border-bottom:0;padding:14px 20px 4px}#panel:has(#bpane) .pb{padding:0 20px 28px}
-.btabs{display:flex;position:sticky;top:0;z-index:2;background:var(--paper);border-bottom:1px solid var(--rule);margin:0 -20px 4px;padding:0 12px}
-.btabs button{flex:1;font:15px var(--f);padding:9px 0 8px;background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;color:var(--ink-soft);cursor:pointer;white-space:nowrap}
+{ const st=document.createElement('style'); st.textContent=`#panel:has(#bpane){width:min(460px,100vw)}
+#panel:has(#bpane) .ph{border-bottom:0;padding:18px 24px 6px}#panel:has(#bpane) .ph h2{font-size:21px;letter-spacing:.12em}#panel:has(#bpane) .pb{padding:0 24px 36px}
+.btabs{display:flex;position:sticky;top:0;z-index:2;background:var(--paper);border-bottom:1px solid var(--rule);margin:0 -24px;padding:0 16px}
+.btabs button{flex:1;font:15px var(--f);letter-spacing:.06em;padding:10px 0 9px;background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;color:var(--ink-soft);cursor:pointer;white-space:nowrap}
 .btabs button:hover{color:var(--ink)}.btabs button.on{color:var(--ink);font-weight:600;border-color:var(--seal)}
-.bp{padding-top:10px}.bp h4{font-size:15px;margin:20px 0 6px;font-weight:600}.bp p{margin:4px 0;line-height:1.7;font-size:15px}.bp .meta{font-size:13.5px;color:var(--ink-soft)}
+.bp{padding-top:20px;font-size:15px;line-height:1.7}.bp>div:first-child>h4:first-child,.bp>h4:first-child{margin-top:0}
+.bp h4{display:flex;align-items:center;gap:12px;font-size:15px;font-weight:600;letter-spacing:.08em;margin:28px 0 10px}.bp h4::after{content:"";flex:1;height:1px;background:var(--rule)}
+.bp p{margin:4px 0}.bp .meta{font-size:13.5px;color:var(--ink-soft)}
 .bp a{color:inherit;text-decoration:underline;text-decoration-color:var(--rule);text-underline-offset:4px}.bp a:hover{text-decoration-color:var(--seal)}
-.bp .bl{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.bp .bl.two{display:grid;grid-template-columns:1fr 1fr}
-.bp button.b,.bp .bl button{font:14.5px var(--f);line-height:1.5;padding:5px 12px;background:var(--card);color:var(--ink);border:1px solid var(--rule);border-radius:4px;cursor:pointer;text-align:left}
-.bp button.b:hover,.bp .bl button:hover{border-color:var(--ink-soft)}.bp button.b.s{font-size:13.5px;padding:2px 9px}
-.bp :is(button,a,summary,input,select,textarea):focus-visible,.btabs button:focus-visible{outline:2px solid var(--seal);outline-offset:1px}
-.bp .br{display:flex;align-items:baseline;gap:10px;padding:7px 0;border-bottom:1px solid var(--rule);font-size:15px;line-height:1.6}
-.bp .br>b{font-weight:600;flex:none;width:5.1em}.bp .br>span{flex:1;min-width:0}.bp .br>i{font-style:normal;display:flex;gap:6px;flex:none}
-.bp .bm{padding:4px 0 10px;border-bottom:1px solid var(--rule)}.bp .br.op{border-bottom:0}
-.bp .bt0{display:flex;align-items:baseline;gap:14px;margin:14px 0 2px}.bp .bt0 strong{font-size:32px;font-weight:600;line-height:1.2;font-variant-numeric:tabular-nums}.bp .bt0 span{font-size:15px}
-.bp details{border-bottom:1px solid var(--rule)}.bp summary{cursor:pointer;padding:9px 0;font-size:15px;font-weight:600;list-style:none;display:flex;justify-content:space-between}.bp summary::-webkit-details-marker{display:none}
-.bp summary::after{content:"＋";color:var(--ink-soft);font-weight:400}.bp details[open]>summary::after{content:"－"}.bp details>div{padding:0 0 12px}.bp details h4:first-child{margin-top:4px}
-.bp table{border-collapse:collapse;width:100%}.bp td{padding:3px 10px 3px 0;vertical-align:top;line-height:1.6;font-size:14.5px}
-.bp input:not([type=range]):not([type=checkbox]),.bp select,.bp textarea{font:14.5px var(--f);padding:5px 7px;border:1px solid var(--rule);border-radius:4px;background:var(--card);color:var(--ink);max-width:100%;box-sizing:border-box}.bp textarea{width:100%}
-.bp .bf{display:flex;gap:6px;margin:6px 0;align-items:center}.bp .bf .g{flex:1;min-width:0}`; document.head.append(st); }
+.bp button{font:14.5px var(--f);line-height:1.5;color:var(--ink);cursor:pointer}
+.bp .bl{display:grid;grid-template-columns:repeat(var(--n,2),1fr);gap:8px;margin:8px 0}.bp .bl:empty{display:none}.bp .fx .bl{display:flex}.bp .fx .bl button{flex:1 1 auto}
+.bp button.b,.bp .bl button{padding:7px 10px;background:var(--card);border:1px solid var(--rule);border-radius:3px;text-align:center;transition:background .15s,border-color .15s}
+.bp button.b:hover,.bp .bl button:hover{border-color:var(--ink-soft);background:#fffdf8}
+.bp button.t{padding:2px 0;background:none;border:0;border-bottom:1px solid var(--rule);font-size:14px}.bp button.t:hover{border-color:var(--seal)}
+.bp :is(button,a,summary,input,select,textarea):focus-visible,.btabs button:focus-visible{outline:2px solid var(--seal);outline-offset:2px}
+.bp .br{display:flex;align-items:baseline;gap:12px;padding:10px 0;border-bottom:1px solid var(--rule)}.bp .br:last-child,.bp .br:has(+.fs){border-bottom:0}
+.bp .br>b{font-weight:600;flex:none;width:5.1em}.bp .br>span{flex:1;min-width:0}.bp .br>i{font-style:normal;display:flex;gap:14px;flex:none}
+.bp .cal{display:flex;gap:20px;align-items:center;margin-bottom:18px}
+.bp .leaf{flex:none;width:118px;text-align:center;background:var(--card);border:1px solid var(--rule);border-radius:3px;overflow:hidden;line-height:1.3}
+.bp .leaf>span{display:block;font-size:14px;letter-spacing:.1em;padding:4px 0;background:var(--day);color:#fffdf8}.bp .leaf>strong{display:block;font-size:58px;line-height:1.15;font-weight:600;color:var(--day);font-variant-numeric:lining-nums}.bp .leaf>em{display:block;font-style:normal;font-size:14px;padding:0 0 8px}
+.bp .cal>div:last-child{flex:1;display:flex;flex-direction:column;justify-content:center}.bp .cal .tm{font-size:25px;line-height:1.3;font-weight:600;font-variant-numeric:tabular-nums}.bp .cal .tm span{font-size:15px;font-weight:400;margin-left:.7em}
+.bp .who{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--rule)}.bp .who:last-of-type{border-bottom:0}
+.bp .st{flex:none;width:34px;height:34px;border-radius:50%;background:var(--c);color:#fffdf8;font-size:17px;line-height:33px;text-align:center}
+.bp .who>div{flex:1;min-width:0;line-height:1.45}.bp .who>div b{display:block;font-weight:600}.bp .who>i{font-style:normal;display:flex;gap:16px}
+.bp .more{margin:0 0 10px 46px;padding:2px 0 8px}.bp .pl{columns:2;column-gap:12px;font-size:14.5px}.bp .pl>span{display:block;break-inside:avoid;font-variant-numeric:tabular-nums}
+.bp .jin{display:flex;gap:14px;padding:14px 0;border-top:1px solid var(--rule)}.bp .jin>b{flex:none;writing-mode:vertical-rl;font-weight:600;letter-spacing:.14em;line-height:1.4}.bp .jin .bl{flex:1;margin:0;align-content:start}
+.bp .jin .bl button{padding:7px 2px}
+.bp .menu{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.bp .ml{background:var(--card);border:1px solid var(--rule);border-radius:3px;padding:10px 12px 12px;min-width:0}.bp .ml.nx{border-color:var(--seal)}
+.bp .ml header{display:flex;align-items:baseline;gap:8px;margin-bottom:8px}.bp .ml header b{font-weight:600}.bp .ml header span{flex:1;font-size:13.5px;color:var(--ink-soft)}
+.bp .ml ul{list-style:none;margin:0;padding:0 0 2px;height:6.9em;writing-mode:vertical-rl;overflow-x:auto;overflow-y:hidden;font-size:14.5px;line-height:1.62;letter-spacing:.06em}.bp .ml.ps{opacity:.7}
+.bp details{border-top:1px solid var(--rule)}.bp details:last-of-type{border-bottom:1px solid var(--rule)}.bp .fs,.bp div+details{margin-top:26px}
+.bp summary{cursor:pointer;padding:11px 0;font-weight:600;letter-spacing:.08em;list-style:none;display:flex;justify-content:space-between}.bp summary::-webkit-details-marker{display:none}
+.bp summary::after{content:"＋";color:var(--ink-soft);font-weight:400}.bp details[open]>summary::after{content:"－"}.bp details>div{padding:0 0 14px}.bp details h4:first-child{margin-top:4px}
+.bp table{border-collapse:collapse;width:100%}.bp td{padding:3px 14px 3px 0;vertical-align:top;line-height:1.6;font-size:14.5px}.bp td:first-child{white-space:nowrap;font-variant-numeric:tabular-nums}
+.bp input:not([type=range]):not([type=checkbox]),.bp select,.bp textarea{font:14.5px var(--f);padding:6px 8px;border:1px solid var(--rule);border-radius:3px;background:var(--card);color:var(--ink);max-width:100%;box-sizing:border-box}.bp textarea{width:100%}.bp :is(input,select){accent-color:var(--seal)}
+.bp .bf{display:flex;gap:8px;margin:8px 0;align-items:stretch}.bp .bf .g{flex:1;min-width:0}`; document.head.append(st); }
 function openButler(tab){ const boss=isBoss(), tabs=boss?TABS:GUEST_TABS; if(tab!=null&&tabs.includes(tab)) bTab=TABS.indexOf(tab); if(!tabs.includes(TABS[bTab])||TABS[bTab]==='light') bTab=0;
   bOpen=true; xuCome(); closeChoices(); bRender(); }
 let bWas=-1;
@@ -105,12 +122,13 @@ const bIsOpen=()=>panel.classList.contains('open')&&$('#ptitle').textContent===H
 setInterval(()=>{ const o=bIsOpen(); if(bOpen&&!o) bClosedAt=Date.now(); bOpen=o; },500);
 addEventListener('keydown',e=>{ if(e.repeat||e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'||e.target.tagName==='SELECT'||!window.__entered) return; if(e.key.toLowerCase()!=='x') return;
   e.preventDefault(); if(bIsOpen()){ closePanel(); bOpen=false; bClosedAt=Date.now(); return; } openButler(); });
-const btns=(list)=>`<div class="bl">${list.map(([l],i)=>`<button type="button" data-b="${i}">${esc(l)}</button>`).join('')}</div>`;
+// n across: as many as there are up to three, unless told
+const btns=(list,n)=>`<div class="bl" style="--n:${n||Math.max(1,Math.min(3,list.length))}">${list.map(([l],i)=>`<button type="button" data-b="${i}">${esc(l)}</button>`).join('')}</div>`;
 const wire=(el,list)=>{ el.querySelectorAll('[data-b]').forEach(b=>{ const f=list[+b.dataset.b][1]; b.onclick=e=>{ e.preventDefault(); f(); }; }); };
 // one block of buttons: returns html, wired after the pane is filled
-function blk(pane,title,list,note){ const d=document.createElement('div'); d.innerHTML=(title?`<h4>${esc(title)}</h4>`:'')+(note?`<p class="meta">${esc(note)}</p>`:'')+btns(list); wire(d,list); pane.append(d); return d; }
+function blk(pane,title,list,note,n){ const d=document.createElement('div'); d.innerHTML=(title?`<h4>${esc(title)}</h4>`:'')+(note?`<p class="meta">${esc(note)}</p>`:'')+btns(list,n); wire(d,list); pane.append(d); return d; }
 // a line: what it is, what it says, what you can do about it ([label, fn, title] …)
-function row(pane,name,html,acts=[]){ const d=document.createElement('div'); d.className='br'; d.innerHTML=(name?`<b>${esc(name)}</b>`:'')+`<span>${html}</span>`+(acts.length?`<i>${acts.map(([l],i)=>`<button type="button" class="b s" data-b="${i}">${esc(l)}</button>`).join('')}</i>`:''); wire(d,acts); pane.append(d); return d; }
+function row(pane,name,html,acts=[]){ const d=document.createElement('div'); d.className='br'; d.innerHTML=(name?`<b>${esc(name)}</b>`:'')+`<span>${html}</span>`+(acts.length?`<i>${acts.map(([l],i)=>`<button type="button" class="t" data-b="${i}">${esc(l)}</button>`).join('')}</i>`:''); wire(d,acts); pane.append(d); return d; }
 // something kept folded; it stays as you left it while the page is drawn again
 const B_OPEN=new Set();
 function fold(pane,id,title,fill){ const d=document.createElement('details'); d.open=B_OPEN.has(id); d.innerHTML=`<summary>${esc(title)}</summary><div></div>`; d.ontoggle=()=>{ d.open?B_OPEN.add(id):B_OPEN.delete(id); }; fill(d.lastChild); pane.append(d); return d; }
@@ -135,37 +153,41 @@ function acctHtml(){ const lines=HT2('acct.list').split(/\n+/).map(s=>s.trim()).
 const PANES={};
 PANES.today=(pane,boss)=>{ const T=taipeiNow(), Lb=L8('h.r.labels'), C=calInfo(), wd='日一二三四五六'[T.dow%7]; let w=''; try{ if(WX&&WX.label) w='　'+WX.label+(WX.temp!=null?' '+Math.round(WX.temp)+'°C':''); }catch{}
   const f=festOf(0), up=[]; for(let k=1;k<=7&&!up.length;k++){ const x=festOf(k); if(x.length) up.push(HF('h.fest.soon',{天:k,節:x.join('、')},0)); }
-  para(pane,`<div class="bt0"><strong>${hhmm(Math.floor(T.min))}</strong><span>${C.Mo} 月 ${C.Dd} 日　星期${wd}${esc(w)}</span></div><p class="meta">${esc(calLine())}${up.length&&!f.length?'<br>'+esc(up[0]):''}</p>${f.length?`<p>${esc(HF('h.fest.today',{節:f.join('、')},0))}</p>`:''}`);
-  const G=HOUSE.gather; blk(pane,'',[[HT2('h.f.teaMe'),()=>{ teaFetch('chun'); closePanel(); }],[NT('snack.order'),()=>snackMenu('xu')]].concat(boss?[[HT2('h.g.btn',G?1:0),()=>{ G?(hAct({gather:null}),bRender()):gatherStart(); }]]:[[HT2('h.tour.btn',0),tourStart]]));
+  const red=T.dow%7===0||f.length;   // a tear-off calendar: Sundays and festivals in red
+  para(pane,`<div class="cal"><div class="leaf" style="--day:${red?'var(--seal)':'#3e5873'}"><span>${C.Mo} 月</span><strong>${C.Dd}</strong><em>星期${wd}</em></div><div><div class="tm">${hhmm(Math.floor(T.min))}<span>${esc(w.trim())}</span></div><p class="meta">${esc(calLine()).replace(/・/g,'<br>')}</p>${f.length?`<p>${esc(HF('h.fest.today',{節:f.join('、')},0))}</p>`:up.length?`<p class="meta">${esc(up[0])}</p>`:''}</div></div>`);
+  const G=HOUSE.gather; blk(pane,'',[[HT2('h.f.teaMe'),()=>{ teaFetch('chun'); closePanel(); }],[NT('snack.order'),()=>snackMenu('xu')]].concat(boss?[[HT2('h.g.btn',G?1:0),()=>{ G?(hAct({gather:null}),bRender()):gatherStart(); }]]:[[HT2('h.tour.btn',0),tourStart]])).className='fx';
   const M=nextMeal(); row(pane,Lb[2],`${esc(MEALN[M.k])} ${hhmm(M.at)}<br><span class="meta">${esc(menuOf(T.dow,M.k)||'')}</span>`);
   const on=[...(typeof others!=='undefined'?others.values():[])].map(o=>str(o.p.n,12)||'訪客'), seen=(VIS.day===T.day?VIS.names:[]).filter(n=>!on.includes(n));
   row(pane,Lb[5],(on.length?esc(on.join('、'))+'<span class="meta">　'+esc(HT2('h.r.online'))+'</span>':seen.length?'':esc(HT2('h.r.none')))+(seen.length?`<span class="meta">${on.length?'<br>':''}${esc(HT2('h.r.earlier'))}${esc(seen.join('、'))}</span>`:''));
   if(boss) row(pane,Lb[4],houseStatus().map(esc).join('<br>'));
   const L=newPosts().slice(0,2); if(L.length){ const d=row(pane,HT2('h.posts'),L.map(o=>`<a href="#" data-pi="${o.i}">${esc(o.p.title)}</a>`).join('<br>')); d.querySelectorAll('[data-pi]').forEach(a=>a.onclick=e=>{ e.preventDefault(); closePanel(); openReader(+a.dataset.pi); }); }
-  if(!boss) return;
+  if(!boss) return; pane=Object.assign(document.createElement('div'),{className:'fs'}); $('#bpane').append(pane);
   fold(pane,'less',Lb[6],d=>para(d,`<p>${esc(npcName('fu'))}　${esc(HT2('lesson.'+T.dow,0))}</p><p>${esc(npcName('lai'))}　${esc(HT2('lesson.'+T.dow,1))}</p>`));
   fold(pane,'acct',Lb[7],d=>para(d,acctHtml())); };
 
 /* ---- 帶路 ---- */
 // a name is enough here: he says what the place is when you get there (and it shows when the mouse rests on it)
 PANES.lead=(pane,boss)=>{ const n=NPC.xu;
-  blk(pane,'',[n.lead?[HT2('h.tour.btn',1),()=>{ leadEnd(true); bRender(); }]:[HT2('h.tour.btn',0),tourStart]],HT2('h.tour.note'));
+  blk(pane,'',[n.lead?[HT2('h.tour.btn',1),()=>{ leadEnd(true); bRender(); }]:[HT2('h.tour.btn',0),tourStart]],HT2('h.tour.note')).style.marginBottom='18px';
   for(let g=1;g<=5;g++){ const list=PLACES.filter(p=>p.g===g&&(boss||!p.boss)); if(!list.length) continue;
-    const d=blk(pane,HT2('pl.g'+g),list.map(p=>[plName(p.id),()=>{ closePanel(); leadTo(p.id); }])); d.querySelectorAll('[data-b]').forEach((b,i)=>{ b.title=plIntro(list[i].id); }); } };
+    const d=blk(pane,'',list.map(p=>[plName(p.id),()=>{ closePanel(); leadTo(p.id); }]),'',3); d.className='jin'; d.insertAdjacentHTML('afterbegin',`<b>${esc(HT2('pl.g'+g))}</b>`); d.querySelectorAll('[data-b]').forEach((b,i)=>{ b.title=plIntro(list[i].id); }); } };
 
 /* ---- 人手：叫人、集合、獎賞 ---- */
 function callOne(id){ const k=NPC[id]; if(!k) return; if(id==='fu'||id==='lai'){ if(!k.follow) callKid(id); return; }
   if(k.look||k.pose==='ssit'){ npcSay('xu',HF('h.call.bath',{名:npcName(id)})); return; }
   npcSay('xu',HF('h.call.go',{名:npcName(id)}));
   setTimeout(()=>doErrand(k,[{to:()=>nearMe(1.2),face:()=>ME,dur:45000,on:m=>{ sayK(m.id,'ui.o.come'); }}]),1200); }
+// everyone's round stamp: a character of the name on a colour of their own (traditional ones: 梅鼠, 藍鐵, 薄紅梅 …)
+const STAMP={yu:'#7d5a6d',xu:'#33454f',chun:'#b0626d',shui:'#5b7048',huo:'#a4553a',cai:'#3f6a8a',li:'#927137',he:'#3f7d74',fu:'#5d5a88',lai:'#8a6a52',wu:'#6b6e5e'};
+const stampOf=id=>{ const nm=npcName(id); return `<span class="st" style="--c:${STAMP[id]||'#6e6866'}" aria-hidden="true">${esc([...nm.replace(/^[阿小老]/,'')][0]||'')}</span>`; };
 let bWho=null;   // whose line is open
 PANES.staff=(pane,boss)=>{ const G=HOUSE.gather;
   blk(pane,'',[[HT2('h.g.btn',G?1:0),()=>{ G?(hAct({gather:null}),bRender()):gatherStart(); }],
     [HT2('h.call.back'),()=>{ for(const x of NPCS){ const k=NPC[x.id]; if(x.id!=='xu'&&k.errand&&!k.lead&&!k.gather){ k.errand=false; k.busyUntil=0; k.prop=null; } if(k.follow&&(x.id==='fu'||x.id==='lai')) callKid(x.id); } npcSay('xu',HF('h.call.done')); bRender(); }]],G?HF('h.g.now',{人:G.by||''},0):'');
   for(const x of NPCS){ const id=x.id, open=bWho===id, acts=[]; if(id!=='xu'&&!x.ext) acts.push([HT2('h.call.btn',0),()=>{ callOne(id); bRender(); }]); acts.push([HT2('h.call.btn',1),()=>{ bWho=open?null:id; bRender(); }]);
-    const d=row(pane,npcName(id),`<span class="meta" data-st="${id}">${esc(nState(NPC[id]))}</span>`,acts); if(!open) continue; d.classList.add('op');
-    const q=RW[id]||{p:0,r:0}, plan=x.ext?'':String(NT('plan.'+id)||HT2('h.d.usual')).replace(/\n/g,'、');
-    const m=blk(pane,'',[[HT2('h.rw.p'),()=>{ reward(id,'p'); bRender(); }],[HT2('h.rw.r'),()=>{ reward(id,'r'); bRender(); }]],[plan,q.p||q.r?HF('h.rw.count',{表揚:q.p,紅包:q.r},0):''].filter(Boolean).join('　')); m.className='bm'; } };
+    const d=para(pane,stampOf(id)+`<div><b>${esc(npcName(id))}</b><span class="meta" data-st="${id}">${esc(nState(NPC[id]))}</span></div><i>${acts.map(([l],i)=>`<button type="button" class="t" data-b="${i}">${esc(l)}</button>`).join('')}</i>`); d.className='who'; wire(d,acts); d.querySelector('.t:last-child').setAttribute('aria-expanded',open); if(!open) continue; d.style.borderBottom=0;
+    const q=RW[id]||{p:0,r:0}, plan=x.ext?'':String(NT('plan.'+id)||HT2('h.d.usual')).split(/[、\n]+/).map(l=>/^(\d[\d:]*[-–]\d[\d:]*)\s*(.+)$/.exec(l.trim())||[0,'',l.trim()]).filter(m=>m[2]);
+    const m=blk(pane,'',[[HT2('h.rw.p'),()=>{ reward(id,'p'); bRender(); }],[HT2('h.rw.r'),()=>{ reward(id,'r'); bRender(); }]],q.p||q.r?HF('h.rw.count',{表揚:q.p,紅包:q.r},0):''); m.className='more'; if(plan.length) m.insertAdjacentHTML('afterbegin',`<div class="pl">${plan.map(p=>`<span>${p[1]?`<span class="meta">${esc(p[1])}</span>　`:''}${esc(p[2])}</span>`).join('')}</div>`); } };
 // where everybody is, kept up to date while you look
 setInterval(()=>{ if(!bOpen) return; document.querySelectorAll('#bpane [data-st]').forEach(e=>{ const n=NPC[e.dataset.st], t=n?nState(n):''; if(e.textContent!==t) e.textContent=t; }); },2000);
 
@@ -195,10 +217,11 @@ const FOOD_EXTRA=[];   // the snacks and guest meals add their buttons here
 let bMeal=null;   // the meal being changed
 PANES.food=(pane,boss)=>{ const T=taipeiNow(), alt=HT2('menu.alt').split(/\n+/).map(s=>s.trim()).filter(Boolean), old=()=>Object.fromEntries(Object.entries(HOUSE.movr).filter(([k])=>k.startsWith(T.day)));
   pane.append(Object.assign(document.createElement('h4'),{textContent:HT2('dine.today')}));
+  const box=para(pane,''), nx=nextMeal(); box.className='menu';   // four cards, the dishes written downwards as on a menu
   for(const M of MEALS){ const k=T.day+M.k, o=HOUSE.movr[k], can=boss&&alt.length&&M.at>T.min-10, open=can&&bMeal===M.k;
-    const d=row(pane,'',`${esc(MEALN[M.k])} ${hhmm(M.at)}${o?'<span class="meta">'+esc(HT2('h.f.changed'))+'</span>':''}<br><span class="meta">${esc(menuOf(T.dow,M.k)||'')}</span>`,
-      (o&&boss?[[HT2('h.f.reset'),()=>{ const mo=old(); delete mo[k]; hAct({movr:mo}); bRender(); }]]:[]).concat(can?[[HT2('h.f.edit'),()=>{ bMeal=open?null:M.k; bRender(); }]]:[]));
-    if(!open) continue; d.classList.add('op'); const q=para(pane,`<div class="bf"><select class="g" aria-label="${esc(HT2('h.f.change'))}">${alt.map((a,i)=>`<option value="${i}">${esc(a)}</option>`).join('')}</select><button type="button" class="b">${esc(HT2('h.f.set'))}</button></div>`); q.className='bm';
+    const acts=(o&&boss?[[HT2('h.f.reset'),()=>{ const mo=old(); delete mo[k]; hAct({movr:mo}); bRender(); }]]:[]).concat(can?[[HT2('h.f.edit'),()=>{ bMeal=open?null:M.k; bRender(); }]]:[]);
+    const d=para(box,`<header><b>${esc(MEALN[M.k])}</b><span>${hhmm(M.at)}</span>${acts.map(([l],i)=>`<button type="button" class="t" data-b="${i}">${esc(l)}</button>`).join('')}</header><ul>${String(menuOf(T.dow,M.k)||'').split(/[、，,]/).map(x=>x.trim()).filter(Boolean).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`); d.className='ml'+(nx.k===M.k&&nx.at>=T.min?' nx':'')+(M.at<T.min-60?' ps':''); wire(d,acts);
+    if(!open) continue; const q=para(pane,`<h4>${esc(MEALN[M.k])}・${esc(HT2('h.f.change'))}</h4><div class="bf"><select class="g" aria-label="${esc(HT2('h.f.change'))}">${alt.map((a,i)=>`<option value="${i}">${esc(a)}</option>`).join('')}</select><button type="button" class="b">${esc(HT2('h.f.set'))}</button></div>`);
     q.querySelector('button').onclick=()=>{ const mo=old(); mo[k]=alt[+q.querySelector('select').value]; bMeal=null; hAct({movr:mo}); sayK('xu','h.f.ok'); bRender(); }; }
   blk(pane,HT2('h.f.tea'),[[HT2('h.f.teaMe'),()=>{ teaFetch('chun'); closePanel(); }],[HT2('h.f.teaRoom'),teaRoom]]);
   // what has a form to fill in is kept folded under its own heading
@@ -213,7 +236,7 @@ PANES.house=(pane)=>{ const done=()=>{ sayK('xu','h.h.ok'); bRender(); };
   row(pane,HT2('h.h.blind'),'',[[HT2('h.h.up'),()=>{ window.__blindAll(0); done(); }],[HT2('h.h.down'),()=>{ window.__blindAll(1); done(); }]]);
   row(pane,HT2('h.h.doors'),'',[[HT2('h.h.open'),()=>{ for(const k in DOORS) if(!DOORS[k].open) toggleDoor(k); done(); }],[HT2('h.h.shut'),()=>{ for(const k in DOORS) if(DOORS[k].open&&k!=='dcine'&&k!=='dcls') toggleDoor(k); done(); }]]);
   if(PANES.light) row(pane,HT2('h.h.lamps',0),'',[[HT2('h.h.lamps',1),()=>{ bTab=TABS.indexOf('light'); bRender(); }]]);
-  const c=blk(pane,HT2('h.h.chores'),[
+  blk(pane,HT2('h.h.chores'),[
     [HT2('h.h.light'),()=>{ errandSay('fu'); doErrand(NPC.fu,TASKS.點燈.spots.map(p=>({to:p,act:'blind',dur:4000}))); }],
     [HT2('h.h.sweep'),()=>{ errandSay('he'); doErrand(NPC.he,[{to:()=>nearMe(1.6),act:'sweep',dur:40000}]); }],
     [HT2('h.h.sweepTea'),()=>{ errandSay('he'); doErrand(NPC.he,TASKS.茶室.spots.map(p=>({to:p,act:'sweep',dur:20000}))); }],
@@ -223,14 +246,14 @@ PANES.house=(pane)=>{ const done=()=>{ sayK('xu','h.h.ok'); bRender(); };
     [HT2('h.h.fix'),()=>{ errandSay('cai'); doErrand(NPC.cai,[{to:()=>nearMe(1.6),prop:'tools',act:'prep',dur:30000}]); }],
     [HT2('h.h.mail'),()=>{ errandSay('yu'); doErrand(NPC.yu,[{to:P(3,1),prop:'mail',act:'unload',drop:true,dur:3000},{to:NP.gate,dur:1000}]); }],
     [HT2('h.h.patrol0'),()=>{ closePanel(); patrolNow(); }],
-    [HT2('h.gu.gate'),()=>{ const n=NPC.xu; if(n.lead) leadEnd(false); n.butler=0; closePanel(); npcSay('xu',HF('h.gu.go')); greeted.clear(); doErrand(n,[{to:P(50.6,10.8),face:P(55,9.8),act:'idle',dur:10*60000,on:k=>{ k.greet=Date.now()+10*60000; }}]); }]]); c.querySelector('.bl').classList.add('two'); };
+    [HT2('h.gu.gate'),()=>{ const n=NPC.xu; if(n.lead) leadEnd(false); n.butler=0; closePanel(); npcSay('xu',HF('h.gu.go')); greeted.clear(); doErrand(n,[{to:P(50.6,10.8),face:P(55,9.8),act:'idle',dur:10*60000,on:k=>{ k.greet=Date.now()+10*60000; }}]); }]],'',2); };
 
 /* ---- 作息 ---- */
 function dayTable(pane){ pane=para(pane,`<table>`+[[HT2('h.d.wake'),DAY.wake],[MEALN.b,MEALS[0].at],[MEALN.l,MEALS[1].at],[MEALN.d,MEALS[2].at],[HT2('h.d.wf'),DAY.wf],[MEALN.n,MEALS[3].at],[HT2('h.d.wm'),DAY.wm],[HT2('h.d.sleep'),DAY.sleep]].sort((a,b)=>(a[1]-DAY.wake+1440)%1440-(b[1]-DAY.wake+1440)%1440).map(([a,m])=>`<tr><td>${esc(a)}</td><td>${hhmm(((m%1440)+1440)%1440)}</td></tr>`).join('')+`</table><p class="meta">${esc(HF('h.d.kids',{起:hhmm(KIDS.wake),睡:hhmm(KIDS.sleep)},0))}</p>`); }
 // tonight only: a later or an earlier night, a later morning
 function nightSet(pane){ const s=HOUSE.sched, now=Date.now(), cur=[now<s.slU&&s.sl?HF('h.d.slNote',{分:Math.abs(s.sl),早晚:s.sl>0?HT2('h.d.late',0):HT2('h.d.late',1)},0):'',now<s.wkU&&s.wk?HF('h.d.wkNote',{分:s.wk},0):''].filter(Boolean).join('');
   const set=ch=>()=>{ hAct({sched:Object.assign({},HOUSE.sched,ch)}); sayK('xu','h.d.ok'); bRender(); };
-  blk(pane,HT2('h.d.change'),[[HT2('h.d.early'),set({sl:-30,slU:untilMorning()})],[HT2('h.d.sl',0),set({sl:30,slU:untilMorning()})],[HT2('h.d.sl',1),set({sl:60,slU:untilMorning()})],[HT2('h.d.wk'),set({wk:30,wkU:untilMorning()})]].concat(cur?[[HT2('h.d.reset'),set({sl:0,slU:0,wk:0,wkU:0})]]:[]),cur); }
+  blk(pane,HT2('h.d.change'),[[HT2('h.d.early'),set({sl:-30,slU:untilMorning()})],[HT2('h.d.sl',0),set({sl:30,slU:untilMorning()})],[HT2('h.d.sl',1),set({sl:60,slU:untilMorning()})],[HT2('h.d.wk'),set({wk:30,wkU:untilMorning()})]].concat(cur?[[HT2('h.d.reset'),set({sl:0,slU:0,wk:0,wkU:0})]]:[]),cur,2); }
 
 /* ---- 待客 ---- */
 const greeted=new Set();
@@ -272,9 +295,9 @@ PANES.plan=(pane,boss)=>{ const now=Date.now(); pane.append(Object.assign(docume
   const d=para(pane,`<form class="bf"><input id="brt" type="time" aria-label="${esc(HT2('h.m.rem'))}" value="${hhmm(Math.ceil((taipeiNow().min+30)/5)*5%1440)}"><input id="brx" class="g" type="text" maxlength="40" placeholder="${esc(HT2('h.m.ph'))}"><button class="b">${esc(HT2('h.m.add'))}</button></form>`);
   d.querySelector('form').onsubmit=e=>{ e.preventDefault(); const at=d.querySelector('#brt').value, t=d.querySelector('#brx').value.trim(); if(!/^\d{1,2}:\d{2}/.test(at)||!t) return; REM.list.push({at:at.slice(0,5),t}); REM.list.sort((a,b)=>a.at<b.at?-1:1); remSave(); sayK('xu','h.m.ok'); bRender(); };
   const left=REM.read&&REM.read>now?Math.ceil((REM.read-now)/60000):0;
-  blk(pane,HT2('h.m.read'),left?[[HT2('h.m.readStop'),()=>{ REM.read=0; remSave(); bRender(); }]]:[25,45,60,90].map(m=>[m+' '+HT2('h.m.min'),()=>{ REM.read=Date.now()+m*60000; REM.readMin=m; remSave(); sayK('xu','h.m.readGo'); bRender(); }]),left?HF('h.m.readLeft',{分:left},0):'');
+  blk(pane,HT2('h.m.read'),left?[[HT2('h.m.readStop'),()=>{ REM.read=0; remSave(); bRender(); }]]:[25,45,60,90].map(m=>[m+' '+HT2('h.m.min'),()=>{ REM.read=Date.now()+m*60000; REM.readMin=m; remSave(); sayK('xu','h.m.readGo'); bRender(); }]),left?HF('h.m.readLeft',{分:left},0):'',left?1:4);
   if(boss){ cineSet(pane); nightSet(pane); }
-  const e=document.createElement('div'); e.style.marginTop='16px'; pane.append(e); fold(e,'day',HT2('h.d.house'),dayTable);
+  const e=document.createElement('div'); e.className='fs'; pane.append(e); fold(e,'day',HT2('h.d.house'),dayTable);
   fold(e,'note',HT2('h.m.note'),q=>{ para(q,`<textarea id="bnote" rows="7">${esc(REM.note||'')}</textarea>`).querySelector('#bnote').oninput=ev=>{ REM.note=ev.target.value.slice(0,4000); remSave(); }; }); };
 /* ---- 日曆與節慶、新文章、獎賞 (報告 and 叫人) ---- */
 function calInfo(off=0){ const dt=new Date(Date.now()+MEAL_SHIFT*60000+off), [Y,Mo,Dd]=dt.toLocaleString('sv',{timeZone:'Asia/Taipei'}).split(' ')[0].split('-').map(Number); let lm=0, ld=0, leap=false, yn='';

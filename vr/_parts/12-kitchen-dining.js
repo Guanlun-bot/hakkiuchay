@@ -128,8 +128,9 @@ const MEAL_TXT={
 };
 for(const e of (Array.isArray(VRD.npc)?VRD.npc:[])) if(e&&e.key&&MEAL_TXT[e.key]){ const d=MEAL_TXT[e.key]; MEAL_TXT[e.key]=[String(e.a||'').trim()||d[0],String(e.b||'').trim()||d[1]]; }
 Object.assign(NPC_TXT,MEAL_TXT);
-// the time in Taipei; ?meal=+35 (minutes) in the address shifts it, to see a meal without waiting for one
-const MEAL_SHIFT=(()=>{ const m=/[?&]meal=([+-]?\d+)/.exec(location.search); return m?+m[1]:0; })();
+// the time in Taipei; ?meal=+35 (minutes) in the address shifts it, to see a meal without waiting for one; ?meal=17:59 makes it that time today
+const MEAL_SHIFT=(()=>{ const c=/[?&]meal=(\d{1,2})(?::|%3A)(\d{2})/i.exec(location.search); if(c){ const [h,i,s]=new Date().toLocaleTimeString('sv',{timeZone:'Asia/Taipei'}).split(':').map(Number); return (+c[1]*60+ +c[2])-(h*60+i+s/60); }
+  const m=/[?&]meal=([+-]?\d+)/.exec(location.search); return m?+m[1]:0; })();
 function taipeiNow(){ const d=new Date(Date.now()+MEAL_SHIFT*60000), s=d.toLocaleString('sv',{timeZone:'Asia/Taipei'}); const [D,T]=s.split(' '), [h,mi,se]=T.split(':').map(Number);
   const dow=new Date(D+'T00:00:00Z').getUTCDay(); return {day:D,dow:dow||7,min:h*60+mi+se/60}; }
 const MEALS=(()=>{ const t=String(NT('meal.times')).split(/[,，、\s]+/).map(s=>{ const m=/^(\d{1,2})[:：](\d{2})$/.exec(s.trim()); return m?+m[1]*60+ +m[2]:null; });

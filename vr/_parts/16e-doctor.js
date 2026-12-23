@@ -1,0 +1,50 @@
+// {% raw %}
+/* ================= 中醫師吳玉蘭：隔天來宅裡抓藥 =================
+   吳玉蘭 has her practice on 斗安街 and comes every other day (back office doc.times: a = from-to, b = every how many days):
+   in at the gate, to the medicine chest in the 南廳 to make up everyone's packets, for the last quarter of an hour to the
+   灶腳 with the herbs for the soups, and out again. All of it follows the clock, so every visitor sees the same.
+   Words: wu.*, herb.<day of the week>, s.wu.*, p.wu_*. To see her at once: &doctor=1 in the address. */
+{ const n=NPC.wu;
+  // where she stands: between the chest and the counter, at the worktable in the kitchen. The 南廳 part gives the first (HERB,
+  // built later than this file, so it is read when she gets there); without it, the same places by number
+  const DOC={chest:P(7.17,5.65), desk:P(7.37,5.65), scale:P(7.12,6.23), paper:P(7.53,6.3), gate:P(50.9,11.7), kitchen:P(43.55,-.5), table:P((KIT.x0+KIT.x1)/2-.05,-.5), road:P(67,3.8), out:P(108,3.8)};
+  const [A,Z]=(()=>{ const m=/(\d{1,2})[:：](\d{2})\s*[-–~～至]\s*(\d{1,2})[:：](\d{2})/.exec(NT('doc.times',0)||''); return m?[+m[1]*60+ +m[2],+m[3]*60+ +m[4]]:[990,1045]; })();
+  const EVERY=Math.max(1,parseInt(NT('doc.times',1),10)||2), HAND=Math.max(A+5,Z-15), TEST=/[?&]doctor=1/.test(location.search); let test0=0;
+  const dayNo=d=>Math.floor(Date.parse(d+'T00:00:00Z')/864e5), comes=k=>TEST||k%EVERY===0;
+  const clock=()=>{ const T=taipeiNow(), k=dayNo(T.day); if(!TEST) return {m:T.min,k}; if(!test0) test0=Date.now(); return {m:A+(Date.now()-test0)/60000,k}; };
+  const counter=()=>typeof HERB!=='undefined'&&!!HERB.stand;   // no counter in the 南廳 (yet): she makes the packets up at the kitchen worktable instead
+  const phase=()=>{ const {m,k}=clock(), f=phaseAt(m,k); return f==='counter'&&!counter()?'kitchen':f; };
+  const phaseAt=(m,k)=>!comes(k)||m<A||m>=Z?'off':m<A+2?'gate':m<HAND?'counter':m<Z-5?'kitchen':'leave';
+  // three packets of herbs tied with red string: in her hands on the way to the kitchen, then on the worktable
+  const packets=()=>{ const g=new THREE.Group(), pk=new THREE.MeshStandardMaterial({color:0xc9ab78,roughness:.95}), st=new THREE.MeshStandardMaterial({color:0x8a3428,roughness:.8});
+    for(let i=0;i<3;i++){ const b=new THREE.Group(), o=new THREE.Mesh(new THREE.CylinderGeometry(.04,.066,.05,4,1),pk); o.rotation.y=Math.PI/4; o.position.y=.025; o.castShadow=true; b.add(o);
+      for(const t of [0,1]){ const s=new THREE.Mesh(new THREE.BoxGeometry(t?.004:.1,.003,t?.1:.004),st); s.position.y=.052; b.add(s); } b.position.set((i-1)*.105,0,i===1?.025:0); b.rotation.y=(i-1)*.12; g.add(b); } return g; };
+  { const h=packets(); h.visible=false; n.propRoot.add(h); n.propG.herbs=h; h.traverse(o=>{ if(o.isMesh) o.userData={type:'npc',id:'wu'}; }); }
+  const left=packets(); left.position.set(DOC.table.x,.846,DOC.table.z); left.rotation.y=Math.PI/2; left.visible=false; scene.add(left); NPC_DYN.push(left);
+
+  const herb=()=>{ const H=typeof HERB==='undefined'?{}:HERB; return {chest:H.chest||DOC.chest, desk:H.stand||DOC.desk, scale:H.scale||DOC.scale, paper:H.paper||DOC.paper}; };
+  const hide=()=>{ n.away=true; n.g.visible=false; n.act='away'; n.prop=null; n.path=[]; n.busyUntil=Date.now()+5000; };
+  const show=p=>{ n.away=false; n.g.visible=true; npcPlace(n,p); n.act='idle'; };
+  let handed=-1, step=0; hide();
+  const goOut=()=>{ n.prop=null; npcGo(n,DOC.road,()=>npcGo(n,DOC.out,hide)); return true; };
+  const ext0=window.__extPlan;
+  window.__extPlan=q=>{ if(q!==n) return ext0?ext0(q):false; const f=phase(), now=Date.now();
+    if(f==='off'||f==='leave'){ if(n.away){ n.busyUntil=now+5000; return true; } return goOut(); }
+    if(f==='gate'){ if(n.away) show(DOC.road); npcGo(n,DOC.gate,k=>{ npcFace(k,NPC.yu); k.busyUntil=Date.now()+12000; }); return true; }
+    if(f==='counter'){ if(n.away) show(herb().desk);                                   // came in while she was at work: she is there already
+      const H=herb(), s=step++%3; n.prop=null;                                                // a drawer, then the scale, then the name on the packet
+      npcGo(n,s?H.desk:H.chest,k=>{ npcFace(k,s===0?{x:k.x,z:k.z-1}:s===1?H.scale:H.paper); k.act=s===2?'write':'prep'; k.busyUntil=Date.now()+(s?16000:9000); }); return true; }
+    if(n.away) show(DOC.kitchen); const d=clock().k; if(handed!==d) n.prop='herbs';
+    npcGo(n,DOC.kitchen,k=>{ npcFace(k,DOC.table); k.prop=null; handed=d; k.act='prep'; k.busyUntil=Date.now()+20000; }); return true; };
+  // the packets stay on the worktable until ten the next morning
+  let at=0; ZL_ANIM.push(()=>{ const t=performance.now(); if(t<at) return; at=t+1000; const {m,k}=clock();
+    left.visible=(comes(k)&&(handed===k||m>=HAND+3))||(!TEST&&comes(k-1)&&m<600); });
+
+  /* ---- talking to her ---- */
+  const talk0=window.__npcTalk2;
+  window.__npcTalk2=id=>{ if(id!=='wu') return talk0?talk0(id):false; const f=phase(), T=taipeiNow(), L=String(NT('ui.wu')).split(/[,，]/), menu=()=>npcChoices('wu',opts);
+    const opts=[()=>npcSay('wu',NT('wu.rx.'+(1+Math.floor(dayNo(T.day)/EVERY)%5))),()=>npcSay('wu',NT('herb.'+T.dow)),counter()?()=>tellStory('wu'):null,()=>sayK('wu','wu.ask')].map((g,i)=>[g?L[i]||'':'',()=>{ g(); n.talk=performance.now()+9000; menu(); }]).filter(o=>o[0]);
+    if(f==='gate'&&!counter()) npcSay('wu',String(NT('wu.gate',1)).replace(/\{稱呼\}/g,titleFill().稱呼)); else sayK('wu','wu.'+(f==='off'?'leave':f)); menu(); return true; };
+  for(const b of ['yu','huo','xu']) PAIRS.push({a:'wu',b,next:0,i:0});
+  window.__doctor={n,DOC,phase,left}; }
+// {% endraw %}

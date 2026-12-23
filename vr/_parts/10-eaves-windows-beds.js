@@ -138,12 +138,12 @@ const STAFF_WOOD=(()=>{ const w=(c,d,l,seed)=>new THREE.MeshStandardMaterial({ma
       for(const zz of [-(D2/2-.04),D2/2-.04]) box(.016,H2-lg-.1,.02,dark,xx+sx*.004,lg+(H2-lg)/2,zz,g); }
     const hw=Math.abs(Math.sin(yaw))>.5?.22:W2/2+.03, hd=Math.abs(Math.sin(yaw))>.5?W2/2+.03:.22; OB(x-hw,x+hw,z-hd,z+hd); }
   // against the court wall (the one with the window) and the back wall: a bed along each side wall (the gable wall and the
-  // partition), heads to the wall, and between them one long cabinet that both beds can reach. Beds 0–3 are in room 26
+  // partition), heads to the wall, and between them one long cabinet that both beds can reach (against the back wall a dressing table instead, 18k). Beds 0–3 are in room 26
   // (west wing: court wall z≈15.6, back z≈23.6), 4–7 in room 22 (east wing: 4.0, −4.0), its mirror about the axis.
   { const xa=31.87+BW/2, xb=36.46-BW/2, cab=(xb-xa)-BW-.12, L=BL;
     for(const [room,front,back,qi] of [[26,15.6,23.6,1],[22,4.0,-4.0,0]]){ const s=Math.sign(back-front);
       for(const [wallZ,toward] of [[front,s],[back,-s]]){ const zc=wallZ+toward*(L/2+.03), yaw=toward>0?Math.PI:0;
-        bed(xa,zc,yaw,qi); bed(xb,zc,yaw,qi); stand((xa+xb)/2,wallZ+toward*.23,yaw,cab); STANDS.push({x:(xa+xb)/2,z:wallZ+toward*.23,yaw,cab,beds:[BEDS.length-2,BEDS.length-1],room}); } } }
+        bed(xa,zc,yaw,qi); bed(xb,zc,yaw,qi); if(wallZ===back) continue; stand((xa+xb)/2,wallZ+toward*.23,yaw,cab); STANDS.push({x:(xa+xb)/2,z:wallZ+toward*.23,yaw,cab,beds:[BEDS.length-2,BEDS.length-1],room}); } } }
   // the two pages' bedroom, the inner half of the east 前過水 (x 27.24–31.56; the wall and the store room are in 18k): two small beds,
   // heads to the window wall, a long cabinet under the window between them with their lamps and clock
   { const cx=29.4, zw=-4.0, kw=.95, kl=1.95, xa=27.236+.06+kw/2, xb=31.564-.06-kw/2, zc=zw+.03+kl/2;

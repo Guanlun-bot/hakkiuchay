@@ -12,7 +12,7 @@ const PLACES=[
   ['gate',1,P(50.2,9.8)],['well',1,P(44,6.6)],['dine',1,P(39.2,-.6)],['kit',1,P(44,1.2)],['bath',1,P(43.2,18.2)],['wc',1,P(39,21.6)],
   ['r22',1,P(34.4,-1.2),{door:[31.56,36.62,-4.3,4.3],notour:1}],['r26',1,P(34.4,20.8),{door:[31.56,36.62,15.3,23.9],notour:1}],
   ['gt',2,P(29.4,9.8)],['gramo',2,P(32.3,7.15)],['kids',2,P(29.4,-.6),{door:[27.24,31.56,-4.3,4.49],notour:1}],
-  ['court2',3,P(20.4,9.8)],['garden',3,P(18.8,11.4)],['rl',3,P(19.6,0),{notour:1}],['rg',3,P(14.6,-.7),{notour:1}],['rp',3,P(24.6,-.5),{notour:1}],['cls',3,P(23,19.6)],['cine',3,P(14.56,20.5)],['nt',3,P(9.8,9.8)],['prep',3,P(9.8,-.6)],['store',3,P(10.4,20.4),{notour:1}],
+  ['court2',3,P(20.4,9.8)],['garden',3,P(18.8,11.4)],['rl',3,P(19.6,0),{notour:1}],['rg',3,P(14.6,-.7),{notour:1}],['rp',3,P(24.6,-.5),{notour:1}],['cls',3,P(23,19.6)],['cine',3,P(14.56,20.5)],['nt',3,P(9.8,9.8)],['prep',3,P(9.8,-.6)],['store',3,P(10.4,20.4),{notour:1}],['gwc',3,P(9.6,-2.2),{notour:1}],
   ['court3',4,P(.4,9.8)],['lib',4,P(0,0)],['mid3',4,P(0,19.6)],['tea',4,P(-5,19.6)],['wa',4,P(5,19.6)],
   ['zt',4,P(-10.6,9.8)],['dfE',4,P(-11,2.3),{boss:1,notour:1}],['dfB',4,P(-11.4,-.9),{boss:1,notour:1}],['dfW',4,P(-11,19.6),{boss:1,notour:1}],
   ['road',5,P(67,3.8),{notour:1}],['dock',5,P(108,3.8),{notour:1}],
@@ -171,7 +171,7 @@ const FOOD_EXTRA=[];   // the snacks and guest meals add their buttons here
 PANES.food=(pane,boss)=>{ const T=taipeiNow();
   para(pane,`<h4>${esc(HT2('dine.today'))}</h4>`+MEALS.map(M=>{ const o=HOUSE.movr[T.day+M.k]; return `<p>${esc(MEALN[M.k])}　${hhmm(M.at)}<br>${esc(menuOf(T.dow,M.k)||'')}${o?'<span class="meta">　'+esc(HT2('h.f.changed'))+'</span>':''}</p>`; }).join(''));
   for(const f of FOOD_EXTRA) try{ f(pane,boss); }catch(e){ console.warn(e); }
-  blk(pane,HT2('h.f.tea'),[[HT2('h.f.teaMe'),()=>{ teaFetch('chun'); closePanel(); }],[HT2('h.f.teaRoom'),()=>{ errandSay('chun'); doErrand(NPC.chun,[{to:P(10.4,-2.2),face:P(10.4,-4.5),act:'load',dur:5000},{to:()=>NP.tea,act:'unload',dur:5000,on:m=>{ if(near(m,9)) sayK('chun','h.f.teaDone'); }}]); closePanel(); }]]);
+  blk(pane,HT2('h.f.tea'),[[HT2('h.f.teaMe'),()=>{ teaFetch('chun'); closePanel(); }],[HT2('h.f.teaRoom'),()=>{ errandSay('chun'); doErrand(NPC.chun,[{to:P(10.4,-.6),face:P(10.4,-1.4),act:'load',dur:5000},{to:()=>NP.tea,act:'unload',dur:5000,on:m=>{ if(near(m,9)) sayK('chun','h.f.teaDone'); }}]); closePanel(); }]]);
   if(!boss) return; const left=MEALS.filter(M=>M.at>T.min-10), alt=HT2('menu.alt').split(/\n+/).map(s=>s.trim()).filter(Boolean);
   if(left.length&&alt.length){ const d=para(pane,`<h4>${esc(HT2('h.f.change'))}</h4><p><select id="bfm">${left.map(M=>`<option value="${M.k}">${esc(MEALN[M.k])}</option>`).join('')}</select>　<select id="bfd">${alt.map((a,i)=>`<option value="${i}">${esc(a)}</option>`).join('')}</select></p>`);
     blk(pane,'',[[HT2('h.f.set'),()=>{ const k=d.querySelector('#bfm').value, a=alt[+d.querySelector('#bfd').value]; const mo=Object.assign({},HOUSE.movr); for(const x in mo) if(!x.startsWith(T.day)) delete mo[x]; mo[T.day+k]=a; hAct({movr:mo}); sayK('xu','h.f.ok'); bRender(); }],
@@ -214,7 +214,7 @@ setInterval(()=>{ const n=NPC.xu; if(!n||!n.greet) return; if(Date.now()>n.greet
 PANES.guest=(pane)=>{ const on=[...(typeof others!=='undefined'?others.values():[])].map(o=>str(o.p.n,12)||'訪客');
   para(pane,`<p>${on.length?esc(HF('h.gu.on',{名:on.join('、')},0)):esc(HT2('h.gu.on',1))}</p>`);
   blk(pane,'',[[HT2('h.gu.gate'),()=>{ const n=NPC.xu; if(n.lead) leadEnd(false); n.butler=0; closePanel(); npcSay('xu',HF('h.gu.go')); greeted.clear(); doErrand(n,[{to:P(50.6,10.8),face:P(55,9.8),act:'idle',dur:10*60000,on:k=>{ k.greet=Date.now()+10*60000; }}]); }],
-    [HT2('h.gu.tea'),()=>{ errandSay('chun'); doErrand(NPC.chun,[{to:P(10.4,-2.2),face:P(10.4,-4.5),act:'load',dur:5000},{to:()=>NP.tea,act:'unload',dur:5000,on:m=>{ if(near(m,9)) sayK('chun','h.f.teaDone'); }}]); }],
+    [HT2('h.gu.tea'),()=>{ errandSay('chun'); doErrand(NPC.chun,[{to:P(10.4,-.6),face:P(10.4,-1.4),act:'load',dur:5000},{to:()=>NP.tea,act:'unload',dur:5000,on:m=>{ if(near(m,9)) sayK('chun','h.f.teaDone'); }}]); }],
     [HT2('h.gu.tour'),tourStart]]);
   for(const f of GUEST_EXTRA) try{ f(pane); }catch(e){ console.warn(e); } };
 const GUEST_EXTRA=[];

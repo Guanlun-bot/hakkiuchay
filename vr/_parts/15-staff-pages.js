@@ -197,7 +197,7 @@ const TASKS={
   溫書:{spots:[P(0,2.8),P(3,1)],act:'book',dur:60000},
   茶室:{spots:[P(-6.3,20.7),P(-3,19.9)],act:'sweep',dur:40000},
   掃院:{spots:[P(39.2,9.8),P(36.2,5.3),P(20,9.8),P(17,5.3)],act:'sweep',dur:35000},
-  收茶具:{spots:[P(-6.3,20.7),P(10.4,-2.2)],act:'load',dur:15000},
+  收茶具:{spots:[P(-6.3,20.7),P(10.4,-.6)],act:'load',dur:15000},
   上課:{cls:true},
   外出:{out:P(108,3.8)},   // 阿玲 goes down to 渡頭 in the afternoon (out of sight at the river end of the road until she is due back)
   跑腿:{errand:true},
@@ -290,7 +290,7 @@ function renderKidUI(){ const show=window.__entered&&isBoss(); kidUI.style.displ
 setInterval(renderKidUI,1200);
 addEventListener('keydown',e=>{ if(e.repeat||e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'||panel.classList.contains('open')||!window.__entered||!isBoss()) return; const k=e.key.toLowerCase();
   if(k==='f'){ e.preventDefault(); callKid('fu'); } else if(k==='r'){ e.preventDefault(); callKid('lai'); } });
-function teaRun(){ const n=NPC.lai; if(!n.follow) return; n.teaRun=true; say2('lai','lai.teaGo'); n.path=[]; npcGo(n,{x:10.4,z:-2.2},k=>{ npcFace(k,{x:10.4,z:-4.5}); k.act='load'; k.busyUntil=Infinity; setTimeout(()=>{ k.carry=null; k.teaBack=true; k.path=[]; },4000); }); renderKidUI(); }
+function teaRun(){ const n=NPC.lai; if(!n.follow) return; n.teaRun=true; say2('lai','lai.teaGo'); n.path=[]; npcGo(n,{x:10.4,z:-.6},k=>{ npcFace(k,{x:10.4,z:-4.5}); k.act='load'; k.busyUntil=Infinity; setTimeout(()=>{ k.carry=null; k.teaBack=true; k.path=[]; },4000); }); renderKidUI(); }
 // where the followers stand: a step behind, one each side; outside the bath or the toilets; at the pictures, on the front sofa
 const inBath=()=>ME.x>41.85&&ME.x<46.6&&ME.z>15.6&&ME.z<23.6, inWC=()=>ME.x>36.62&&ME.x<41.78&&ME.z>20.9&&ME.z<23.6;
 ZL_ANIM.push(dt=>{ if(!window.__entered) return; const now=Date.now(); const ks=['fu','lai'].map(id=>NPC[id]).filter(n=>n.follow);

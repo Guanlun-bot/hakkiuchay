@@ -37,7 +37,7 @@ const ORDERS={
   he:()=>[[NT('ui.o.sweep'),()=>{ errandSay('he'); const p=nearMe(1.4); doErrand(NPC.he,[{to:p,act:'sweep',dur:30000}]); }]],
   fu:()=>[[NT('ui.o.ink'),()=>{ errandSay('fu'); doErrand(NPC.fu,[{to:P(3,1),face:P(3,-1),act:'write',dur:60000}]); }]],
 };
-function teaFetch(id){ errandSay(id); const back=()=>nearMe(1.0); doErrand(NPC[id],[{to:P(10.4,-2.2),face:P(10.4,-4.5),act:'load',dur:5000},{to:back,face:()=>ME,dur:6000,on:m=>sayK(m.id,id==='lai'?'lai.tea':'chun.served')}]); }
+function teaFetch(id){ errandSay(id); const back=()=>nearMe(1.0); doErrand(NPC[id],[{to:P(10.4,-.6),face:P(10.4,-1.4),act:'load',dur:5000},{to:back,face:()=>ME,dur:6000,on:m=>sayK(m.id,id==='lai'?'lai.tea':'chun.served')}]); }
 // ---- the menu
 function talkMenu(id){ const n=NPC[id], boss=isBoss(), back=[NT('ui.back'),()=>talkMenu(id)], say=k=>npcSay(id,npcLine(k)), c=NS.cake.st;
   const chat=[[NT('ui.today2'),()=>sayK(id,'g.'+id+'.'+slotOf(taipeiNow().min))],[NT('ui.weather'),()=>{ const w=wxOf(); w?sayK(id,'w.'+id+'.'+w):sayK(id,'g.'+id+'.'+slotOf(taipeiNow().min)); }],[NT('ui.story'),()=>tellStory(id)]];

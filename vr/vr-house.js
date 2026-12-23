@@ -40,6 +40,11 @@ $('#today').textContent = `${cnNum(now.getMonth()+1)}月${cnNum(now.getDate())}�
 const canvas = $('#c');
 const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true}); renderer.setClearAlpha(1); renderer.localClippingEnabled=true;   // alpha: a YouTube screen (13y) is a see-through hole onto the player behind the canvas   // seated figures are cut at the hip
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+// lamps: three.js writes the light sum out once for every lamp, 19 times over in every shader, which is slow to compile and to run.
+// None of the point or spot lights casts a shadow or a picture, so a plain loop does the same, and skips the lamps that do not reach.
+{ const cut=(s,n)=>{ const i=s.indexOf('for ( int i = 0; i < '+n+';'), a=s.lastIndexOf('#pragma unroll_loop_start',i), e='#pragma unroll_loop_end', b=s.indexOf(e,i)+e.length, info=n==='NUM_POINT_LIGHTS'?'getPointLightInfo( pointLights[ i ]':'getSpotLightInfo( spotLights[ i ]';
+    return s.slice(0,a)+'for ( int i = 0; i < '+n+'; i ++ ) { '+info+', geometryPosition, directLight ); if ( directLight.visible ) { RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight ); } }'+s.slice(b); };
+  THREE.ShaderChunk.lights_fragment_begin=cut(cut(THREE.ShaderChunk.lights_fragment_begin,'NUM_POINT_LIGHTS'),'NUM_SPOT_LIGHTS'); }
 renderer.setSize(innerWidth, innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -1001,6 +1006,9 @@ const bookIndex = new Map(); // book i -> {caseIdx, x0,x1,y0,y1}
 const caseObjs=[];
 function lum(hex){ const c=new THREE.Color(hex); return .3*c.r+.59*c.g+.11*c.b; }
 
+// Writing at many sizes: the font is always asked for at 20 px and the canvas scaled to the size wanted. Each new font size
+// makes the browser search the hundred-odd pieces of the web font again, and with every spine its own size that took 20 seconds.
+function vtextS(g,weight,str,x,y,fs,maxY,step){ const k=fs/20; g.save(); g.translate(x,y); g.scale(k,k); g.font=F(weight,20); const r=vtext(g,str,0,0,20,(maxY-y)/k,step); g.restore(); return y+(r||0)*k; }
 function drawCase(ci){
   const C=CASES[ci], W=Math.round(1900*S), H=Math.round(W*CH/CW), ppm=W/CW;
   const cv=document.createElement('canvas'); cv.width=W; cv.height=H; const g=cv.getContext('2d');
@@ -1015,16 +1023,16 @@ function drawCase(ci){
   let r=0,x=0.02*ppm; const layout=[];
   for(const it of items){ const w=wOf(it)*k*ppm; if(x+w>W-0.02*ppm){ r++; x=0.02*ppm; if(r>=ROWS){ console.warn('overflow',C.label); break; } }
     const base=(r+1)*rowH-board;
-    if(it.label){ const hh=Math.min(rowH-board-0.03*ppm,0.2*ppm); g.fillStyle='#efe6cf'; g.fillRect(x+1,base-hh,w-2,hh); g.fillStyle='#a8343a'; g.font=F(700,Math.min(w*0.62,26*S)); vtext(g,it.label,x+w/2,base-hh+6*S,Math.min(w*0.62,26*S),base-4*S); }
+    if(it.label){ const hh=Math.min(rowH-board-0.03*ppm,0.2*ppm); g.fillStyle='#efe6cf'; g.fillRect(x+1,base-hh,w-2,hh); g.fillStyle='#a8343a'; vtextS(g,700,it.label,x+w/2,base-hh+6*S,Math.min(w*0.62,26*S),base-4*S); }
     else { const b=BOOKS[it.i], h=hash(b[0]+b[1]); const col=SPINE[h%SPINE.length]; const bh=Math.min(rowH-board-0.025*ppm,(0.19+((h>>>8)%100)/100*0.1)*ppm);
       const y0=base-bh; const gr=g.createLinearGradient(x,0,x+w,0); gr.addColorStop(0,shade(col,-.08)); gr.addColorStop(.35,shade(col,.05)); gr.addColorStop(1,shade(col,-.12)); g.fillStyle=gr; g.fillRect(x,y0,w-1,bh);
       if((h>>>3)%3===0){ g.fillStyle='rgba(0,0,0,.25)'; g.fillRect(x,y0+bh*.06,w-1,bh*.02); g.fillRect(x,y0+bh*.9,w-1,bh*.02); }
       const light=lum(col)>.55; g.fillStyle=light?'#2a2420':(b[6]==='電'?'#e9e1cd':'#f1e3c2');
       const fs=Math.max(8*S,Math.min(w*0.56,24*S));
       if(w>=9*S){ const t=b[0].replace(/\s+/g,' ').trim();
-        if(isCJK(t)){ g.font=F(600,fs); const yEnd=vtext(g,t,x+w/2,y0+fs*.7,fs,y0+bh-(b[1]?fs*2.6:fs*.6));
-          if(b[1] && yEnd<y0+bh-fs*2.2){ g.font=F(400,fs*.62); vtext(g,b[1].split(/[、,，]/)[0],x+w/2,y0+bh-fs*2.1,fs*.62,y0+bh-fs*.2,1.05); } }
-        else { g.save(); g.translate(x+w/2,y0+fs*.5); g.rotate(Math.PI/2); g.font=F(600,fs*.8); g.textBaseline='middle'; g.textAlign='left'; let s=t; const max=bh-fs; while(s.length>1 && g.measureText(s).width>max) s=s.slice(0,-2); if(s!==t) s=s.replace(/\s*$/,'…'); g.fillText(s,0,0); g.restore(); } }
+        if(isCJK(t)){ const yEnd=vtextS(g,600,t,x+w/2,y0+fs*.7,fs,y0+bh-(b[1]?fs*2.6:fs*.6));
+          if(b[1] && yEnd<y0+bh-fs*2.2){ vtextS(g,400,b[1].split(/[、,，]/)[0],x+w/2,y0+bh-fs*2.1,fs*.62,y0+bh-fs*.2,1.05); } }
+        else { g.save(); g.translate(x+w/2,y0+fs*.5); g.rotate(Math.PI/2); g.scale(fs*.04,fs*.04); g.font=F(600,20); g.textBaseline='middle'; g.textAlign='left'; let s=t; const max=(bh-fs)/(fs*.04); while(s.length>1 && g.measureText(s).width>max) s=s.slice(0,-2); if(s!==t) s=s.replace(/\s*$/,'…'); g.fillText(s,0,0); g.restore(); } }
       const rec={ci,x0:x,x1:x+w,y0,y1:base}; layout.push([it.i,rec]); bookIndex.set(it.i,rec); }
     x+=w+0.0012*ppm; }
   for(let rr=0;rr<ROWS;rr++){ g.fillStyle='#4a2e1c'; g.fillRect(0,(rr+1)*rowH-board,W,board); }
@@ -1108,8 +1116,8 @@ const CAB=[{cat:'academic',name:'自反軒',col:'#3e5873',z:0.5},{cat:'study-tal
 const CABW=1.32;
 const postsBy=c=>POSTS.map((p,i)=>[p,i]).filter(([p])=>p.cat===c).sort((a,b)=>b[0].date.localeCompare(a[0].date));
 function bookFront(title,col){ return textCanvas(Math.round(160*S),Math.round(260*S),(g,w,h)=>{ g.fillStyle=col; g.fillRect(0,0,w,h); speck(g,w,h,400,['#000','#fff'],.08);
-  g.fillStyle='#f2ead6'; const sw=w*.34, sx=w*.58; g.fillRect(sx,h*.07,sw,h*.8); g.fillStyle='#2a2420'; const fs=Math.min(sw*.72,22*S); g.font=F(600,fs);
-  vtext(g,title.replace(/[【】]/g,'').replace(/\s/g,''),sx+sw/2,h*.09,fs,h*.86,1.04); }); }
+  g.fillStyle='#f2ead6'; const sw=w*.34, sx=w*.58; g.fillRect(sx,h*.07,sw,h*.8); g.fillStyle='#2a2420'; const fs=Math.min(sw*.72,22*S); 
+  vtextS(g,600,title.replace(/[【】]/g,'').replace(/\s/g,''),sx+sw/2,h*.09,fs,h*.86,1.04); }); }
 function buildCabinets(){ CAB.forEach((c,ci)=>{ const grp=new THREE.Group(); grp.position.set(7.74*roomWidthScale,0,c.z); grp.rotation.y=-Math.PI/2; scene.add(grp);
   const pick={type:'cab',ci}; const wd=CABW,ht=2.35; const perRow=Math.floor((wd-.16)/.21);
   box(0.06,ht,0.5,M.woodDark,-wd/2,ht/2,0,grp,pick); box(0.06,ht,0.5,M.woodDark,wd/2,ht/2,0,grp,pick); box(wd+0.06,0.06,0.5,M.woodDark,0,ht,0,grp,pick); box(wd,0.12,0.5,M.woodDark,0,0.06,0,grp,pick);

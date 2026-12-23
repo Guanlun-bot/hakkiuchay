@@ -247,7 +247,7 @@ button{font-family:var(--f);cursor:pointer}
   </div>
 </div>
 <div id="loading-overlay"><div class="ldoor"><i></i><i></i></div><div class="ltxt" id="ltxt"></div><div class="lbar"><b id="lbar"></b></div></div>
-<script src="look.js?v=1797966908"></script>
+<script src="look.js?v=1797995522"></script>
 <script>
 (()=>{ const K=window.HK_LOOK, LS={get:k=>{ try{ return localStorage.getItem(k); }catch{ return null; } }};
   // texts the back office can change (_data/vr.yml › look); these are the defaults
@@ -382,7 +382,7 @@ configReady.then(()=>{ if(!window.VR_CONFIG||!window.VR_CONFIG.url||window.VR_CO
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <script>
 let houseLoading=false;
-const houseUrl='./vr-house.js?v=1797966908';
+const houseUrl='./vr-house.js?v=1797995522';
 // while the visitor is still at the gate: fetch (not run) three.js and the house, and the writing for the book spines and signs, so 進門 has only the building left to do
 addEventListener('load',()=>{ if(matchMedia('(pointer:coarse) and (hover:none)').matches) return;
   for(const h of ['https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js',houseUrl]){ const l=document.createElement('link'); l.rel='modulepreload'; l.href=h; document.head.append(l); }

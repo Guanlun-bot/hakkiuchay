@@ -63,7 +63,7 @@ function build(look,color,{arms=false}={}){ color=Col(color).lerp(Col(0xa39a8d),
   if(!arms){
     // ---- trunk: an inner layer, or an open outer one over it
     const body=(e,h,b=0)=>[[hip+e+b,h],[lerp(hip,wa,.22)+e+b*.5,(h+1.04)/2],[wa+e*1.2+.01,1.06],[sh-.012+e,1.24],[sh-.004+e,1.335],[sh-.045+e*.7,1.382],[.088+e*.5,1.405],[.056+e*.35,1.425]];
-    lat(body(o.outer?0:ex,o.outer?.84:hem),o.outer?M_(o.inner,.86):top); if(o.outer) lat(body(.02+ex,hem,.006),top,F,o.open);
+    lat(body(o.outer?0:ex,o.outer?(o.skirt?.9:.84):hem),o.outer?M_(o.inner,.86):top); if(o.outer) lat(body(.02+ex,hem,.006),top,F,o.open);
     if(!o.dress) add(new THREE.CylinderGeometry(hip-.012,hip-.001,.12,28),low,0,.862,0).scale.z=dz;
     const fz=y=>{ const e=(o.outer?.02:0)+ex, w=y<1.06?lerp(hip,wa,ss(y,.86,1.06)):lerp(wa,sh-.012,ss(y,1.06,1.24)); return -(w+e+.004)*dz-.004; };
     // ---- collars and fastenings
@@ -98,7 +98,9 @@ function build(look,color,{arms=false}={}){ color=Col(color).lerp(Col(0xa39a8d),
     if(L.h==='douli'){ const cm=mat(0xc3aa74,.95,{side:THREE.DoubleSide}); add(new THREE.ConeGeometry(.27,.15,30,1,true),cm,0,.12,.006,head); }
     // ---- things worn
     if(L.a==='scarf'){ const sm=M_(tint(shade(color,.8),.25),.98); const t=add(new THREE.TorusGeometry(.066,.03,10,24),sm,0,1.425,.002); t.rotation.x=Math.PI/2-.1; t.scale.y=.95; const e=add(new THREE.CapsuleGeometry(.03,.2,4,12),sm,.045,1.27,-(sh+ex)*dz-.012); e.scale.z=.36; e.rotation.z=.05; }
-    if(L.a==='phones'){ const pm=M_(0x33343a,.5); const t=add(new THREE.TorusGeometry(.078,.008,8,24,Math.PI*1.25),pm,0,1.432,.004); t.rotation.set(Math.PI/2+.12,0,-Math.PI*.125); t.scale.x=1.12; for(const s of [-1,1]){ const k=add(new THREE.CylinderGeometry(.03,.03,.02,20),pm,s*.074,1.402,-.066); k.rotation.set(Math.PI/2-.5,0,s*-.35); } }
+    if(L.a==='phones'){ const pm=M_(0x33343a,.5), pad=M_(0x1f2024,.9); if(L.h==='none'){ // over the hair and on the ears; round the neck when there is a hat
+        const hv=(HAIRS[L.hs]||HAIRS.crew).vol+.112; const t=add(new THREE.TorusGeometry(hv+.004,.0065,8,30,Math.PI),pm,0,.004,.008,head); t.scale.z=2; for(const s of [-1,1]){ const x=Math.max(.112,hv-.002); add(new THREE.CylinderGeometry(.031,.031,.018,22),pad,s*x,-.008,.004,head).rotation.z=Math.PI/2; add(new THREE.CylinderGeometry(.028,.031,.014,22),pm,s*(x+.014),-.008,.004,head).rotation.z=-s*Math.PI/2; } }
+      else { const t=add(new THREE.TorusGeometry(.078,.008,8,24,Math.PI*1.25),pm,0,1.432,.004); t.rotation.set(Math.PI/2+.12,0,-Math.PI*.125); for(const s of [-1,1]) add(new THREE.CylinderGeometry(.03,.03,.02,20),pm,s*.074,1.402,-.066).rotation.set(Math.PI/2-.5,0,s*-.35); } }
     const rAt=y=>(y>1.24?sh-.004-Math.max(0,y-1.335)*.95:y>1.06?lerp(wa+.012,sh-.012,(y-1.06)/.18):lerp(hip,wa+.01,(y-.86)/.2))+ex+(o.outer?.026:0)+.006;
     if(L.a==='bag'){ const bm=M_(0xcfc4ad,.95), n=11; for(const bk of [1,-1]) for(let i=0;i<n;i++){ const t=(i+.5)/n, y=1.39-.46*t, a=-.5+2*t, r=rAt(y), s=add(new THREE.BoxGeometry(.02,.058,.004),bm,Math.sin(a)*r,y,-Math.cos(a)*r*dz*bk); s.rotation.order='YXZ'; s.rotation.y=-a*bk*.95; s.rotation.z=.62; } add(new THREE.BoxGeometry(.05,.24,.23),bm,hip+ex+.056+(o.outer?.02:0),.85,.015); }
     if(L.a==='backpack'){ const bm=M_(tint(shade(color,.6),.12),.95), zb=(sh+ex+(o.outer?.02:0))*dz; const b=add(new THREE.CapsuleGeometry(.1,.19,6,18),bm,0,1.17,zb+.055); b.scale.z=.62; const q=add(new THREE.CapsuleGeometry(.07,.06,5,14),M_(tint(shade(color,.6),.2),.95),0,1.09,zb+.105); q.scale.z=.4;
@@ -114,7 +116,9 @@ function build(look,color,{arms=false}={}){ color=Col(color).lerp(Col(0xa39a8d),
     // ---- a skirt or the lower half of a gown: a soft tube carried by both legs (skinned below)
     if(o.skirt){ const NR=11, NA=26, T=.93, B=o.skirt, rest=[], idx=[], m=mat(o.dress?o.top:o.low,.88,{side:THREE.DoubleSide}), flare=o.slim===2?.018:o.slim?.05:.07; for(let j=0;j<=NR;j++) for(let i=0;i<=NA;i++){ const y=lerp(T,B,j/NR), u=(T-y)/(T-B), r=o.dress?hip+ex-.012+.022*ss(u,0,.16)+flare*u:hip-.016+.01*ss(u,.12,.3)+(flare+.012)*u, a=i/NA*TAU; rest.push(Math.sin(a)*r,y,Math.cos(a)*r*(dz+.03*u)); }
       for(let j=0;j<NR;j++) for(let i=0;i<NA;i++){ const p=j*(NA+1)+i, q=p+NA+1; idx.push(p,q,p+1,p+1,q,q+1); }
-      const ge=new THREE.BufferGeometry(); ge.setAttribute('position',new THREE.Float32BufferAttribute(rest,3)); ge.setIndex(idx); ge.computeVertexNormals(); const k=new THREE.Mesh(ge,m); k.castShadow=true; k.frustumCulled=false; H.add(k); P.skirt={k,rest:Float32Array.from(rest)}; }
+      const ge=new THREE.BufferGeometry(); ge.setAttribute('position',new THREE.Float32BufferAttribute(rest,3)); ge.setIndex(idx); ge.computeVertexNormals(); const k=new THREE.Mesh(ge,m); k.castShadow=true; k.frustumCulled=false; H.add(k); P.skirt={k,rest:Float32Array.from(rest)};
+      P.wrap=[]; const wr=p=>{ const w=new THREE.Group(); w.visible=false; p.add(w); P.wrap.push(w); return w; }; for(let i=0;i<2;i++){ const a=wr(P.leg[i]); add(new THREE.CylinderGeometry(.092,.076,.42,18),m,0,-.21,0,a); add(new THREE.SphereGeometry(.076,16,12),m,0,-.42,0,a); if(B<.25){ add(new THREE.CylinderGeometry(.076,.066,.3,18),m,0,-.15,0,wr(P.kn[i])); } }
+      add(new THREE.SphereGeometry(1,24,14),m,0,.875,-.1,wr(H)).scale.set(.24,.075,.2); }
     // the soft patch of shade under someone standing
     const b=new THREE.Mesh(new THREE.PlaneGeometry(.66,.66),blobMat()); b.rotation.x=-Math.PI/2; b.position.y=.012; b.raycast=()=>{}; g.add(b); P.blob=b; }
   // ---- arms: shoulder and elbow pivots; a hand whose fingers close in pairs, and a thumb
@@ -184,7 +188,7 @@ function tick(P,st,dt){ const S=P.s, ez=r=>1-Math.exp(-dt*r), F=P.F, fp=!!st.fp;
       P.H.rotation.y=S.ang; P.H.position.set(sway,0,0);
       for(let i=0;i<2;i++){ const q=ft[i]; if(air>0){ q.up+=air*(i?.16:.07); q.f+=air*(i?.1:-.06); } if(st.fly){ q.f=-.12-.05*i; q.up=.03+.05*i+.015*Math.sin(t*1.3+i); q.tip=-.6; }
         const dn=Math.max(.12,hy-ANK-q.up), D=clamp(Math.hypot(q.f,dn),.16,T1+T2-.0005), kn=Math.acos(clamp((D*D-T1*T1-T2*T2)/(2*T1*T2),-1,1)), h=Math.atan2(q.f,dn)+Math.asin(clamp(T2*Math.sin(kn)/D,-1,1)); P.leg[i].position.y=hy; P.leg[i].rotation.set(h,0,0); P.kn[i].rotation.set(-kn,0,0); P.an[i].rotation.x=kn-h+q.tip; } }
-    else { const fl=st.seat.floor, low=st.seat.low; P.lowSit=low; S.hy=.88; P.H.rotation.y=0; P.H.position.set(0,0,0); S.ang=0;
+    else { const fl=st.seat.floor, low=st.seat.low; P.lowSit=low; P.lowFl=fl; S.hy=.88; P.H.rotation.y=0; P.H.position.set(0,0,0); S.ang=0;
       for(let i=0;i<2;i++){ const s=i?1:-1; P.leg[i].position.y=.88; if(low){ // cross-legged: the knees out to the sides, the shins folded in, one before the other
           a1.set(s*.74,-.1-.1*(1-clamp((.88-fl)/.4,0,1)),-.66).normalize(); a2.set(s*.078,.88,0).addScaledVector(a1,T1); const dn=V(0,-1,.12), q1=frame(a1,dn); out.set(-s*.05,fl+.075+(i?.03:0),i?-.31:-.2).sub(a2).normalize(); const q2=frame(out,dn); P.leg[i].quaternion.copy(q1); P.kn[i].quaternion.copy(q1).invert().multiply(q2); P.an[i].rotation.x=-.5; }
         else { const hipA=1.44, ky=.88-T1*Math.cos(hipA), r=clamp((ky-fl-ANK)/T2,0,1), kn=hipA-Math.acos(r)*.9; P.leg[i].rotation.set(hipA,-s*.09,0,'YXZ'); P.kn[i].rotation.set(-kn,0,0); P.an[i].rotation.x=clamp(kn-hipA,-.6,.6); } } lean=low?.04:.02; }
@@ -245,7 +249,9 @@ function tick(P,st,dt){ const S=P.s, ez=r=>1-Math.exp(-dt*r), F=P.F, fp=!!st.fp;
 // the skirt follows the legs: each point hangs on the thigh and shin of the nearer leg, blended across the middle
 const lm=[new THREE.Matrix4(),new THREE.Matrix4()], km=[new THREE.Matrix4(),new THREE.Matrix4()], a1=V(), a2=V(), out=V();
 function drape(P){ const {k,rest}=P.skirt, p=k.geometry.attributes.position, seat=P.s.sit>.5; for(let i=0;i<2;i++){ P.leg[i].updateMatrix(); P.kn[i].updateMatrix(); lm[i].copy(P.leg[i].matrix); km[i].copy(lm[i]).multiply(P.kn[i].matrix); }
-  const hy=P.leg[0].position.y-.88, sh=seat?(P.lowSit?.45:1):.55; for(let n=0;n<p.count;n++){ const x=rest[n*3], y=rest[n*3+1], z=rest[n*3+2], w=ss(x,-.085,.085), top=ss(y,.76,.92), low=ss(.5-y,-.07,.07)*sh; out.set(0,0,0);
+  // cross-legged, the cloth is wrapped about the legs instead
+  const wrap=seat&&P.lowSit; k.visible=!wrap; for(const w of P.wrap) w.visible=wrap; if(wrap) return;
+  const hy=P.leg[0].position.y-.88, sh=seat?1:.55; for(let n=0;n<p.count;n++){ const x=rest[n*3], y=rest[n*3+1], z=rest[n*3+2], w=ss(x,-.085,.085), top=ss(y,.76,.92), low=ss(.5-y,-.07,.07)*sh; out.set(0,0,0);
     for(let i=0;i<2;i++){ const q=i?w:1-w; if(q<.001) continue; const lx=x-(i?.078:-.078); a1.set(lx,y-.88,z).applyMatrix4(lm[i]); if(low>0){ a2.set(lx,y-.46,z).applyMatrix4(km[i]); a1.lerp(a2,low); } out.addScaledVector(a1,q); }
     p.setXYZ(n,lerp(out.x,x,top),lerp(out.y,y+hy,top),lerp(out.z,z,top)); } p.needsUpdate=true; k.geometry.computeVertexNormals(); }
 

@@ -173,9 +173,11 @@
     if(pm) OB(x-.34,x+.34,z-.34,z+.34); return g; }
   // Boston fern in a basin
 
+  const LIMBS=[];                    // 大樹的枝：[起、中、迄、粗細、層、樹]，給金剛鸚鵡停
   const GYP=[21.2,7.3,-Math.PI/2];   // 觀音像的位置與朝向
   /* 夜裡的燈光：步道燈真的照亮腳邊的石板、草和葉子。只算在這院子的材質上，不佔全宅的點光源；白天為 0，不計算 */
-  const GLAMP=(()=>{ const u={value:0}, path=[]; for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]) for(const [a,sd] of dx?[[1.72,1],[3.52,-1]]:[[2.62,dz]]) path.push([19.6+dx*a+(dz?sd*.63:0),9.8+dz*a+(dx?sd*.63:0),dz?-sd:0,dx?-sd:0]); const up=[[GYP[0]-.95,.08,GYP[1]-.3],[GYP[0]-.95,.08,GYP[1]+.3]];
+  const GLAMP=(()=>{ const u={value:0}, path=[]; for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]) for(const [a,sd] of dx?[[1.72,1],[3.52,-1]]:[[2.62,dz]]) path.push([19.6+dx*a+(dz?sd*.63:0),9.8+dz*a+(dx?sd*.63:0),dz?-sd:0,dx?-sd:0]); const up=[[GYP[0]-.95,.08,GYP[1]-.3],[GYP[0]-.95,.08,GYP[1]+.3],[17.35,.46,12.35],[15.25,.44,12.25],[16.15,.42,12.45]];   // 觀音前兩盞；池裡三盞，照山石和瀑布
+   
     const f=v=>v.toFixed(3), P=path.map(([x,z,a,b])=>`gL+=gPath(vec3(${f(x+a*.05)},.175,${f(z+b*.05)}),vec2(${f(a)},${f(b)}),gN);`).join('')+up.map(([x,y,z])=>`gL+=gUp(vec3(${f(x)},${f(y)},${f(z)}),gN);`).join('');
     const hook=sh=>{ sh.uniforms.uGL=u; sh.vertexShader='varying vec3 vGP;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvGP=(modelMatrix*vec4(transformed,1.)).xyz;');
       sh.fragmentShader=`uniform float uGL; varying vec3 vGP;
@@ -250,7 +252,7 @@
         for(let k=0;k<900;k++){ const v=Rr(); g.fillStyle=v<.42?`rgba(98,97,88,${.06+Rr()*.13})`:v<.85?`rgba(206,202,186,${.07+Rr()*.16})`:`rgba(164,126,84,${.05+Rr()*.12})`; g.beginPath(); g.ellipse(Rr()*w,Rr()*h,6+Rr()*30,4+Rr()*18,(Rr()-.5)*.8,0,7); g.fill(); }
         for(let k=0;k<150;k++){ const x=Rr()*w, y=Rr()*h, l=40+Rr()*180, a=.08+Rr()*.22; const gr=g.createLinearGradient(0,y,0,y+l); gr.addColorStop(0,`rgba(52,54,48,${a})`); gr.addColorStop(1,'rgba(52,54,48,0)'); g.fillStyle=gr; g.fillRect(x,y,2+Rr()*9,l); }
         for(let k=0;k<70;k++){ g.strokeStyle=`rgba(48,48,42,${.25+Rr()*.35})`; g.lineWidth=.8+Rr()*2; g.beginPath(); let x=Rr()*w, y=Rr()*h; const flat=Rr()<.45; g.moveTo(x,y); for(let q=0;q<6;q++){ x+=flat?12+Rr()*20:(Rr()-.5)*18; y+=flat?(Rr()-.5)*8:9+Rr()*18; g.lineTo(x,y); } g.stroke(); } });
-      limeM=std(limeTex,1,1,{roughness:.96}); const notchM=M(0x4a4a40,.55), holeM=new THREE.MeshBasicMaterial({map:ctex(128,128,(g,w,h)=>{ g.clearRect(0,0,w,h); const Rr=(k=>()=>(k=(k*48271)%2147483647)/2147483647)(29); for(let i=0;i<26;i++){ const a=Rr()*6.28, q=Rr()*17, x=64+Math.cos(a)*q, y=66+Math.sin(a)*q*1.2, r=16+Rr()*16, gr=g.createRadialGradient(x,y,r*.25,x,y,r); gr.addColorStop(0,'rgba(20,20,15,.42)'); gr.addColorStop(1,'rgba(30,29,22,0)'); g.fillStyle=gr; g.fillRect(0,0,w,h); } }),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+      limeM=GLAMP.on(std(limeTex,1,1,{roughness:.96})); const notchM=GLAMP.on(M(0x4a4a40,.55).clone()), holeM=new THREE.MeshBasicMaterial({map:ctex(128,128,(g,w,h)=>{ g.clearRect(0,0,w,h); const Rr=(k=>()=>(k=(k*48271)%2147483647)/2147483647)(29); for(let i=0;i<26;i++){ const a=Rr()*6.28, q=Rr()*17, x=64+Math.cos(a)*q, y=66+Math.sin(a)*q*1.2, r=16+Rr()*16, gr=g.createRadialGradient(x,y,r*.25,x,y,r); gr.addColorStop(0,'rgba(20,20,15,.42)'); gr.addColorStop(1,'rgba(30,29,22,0)'); g.fillStyle=gr; g.fillRect(0,0,w,h); } }),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
 
       // a limestone tower: near-vertical sides, a wave-cut notch at the waterline, a broken rounded top; at(angle,u) gives a point on its face
       const tower=(x,z,h,r,o={})=>{ const s=[0,1,2,3,4].map(()=>rnd()*6.28), lean=o.lean||[0,0], sx=o.sx||1, sz=o.sz||1, ry=o.ry||0, y0=P.wy-.3, H1=h+.3;
@@ -360,7 +362,7 @@
     // the water deepens toward the middle; a dark band on the inside of the basin at the waterline
     { const d=new THREE.Mesh(new THREE.CircleGeometry(1,28),new THREE.MeshBasicMaterial({color:0x14201b,transparent:true,opacity:.55,depthWrite:false})); d.rotation.x=-Math.PI/2; d.scale.set(1.25,1.15,1); d.position.set(cx,.07,cz-.15); scene.add(d);
         }
-    water.material.color.setHex(0x3f5f52); water.material.opacity=.6;
+    water.material.color.setHex(0x3f5f52); water.material.opacity=.46;
 
     /* ---- the waterfall: out of the cave on the main peak, three drops down the front, into the open water.
        each drop is two sheets of streaked water scrolling at different speeds, a white lip where it breaks over the edge,
@@ -421,20 +423,9 @@
     const outIsland=(x,z,m=.14)=>{ for(const I of ISLES) if(((x-I.x)/(I.rx+m))**2+((z-I.z)/(I.rz+m))**2<1){ const a=Math.atan2((z-I.z)/(I.rz+m),(x-I.x)/(I.rx+m)); x=I.x+Math.cos(a)*(I.rx+m+.01); z=I.z+Math.sin(a)*(I.rz+m+.01); } { const dx=x-POND.x, dz=z-POND.z, d=Math.hypot(dx,dz), q=pondR(Math.atan2(dz,dx))-.2; if(d>q){ x=POND.x+dx/d*q; z=POND.z+dz/d*q; } } return [x,z]; };
     const clampW=(x,z)=>outIsland(Math.min(IN.x1,Math.max(IN.x0,x)),Math.min(IN.z1,Math.max(IN.z0,z)));
     const ringPt=()=>{ for(;;){ const x=IN.x0+rnd()*(IN.x1-IN.x0), z=IN.z0+rnd()*(IN.z1-IN.z0); if(!inIsland(x,z,.2)&&(Math.hypot(x-POND.x,z-POND.z)<pondR(Math.atan2(z-POND.z,x-POND.x))-.25)) return [x,z]; } };
-    const koiTex=(base,spots,seed)=>ctex(128,64,(g,w,h)=>{ g.fillStyle=base; g.fillRect(0,0,w,h); const Rr=(k=>()=>(k=(k*48271)%2147483647)/2147483647)(seed);
-      for(const [c,n,sz] of spots) for(let i=0;i<n;i++){ g.fillStyle=c; g.beginPath(); g.ellipse(10+Rr()*(w-30),h*(.15+Rr()*.5),sz*(.6+Rr()*.8),sz*(.5+Rr()*.6),Rr()*3,0,Math.PI*2); g.fill(); }
-      if(base==='#7d8c95'){ g.strokeStyle='rgba(30,40,50,.45)'; for(let x=0;x<w;x+=6){ for(let y=4;y<h*.6;y+=6){ g.beginPath(); g.arc(x+(y%12?3:0),y,3,0,Math.PI); g.stroke(); } } }   // 淺黃's net of scales
-      g.fillStyle='rgba(255,255,255,.18)'; g.fillRect(0,h*.75,w,h*.25); });
-    const KOI=[['#f4f1ea',[['#d2381e',4,11]]],['#f4f1ea',[['#d2381e',3,10],['#1c1a18',4,5]]],['#1d1b19',[['#d2381e',3,9],['#f1eee6',3,7]]],['#e8b53a',[]],['#e46a1f',[['#f6d6a8',2,6]]],['#dcdad3',[]],['#7d8c95',[['#c8502a',2,8]]]];
-    const mouthM=new THREE.MeshStandardMaterial({color:0x3a2622,roughness:.6});
-    const fish=KOI.map(([b,s],i)=>{ const g=new THREE.Group(), mat=new THREE.MeshStandardMaterial({map:koiTex(b,s,i*31+7),roughness:.35,metalness:b==='#dcdad3'||b==='#e8b53a'?.35:.05});
-      const body=new THREE.Mesh(new THREE.SphereGeometry(.05,16,10),mat); body.scale.set(3.2,.85,1.05); body.userData={type:'koi',fish:i}; g.add(body); pickables.push(body);
-      const finM=new THREE.MeshStandardMaterial({color:b==='#1d1b19'?0x2a2826:0xf0e6da,roughness:.5,transparent:true,opacity:.75,side:THREE.DoubleSide});
-      const tail=new THREE.Group(); tail.position.x=.15; g.add(tail); const tf=new THREE.Mesh(new THREE.CircleGeometry(.055,12,-.9,1.8),finM); tf.rotation.y=Math.PI/2; tf.rotation.x=Math.PI/2; tf.position.x=.04; tail.add(tf);
-      const pecs=[-1,1].map(sd=>{ const pf=new THREE.Mesh(new THREE.CircleGeometry(.03,8,0,1.6),finM); pf.position.set(-.06,-.02,sd*.05); pf.rotation.x=-Math.PI/2; pf.rotation.z=sd>0?Math.PI*.9:-.2; g.add(pf); return pf; });
-      const mouth=new THREE.Mesh(new THREE.CylinderGeometry(.011,.013,.012,10,1,true),mouthM); mouth.rotation.z=Math.PI/2; mouth.position.x=-.158; g.add(mouth);
-      const sc=.9+((i*37)%5)*.12; g.scale.setScalar(sc); scene.add(g); ZL_DYN.push(g);
-      const [x,z]=ringPt(); return {g,tail,mouth,pecs,x,z,h:rnd()*6.28,sp:.12,tx:x,tz:z,y:.2+((i*13)%3)*.03,cy:.22,pitch:0,ph:rnd()*6,pause:0,eat:0,lazy:i===2||i===5,join:i*.7+rnd()*1.2,rip:0}; });
+    const fish=[0,1,2,3,4,5,6].map(i=>{ const K=KOI.make(i), g=K.g; K.body.userData={type:'koi',fish:i}; pickables.push(K.body);
+      const L=.40+((i*37)%5)*.022; g.scale.setScalar(L); g.rotation.order='YZX'; scene.add(g); ZL_DYN.push(g);
+      const [x,z]=ringPt(); return {g,U:K.U,M:K.body.material,L,x,z,h:rnd()*6.28,w:0,sp:.1,tx:x,tz:z,y:.24,cy:.24,deep:.225+((i*13)%4)*.017,pitch:0,roll:0,ph:rnd()*6,amp:.05,beat:0,rest:0,pause:0,eat:0,lazy:i===2||i===5,join:i*.7+rnd()*1.2,rip:0,mate:i%3===1?i-1:-1}; });
     const FEED={until:0,pellets:[]}; const pelM=M(0x9a6a3a,.8);
     const MOOD={beg:0,begX:0,begZ:0,scare:0,calm:0};
     window.__koiAct=(u,hit)=>{ const p=hit&&hit.point;
@@ -449,9 +440,7 @@
     addEventListener('pointerdown',()=>{ try{ actx&&actx.resume(); }catch{} },true);
 
     // night: a warm light hidden at the waterline washing up the rocks, one on the falling water, and a soft glow under the water so the koi show
-    const up=new THREE.SpotLight(0xffd29a,0,4.5,.75,.6,1.5); up.position.set(17.6,P.wy+.08,12.1); up.target.position.set(16.1,P.wy+.9,13.8); scene.add(up); scene.add(up.target);
-    const up2=new THREE.SpotLight(0xffe2b8,0,3.5,.6,.6,1.5); up2.position.set(15.2,P.wy+.06,12.2); up2.target.position.set(15.7,P.wy+.6,13.6); scene.add(up2); scene.add(up2.target);
-    const fallL=new THREE.SpotLight(0xf2f8ff,0,2.5,.4,.5,1.5); fallL.position.set(WF.x+.15,P.wy+.06,12.4); fallL.target.position.set(WF.x,P.wy+.45,13.3); scene.add(fallL); scene.add(fallL.target);
+    // （水邊往上照山石的三盞燈在 GLAMP 裡算。這裡不要用 SpotLight，也不要切換燈的 visible：場景裡的燈數一變，全宅的材質都要重編一次，走進院子就卡住）
     const under=new THREE.PointLight(0xbfe6dc,0,2.8,1.6); under.position.set(16.45,P.wy-.2,12.4); scene.add(under);
     const glowM=new THREE.MeshBasicMaterial({color:0x9fd2c4,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending});
     const glow=new THREE.Mesh(pondG(),glowM); glow.rotation.x=-Math.PI/2; glow.position.set(cx,.08,cz); scene.add(glow); ZL_DYN.push(glow);
@@ -481,25 +470,36 @@
         else if(feeding){ let best=null, bd=9; for(const q of FEED.pellets){ const d=Math.hypot(q.m.position.x-f.x,q.m.position.z-f.z); if(d<bd){ bd=d; best=q; } }
           if(best){ f.tx=best.m.position.x; f.tz=best.m.position.z; surf=bd<.35; if(bd<.07){ scene.remove(best.m); FEED.pellets.splice(FEED.pellets.indexOf(best),1); ripple(best.m.position.x,best.m.position.z,.07,.55,1.2); f.eat=.5; } } }
         else if(begging&&!f.lazy&&now-MOOD.beg>f.join*1000){ const off=(i-3)*.13; [f.tx,f.tz]=clampW(MOOD.begX+(Math.abs(MOOD.begX-IN.x0)<.05||Math.abs(MOOD.begX-IN.x1)<.05?0:off),MOOD.begZ+(Math.abs(MOOD.begZ-IN.z0)<.05||Math.abs(MOOD.begZ-IN.z1)<.05?0:off)); surf=Math.hypot(f.tx-f.x,f.tz-f.z)<.3; }
-        else { f.cy=.2+((i*13)%3)*.03; if(Math.hypot(f.tx-f.x,f.tz-f.z)<.15){ if(f.pause<=0&&rnd()<.3) f.pause=1+rnd()*3; [f.tx,f.tz]=ringPt(); } }
-        if(surf) f.cy=P.wy-.04; else if(!scared&&(feeding||begging)) f.cy=.26;
+        else { f.cy=f.deep; if(Math.hypot(f.tx-f.x,f.tz-f.z)<.3){ if(f.pause<=0&&rnd()<.35) f.pause=2+rnd()*5; [f.tx,f.tz]=ringPt(); } }
+        if(surf) f.cy=P.wy-.055; else if(!scared&&(feeding||begging)) f.cy=.27;
         if(f.pause>0) f.pause-=dt; if(f.eat>0) f.eat-=dt;
-        // steer: towards the target, round the island, apart from the others
+        // 方向：朝目標去，先看前面半個身長有沒有石頭或岸，提早繞開；彼此留一點距離，偶爾跟著同伴游
         let ax=f.tx-f.x, az=f.tz-f.z; const ad=Math.hypot(ax,az)||1; ax/=ad; az/=ad;
-        for(const I of ISLES){ const ix=f.x-I.x, iz=f.z-I.z, ie=(ix/(I.rx+.25))**2+(iz/(I.rz+.25))**2; if(ie<1.6){ const n=Math.hypot(ix,iz)||1, w=(1.6-ie)*1.4; ax+=ix/n*w; az+=iz/n*w; } }
-        for(const o of fish){ if(o===f) continue; const dx=f.x-o.x, dz=f.z-o.z, d=Math.hypot(dx,dz); if(d<.16&&d>0){ ax+=dx/d*(.16-d)*6; az+=dz/d*(.16-d)*6; } }
-        const want=Math.atan2(az,ax); let dh=want-f.h; dh=Math.atan2(Math.sin(dh),Math.cos(dh)); f.h+=dh*Math.min(1,dt*(scared?4.5:feeding?3.2:1.5));
-        const arrived=Math.hypot(f.tx-f.x,f.tz-f.z)<(surf?.06:.1);
-        const tsp=scared?.95:f.pause>0?.02:(feeding||begging)?(arrived?.03:.38):.13+.05*Math.sin(f.ph+k/2.3); f.sp+=(tsp-f.sp)*Math.min(1,dt*(scared?4:1.5));
-        let nx=f.x+Math.cos(f.h)*f.sp*dt, nz=f.z+Math.sin(f.h)*f.sp*dt; [nx,nz]=outIsland(Math.min(IN.x1+.06,Math.max(IN.x0-.06,nx)),Math.min(IN.z1+.06,Math.max(IN.z0-.06,nz)),.1); f.x=nx; f.z=nz;
-        f.y+=(f.cy-f.y)*Math.min(1,dt*(scared?3:1.2)); const tp=surf?.32:0; f.pitch+=(tp-f.pitch)*Math.min(1,dt*2);
-        f.ph+=dt*(3+f.sp*22); f.g.position.set(f.x,f.y,f.z); f.g.rotation.set(0,-f.h+Math.PI,-f.pitch); f.tail.rotation.y=Math.sin(f.ph)*(.22+f.sp*1.6);
-        for(const [j,pf] of f.pecs.entries()) pf.rotation.y=Math.sin(f.ph*.5+j)*.3;
+        const hx=Math.cos(f.h), hz=Math.sin(f.h), ahead=f.L*.55+f.sp*.7, px=f.x+hx*ahead, pz=f.z+hz*ahead;
+        for(const I of ISLES){ const ix=px-I.x, iz=pz-I.z, ie=(ix/(I.rx+.16))**2+(iz/(I.rz+.16))**2; if(ie<1.5){ const side=Math.sign(hx*(f.z-I.z)-hz*(f.x-I.x))||1, w=(1.5-ie)*1.9; ax+=-hz*side*w; az+=hx*side*w; } }
+        { const dx=px-POND.x, dz=pz-POND.z, d=Math.hypot(dx,dz), q=pondR(Math.atan2(dz,dx))-.16; if(!surf&&d>q){ const side=Math.sign(-hz*-dx+hx*-dz)||1, w=Math.min(1.6,(d-q)*7); ax+=-dx/d*w*.8-hz*side*w*.6; az+=-dz/d*w*.8+hx*side*w*.6; } }
+        for(const o of fish){ if(o===f) continue; const dx=f.x-o.x, dz=f.z-o.z, d=Math.hypot(dx,dz), m=surf?.13:.24; if(d<m&&d>0){ ax+=dx/d*(m-d)*5; az+=dz/d*(m-d)*5; } }
+        if(!scared&&!feeding&&!begging&&f.mate>=0){ const o=fish[f.mate], d=Math.hypot(o.x-f.x,o.z-f.z); if(d<1.3){ ax+=Math.cos(o.h)*.7; az+=Math.sin(o.h)*.7; } }
+        // 轉彎：角速度慢慢加上去，停著的時候轉得慢，身體跟著彎成弧
+        let dh=Math.atan2(az,ax)-f.h; dh=Math.atan2(Math.sin(dh),Math.cos(dh)); const wm=scared?4.6:feeding?2.4:.45+Math.min(1,f.sp*4)*1.0; f.w+=(Math.max(-wm,Math.min(wm,dh*(scared?5:2.1)))-f.w)*Math.min(1,dt*(scared?9:3.2)); f.h+=f.w*dt;
+        // 前進：擺幾下尾巴，再順著水滑一段；速度是推力和水阻的結果
+        const near2=Math.hypot(f.tx-f.x,f.tz-f.z), arrived=near2<(surf?f.L*.34:.12), hurry=feeding||begging;
+        if((f.beat-=dt)<0&&(f.rest-=dt)<0){ f.beat=.9+rnd()*1.5; f.rest=hurry?.1+rnd()*.3:.6+rnd()*2.4; f.push=.75+rnd()*.5; }
+        const go=scared?1:f.pause>0||arrived?0:f.beat>0?1:0, want=scared?.17:go*(hurry?.105:.062)*(f.push||1)+(go?0:.014)+Math.min(.03,Math.abs(f.w)*.02);
+        f.amp+=(want-f.amp)*Math.min(1,dt*(want>f.amp?3.4:1.5)); const thrust=scared?3.4:go*(hurry?.52:.17)*(f.push||1), brake=arrived?2.6:.75; f.sp=Math.max(.004,f.sp+(thrust-f.sp*brake-f.sp*f.sp*1.7)*dt);
+        f.ph=(f.ph+dt*(1.7+f.amp*62+f.sp*5))%(Math.PI*4);
+        let nx=f.x+Math.cos(f.h)*f.sp*dt, nz=f.z+Math.sin(f.h)*f.sp*dt; [nx,nz]=outIsland(nx,nz,.1); const mv=Math.hypot(nx-f.x,nz-f.z); if(mv<f.sp*dt*.6) f.sp*=1-Math.min(1,dt*3); f.x=nx; f.z=nz;
+        // 深淺：慢慢浮沉，往上游時頭先抬起來
+        const oy=f.y; f.y+=(f.cy+(surf?0:.012*Math.sin(k*.35+i*1.9))-f.y)*Math.min(1,dt*(scared?3:.9)); const tp=surf?.36:Math.max(-.3,Math.min(.3,(f.y-oy)/Math.max(dt,.001)*1.6)); f.pitch+=(tp-f.pitch)*Math.min(1,dt*2);
+        f.roll+=(Math.max(-.22,Math.min(.22,f.w*.12))-f.roll)*Math.min(1,dt*3);
+        f.g.position.set(f.x,f.y,f.z); f.g.rotation.set(f.roll,-f.h+Math.PI,-f.pitch);
+        // 快游時胸鰭貼著身體，慢下來張開、輕輕划水
+        const U=f.U, fold=Math.max(0,Math.min(1,(f.sp-.1)*3.2)); U.uPh.value=f.ph; U.uAmp.value=f.amp; U.uBend.value+=(Math.max(-1,Math.min(1,-f.w*.55))-U.uBend.value)*Math.min(1,dt*5); U.uFold.value+=(fold-U.uFold.value)*Math.min(1,dt*3); U.uFlap.value=(1-fold)*(.26*Math.sin(k*2.3+i*1.3)+.08*Math.sin(k*3.7+i));
         // the mouth opens and shuts at the surface, and each gulp leaves a ring
-        const gulp=surf&&f.y>P.wy-.07; f.mouth.scale.set(1,gulp?1+.9*Math.max(0,Math.sin(k*7+i)):1,1);
-        if(gulp&&(f.rip-=dt)<=0){ f.rip=.6+rnd()*.5; const hx=f.x+Math.cos(f.h)*.14*f.g.scale.x, hz=f.z+Math.sin(f.h)*.14*f.g.scale.x; ripple(hx,hz,.05,.45,1.1); }
+        const gulp=surf&&f.y>P.wy-.09; U.uMouth.value=gulp?Math.max(0,Math.sin(k*6.2+i*1.7)):.12*Math.max(0,Math.sin(k*1.5+i));
+        if(gulp&&(f.rip-=dt)<=0){ f.rip=.8+rnd()*.7; const mx=f.x+Math.cos(f.h)*.4*f.L, mz=f.z+Math.sin(f.h)*.4*f.L; ripple(mx,mz,.045,.42,1.2); }
       });
-      const nk=nightK(); up.intensity=3*nk; up2.intensity=1.6*nk; fallL.intensity=2.2*nk; under.intensity=1.6*nk*(1+.08*Math.sin(now/900)); glowM.opacity=.22*nk; up.visible=up2.visible=fallL.visible=under.visible=nk>0; });
+      const nk=nightK(); under.intensity=1.6*nk*(1+.08*Math.sin(now/900)); glowM.opacity=.22*nk; for(const f of fish) f.M.emissiveIntensity=.16*nk; });   // 夜裡魚身透一點光，看得見
     /* ---- 會動、隨季節變的東西：風吹植物擺動；水面漂幾片落葉或花瓣（秋冬青楓紅葉、五到七月六月雪的白花瓣、其他時候兩三片黃綠葉）；
        五到九月白天一隻蜻蜓在睡蓮和石菖蒲上停停飛飛；白天偶爾一隻白頭翁飛來池邊喝水，有人靠近或跑過就飛走；
        環境聲（瀏覽器內合成，只在院子裡聽得到）：白天鳥叫、五到十月夜裡蟲鳴、風大時竹葉松濤。 */
@@ -792,7 +792,7 @@
       OB(23.3,24.95,4.2,5.5); OB(23.6,24.95,14.0,15.4); }
     /* ---- 高過屋簷的大樹：先分岔在頭上，人從樹下走；葉子一團團長在枝梢 */
     { const bigTree=(X,Z,o)=>{ const g=group(X,0,Z,0), tips=[], bark=o.bark;
-        const go=(p,d,l,r,n)=>{ const q=p.clone().addScaledVector(d,l), b=p.clone().lerp(q,.5).add(V3((rnd()-.5)*l*.2,(rnd()-.3)*l*.08,(rnd()-.5)*l*.2)); limb([p.toArray(),b.toArray(),q.toArray()],r,r*.68,bark,g,n>2?12:7); if(n<=1) tips.push(q); if(n<=0) return;
+        const go=(p,d,l,r,n)=>{ const q=p.clone().addScaledVector(d,l), b=p.clone().lerp(q,.5).add(V3((rnd()-.5)*l*.2,(rnd()-.3)*l*.08,(rnd()-.5)*l*.2)); limb([p.toArray(),b.toArray(),q.toArray()],r,r*.68,bark,g,n>2?12:7); if(n<o.n) LIMBS.push([V3(X+p.x,p.y,Z+p.z),V3(X+b.x,b.y,Z+b.z),V3(X+q.x,q.y,Z+q.z),r,n,o.k]); if(n<=1) tips.push(q); if(n<=0) return;
           const m=n===o.n?4:n===1?2:3, a0=rnd()*6.28; for(let i=0;i<m;i++){ const a=a0+i/m*6.28+(rnd()-.5)*.6; go(q,d.clone().multiplyScalar(o.up).add(V3(Math.cos(a)*o.out,.22,Math.sin(a)*o.out)).normalize(),l*(n===o.n?.5:.68)*(.85+rnd()*.3),r*.62,n-1); } };
         go(V3(0,-.05,0),V3(o.lean[0],1,o.lean[1]).normalize(),o.fork,o.r,o.n); for(let i=0;i<6;i++){ const a=i*1.05+rnd()*.4; limb([[0,.3,0],[Math.cos(a)*o.r*1.5,.08,Math.sin(a)*o.r*1.5],[Math.cos(a)*o.r*2.8,-.03,Math.sin(a)*o.r*2.8]],o.r*.45,o.r*.12,bark,g,7); }
         for(const q of tips) mass(o.leaf,X+q.x,q.y+.05,Z+q.z,o.tuft*(.85+rnd()*.3),o.tuft*.62,o.leaves,o.size); OB(X-o.r-.05,X+o.r+.05,Z-o.r-.05,Z+o.r+.05); touch(X,1.3,Z,o.r+.1,2.6,o.k); };
@@ -884,7 +884,7 @@
     {p:{x:19.9,z:11.5},f:{x:21.45,z:11.65},act:'prune',k:'penjing'},         // 石座上的老樹
     {p:{x:22.5,z:9.5},f:{x:22.55,z:8.42},act:'water',k:'yard'},              // 蘇鐵
     {p:{x:24.2,z:10.05},f:{x:24.5,z:12.3},act:'water'}];
-  window.__GARDEN={POOL};
+  window.__GARDEN={POOL,LIMBS};
 
   /* ---------- click texts (the back office can override them: texts › vg*) ---------- */
   for(const [key,title,body] of [

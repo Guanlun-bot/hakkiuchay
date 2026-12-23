@@ -274,7 +274,7 @@ const CIN={x0:12.24,x1:16.88,z0:15.6,z1:23.6,xc:14.56,rz:17.6,sz:17.9,rh:.45,sh:
     {c:0xf4f2ec,k:'box'},{c:0xf0e6f0,k:'bottle',cap:0xd04a7a},{c:0xff5a3a,k:'bottle',cap:0xe02a2a},{c:0xefe6d2,k:'box'},{c:0xe0d0a8,k:'box'},{c:0xf0961e,k:'box'},{c:0xd6e8a0,k:'box'},{c:0xb7c98a,k:'can'},{c:0x6ab0e0,k:'bottle',cap:0x2050a0},{c:0xd8eef8,k:'bottle',glass:true,cap:0x3a7ad0}],
   DRINK0:[{c:0x8a5a2b,k:'can'},{c:0x5a3a1c,k:'bottle',glass:true,cap:0xc8a040},{c:0x3a1f14,k:'can'},{c:0x7fb6d8,k:'bottle',glass:true,cap:0x2a6ad0},{c:0xc9952e,k:'bottle',glass:true,cap:0xe0e0e0},
     {c:0x9fb54a,k:'bottle',glass:true,cap:0x3f8a3a},{c:0xf0961e,k:'box'},{c:0xb7c98a,k:'can'},{c:0xf2eee4,k:'box'},{c:0xd8eef8,k:'bottle',glass:true,cap:0x3a7ad0}]};
-function floorY(x,z){ if(z>GARDEN.wall-GARDEN.dz-.4&&z<ZP.front+.01&&x>GARDEN.dx0&&x<GARDEN.dx1){ const f=GARDEN.wall-GARDEN.dz, t=GARDEN.step; if(z>f) return GARDEN.h; if(x>t.x0&&x<t.x1&&z>f-t.d-.03) return t.h; } if(window.__caveFloor){ const y=window.__caveFloor(x,z); if(y!=null) return y; } if(typeof TWP!=='undefined'&&TWP.floorY){ const y=TWP.floorY(x,z); if(y!=null) return y; } if(x>CIN.x0&&x<CIN.x1&&z>CIN.z0&&z<CIN.sz) return z<CIN.rz?CIN.rh:CIN.sh; if(x>CLS_PLAT.x0&&x<CLS_PLAT.x1&&z>CLS_PLAT.z0&&z<CLS_PLAT.z1) return CLS_PLAT.h; return (x>TATAMI.x0&&x<TATAMI.x1&&z>TATAMI.z0&&z<TATAMI.z1)?TATAMI.h:0; }
+function floorY(x,z){ if(window.__caveFloor){ const y=window.__caveFloor(x,z); if(y!=null) return y; } if(typeof TWP!=='undefined'&&TWP.floorY){ const y=TWP.floorY(x,z); if(y!=null) return y; } if(x>CIN.x0&&x<CIN.x1&&z>CIN.z0&&z<CIN.sz) return z<CIN.rz?CIN.rh:CIN.sh; if(x>CLS_PLAT.x0&&x<CLS_PLAT.x1&&z>CLS_PLAT.z0&&z<CLS_PLAT.z1) return CLS_PLAT.h; return (x>TATAMI.x0&&x<TATAMI.x1&&z>TATAMI.z0&&z<TATAMI.z1)?TATAMI.h:0; }
 const IRS=ZP.irori, IY=JR.rise;
 const TXu=(ux)=>JR.tat.x1-ux*JR.u, TZu=(uz)=>JR.tat.z1-uz*JR.u-(uz>5?JR.SK:0);
 const IRC={x:TXu(2.5), z:TZu(6.5)};   // the middle of the 次の間
@@ -368,23 +368,16 @@ const IRC={x:TXu(2.5), z:TZu(6.5)};   // the middle of the 次の間
     pane(0,-.016); pane(3,-.016); const mv=[[1,-1],[2,1]].map(([i,dir])=>{ const pv=pane(i,.016); ZL_DYN.push(pv); return {pv,i,dir}; });
     DOORS.Z2={leaves:mv,bar:null,open:true,k:1,barK:0,slide:true,pose(d){ d.barK=0; for(const {pv,i,dir} of d.leaves) pv.position.x=x0+w*(i+.5+dir*d.k*.98); }}; DOORS.Z2.pose(DOORS.Z2);
     DOOR_BLOCKS.push({key:'Z2',x0:x0+w,x1:x1-w,z0:zK-.05,z1:zK+.05}); OB(xs,x0+w-.02,zK-.04,zK+.04); OB(x1-w+.02,xw,zK-.04,zK+.04); }
-  // ---- the wall to the court: two full-height shoji (door key Z3) that both slide away to the west along the inside of the wall, and a veranda outside
-  { const {x0,x1}=GARDEN, z=zF+.05, w=(x1-x0)/2, pick={type:'door',key:'Z3'}, X=(a,b,h,d,m,y,zz)=>box(b-a,h,d,m,(a+b)/2,y,zz);
-    X(xs,x0,nag-R,.03,tsuchi,(R+nag)/2,z-.02); earth(xw-x1,nag-R,.03,(x1+xw)/2,(R+nag)/2,z-.02);
-    X(xs,xw,CEIL-nag+.05,.03,kokabe,(nag+CEIL+.05)/2,z-.02);
-    const pv=[0,1].map(i=>{ const m=new THREE.Mesh(new THREE.BoxGeometry(w+.02,H,.026),[sugiV,sugiV,sugi,sugi,inner,inner]); m.position.set(0,R+H/2,z+.012+i*.03); m.userData=pick; scene.add(m); pickables.push(m); ZL_DYN.push(m); return {pv:m,i}; });
-    DOORS.Z3={leaves:pv,bar:null,open:true,k:1,barK:0,slide:true,pose(d){ d.barK=0; for(const {pv,i} of d.leaves) pv.position.x=x0+w*(i+.5)+d.k*w*(2-i)*.99; }}; DOORS.Z3.pose(DOORS.Z3);
-    DOOR_BLOCKS.push({key:'Z3',x0,x1,z0:z-.04,z1:z+.05});
-    X(xs,xw,.04,.1,sugi,y1+.02,z+.03); X(xs,xw,.012,.09,sugi,R+.004,z+.03); X(xs,xw,nh,.03,sugi,nag+nh/2,z+.075);   // 鴨居, 敷居, 長押
-    for(const x of [x0-.03,x1+.03]) box(.06,y1-R,.03,sugiV,x,(R+y1)/2,z-.012);
-    // 縁側: boards along the wall, level with the mats, on short posts over the paving; a stone to step down by
-    const G=GARDEN, f=G.wall-G.dz, floor={type:'floor'}, n=4, bw=G.dz/n;
-    for(let i=0;i<n;i++) box(G.dx1-G.dx0,.03,bw-.004,sugi,(G.dx0+G.dx1)/2,R-.015,f+bw*(i+.5),scene,floor);
-    X(x0,x1,.03,zF+.035-G.wall,sugi,R-.015,(zF+.035+G.wall)/2).userData=floor; pickables.push(scene.children[scene.children.length-1]);
-    box(G.dx1-G.dx0,.09,.05,sugi,(G.dx0+G.dx1)/2,R-.075,f+.03); for(const x of [G.dx0+.05,G.dx1-.05]) box(.09,R-.03,.09,sugiV,x,(R-.03)/2,f+.06);
-    const st=G.step; box(st.x1-st.x0,st.h,st.d,new THREE.MeshStandardMaterial({color:0x7d776d,roughness:.95}),(st.x0+st.x1)/2,st.h/2,f-st.d/2-.03,scene,floor); }
-  // 文机: a low writing desk beside the opening to the court, the light on its left, its ends turned up (筆返し)
-  { const DX=xw-.98, DZ=zF+.32, g=new THREE.Group(), top=.31, shoin={type:'shoin'}, blk=new THREE.MeshStandardMaterial({color:0x111010,roughness:.25}); g.position.set(DX,R,DZ); scene.add(g);
+  // ---- window wall: earthen, with a pair of shoji inside the stone frame, boards beneath
+  { const wx0=4.42, wx1=5.83, yb=R+.62, z=zF+.05, w=(wx1-wx0)/2;
+    for(const [a,b] of [[xs,wx0],[wx1,xw]]) earth(b-a,nag-R,.03,(a+b)/2,(R+nag)/2,z-.02);
+    earth(wx1-wx0,yb-R,.03,(wx0+wx1)/2,(R+yb)/2,z-.02); box(xw-xs,CEIL-nag+.05,.03,kokabe,(xs+xw)/2,(nag+CEIL+.05)/2,z-.02);
+    for(let i=0;i<2;i++) box(w+.01,y1-yb,.02,winP,wx0+w*(i+.5),(yb+y1)/2,z+(i?0:.014));   // kept shut: behind them are only the stone bars and the brick wall opposite, and shut they are the room's light
+    box(wx1-wx0+.1,.04,.09,sugi,(wx0+wx1)/2,yb-.02,z+.01); box(wx1-wx0+.1,.04,.07,sugi,(wx0+wx1)/2,y1+.02,z+.01); for(const x of [wx0-.02,wx1+.02]) box(.05,y1-yb,.07,sugiV,x,(yb+y1)/2,z);
+    box(xw-xs,nh,.04,sugi,(xs+xw)/2,nag+nh/2,z+.02);
+    if(JR.tat.z0-zF>.03) box(xw-xs,.02,JR.tat.z0-zF,sugi,(xs+xw)/2,R-.008,(JR.tat.z0+zF)/2); }
+  // 文机: a low writing desk under the window of the 次の間, its ends turned up (筆返し)
+  { const DX=xw-.98, DZ=zF+.27, g=new THREE.Group(), top=.31, shoin={type:'shoin'}, blk=new THREE.MeshStandardMaterial({color:0x111010,roughness:.25}); g.position.set(DX,R,DZ); scene.add(g);
     box(1.0,.028,.36,sugi,0,top-.014,0,g,shoin); for(const q of [-1,1]){ box(.03,.28,.3,sugiV,q*.42,.14,0,g,shoin); box(.045,.014,.36,sugi,q*.49,top+.01,0,g).rotation.z=q*.6; }
     box(.26,.05,.18,blk,-.28,top+.025,0,g,shoin);
     for(const dx of [-.04,.03]) cylinder(.006,.006,.22,new THREE.MeshStandardMaterial({color:0xc8a868}),-.04+dx,top+.014,0,g).rotation.x=Math.PI/2;

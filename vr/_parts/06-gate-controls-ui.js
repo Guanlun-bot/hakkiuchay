@@ -290,9 +290,8 @@ function walkable(x,z){ if(window.__caveWalk){ const c=window.__caveWalk(x,z); i
   const inSideDoor=(Math.abs(x+10.87)<.5&&zz>3.9&&zz<5.4)||(Math.abs(x-9.8)<.5&&zz>3.9&&zz<5.4)||(Math.abs(x-29.4)<.5&&zz>3.9&&zz<5.4);
   const inLaundryBack=x>LDRY.door.x0+.08&&x<LDRY.door.x1-.08&&z>23.3&&z<26.5;
   const inDine=(x>36.85&&x<41.55&&z>-3.86&&z<-3.0)||(x>36.7&&x<41.7&&z>20.98&&z<23.42)||(x>41.95&&x<46.5&&z>15.66&&z<23.45);   /* 明間 dining strip; the toilets in the west 明間 */   /* 明間: the strip behind the dining table's back bench */
-  const inGarden=x>GARDEN.x0+.1&&x<GARDEN.x1-.1&&z>14.9&&z<16;   /* 和室: over the veranda, through the garden shoji */
   const inLand=!!(window.__landWalk&&window.__landWalk(x,z));
-  if(!(inRoom||inYard||inDoor||inMatchingRoom||inFirst||inBackDoor||inFirstWing||inFirstDoor||inSide||inSideDoor||inGateHall||inGateDoor||inFore||inDine||inLand||inLaundryBack||inGarden)) return false;
+  if(!(inRoom||inYard||inDoor||inMatchingRoom||inFirst||inBackDoor||inFirstWing||inFirstDoor||inSide||inSideDoor||inGateHall||inGateDoor||inFore||inDine||inLand||inLaundryBack)) return false;
   if(inLand&&!inFore){ if(PATH_POSTS) for(const p of PATH_POSTS) if(Math.abs(x-p[0])<.26&&Math.abs(z-p[1])<.26) return false; return true; }
   for(const o of OBST) if(x>o.x0-0.22&&x<o.x1+0.22&&z>o.z0-0.22&&z<o.z1+0.22) return false;
   if(!NPC_WALK) for(const b of DOOR_BLOCKS){ const d=DOORS[b.key]; if(d&&!d.open&&x>b.x0-.12&&x<b.x1+.12&&z>b.z0-.12&&z<b.z1+.12) return false; }
@@ -333,9 +332,7 @@ function route(a,b){ if(window.__stnRoute){ const sr=window.__stnRoute(a,b); if(
     return window.__landRoute(a,out).concat([gate]).concat(route(gate,b)); }
   let pts=[a]; const za=zoneOf(a), zb=zoneOf(b);
   if(za!==zb){ if((za==='F'&&zb==='E')||(za==='E'&&zb==='F')){ const bk=[{x:15.0,z:courtAxis},{x:12.7,z:courtAxis}]; pts.push(...(za==='F'?bk:bk.reverse())); }
-    else { // between the court and the 和室's inner room, the garden shoji is the way while it stands open
-      const hearth=p=>p.x>3.7&&p.z>15&&p.z<TZu(5), gd=DOORS.Z3&&DOORS.Z3.open, gp=[{x:4.6,z:16.0},{x:4.6,z:14.3}], P=(zz,p)=>gd&&zz==='N'&&hearth(p)?gp:exitPts(zz);
-      pts.push(...P(za,a)); pts.push(...P(zb,b).slice().reverse()); } }
+    else { pts.push(...exitPts(za)); pts.push(...exitPts(zb).reverse()); } }
   pts.push(b); const out=[pts[0]];
   for(let i=1;i<pts.length;i++){ const from=out[out.length-1], to=pts[i];
     if(clearLine(from,to,.2)){ out.push(to); continue; }

@@ -39,6 +39,10 @@ const bookIndex = new Map(); // book i -> {caseIdx, x0,x1,y0,y1}
 const caseObjs=[];
 function lum(hex){ const c=new THREE.Color(hex); return .3*c.r+.59*c.g+.11*c.b; }
 
+// Writing at many sizes: sizes go by steps of about a tenth. A size that has not been used before makes the browser search the
+// hundred-odd pieces of the web font again and draw every character afresh; with each spine its own size that took 20 seconds.
+const penSize=fs=>Math.max(6,Math.round(Math.pow(1.1,Math.round(Math.log(fs)/Math.log(1.1)))));
+function vtextS(g,weight,str,x,y,fs,maxY,step){ const q=penSize(fs); g.font=F(weight,q); return vtext(g,str,Math.round(x),Math.round(y),q,maxY,step); }
 function drawCase(ci){
   const C=CASES[ci], W=Math.round(1900*S), H=Math.round(W*CH/CW), ppm=W/CW;
   const cv=document.createElement('canvas'); cv.width=W; cv.height=H; const g=cv.getContext('2d');
@@ -53,16 +57,16 @@ function drawCase(ci){
   let r=0,x=0.02*ppm; const layout=[];
   for(const it of items){ const w=wOf(it)*k*ppm; if(x+w>W-0.02*ppm){ r++; x=0.02*ppm; if(r>=ROWS){ console.warn('overflow',C.label); break; } }
     const base=(r+1)*rowH-board;
-    if(it.label){ const hh=Math.min(rowH-board-0.03*ppm,0.2*ppm); g.fillStyle='#efe6cf'; g.fillRect(x+1,base-hh,w-2,hh); g.fillStyle='#a8343a'; g.font=F(700,Math.min(w*0.62,26*S)); vtext(g,it.label,x+w/2,base-hh+6*S,Math.min(w*0.62,26*S),base-4*S); }
+    if(it.label){ const hh=Math.min(rowH-board-0.03*ppm,0.2*ppm); g.fillStyle='#efe6cf'; g.fillRect(x+1,base-hh,w-2,hh); g.fillStyle='#a8343a'; vtextS(g,700,it.label,x+w/2,base-hh+6*S,Math.min(w*0.62,26*S),base-4*S); }
     else { const b=BOOKS[it.i], h=hash(b[0]+b[1]); const col=SPINE[h%SPINE.length]; const bh=Math.min(rowH-board-0.025*ppm,(0.19+((h>>>8)%100)/100*0.1)*ppm);
       const y0=base-bh; const gr=g.createLinearGradient(x,0,x+w,0); gr.addColorStop(0,shade(col,-.08)); gr.addColorStop(.35,shade(col,.05)); gr.addColorStop(1,shade(col,-.12)); g.fillStyle=gr; g.fillRect(x,y0,w-1,bh);
       if((h>>>3)%3===0){ g.fillStyle='rgba(0,0,0,.25)'; g.fillRect(x,y0+bh*.06,w-1,bh*.02); g.fillRect(x,y0+bh*.9,w-1,bh*.02); }
       const light=lum(col)>.55; g.fillStyle=light?'#2a2420':(b[6]==='電'?'#e9e1cd':'#f1e3c2');
       const fs=Math.max(8*S,Math.min(w*0.56,24*S));
       if(w>=9*S){ const t=b[0].replace(/\s+/g,' ').trim();
-        if(isCJK(t)){ g.font=F(600,fs); const yEnd=vtext(g,t,x+w/2,y0+fs*.7,fs,y0+bh-(b[1]?fs*2.6:fs*.6));
-          if(b[1] && yEnd<y0+bh-fs*2.2){ g.font=F(400,fs*.62); vtext(g,b[1].split(/[、,，]/)[0],x+w/2,y0+bh-fs*2.1,fs*.62,y0+bh-fs*.2,1.05); } }
-        else { g.save(); g.translate(x+w/2,y0+fs*.5); g.rotate(Math.PI/2); g.font=F(600,fs*.8); g.textBaseline='middle'; g.textAlign='left'; let s=t; const max=bh-fs; while(s.length>1 && g.measureText(s).width>max) s=s.slice(0,-2); if(s!==t) s=s.replace(/\s*$/,'…'); g.fillText(s,0,0); g.restore(); } }
+        if(isCJK(t)){ const yEnd=vtextS(g,600,t,x+w/2,y0+fs*.7,fs,y0+bh-(b[1]?fs*2.6:fs*.6));
+          if(b[1] && yEnd<y0+bh-fs*2.2){ vtextS(g,400,b[1].split(/[、,，]/)[0],x+w/2,y0+bh-fs*2.1,fs*.62,y0+bh-fs*.2,1.05); } }
+        else { g.save(); g.translate(x+w/2,y0+fs*.5); g.rotate(Math.PI/2); g.font=F(600,penSize(fs*.8)); g.textBaseline='middle'; g.textAlign='left'; let s=t; const max=bh-fs; while(s.length>1 && g.measureText(s).width>max) s=s.slice(0,-2); if(s!==t) s=s.replace(/\s*$/,'…'); g.fillText(s,0,0); g.restore(); } }
       const rec={ci,x0:x,x1:x+w,y0,y1:base}; layout.push([it.i,rec]); bookIndex.set(it.i,rec); }
     x+=w+0.0012*ppm; }
   for(let rr=0;rr<ROWS;rr++){ g.fillStyle='#4a2e1c'; g.fillRect(0,(rr+1)*rowH-board,W,board); }
@@ -146,8 +150,8 @@ const CAB=[{cat:'academic',name:'自反軒',col:'#3e5873',z:0.5},{cat:'study-tal
 const CABW=1.32;
 const postsBy=c=>POSTS.map((p,i)=>[p,i]).filter(([p])=>p.cat===c).sort((a,b)=>b[0].date.localeCompare(a[0].date));
 function bookFront(title,col){ return textCanvas(Math.round(160*S),Math.round(260*S),(g,w,h)=>{ g.fillStyle=col; g.fillRect(0,0,w,h); speck(g,w,h,400,['#000','#fff'],.08);
-  g.fillStyle='#f2ead6'; const sw=w*.34, sx=w*.58; g.fillRect(sx,h*.07,sw,h*.8); g.fillStyle='#2a2420'; const fs=Math.min(sw*.72,22*S); g.font=F(600,fs);
-  vtext(g,title.replace(/[【】]/g,'').replace(/\s/g,''),sx+sw/2,h*.09,fs,h*.86,1.04); }); }
+  g.fillStyle='#f2ead6'; const sw=w*.34, sx=w*.58; g.fillRect(sx,h*.07,sw,h*.8); g.fillStyle='#2a2420'; const fs=Math.min(sw*.72,22*S); 
+  vtextS(g,600,title.replace(/[【】]/g,'').replace(/\s/g,''),sx+sw/2,h*.09,fs,h*.86,1.04); }); }
 function buildCabinets(){ CAB.forEach((c,ci)=>{ const grp=new THREE.Group(); grp.position.set(7.74*roomWidthScale,0,c.z); grp.rotation.y=-Math.PI/2; scene.add(grp);
   const pick={type:'cab',ci}; const wd=CABW,ht=2.35; const perRow=Math.floor((wd-.16)/.21);
   box(0.06,ht,0.5,M.woodDark,-wd/2,ht/2,0,grp,pick); box(0.06,ht,0.5,M.woodDark,wd/2,ht/2,0,grp,pick); box(wd+0.06,0.06,0.5,M.woodDark,0,ht,0,grp,pick); box(wd,0.12,0.5,M.woodDark,0,0.06,0,grp,pick);
@@ -432,6 +436,7 @@ const SEAT_KIND={
   tea:   {eye:1.1, pitch:-.15,front:false,sink:-.42,label:'小憩',hello:'在知了間坐下。到吧檯點杯咖啡吧。',status:()=>'在知了間'},
   yard:  {eye:1.1, pitch:0,   front:true, sink:-.42,label:'乘涼',hello:'在大樹跤坐一下。',status:()=>'在大樹跤乘涼'},
   irori: {eye:1.0, pitch:-.35,front:false,sink:-.65,label:'圍爐',hello:'在囲炉裏邊坐下。點鐵壺或蓋碗，泡一碗茶。',status:()=>'圍爐坐著'+teaStatus('irori')},
+  kotatsu:{eye:1.0,pitch:-.18,front:false,sink:-.65,get label(){ return NT('kotatsu.seat',0); },get hello(){ return NT('kotatsu.hello',0); },status:()=>NT('kotatsu.seat',1)},
   gongfu:{eye:1.06,pitch:-.42,front:false,sink:-.52,label:'食茶',hello:'在茶席坐下。點紅泥小爐或孟臣罐，起炭泡一泡工夫茶。',status:()=>'在知了間食茶'+teaStatus('gongfu')},
   taishi:{eye:1.18,pitch:-.08,front:true, sink:-.38,label:'小坐',hello:'在太師椅坐下。',status:()=>'在明間坐著'},
   luohan:{eye:1.12,pitch:-.1, front:true, sink:-.42,label:'小憩',hello:'在羅漢床上坐下。牆上的月琴和殼仔弦可以點來調弦。',status:()=>'在羅漢床上'},
@@ -636,9 +641,7 @@ function doorState(key){ if(DOORS[key]&&DOORS[key].room&&doorSleeper(DOORS[key])
 function npcAtDoor(key){ const now=Date.now(); for(const id in NPC){ const n=NPC[id]; if(n&&n.doorKey===key&&now<n.doorUntil) return true; }   // someone on their way through it (11-npc.js npcDoorAhead)
   for(const b of DOOR_BLOCKS){ if(b.key!==key) continue; for(const id in NPC){ const n=NPC[id]; if(n&&n.act==='walk'&&n.path&&n.path.length&&n.x>b.x0-.6&&n.x<b.x1+.6&&n.z>b.z0-.6&&n.z<b.z1+.6) return true; } } return false; }
 function toggleDoor(key){ const d=DOORS[key]; if(!d) return; if(d.room&&doorSleeper(d)){ toast(NT('door.sleep')); return; } const open=!d.open;
-  // don't shut someone out of sight: you can bar the door only from the inside
-  if(!open && !d.euro && !(d.inside?d.inside(ME):zoneOf(ME)===key)){ toast('門閂在門內，要從屋裡才能關門上閂。'); return; }
-  myDoors={...myDoors,[key]:[open?1:0,Date.now()]}; pushPresence(); d.open=open; knock(); toast(d.slide?NT('sdoor.msg',open?0:1):d.euro?NT('edoor.msg',open?0:1):(open?'拔起門閂，開門。':'關上門，插上門閂。')); }
+  myDoors={...myDoors,[key]:[open?1:0,Date.now()]}; pushPresence(); d.open=open; knock(); toast(d.slide?NT('sdoor.msg',open?0:1):d.euro?NT('edoor.msg',open?0:1):NT('door.msg',open?0:1)); }
 function knock(){ try{ if(!actx) actx=new (window.AudioContext||window.webkitAudioContext)(); actx.resume(); const t=actx.currentTime; for(const [f,dt] of [[140,0],[95,.35]]){ const o=actx.createOscillator(), g=actx.createGain(); o.type='triangle'; o.frequency.value=f; g.gain.setValueAtTime(.0001,t+dt); g.gain.exponentialRampToValueAtTime(.25,t+dt+.01); g.gain.exponentialRampToValueAtTime(.0001,t+dt+.25); o.connect(g).connect(actx.destination); o.start(t+dt); o.stop(t+dt+.3); } }catch{} }
 function cuckooCall(n){ try{ if(!actx) return; for(let i=0;i<n;i++){ for(const [f,dt] of [[698.5,0],[587.3,.32]]){ const o=actx.createOscillator(), gn=actx.createGain(), t=actx.currentTime+i*1.0+dt; o.type='triangle'; o.frequency.value=f; gn.gain.setValueAtTime(.0001,t); gn.gain.exponentialRampToValueAtTime(.09,t+.03); gn.gain.exponentialRampToValueAtTime(.0001,t+.26); o.connect(gn).connect(actx.destination); o.start(t); o.stop(t+.3); } } }catch{} }
 const BEANS=[['耶加雪菲','衣索比亞・淺焙・花香柑橘'],['阿里山','臺灣・中淺焙・蜂蜜烏龍'],['肯亞 AA','淺中焙・莓果酸甜'],['哥倫比亞','中焙・焦糖堅果'],['巴西喜拉朵','中深焙・可可榛果'],['曼特寧','印尼・深焙・草本黑巧克力']];

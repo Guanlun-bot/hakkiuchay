@@ -74,8 +74,16 @@ texts:
       nature suggest that he was well trained in the art of monochrome ink
       painting.
   - key: shoin
-    title: 付書院
-    body: 窗前的書院板：硯箱、筆、三冊線裝書，一只小銅香爐。
+    title: 窗前書案
+    body: 窗前的書案：硯箱、筆、三冊線裝書，一只小銅香爐。
+  - key: shorin
+    title: 松林圖屏風
+    body: |-
+      長谷川等伯，安土桃山時代，十六世紀，紙本水墨。
+
+      霧裡的松樹，近的濃、遠的淡，其餘留白。原作是六曲一雙的屏風，這裡取左邊那一隻，放大成和室的壁畫，上方添了一段空白的紙，好接到天花板。
+
+      東京國立博物館藏，日本國寶。
   - key: ikebana2
     title: 插花
     body: 窗戶另一邊，矮櫃上一隻白瓷長頸瓶，依真、副、控三枝插山茶：高枝紅花，斜出一枝白花，低處一朵紅。
@@ -1546,6 +1554,10 @@ npc:
     when: "電影院與教室的歐式木門（甲：開；乙：關）"
     a: "推開門。"
     b: "把門帶上。"
+  - key: door.msg
+    when: "廳與明間的紅色大門（甲：開；乙：關）"
+    a: "抽開門栓，推開門。"
+    b: "關上門，插上門栓。"
   - key: door.sleep
     when: "點工人房的門、裡面有人在睡覺時的提示"
     a: "裡面的人在休息，門關著。"
@@ -4844,6 +4856,14 @@ npc:
   - key: ft.duiNote
     when: "正廳：點對聯"
     a: "三世如來同贊歎，十方菩薩共皈依。（〈地藏讚〉）"
+    b: ""
+  - key: kotatsu.seat
+    when: "和室炬燵（甲：座位名稱；乙：別人看到的狀態）"
+    a: "炬燵"
+    b: "在炬燵裡取暖"
+  - key: kotatsu.hello
+    when: "和室炬燵：坐下時"
+    a: "把腳伸進棉被，暖呼呼的。"
     b: ""
   - key: ft.fruit
     when: "正廳：點果盤"

@@ -34,5 +34,7 @@
 {% include_relative _parts/18z-township.js %}
 {% include_relative _parts/19-land.js %}
 {% include_relative _parts/19a-zhang-phone.js %}
+{% include_relative _parts/19y-batch.js %}
 {% include_relative _parts/20-blinds.js %}
 {% include_relative _parts/21-tmap-fly.js %}
+{% include_relative _parts/22-boot.js %}

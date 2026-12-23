@@ -17,7 +17,9 @@ function buildBlinds(){ try{
   const bindM=new THREE.MeshStandardMaterial({color:0x7a4a2a,roughness:.85}), rollM=new THREE.MeshStandardMaterial({color:0x4f321d,roughness:.6}), headM=new THREE.MeshStandardMaterial({color:0x6e4226,roughness:.9});
   scene.updateMatrixWorld(true);
   // only the house's own pieces: the township's ground, water and roads are huge and would make every ray slow
-  const solids=[], _bs=new THREE.Sphere(), BS=new Map();   /* userData is often shared between pieces, so the spheres live here */ scene.traverse(o=>{ if(!o.isMesh||!o.visible||o.userData.blind) return; const g=o.geometry; if(!g.boundingSphere) g.computeBoundingSphere(); _bs.copy(g.boundingSphere).applyMatrix4(o.matrixWorld);
+  const solids=[], _bs=new THREE.Sphere(), BS=new Map();   /* userData is often shared between pieces, so the spheres live here */ scene.traverse(o=>{ if(!o.isMesh||!o.visible||o.userData.blind) return; const g=o.geometry; if(!g.boundingSphere) g.computeBoundingSphere();
+    if(g.type==='PlaneGeometry'&&g.boundingSphere.radius<.5) return;   // a leaf of a potted plant outside a window does not wall it up
+    _bs.copy(g.boundingSphere).applyMatrix4(o.matrixWorld);
     if(_bs.radius<120&&Math.hypot(_bs.center.x-19,_bs.center.z-10)<_bs.radius+60){ solids.push(o); BS.set(o,o.isInstancedMesh?(o.computeBoundingSphere(),o.boundingSphere.clone().applyMatrix4(o.matrixWorld)):_bs.clone()); } });
   let near=solids;   // per window: only what lies within reach of its rays
   const rc=new THREE.Raycaster(), UP=new THREE.Vector3(0,1,0);
@@ -67,16 +69,17 @@ function buildBlinds(){ try{
   // they let every one down, each window as they reach it on their walk (see 傭人作息; b.off is when, from the start of
   // the round). Someone's own choice holds until the next round.
   const sched=(i,t)=>{ const b=BLINDS[i], mm=tpMin(t-(b.off||0)), down=asleepAt(mm)?1:0; return {down,since:t-minsSince(mm,down?DAY.sleep%1440:DAY.wake)*60000}; };
-  let lastRound=null;
+  let lastRound=null, filmAt=0;   // filmAt: when the film now playing started; the cinema's blinds come down then, unless someone has worked them since
+  const wantOf=(i,b,t)=>{ const S=sched(i,t); return filmAt&&b.cine&&!(b.v&&b.at>filmAt)?1:b.v&&b.at>S.since?b.on:S.down; };
   let lastT=performance.now(); const wp=new THREE.Vector3();
-  ZL_ANIM.push(()=>{ if(!BLINDS.length) return; const now=performance.now(), dt=Math.min(.25,(now-lastT)/1000); lastT=now; const film=!!(window.__cine&&window.__cine.S.p), wall=wallNow();
+  ZL_ANIM.push(()=>{ if(!BLINDS.length) return; const now=performance.now(), dt=Math.min(.25,(now-lastT)/1000); lastT=now; const film=!!(window.__cine&&window.__cine.S.p), wall=wallNow(); if(!film) filmAt=0; else if(!filmAt) filmAt=wall;
     if(window.__entered) staffRoutes(); const round=asleepAt(tpMin(wall))?'down':'up'; if(lastRound&&round!==lastRound&&window.__entered) toast(NT('blind.npc',round==='up'?0:1),6000); lastRound=round;
-    for(const [i,b] of BLINDS.entries()){ const S=sched(i,wall), base=b.v&&b.at>S.since?b.on:S.down, want=b.cine&&film?1:base; if(b.k===want&&b.ok) continue; b.ok=true;
+    for(const [i,b] of BLINDS.entries()){ const want=wantOf(i,b,wall); if(b.k===want&&b.ok) continue; b.ok=true;
       b.k+=Math.sign(want-b.k)*Math.min(Math.abs(want-b.k),dt*.5);
       const yb=b.top-b.k*b.H, r=.012+.028*(1-b.k), len=Math.max(.02,b.chord(Math.min(b.top-.001,Math.max(-b.top+.001,yb))));
       for(const ro of b.rolls){ ro.position.set(0,yb,.012+r); ro.scale.set(r,len,r); }
       b.g.updateMatrixWorld(true); wp.set(0,yb,0); b.g.localToWorld(wp); b.plane.constant=-wp.y; for(const sl of b.slats) sl.visible=b.k>.005; } });
-  window.__blindAct=u=>{ const b=BLINDS[u.i]; if(!b) return; const S=sched(u.i,wallNow()), cur=b.v&&b.at>S.since?b.on:S.down; b.on=cur?0:1; b.v++; b.id=MY_PID; b.at=wallNow(); b.ok=false; send({o:'set',i:u.i,on:b.on,v:b.v,id:b.id,at:b.at}); toast(NT('blind.msg',b.on?0:1),2000); };
+  window.__blindAct=u=>{ const b=BLINDS[u.i]; if(!b) return; b.on=wantOf(u.i,b,wallNow())?0:1; b.v++; b.id=MY_PID; b.at=wallNow(); b.ok=false; send({o:'set',i:u.i,on:b.on,v:b.v,id:b.id,at:b.at}); toast(NT('blind.msg',b.on?0:1),2000); };
   const snapFor=new Map();
   window.__blindHello=()=>send({o:'hi'});
   window.__blindRecv=(d,from)=>{ if(!d||d.k!=='blind') return;
@@ -97,21 +100,28 @@ function optimizeScene(){
   const keep=o=>{ if(o) o.traverse(c=>dyn.add(c)); };
   for(const k in DOORS){ for(const l of DOORS[k].leaves) keep(l.pv); keep(DOORS[k].bar); }
   [platter,cuckoo.g,PINE,myCup,mySnackMesh,hl,hlGlow,marker,floorShade,...LANTERNS,...GF_CUPS,...IRORI_CUPS,...PINZI,...ZL_DYN,...LEAVES.map(l=>l.m),...NPC_DYN,...EAVE_PARTS].forEach(keep);
-  const groups=new Map(), victims=[], pickId=new Map();
+  const groups=new Map(), victims=[], pickId=new Map(), picks=new Map(), baked=[];
   scene.traverse(o=>{ if(!o.isMesh||o.isInstancedMesh||dyn.has(o)||!o.visible) return; let p=o.parent; while(p&&p!==scene){ if(!p.visible) return; p=p.parent; }
     if(Array.isArray(o.material)) return; const m=o.material, u=o.userData&&o.userData.type?o.userData:null;
     if(!(m.isMeshStandardMaterial||m.isMeshBasicMaterial)||m.visible===false||o.geometry.morphAttributes&&Object.keys(o.geometry.morphAttributes).length) return;
     if(u&&['shelf','lamp'].includes(u.type)) return;
     const g=o.geometry; if(!g.attributes.position||!g.attributes.normal) return;
+    const gg=g.clone().applyMatrix4(o.matrixWorld); for(const name of Object.keys(gg.attributes)) if(!['position','normal','uv'].includes(name)) gg.deleteAttribute(name);
+    victims.push(o);
     if(u&&!pickId.has(u)) pickId.set(u,pickId.size+1);
+    /* plain opaque things go to the batches (19y), whatever they are for; what can be clicked keeps an undrawn copy to click on */
+    if(BATCH.look(m)&&(gg.attributes.uv||!BATCH.look(m).tex)){ baked.push({g:gg,m,cast:o.castShadow,recv:o.receiveShadow,ro:o.renderOrder,mask:o.layers.mask});
+      if(u){ const k=pickId.get(u)+'|'+m.side; if(!picks.has(k)) picks.set(k,{m,u,geos:[]}); picks.get(k).geos.push(gg); } return; }
     const cm=canonical(m);
     const key=cm.m.uuid+'|'+(o.castShadow?1:0)+(o.receiveShadow?1:0)+'|'+(u?pickId.get(u):0); if(!groups.has(key)) groups.set(key,{m:cm.m,u,cast:o.castShadow,recv:o.receiveShadow,geos:[]});
-    const gg=g.clone().applyMatrix4(o.matrixWorld); for(const name of Object.keys(gg.attributes)) if(!['position','normal','uv'].includes(name)) gg.deleteAttribute(name);
     if(cm.uv&&gg.attributes.uv){ const a=gg.attributes.uv, v=new THREE.Vector3(); for(let i=0;i<a.count;i++){ v.set(a.getX(i),a.getY(i),1).applyMatrix3(cm.uv); a.setXY(i,v.x,v.y); } }
-    groups.get(key).geos.push(gg); victims.push(o); });
+    groups.get(key).geos.push(gg); });
   const gone=new Set(victims); for(const o of victims) o.parent.remove(o);
   for(let i=pickables.length-1;i>=0;i--) if(gone.has(pickables[i])) pickables.splice(i,1);
   for(const {m,u,cast,recv,geos} of groups.values()){ for(let i=0;i<geos.length;i+=4000){ const mesh=new THREE.Mesh(mergeGeos(geos.slice(i,i+4000)),m); mesh.castShadow=cast; mesh.receiveShadow=recv; mesh.matrixAutoUpdate=false; if(u){ mesh.userData=u; pickables.push(mesh); } scene.add(mesh); } for(const g of geos) g.dispose(); }
+  for(const {m,u,geos} of picks.values()){ const mesh=new THREE.Mesh(mergeGeos(geos),m); mesh.matrixAutoUpdate=false; mesh.userData=u; pickables.push(mesh); }   // never added to the scene: only for clicks
+  BATCH.fixed(baked);
+  { const rest=[]; scene.traverse(o=>{ if(o.isMesh&&!o.isInstancedMesh&&o.name!=='batch') rest.push(o); }); BATCH.live(rest); BATCH.puff(); }   // the people, the doors, whatever moves
   poolLights();   // again, now that everything is built and merged
   renderer.shadowMap.needsUpdate=true;
   }catch(e){ console.warn('optimize',e); }
@@ -137,29 +147,13 @@ function tickLights(dt){ if(!LIGHT_POOL.length) return; lightT+=dt;
     if(!u.src&&queue.length){ u.src=queue.shift(); u.k=0; }
     const v=u.src; if(!v){ p.intensity=0; return; } const A=window.__lightAdj?window.__lightAdj(v):null; p.position.copy(v.userData.wp); if(A){ p.position.add(A.off); p.color.copy(A.col||v.color); } else p.color.copy(v.color); p.intensity=v.intensity*u.k*(A?A.m:1); p.distance=v.distance; p.decay=v.decay; }); }
 poolLights();
-window.__enterHouse=enterHouse; window.__houseReady=true; { const b=document.getElementById('genter'); if(b&&!window.__wantEnter){ b.disabled=false; } } if(window.__wantEnter) enterHouse();
 if(VRT.gate&&String(VRT.gate.body||'').trim()){ const s=document.getElementById('gsub'); if(s) s.textContent=String(VRT.gate.body).trim(); }
-renderer.setAnimationLoop(()=>{ const dt=Math.min(0.05,clock.getDelta()); step(dt); updateAimHint(); tickPeople(dt); tickNPC(dt); tickSips(); tickFPS(dt); reflectOutdoors(); GATE_LAMP_MATERIAL.emissiveIntensity=.08+(1-THREE.MathUtils.smoothstep(SKY_DAY,.2,.55))*1.7; renderer.render(scene,camera); });
 addEventListener('resize',()=>{ camera.aspect=innerWidth/innerHeight; baseFov=fovFor(camera.aspect); if(!isRightMouseDown) targetFov=baseFov; camera.fov=targetFov; camera.updateProjectionMatrix(); renderer.setSize(innerWidth,innerHeight); });
 
 /* ---------------- boot ---------------- */
 canvas.focus();
-toast('點畫面鎖定視角・滑鼠轉頭・右鍵+滾輪放大・左鍵互動/揮拳・V 第三人稱・W A S D 移動・Shift 跑・空白鍵跳・Z 蹲・M 麥克風・C 抽菸・Enter 聊天'+(myName==='訪客'?'・按「名字・裝扮」讓同伴認得你':''),9000);
 renderPeople();
 $('#bPlan').onclick=()=>setView('plan'); $('#bSmoke').onclick=()=>toggleSmoke(); $('#bThird').onclick=()=>toggleThirdPerson(); $('#bEntry').onclick=()=>setView('entry');
 $('#pzIn').onclick=()=>planZoom(.8); $('#pzOut').onclick=()=>planZoom(1.25); $('#pTop').onclick=()=>{ VIEW.theta=Math.PI/2; VIEW.phi=.001; }; $('#pWalk').onclick=()=>setView('walk');
-if(location.hash==='#plan') setTimeout(()=>setView('plan'),50); if(location.hash==='#entry') setTimeout(()=>setView('entry'),50);
 buildBlinds();
-(async()=>{
-  const sample=new Set(); for(const b of BOOKS){ for(const ch of b[0]) sample.add(ch); for(const ch of (b[1]||'').slice(0,6)) sample.add(ch); } for(const p of POSTS) for(const ch of p.title) sample.add(ch);
-  for(const s of [D.quote,'自反軒拈花記大樹跤知了間獺祭魚書庫總類哲學與心理學宗教自然應用社會科學歷史語文地理藝術一二三四五六七八九十月日',HOU.yu,HOU.term,HOU.hou]) for(const ch of s) sample.add(ch);
-  const txt=[...sample].join('');
-  try{ await Promise.race([Promise.all([document.fonts.load(F(600,20),txt),document.fonts.load(F(400,20),txt),document.fonts.load(F(700,20),txt),document.fonts.load('40px Reisho','學鳩齋獺祭魚書庫學古窮源觀物變鳩書養拙任天真知了間龍江衍派自反軒拈花記大樹足交總類哲與心理宗教然應用社會科歴史語文地藝術一二三')]),new Promise(r=>setTimeout(r,9000))]); }catch{}
-  // redraw text textures that were built before fonts were ready
-  for(const ci of CASES.keys()) buildCase(ci);
-  buildCabinets(); buildPerimeterShelves(); buildPlaques();
-  optimizeScene();
-  // get every material's shader ready in the background, so the first look at a new corner does not freeze the frame
-  try{ if(renderer.compileAsync) await renderer.compileAsync(scene,camera); }catch{}
-})();
 // {% endraw %}

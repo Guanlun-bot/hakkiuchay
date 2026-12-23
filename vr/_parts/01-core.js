@@ -40,6 +40,11 @@ $('#today').textContent = `${cnNum(now.getMonth()+1)}月${cnNum(now.getDate())}�
 const canvas = $('#c');
 const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true}); renderer.setClearAlpha(1); renderer.localClippingEnabled=true;   // alpha: a YouTube screen (13y) is a see-through hole onto the player behind the canvas   // seated figures are cut at the hip
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+// lamps: three.js writes the light sum out once for every lamp, 19 times over in every shader, which is slow to compile and to run.
+// None of the point or spot lights casts a shadow or a picture, so a plain loop does the same, and skips the lamps that do not reach.
+{ const cut=(s,n)=>{ const i=s.indexOf('for ( int i = 0; i < '+n+';'), a=s.lastIndexOf('#pragma unroll_loop_start',i), e='#pragma unroll_loop_end', b=s.indexOf(e,i)+e.length, info=n==='NUM_POINT_LIGHTS'?'getPointLightInfo( pointLights[ i ]':'getSpotLightInfo( spotLights[ i ]';
+    return s.slice(0,a)+'for ( int i = 0; i < '+n+'; i ++ ) { '+info+', geometryPosition, directLight ); if ( directLight.visible ) { RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight ); } }'+s.slice(b); };
+  THREE.ShaderChunk.lights_fragment_begin=cut(cut(THREE.ShaderChunk.lights_fragment_begin,'NUM_POINT_LIGHTS'),'NUM_SPOT_LIGHTS'); }
 renderer.setSize(innerWidth, innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -433,45 +438,40 @@ widenHallDoor(axialHalls[1].hall,-entryWall); widenHallDoor(gateHall,entryWall);
 // Taiwan cypress, the grain upright, half-matte like raw lacquer, worn along the edges.
 const DOOR_LEAF=new THREE.MeshStandardMaterial({map:T.doorRed,bumpMap:T.doorRedBump,bumpScale:.9,roughness:.4,metalness:0});
 const DOORS={};
-// 門栓 (the door bar): a crossbar across the leaves, with a locking board (鎖木板) standing up at each end of it. Shut, it
-// sits across both leaves; stored, the whole piece tilts back and rests against the wall beside the door (BAR_TILT).
-const BAR_WOOD=new THREE.MeshStandardMaterial({map:T.wood,color:0x7a5236,roughness:.7});
-const BAR_TILT=.33, BAR_REST_Y=.47;   // radians the stored bar leans toward the wall; height of its centre so the foot touches the floor
-function boardBar(g,span,boardH,pick){
-  const bar=new THREE.Group(); g.add(bar);
-  box(span,.07,.07,BAR_WOOD,0,0,0,bar,pick);                                   // the crossbar
-  for(const s of [-1,1]) box(.09,boardH,.035,BAR_WOOD,s*span/2,0,0,bar,pick); // the two locking boards
-  return bar; }
-function barPlacer(bar,rest,inp){ // t=1: the bar sits across the door; t=0: stored, leaning on the wall beside it
-  return t=>{ bar.position.set(rest.x+(inp.x-rest.x)*t, rest.y+(inp.y-rest.y)*t, rest.z+(inp.z-rest.z)*t);
-    bar.rotation.set(BAR_TILT*(1-t),0,0); }; }
+// 門栓 (the door bar): a crossbar that never comes off the door. It rides in two locking boards (鎖木板) fixed to the
+// right leaf; shutting the door slides it across the seam into the two on the left leaf, opening slides it back.
+const BAR_WOOD=new THREE.MeshStandardMaterial({map:T.wood,color:0xb08058,roughness:.7});
+function slideBar(leaves,lw,y,pick){   // lw: a leaf's width; returns {bar,to(t)}, t=1 inserted, 0 drawn back
+  const [left,right]=[leaves.find(l=>l.side<0).pv,leaves.find(l=>l.side>0).pv];
+  for(const [pv,x] of [[right,-.59*lw],[right,-.91*lw],[left,.59*lw],[left,.91*lw]]){
+    box(.085,.27,.03,BAR_WOOD,x,y,-.15,pv,pick);                                            // the board, with the bar behind it
+    for(const s of [-1,1]) box(.085,.09,.11,BAR_WOOD,x,y+s*.09,-.08,pv,pick); }             // its blocks above and below the slot
+  const bar=box(.94*lw,.07,.07,BAR_WOOD,0,y,-.097,right,pick);
+  return {bar,to:t=>{ bar.position.x=-(.5+.5*t)*lw; }}; }
 function buildDoors(g,key,hw=1){
   const pick={type:'door',key}, plank=DOOR_LEAF, iron=new THREE.MeshStandardMaterial({color:0x2a2724,metalness:.6,roughness:.5});
   const leaves=[];
   for(const side of [-1,1]){ const pv=new THREE.Group(); pv.position.set(side*.985*hw,0,4.0); pv.scale.x=hw; g.add(pv);
     const leaf=box(.97,2.78,.055,plank,-side*.485,1.45,0,pv,pick);
     for(const y of [.55,1.3,2.05]) box(.9,.09,.03,M.woodDark,-side*.485,y,-.04,pv);               // battens inside
-    for(const y of [1.17,1.33]) box(.06,.07,.06,M.woodDark,-side*.12,y-.08+.08,-.06,pv);          // bar brackets
     const ring=new THREE.Mesh(new THREE.TorusGeometry(.045,.008,8,20),iron); ring.position.set(-side*.86,1.25,.04); pv.add(ring);
     const plate=cylinder(.03,.03,.01,iron,-side*.86,1.29,.035,pv); plate.rotation.x=Math.PI/2;
     for(let r=0;r<3;r++) for(let c=0;c<3;c++){ const n=new THREE.Mesh(new THREE.SphereGeometry(.012,8,6),iron); n.position.set(-side*(.25+c*.25),.5+r*.85,.032); pv.add(n); }   // door studs
     leaves.push({pv,side}); }
-  // the 門栓: across both leaves when shut, its two locking boards standing tilted against the wall beside the door when stored
-  const bar=boardBar(g,1.5*hw,.9,pick), restZ=key==='S'?3.78:3.7, restX=key==='S'?1.95:1.9;
-  const barTo=barPlacer(bar,{x:restX,y:BAR_REST_Y,z:restZ},{x:0,y:1.25,z:3.89});
+  const {bar,to:barTo}=slideBar(leaves,.97,1.1,pick);
   DOORS[key]={leaves,bar,open:true,k:1,barK:0,barTo};
 }
 buildDoors(mainHall,'S'); buildDoors(oppositeWing,'N');
 for(const side of [-1,1]) buildDoors(axialHalls[side<0?0:1].hall,side<0?'W':'E',HALL_DOOR);
-DOORS.N.fold=Math.PI-.16;   // 知了間: the leaves fold back flat against the front wall, so the entrance view stays open
-function doorPose(d){ // k: 1 open, 0 shut; barK: 1 bar in, 0 bar stored
+DOORS.N.fold=Math.PI-.4;   // 知了間: the leaves fold back almost flat against the front wall (room behind them for the 門栓), so the entrance view stays open
+function doorPose(d){ // k: 1 open, 0 shut; barK: 1 bar in, 0 bar drawn back
   if(d.pose) return d.pose(d);
   for(const {pv,side} of d.leaves) pv.rotation.y=-side*(d.fold||Math.PI/2-.12)*d.k;
   d.barTo(d.barK); }
 // Every other opening gets the same two-leaf board door with a bar (門閂) on its inner side (numbers as in the
 // room-and-door plan): the hall and wing doors, the doors between rooms, and the gate in the low front wall.
-// Each door stands in its own group: the wall at local z=0, the inside toward -z; it is shut (and blocks the way)
-// only by someone inside. All start open.
+// Each door stands in its own group: the wall at local z=0, the inside toward -z; it blocks the way when shut,
+// and can be opened and shut from either side. All start open.
 const DOOR_BLOCKS=[]; let NPC_WALK=false;   // true while the household moves: they open a shut door as they come to it
 function addDoor(key,x,z,rot,half,h,wallT,inside){
   const g=new THREE.Group(); g.position.set(x,0,z); g.rotation.y=rot; scene.add(g);
@@ -482,9 +482,7 @@ function addDoor(key,x,z,rot,half,h,wallT,inside){
     for(const f of [.2,.5,.8]) box(lw-.08,.08,.03,M.woodDark,-side*lw/2,.05+lh*f,-.04,pv);
     const ring=new THREE.Mesh(new THREE.TorusGeometry(.04,.007,8,18),iron); ring.position.set(-side*(lw-.1),.05+lh*.5,.035); pv.add(ring);
     leaves.push({pv,side}); }
-  const by=Math.min(1.2,.05+lh*.5), bl=2*half*.8, inZ=zi-.09;
-  const bar=boardBar(g,bl,Math.min(.9,lh*.4),pick); bar.position.set(0,by,inZ);
-  const barTo=barPlacer(bar,{x:half+.12+bl/2,y:BAR_REST_Y,z:zi-.12},{x:0,y:by,z:inZ});
+  const {bar,to:barTo}=slideBar(leaves,lw,Math.min(1.1,.05+lh*.5),pick);
   DOORS[key]={leaves,bar,open:true,k:1,barK:0,inside,pose(d){ for(const {pv,side} of d.leaves) pv.rotation.y=-side*(Math.PI/2-.12)*d.k;
     barTo(d.barK); }};
   const alongZ=Math.abs(Math.sin(rot))>.5;

@@ -67,6 +67,10 @@ const NPC_TXT={
   'shui.water':['等我把這株澆完。您看，水要沿根下。','這幾盆乾得快，我清早就得走一趟。'],
   'shui.bud':['晚上魚都沉到池底，不要吵牠們。','明早再來撒飼料，牠們餓了才游上來。'],
   'shui.bloom':['七尾都在，那尾三色的最貪吃。','您點水面撒一把，牠們就游過來。'],
+  'shui.guanyin':['每天清早，我先把觀音座上的落葉撿乾淨。','後面這叢就叫觀音棕竹，我特意種的。'],
+  'shui.penjing':['盆景急不得，一枝要等好幾年。','這盆我轉個方向，讓背面也曬到太陽。'],
+  'shui.jinju':['金桔結得多，要疏掉一些，樹才不累。','熟透的您摘一顆，連皮吃，皮是甜的。'],
+  'shui.yard':['這一片歸我照顧，草長了我就修。','大樹底下種蕨最好，它們愛陰。'],
   'shui.prune':['我先找枯枝。這截還有嫩芽，留著。','昨夜折了一枝，我剪平就好。'],
   'huo.noWood':['米漿備好了，等阿財送柴來。','灶火弱了些。得等乾柴到了，才好上籠。'],
   'huo.wood':['乾柴放灶門邊就好。小心那截木頭有刺。','放在右手邊，我挑兩根細的起火。'],
@@ -422,7 +426,7 @@ function npcPlan(n){
   if(n.id==='huo'&&typeof millTime==='function'&&millTime()>=0) return npcGo(n,MILL.at,m=>{ npcFace(m,MILL.c); m.act='mill'; m.busyUntil=Date.now()+15000; });
   if(n.id==='huo'){ if(Math.hypot(n.x-NP.stove.x,n.z-NP.stove.z)>.4){ n.carry=null; return npcGo(n,NP.stove,m=>{ m.yaw=0; m.act='cook'; m.busyUntil=Date.now()+1500; }); } npcPlace(n,NP.stove,0); n.act=c===2?'steam':c===1?'fire':'cook'; n.busyUntil=now+4000; return; }
   if(n.id==='chun'){ if(c===3) return chunFetch(n); n.act=n.writeUntil>now?'write':'prep'; npcGo(n,NP.prep,m=>{ npcFace(m,{x:25.6,z:m.z}); m.act=m.writeUntil>Date.now()?'write':'prep'; m.busyUntil=Date.now()+8000; }); return; }
-  if(n.id==='shui'){ const R=NP.gardenRound, s=R[(n.round=(n.round||0)+1)%R.length]; npcGo(n,s.p,m=>{ npcFace(m,s.f); m.act=s.act; m.busyUntil=Date.now()+14000; }); return; }   // a round of the courtyard: 含笑, the pool, the potted trees, the areca
+  if(n.id==='shui'){ const R=NP.gardenRound, s=R[(n.round=(n.round||0)+1)%R.length]; npcGo(n,s.p,m=>{ npcFace(m,s.f); m.act=s.act; m.tend=s.k||null; m.busyUntil=Date.now()+(s.dur||14000); }); return; }   // a round of the courtyard: 含笑, the pool, the potted trees, the areca
   if(n.id==='yu'){ const spots=NP.gateSweep; n.si=((n.si||0)+1)%(spots.length+1);
     if(n.si===spots.length) return npcGo(n,{x:NP.stool.x-.1,z:NP.stool.z-.45},m=>{ npcFace(m,{x:47,z:m.z}); m.act='sit'; m.busyUntil=Date.now()+12000; });
     npcGo(n,spots[n.si],m=>{ m.act='sweep'; m.busyUntil=Date.now()+9000; }); return; }
@@ -461,7 +465,7 @@ function npcTalk(id){ const n=NPC[id]; if(!n||!n.g.visible) return; if(n.lie&&!n
     const opts=[[NT('ui.tea'),()=>say(myMD&&Date.now()-(myMD.at||0)>8000?'chun.served':'chun.ask')],[NT('ui.cake'),()=>say(c===5?'chun.cake':'chun.steaming')]];
     if(n.act==='write') opts.push([NT('ui.write'),()=>say('chun.writing')]);
     say(n.act==='write'||n.act==='prep'?(myMD?'chun.served':'chun.ask'):'chun.ask'); npcChoices(id,opts); return; }
-  if(id==='shui'){ say(n.act==='prune'?'shui.prune':'shui.water');
+  if(id==='shui'){ say(n.tend&&n.act!=='walk'?'shui.'+n.tend:n.act==='prune'?'shui.prune':'shui.water');
     npcChoices(id,[[NT('ui.hanxiao'),()=>say(hanxiaoBloom()?'shui.bloom':'shui.bud')],[NT('ui.prune'),()=>say('shui.prune')]]); return; }
   if(id==='huo'&&mySnack>=0&&SNACKS[mySnack]&&SNACKS[mySnack][2]==='mango'){ setSnack(-1); say('huo.mango'); orderSnack('mangoice','chun'); return; }
   if(id==='huo'){ if(n.act==='mill') return say('huo.mill'); if(c===0) return say('huo.noWood'); if(c===1||c===2) return say('huo.steaming'); if(c===3) return say('huo.handoff'); if(c===4) return say('huo.sent');
@@ -500,7 +504,7 @@ function npcProximity(n,dist,now){ if(n.lie||n.look||n.pose||n.tl||n.gather||n.l
   if(n.id==='yu'){ if(!NS.first){ NS.first=true; npcSave(); k='yu.first'; } else if(!n.greeted){ k='yu.again'; } else if(raining()&&!n.rainSaid){ n.rainSaid=true; k='yu.rain'; } else if(NS.tea.st==='arrived') k='yu.tea'; else if(n.act==='sweep') k='yu.sweep'; else if(n.wentIn) { k='yu.bye'; n.wentIn=false; } n.greeted=true; }
   if(n.id==='xu'&&!NS.talked.xu){ NS.talked.xu=true; npcSave(); k='xu.first'; }
   if(n.id==='chun'&&n.carry==='cake') k='chun.tray';
-  if(n.id==='shui'&&n.act==='water') k='shui.water';
+  if(n.id==='shui'&&n.act!=='walk'&&n.tend) k='shui.'+n.tend; else if(n.id==='shui'&&n.act==='water') k='shui.water';
   if(n.id==='huo'&&n.act==='steam') k='huo.steaming'; else if(n.id==='huo'&&n.act==='mill') k='huo.mill';
   if(n.id==='cai'&&(n.carry==='wood'||n.carry==='both')){ k='cai.stopped'; n.wait=Math.max(n.wait,now+1800); } else if(n.id==='cai'&&n.carry==='water') k='cai.water';
   if(k){ n.lastAuto=now; npcSay(n.id,npcLine(k)); } }

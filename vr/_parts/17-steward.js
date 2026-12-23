@@ -150,8 +150,9 @@ function gatherRun(G){ gatherEnd(true); const cx=COURTS[G.c]||39.2, xu=NPC.xu, i
   const present=ids.filter(id=>{ const n=NPC[id]; return n.g.visible&&!n.look&&n.pose!=='ssit'&&!n.tl; }), absent=ids.filter(id=>!present.includes(id));
   GA={G,cx,present,absent,i:-1,next:0,done:false,arrived:new Set(),start:Date.now()};
   if(xu.lead) leadEnd(false); leaveSpot(xu); xu.errand=true; xu.gather=true; xu.butler=0; xu.task=null; xu.next=null; xu.carry=null;
-  npcSay('xu',HF('h.g.call')); const xs=plSpot({x:cx-.5,z:courtAxis}); npcGo(xu,xs,k=>{ npcFace(k,{x:cx+2,z:courtAxis}); k.act='idle'; k.busyUntil=Infinity; });
-  present.forEach((id,i)=>{ const n=NPC[id], z=courtAxis+(i-(present.length-1)/2)*.72, s=plSpot({x:cx+1.4,z}); if(n.follow){ n.follow=false; renderKidUI(); }
+  // 二進的草地有樹有石頭：大家排在通兩廂的石板上，許總管站在往南廳的石板上
+  npcSay('xu',HF('h.g.call')); const yard=G.c===1, xs=plSpot({x:cx-(yard?1.7:.5),z:courtAxis}); npcGo(xu,xs,k=>{ npcFace(k,{x:cx+2,z:courtAxis}); k.act='idle'; k.busyUntil=Infinity; });
+  present.forEach((id,i)=>{ const n=NPC[id], z=courtAxis+(i-(present.length-1)/2)*.72, s=plSpot({x:cx+(yard?0:1.4),z}); if(n.follow){ n.follow=false; renderKidUI(); }
     leaveSpot(n); n.errand=true; n.gather=true; n.task=null; n.next=null; n.carry=null; n.prop=null;
     setTimeout(()=>{ if(!GA||!n.gather) return; npcGo(n,s,k=>{ npcFace(k,{x:cx-3,z:k.z}); k.act='idle'; k.busyUntil=Infinity; GA&&GA.arrived.add(id); }); },300+i*250); }); }
 function gatherEnd(quiet){ if(!GA) return; for(const id in NPC){ const n=NPC[id]; if(n.gather){ n.gather=false; n.errand=false; n.busyUntil=0; n.act='idle'; } } if(!quiet) npcSay('xu',HF('h.g.bye')); GA=null; }

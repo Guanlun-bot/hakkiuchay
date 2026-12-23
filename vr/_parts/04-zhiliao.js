@@ -330,7 +330,6 @@ const IRC={x:TXu(2.5), z:TZu(6.5)};   // the middle of the 次の間
   const PAPER=[]; const paper=(draw,k)=>{ const t=ctex(256,512,draw), m=new THREE.MeshStandardMaterial({map:t,emissive:0xffffff,emissiveMap:t,emissiveIntensity:k,roughness:.92}); ZL_LIVE.push(m); PAPER.push([m,k]); return m; };
   const inner=paper((g,w,h)=>{ washi(g,w,h); grid(g,w,h,true,4,6,DARK,4); frame(g,w,h,true); },.32);
   const outer=paper((g,w,h)=>{ washi(g,w,h); grid(g,w,h,true,4,6,'rgba(120,96,62,.20)',5); frame(g,w,h,true); },.30);
-  const shoinP=paper((g,w,h)=>{ washi(g,w,h); grid(g,w,h,false,7,6,DARK,4); frame(g,w,h,false); },.46);   // 竪繁, the finer grid of a 書院
   const winP=paper((g,w,h)=>{ washi(g,w,h); grid(g,w,h,false,4,5,DARK,4); frame(g,w,h,false); },.42);
   ZL_ANIM.push(()=>{ const d=typeof SKY_DAY==='number'?SKY_DAY:1; for(const [m,k] of PAPER) m.emissiveIntensity=k*(.12+.88*d); const lv=d+(1-d)*.7*Math.min(1,Number(lightLevel.value)/100); for(const [m,k] of DAYLIT) m.emissiveIntensity=k*lv; });   // at night the house lamps, by the light slider   // the light in the paper is the day outside
   // ---- toward the 土間: eight shoji, 鴨居 and 長押 on both faces, posts; the middle pair is the door (key Z), on the room's track
@@ -347,18 +346,15 @@ const IRC={x:TXu(2.5), z:TZu(6.5)};   // the middle of the 次の間
   for(const u of [0,A]) post(xs,TZu(u)); post(xs,zF+.05);
   { const q=new THREE.Shape(), a=zF-19.6, b=ZP.back-19.6; q.moveTo(a,y1+.04); q.lineTo(b,y1+.04); for(let i=16;i>=0;i--){ const z=a+(b-a)*i/16; q.lineTo(z,roofUnder(z)); } q.closePath();   // 小壁, and on up to the roof
     const m=new THREE.Mesh(new THREE.ExtrudeGeometry(q,{depth:.03,bevelEnabled:false}),kokabe); m.rotation.y=-Math.PI/2; m.position.set(xs+.015,0,19.6); scene.add(m); }
-  // ---- side wall: 平書院 beside the alcove, then one quiet earthen wall
-  const zS=TZu(1.5), zK=TZu(5)-JR.SK/2;   // zK: the line between the two rooms
+  // ---- side wall: a painting in the 座敷, earthen in the 次の間
+  const zK=TZu(5)-JR.SK/2;   // zK: the line between the two rooms
   earth(.03,nag-R,ZP.back-zF,xw-.015,(R+nag)/2,(ZP.back+zF)/2); box(.03,CEIL-nag+.05,ZP.back-zF,kokabe,xw-.015,(nag+CEIL+.05)/2,(ZP.back+zF)/2);
-  for(const [a,b] of [[zF,zK],[zS,zf]]) box(.04,nh,b-a,sugi,xw-.05,nag+nh/2,(a+b)/2); post(xw,zS); post(xw,zF+.03);
-  { const z1=zf-.08, z0=zS+.06, yb=R+.42, w=(z1-z0)/2;
-    for(let i=0;i<2;i++) box(.02,y1-yb,w+.01,shoinP,xw-.045+(i?0:-.012),(yb+y1)/2,z0+w*(i+.5));
-    box(.13,.045,z1-z0+.08,sugi,xw-.075,yb-.022,(z0+z1)/2); box(.07,.04,z1-z0+.08,sugi,xw-.04,y1+.02,(z0+z1)/2); }
+  box(.04,nh,zK-zF,sugi,xw-.05,nag+nh/2,(zF+zK)/2); post(xw,zF+.03);
   box(.03,.02,zf-zF,sugi,xw-.035,R-.008,(zf+zF)/2);   // 疊寄, level with the mats
   { const ko=daylit(new THREE.MeshStandardMaterial({color:0xe0d3b8,roughness:.95}),.18), c=zK-.053, e=zF+.06, h=.36;   // 腰張り: white paper along the foot of the earthen wall
     box(.004,h,c-e,ko,xw-.032,R+h/2,(c+e)/2); box(.004,h,c-e,ko,xs+.027,R+h/2,(c+e)/2); }
-  // ---- 松林図屏風 as a wall painting: post to post, mats to ceiling; the 長押 stops either side of it
-  { const z0=zK+.0525, z1=zS-.0525, L=z1-z0, h=CEIL-R-.045, ar=1.2, tex=vrTex('shorin','screen-shorin.jpg',ar); tex.anisotropy=MAXANI;
+  // ---- 松林図屏風 as a wall painting: the whole wall of the 座敷, mats to ceiling
+  { const z0=zK+.0525, z1=zf-.04, L=z1-z0, h=CEIL-R-.045, ar=1.72, tex=vrTex('shorin','screen-shorin.jpg',ar); tex.anisotropy=MAXANI;
     const m=new THREE.Mesh(new THREE.PlaneGeometry(L,h),daylit(new THREE.MeshStandardMaterial({map:tex,color:0xf4ece0,roughness:.9}),.10)); m.rotation.y=-Math.PI/2; m.position.set(xw-.036,R+.02+h/2,(z0+z1)/2); m.userData={type:'shorin'}; scene.add(m); pickables.push(m);
     box(.02,.02,L,sugi,xw-.036,R+.01,(z0+z1)/2); }
   // ---- between the two rooms: posts, 敷居, 鴨居, 長押, the 欄間 above and four shoji below
@@ -381,14 +377,14 @@ const IRC={x:TXu(2.5), z:TZu(6.5)};   // the middle of the 次の間
     box(wx1-wx0+.1,.04,.09,sugi,(wx0+wx1)/2,yb-.02,z+.01); box(wx1-wx0+.1,.04,.07,sugi,(wx0+wx1)/2,y1+.02,z+.01); for(const x of [wx0-.02,wx1+.02]) box(.05,y1-yb,.07,sugiV,x,(yb+y1)/2,z);
     box(xw-xs,nh,.04,sugi,(xs+xw)/2,nag+nh/2,z+.02);
     if(JR.tat.z0-zF>.03) box(xw-xs,.02,JR.tat.z0-zF,sugi,(xs+xw)/2,R-.008,(JR.tat.z0+zF)/2); }
-  // 文机: a low writing desk by the light of the 平書院, its ends turned up (筆返し)
-  { const g=new THREE.Group(), top=.31, shoin={type:'shoin'}, blk=new THREE.MeshStandardMaterial({color:0x111010,roughness:.25}); g.position.set(xw-.3,R,TZu(.8)); g.rotation.y=-Math.PI/2; scene.add(g);
+  // 文机: a low writing desk under the window of the 次の間, its ends turned up (筆返し)
+  { const DX=xw-.98, DZ=zF+.27, g=new THREE.Group(), top=.31, shoin={type:'shoin'}, blk=new THREE.MeshStandardMaterial({color:0x111010,roughness:.25}); g.position.set(DX,R,DZ); scene.add(g);
     box(1.0,.028,.36,sugi,0,top-.014,0,g,shoin); for(const q of [-1,1]){ box(.03,.28,.3,sugiV,q*.42,.14,0,g,shoin); box(.045,.014,.36,sugi,q*.49,top+.01,0,g).rotation.z=q*.6; }
     box(.26,.05,.18,blk,-.28,top+.025,0,g,shoin);
     for(const dx of [-.04,.03]) cylinder(.006,.006,.22,new THREE.MeshStandardMaterial({color:0xc8a868}),-.04+dx,top+.014,0,g).rotation.x=Math.PI/2;
     const cs=[0x5a5648,0x5a5648,0x6a4a2a]; for(let i=0;i<3;i++) box(.19,.022,.26,new THREE.MeshStandardMaterial({color:cs[i],roughness:.9}),.2,top+.011+i*.024,0,g,shoin);
     const cen=lathe([[0,0],[.035,0],[.05,.03],[.048,.055],[.04,.06]],new THREE.MeshStandardMaterial({color:0x6a5a3a,metalness:.6,roughness:.4}),18); cen.position.set(.4,top,0); g.add(cen);
-    OB(xw-.48,xw,TZu(.8)-.5,TZu(.8)+.5); }
+    OB(DX-.5,DX+.5,zF,DZ+.18); }
   // ---- 竿縁天井: boards running away from the alcove, battens parallel to it
   { const bt=ctex(512,64,(g,w,h)=>{ g.fillStyle='#c8aa80'; g.fillRect(0,0,w,h); for(let i=0;i<40;i++){ g.fillStyle=`rgba(130,90,50,${.03+(i*7%10)/130})`; g.fillRect((i*83)%w,0,1+i%3,h); } g.fillStyle='rgba(90,60,34,.45)'; g.fillRect(0,0,2,h); });
     bt.wrapS=bt.wrapT=THREE.RepeatWrapping; bt.repeat.set((xw-xs)/.43,1); const cx=(xw+xs)/2, L=xw-xs;

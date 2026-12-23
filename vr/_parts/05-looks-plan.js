@@ -39,7 +39,7 @@ const EMOTE_T={bow:2.7,clap:3,give:1.4};   // the others last until the person m
 function doing(d){ const st={air:d.jy||0,fly:!!d.fly,crouch:!!d.crouch,posture:d.posture}, s=Math.sin(d.yaw), c=Math.cos(d.yaw); st.vf=-(d.vx*s+d.vz*c); st.vs=d.vx*c-d.vz*s;
   const S=d.seat>=0?SEATS[d.seat]:null, spot=S&&SEAT_SPOT[S.kind];
   if(S&&SEAT_KIND[S.kind].lie) return {st:{vf:0,vs:0,noBlob:true},want:[],spot:null};   // in bed: straight, nothing in the hands; poseLie lays the figure down
-  if(S){ const p=seatPlace(S); st.seat={floor:(SEAT_KIND[S.kind].base||0)-p.sink,low:p.low,desk:!p.low&&(!!spot||S.kind==='dine')}; }
+  if(S) st.seat=seatShape(S);
   if(d.emote&&!(d.emote[1]>EMOTE_T[d.emote[0]])&&!(S&&d.emote[0]!=='give'&&d.emote[0]!=='clap')) st.emote=d.emote;
   if(d.smoke&&d.smoke[0]>=0&&d.smoke[0]<SMOKE_T) st.smoke={t:d.smoke[0],type:d.smoke[1]};
   const want=[], b=d.bi, age=b?b[2]:99, left=b?(age<.75?b[1]:b[0]):1, what=b&&b[3];

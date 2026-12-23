@@ -11,7 +11,7 @@ function step(dt){
   else if(ME.path.length){ const t=ME.path[0]; const dx=t.x-ME.x, dz=t.z-ME.z, d=Math.hypot(dx,dz); const sp=(ME.crouch?1.2:2.4)*dt*FOOD.speed();
     const want=Math.atan2(-dx,-dz); if(d>0.4 && !ME.faceTo){ let dy=want-ME.yaw; dy=Math.atan2(Math.sin(dy),Math.cos(dy)); ME.yaw+=dy*Math.min(1,dt*3.2); }
     if(d<=sp){ ME.x=t.x; ME.z=t.z; ME.path.shift(); if(!ME.path.length){ if(ME.faceTo){ const f=ME.faceTo; ME.targetYaw=Math.atan2(-(f.x-ME.x),-(f.z-ME.z)); ME.targetPitch=Math.atan2(f.y-ME.eye,Math.hypot(f.x-ME.x,f.z-ME.z)); ME.faceTo=null; } const a=ME.afterArrive; ME.afterArrive=null; a&&a(); } }
-    else if(ME.fly){ const f=Math.min(d,sp*6); ME.x+=dx/d*f; ME.z+=dz/d*f; } else { const ok=tryMove(dx/d*sp,dz/d*sp); if(!ok){ ME.path=[]; ME.afterArrive=null; } } }
+    else if(ME.fly){ const f=Math.min(d,sp*6); ME.x+=dx/d*f; ME.z+=dz/d*f; } else { const ok=tryMove(dx/d*sp,dz/d*sp,true); if(!ok){ ME.path=[]; ME.afterArrive=null; } } }
   ME.vx=dt>0?(ME.x-prevX)/dt:0; ME.vz=dt>0?(ME.z-prevZ)/dt:0;
   const isMoving=(ME.vx*ME.vx+ME.vz*ME.vz)>0.04 && ME.seat<0;
   if(isMoving && !(ME.jy>0) && !ME.fly){
@@ -39,7 +39,7 @@ function step(dt){
   // my own figure: the arms in first person, the whole of it in third
   if(!ME.av){ ME.av=makeAvatar(myColor,myLook); ME.av.g.visible=false; ME.av.tag.visible=false; }
   tickFPV(dt);
-  { const show3P=VIEW.mode==='walk'&&VIEW.thirdPerson, av=ME.av; av.g.visible=show3P;
+  { const show3P=VIEW.mode==='walk'&&VIEW.thirdPerson, av=ME.av; av.g.visible=show3P&&!(ME.camD<.45);   /* right against a wall the camera is at my own head */
     if(show3P){ const s=ME.seat>=0?SEATS[ME.seat]:null, pl=s&&seatPlace(s), D=myDoing(); D.st.punch=punchAnimTimer>0?punchAnimTimer/.22:0;
       av.g.position.set(pl?pl.x:ME.x,(pl?pl.y:ME.fly?ME.fy-1.6:floorY(ME.x,ME.z))+(ME.jy||0),pl?pl.z:ME.z); av.g.rotation.y=pl?pl.yaw:ME.yaw;
       poseLie(av,s);
@@ -120,7 +120,8 @@ function step(dt){
   presT+=dt; if(presT>0.12){ presT=0; pushPresence(); }
   tickExtras(dt); tickLights(dt);
 }
-function tryMove(dx,dz){ if(walkable(ME.x+dx,ME.z+dz)){ ME.x+=dx; ME.z+=dz; return true; } if(walkable(ME.x+dx,ME.z)){ ME.x+=dx; return true; } if(walkable(ME.x,ME.z+dz)){ ME.z+=dz; return true; } return false; }
+// free: along a path already found, only walkable() counts (a seat's own spot may touch the chair)
+function tryMove(dx,dz,free){ const ok=free?walkable:bodyStep; if(ok(ME.x+dx,ME.z+dz)){ ME.x+=dx; ME.z+=dz; return true; } if(ok(ME.x+dx,ME.z)){ ME.x+=dx; return true; } if(ok(ME.x,ME.z+dz)){ ME.z+=dz; return true; } return false; }
 /* ---------------- performance: merge static meshes, share a small pool of point lights ---------------- */
 function mergeGeos(list){ let nv=0, ni=0; for(const g of list){ nv+=g.attributes.position.count; ni+=g.index?g.index.count:g.attributes.position.count; }
   const pos=new Float32Array(nv*3), nor=new Float32Array(nv*3), uv=new Float32Array(nv*2), idx=new Uint32Array(ni); let vo=0, io=0;

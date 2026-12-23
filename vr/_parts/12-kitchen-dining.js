@@ -258,7 +258,7 @@ for(const sp of (NPCP.steam||[])) sp.material.map=SOFT_TEX;
       B(.03,.05,.5,woodDk,wx-.015,1.5,-1.37);
       for(const [z,kind] of [[-1.55,'cleaver'],[-1.4,'slicer'],[-1.27,'slicer'],[-1.17,'small']]){ const g=new THREE.Group(); g.position.set(wx-.04,1.5,z); scene.add(g);
         const bl=kind==='cleaver'?[.004,.1,.2]:kind==='small'?[.003,.03,.11]:[.003,.045,.2]; const blade=B(bl[0],bl[2],bl[1],mat(0xd0d4d6,.2,{metalness:.85}),0,-.03-bl[2]/2,0,g); C(.012,.014,.12,woodDk,0,.06,0,g,8); }
-      const bd=new THREE.Mesh(new THREE.CylinderGeometry(.17,.17,.04,28),mat(0xc9a676,.7)); bd.rotation.z=Math.PI/2; bd.position.set(wx-.025,1.16,-1.82); scene.add(bd); C(.01,.01,.002,iron,wx-.004,1.32,-1.82,scene,6);
+      const bd=new THREE.Mesh(new THREE.CylinderGeometry(.17,.17,.04,28),mat(0xc9a676,.7)); bd.rotation.z=Math.PI/2; bd.position.set(wx-.025,1.09,-1.4); scene.add(bd); C(.01,.01,.002,iron,wx-.004,1.25,-1.4,scene,6);
       B(.025,.34,.22,mat(0xd9c39c,.7),wx-.016,1.12,-1.05); const ho=new THREE.Mesh(new THREE.TorusGeometry(.016,.004,5,10),iron); ho.position.set(wx-.02,1.3,-1.05); ho.rotation.y=Math.PI/2; scene.add(ho); }
     // the noodle cooker: a steel well sunk in the worktop, six baskets in two rows, long black handles hooked to a rail at the back
     { const tag={type:'knoodle'}, nz=1.78, nx=x0+.29;

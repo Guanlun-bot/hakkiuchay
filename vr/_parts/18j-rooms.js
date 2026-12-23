@@ -429,7 +429,7 @@
   for(const k in TX) if(!NPC_TXT[k]) NPC_TXT[k]=TX[k];
   const base={front:true,status:()=>NT('rm.status',0)};
   SEAT_KIND.rmchair=Object.assign({eye:1.12,pitch:-.08,sink:-.42,get label(){ return NT('rm.seat',0); },get hello(){ return NT('rm.seat',1); }},base);
-  SEAT_KIND.rmzen={eye:1.3,pitch:-.05,front:true,sink:-.3,base:.36,low:true,get label(){ return NT('rm.zen',0); },get hello(){ return NT('rm.zen',1); },status:()=>NT('rm.zenst',0),timer:SEAT_KIND.zen.timer};
+  SEAT_KIND.rmzen={eye:1.3,pitch:-.05,front:true,sink:-.3,get label(){ return NT('rm.zen',0); },get hello(){ return NT('rm.zen',1); },status:()=>NT('rm.zenst',0),timer:SEAT_KIND.zen.timer};
   SEAT_KIND.rmlie={eye:.84,pitch:.3,front:true,sink:0,lie:true,get label(){ return NT('rm.lie',0); },get hello(){ return NT('rm.lie',1); },status:()=>NT('rm.liest',0)};
   // facing: the way one looks when seated, as yaw (0 = −z, π/2 = −x); ap: where one stands before sitting down
   const place=(kind,x,z,yaw,ap,box,lieY)=>{ const nm=kind==='rmzen'?'rm.zen':kind==='rmlie'?'rm.lie':'rm.seat', si=addSeat(x,z,yaw,kind); Object.defineProperty(SEATS[si],'name',{get:()=>NT(nm,0)}); SEATS[si].ap={x:ap[0],z:ap[1]}; if(lieY) SEATS[si].lieY=lieY; const [w,h,d,hx=x,hz=z,y0=0]=box; hit(w,h,d,hx,y0+h/2,hz,yaw,{type:'seat',si,aim:()=>NT(nm,0)}); return si; };

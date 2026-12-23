@@ -231,7 +231,7 @@
     /* ---- 池中一座山（參考齋主給的山水盆照片）：深色的石頭被青苔包住，頂面和凸面綠、垂直面露出黑石、碰水的地方濕暗；石上有山洞，水從主峰的山洞流出來。
        山在池子中間偏後偏南廳，一側高而密（主峰、次峰、配峰），往前、往東（面向中軸與過廳）一級級低下來入水，正面和東面空出一片開闊的水。
        石上長滿植物，但有主次：蕨、文竹狀的細葉、六月雪（白花）、一株青楓（隨月份轉色）、一株懸崖松、一棵真柏，薜荔從石壁垂下來；峰頂只有青苔。 */
-    const BACK=(m=>m&&'abcd'.includes(m)?m:'')(new URLSearchParams(location.search).get('rock')||''), VIET=BACK==='d';
+    const BACK=(m=>m&&'abcdef'.includes(m)?m:'')(new URLSearchParams(location.search).get('rock')||''), VIET=BACK>='d';
     const IS=VIET?{x:15.92,z:14.05,rx:.8,rz:.6}:{x:16.25,z:13.65,rx:.85,rz:.6};           // the island (an ellipse); the koi keep out of it
     const ISLES=VIET?[IS,{x:17.32,z:13.95,rx:.28,rz:.32},{x:15.6,z:12.7,rx:.38,rz:.24},{x:17,z:12.78,rx:.08,rz:.08}]:[IS];
     const inIsland=(x,z,m=0)=>ISLES.some(I=>((x-I.x)/(I.rx+m))**2+((z-I.z)/(I.rz+m))**2<1);
@@ -348,7 +348,7 @@
         for(let k=0;k<900;k++){ const v=Rr(); g.fillStyle=v<.42?`rgba(98,97,88,${.06+Rr()*.13})`:v<.85?`rgba(206,202,186,${.07+Rr()*.16})`:`rgba(164,126,84,${.05+Rr()*.12})`; g.beginPath(); g.ellipse(Rr()*w,Rr()*h,6+Rr()*30,4+Rr()*18,(Rr()-.5)*.8,0,7); g.fill(); }
         for(let k=0;k<150;k++){ const x=Rr()*w, y=Rr()*h, l=40+Rr()*180, a=.08+Rr()*.22; const gr=g.createLinearGradient(0,y,0,y+l); gr.addColorStop(0,`rgba(52,54,48,${a})`); gr.addColorStop(1,'rgba(52,54,48,0)'); g.fillStyle=gr; g.fillRect(x,y,2+Rr()*9,l); }
         for(let k=0;k<70;k++){ g.strokeStyle=`rgba(48,48,42,${.25+Rr()*.35})`; g.lineWidth=.8+Rr()*2; g.beginPath(); let x=Rr()*w, y=Rr()*h; const flat=Rr()<.45; g.moveTo(x,y); for(let q=0;q<6;q++){ x+=flat?12+Rr()*20:(Rr()-.5)*18; y+=flat?(Rr()-.5)*8:9+Rr()*18; g.lineTo(x,y); } g.stroke(); } });
-      limeM=std(limeTex,1,1,{roughness:.96}); const notchM=M(0x4a4a40,.55), holeM=M(0x15150f,1);
+      limeM=std(limeTex,1,1,{roughness:.96}); const notchM=M(0x4a4a40,.55), holeM=new THREE.MeshBasicMaterial({map:ctex(128,128,(g,w,h)=>{ g.clearRect(0,0,w,h); const Rr=(k=>()=>(k=(k*48271)%2147483647)/2147483647)(29); for(let i=0;i<26;i++){ const a=Rr()*6.28, q=Rr()*17, x=64+Math.cos(a)*q, y=66+Math.sin(a)*q*1.2, r=16+Rr()*16, gr=g.createRadialGradient(x,y,r*.25,x,y,r); gr.addColorStop(0,'rgba(20,20,15,.42)'); gr.addColorStop(1,'rgba(30,29,22,0)'); g.fillStyle=gr; g.fillRect(0,0,w,h); } }),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
       const smooth=(a,b,v)=>{ const q=Math.max(0,Math.min(1,(v-a)/(b-a))); return q*q*(3-2*q); };
       // a limestone tower: near-vertical sides, a wave-cut notch at the waterline, a broken rounded top; at(angle,u) gives a point on its face
       const tower=(x,z,h,r,o={})=>{ const s=[0,1,2,3,4].map(()=>rnd()*6.28), lean=o.lean||[0,0], sx=o.sx||1, sz=o.sz||1, ry=o.ry||0, y0=P.wy-.3, H1=h+.3;
@@ -363,9 +363,10 @@
         const g0=new THREE.BufferGeometry(); g0.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g0.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g0.setIndex(idx); g0.computeVertexNormals();
         { const n=g0.attributes.normal; for(let j=0;j<=NU;j++){ const p=j*(NA+1), q=p+NA, v=V3(n.getX(p)+n.getX(q),n.getY(p)+n.getY(q),n.getZ(p)+n.getZ(q)).normalize(); if(!v.lengthSq()) v.set(0,1,0); n.setXYZ(p,v.x,v.y,v.z); n.setXYZ(q,v.x,v.y,v.z); } }
         add(new THREE.Mesh(g0,limeM),0,0,0,t);
-        const flat=g0.toNonIndexed(), moss=capOf(flat,1,1,1,0,(ny,wy,hs)=>wy>P.wy+.1&&ny+(hs-.5)*.3>.46,.005); if(moss){ const m=new THREE.Mesh(smoothN(moss),mossM); m.receiveShadow=true; m.userData=t; scene.add(m); }
-        const wet=capOf(flat,1,1,1,0,(ny,wy)=>wy<P.wy+.07,.003); if(wet) scene.add(new THREE.Mesh(smoothN(wet),notchM));
-        return {at,x,z,h,r,top:at(0,1)}; };
+        const up=[]; { const n=g0.attributes.normal, q=g0.attributes.position; for(let k=0;k<q.count;k++) if(n.getY(k)>.3&&q.getY(k)>P.wy+.12) up.push([q.getX(k),q.getY(k),q.getZ(k),n.getX(k),n.getY(k),n.getZ(k)]); }
+        { const wp=[], wi=[], WN=5, u1=(.3+.055)/H1, u0=.2/H1; for(let j=0;j<=WN;j++) for(let i=0;i<=NA;i++){ const p=at(i/NA*Math.PI*2,u0+(u1-u0)*j/WN,.004); wp.push(p.x,p.y,p.z); }
+          for(let j=0;j<WN;j++) for(let i=0;i<NA;i++){ const q=j*(NA+1)+i; wi.push(q,q+NA+1,q+1,q+1,q+NA+1,q+NA+2); } const wg=new THREE.BufferGeometry(); wg.setAttribute('position',new THREE.Float32BufferAttribute(wp,3)); wg.setIndex(wi); wg.computeVertexNormals(); scene.add(new THREE.Mesh(wg,notchM)); }
+        return {at,x,z,h,r,up,top:at(0,1)}; };
       // foliage: small leaf sprays with softened normals; everything of one tone goes into one mesh
       const sprigTex=ctex(128,128,(g,w,h)=>{ g.clearRect(0,0,w,h); const Rr=(k=>()=>(k=(k*48271)%2147483647)/2147483647)(37); for(let i=0;i<34;i++){ const x=w*(.14+.72*Rr()), y=h*(.14+.72*Rr()), l=11+Rr()*8, c=Rr();
         g.save(); g.translate(x,y); g.rotate(Rr()*6.28); g.fillStyle=c<.35?'#3f5f2c':c<.72?'#557a38':c<.93?'#74984a':'#95ad5c'; g.beginPath(); g.ellipse(0,0,l*.42,l,0,0,7); g.fill(); g.restore(); } });
@@ -374,7 +375,8 @@
       const cloud=(p,rx,ry,n,s=.11,k=0)=>{ for(let i=0;i<n;i++){ const a=rnd()*6.28, v=rnd()*2-1, q=Math.cbrt(rnd()), c=Math.sqrt(1-v*v), d=V3(Math.cos(a)*c,v,Math.sin(a)*c), g=new THREE.PlaneGeometry(1,1); const sc=s*(.75+rnd()*.5); g.scale(sc,sc,1); g.rotateX(-1.57+(rnd()-.5)*1.7); g.rotateY(rnd()*6.28);
           g.translate(p.x+d.x*rx*q,p.y+d.y*ry*q,p.z+d.z*rx*q); const nn=d.clone().lerp(UP,.5).normalize(), na=g.attributes.normal; for(let j=0;j<4;j++) na.setXYZ(j,nn.x,nn.y,nn.z); GL[k].push(g); } };
       // scrub on the summit and on the ledges of a tower
-      const wood=(T,n,s,tufts)=>{ for(let i=0;i<n;i++){ const p=T.at(rnd()*6.28,.76+rnd()*.23); p.y+=s*.32; cloud(p,s*(.8+rnd()*.5),s*(.5+rnd()*.3),26,s*.62,rnd()<.35?1:0); }
+      const wood=(T,n,s,tufts)=>{ for(let i=0;i<Math.min(420,T.up.length*.5);i++){ const e=T.up[Math.floor(rnd()*T.up.length)]; if(rnd()>e[4]*1.2) continue; const sc=.035+rnd()*.03, g=new THREE.PlaneGeometry(sc,sc); g.rotateX(-1.57+(rnd()-.5)*.9); g.rotateY(rnd()*6.28); g.translate(e[0]+e[3]*.012,e[1]+e[4]*.012,e[2]+e[5]*.012); const na=g.attributes.normal; for(let k=0;k<4;k++) na.setXYZ(k,0,1,0); GL[0].push(g); }
+         for(let i=0;i<n;i++){ const p=T.at(rnd()*6.28,.76+rnd()*.23); p.y+=s*.32; cloud(p,s*(.8+rnd()*.5),s*(.5+rnd()*.3),26,s*.62,rnd()<.35?1:0); }
         for(let i=0;i<tufts;i++){ const p=T.at(rnd()*6.28,.38+rnd()*.42,.015); cloud(p,s*.42,s*.34,9,s*.5,rnd()<.5?1:0); } };
 
       /* 主山靠後偏南廳，兩肩一高一低；客山一在西廂側、一在前方低處；幾塊礁石點在水面 */
@@ -383,7 +385,7 @@
       tower(17.0,12.78,.2,.1); tower(16.72,14.6,.55,.17); tower(17.62,13.28,.13,.075);
       wood(main,17,.19,9); wood(sh1,9,.145,6); wood(sh2,9,.14,4); wood(g1,11,.15,5); wood(g1b,5,.09,1); wood(g2,9,.13,3); wood(g2b,2,.06,0);
       // sea caves at the waterline and the spring-mouth halfway up the main tower
-      const hole=(T,a,u,w,h1)=>{ const p=T.at(a,u,.012), q=T.at(a,u,.4), m=new THREE.Mesh(lumpy(new THREE.CircleGeometry(1,16),.82,1.12),holeM); m.scale.set(w,h1,1); m.position.copy(p); m.lookAt(q.x,p.y,q.z); scene.add(m); return p; };
+      const hole=(T,a,u,w,h1)=>{ const p=T.at(a,u,.012), q=T.at(a,u,.4), m=new THREE.Mesh(new THREE.CircleGeometry(1.7,20),holeM); m.scale.set(w,h1,1); m.position.copy(p); m.lookAt(q.x,p.y,q.z); scene.add(m); return p; };
       const towards=(T,x,z,ry)=>Math.atan2(z-T.z,x-T.x)-ry;
       hole(g1,towards(g1,18.6,12.6,.8),.3/1.28+.07,.06,.08); hole(g2,towards(g2,17,12.2,1.6),.3/.9+.1,.055,.065); hole(sh1,towards(sh1,18,13,1.1),.36,.05,.08);
       for(const k of [0,1]) if(GL[k].length) { /* baked after the banyan below adds its crown */ }
@@ -454,6 +456,26 @@
         for(const [x,h] of [[15.25,2.8],[16.1,2.5],[16.95,2.15],[17.75,1.8]]) bamboo(x,15.2,h,15,.42,.05,'dark',.18,[0,-.12]);
         for(const [x,z,h] of [[14.44,12.85,1.35],[14.48,13.9,1.65],[14.6,15.1,1.9]]) bamboo(x,z,h,9,.1,.38,'mid',.15,[.08,0]);
         for(const [z,s] of [[12.05,.24],[12.5,.3],[12.95,.27],[13.5,.34],[14.1,.29],[14.65,.34]]) shrub(14.5,z,s,z*10%2<1?0x35592c:0x476f35);
+      }
+      if(kind==='e'){
+        // 修剪過的樹籬（順化老宅的茶樹籬）：一道 L 型、平頂、顏色單純的深綠，不用散開的葉子
+        const HH=1.62, hedgeTex=ctex(256,256,(g,w,h)=>{ g.fillStyle='#2c4526'; g.fillRect(0,0,w,h); const Rr=(k=>()=>(k=(k*48271)%2147483647)/2147483647)(47);
+          for(let k=0;k<2600;k++){ const c=Rr(); g.save(); g.translate(Rr()*w,Rr()*h); g.rotate(Rr()*6.28); g.fillStyle=c<.4?'#24391f':c<.8?'#34502b':'#406033'; g.beginPath(); g.ellipse(0,0,2.2+Rr()*1.6,4.5+Rr()*3,0,0,7); g.fill(); g.restore(); } });
+        const hm=std(hedgeTex,1,1,{roughness:1}), run=(x0,x1,z0,z1)=>{ const w=x1-x0, d=z1-z0, g=new THREE.BoxGeometry(w,HH,d,Math.ceil(w/.09),18,Math.ceil(d/.09)), a=g.attributes.position, n=g.attributes.normal, uv=g.attributes.uv;
+          for(let i=0;i<a.count;i++){ let x=a.getX(i), y=a.getY(i), z=a.getZ(i); const nx=n.getX(i), ny=n.getY(i), wx=x+(x0+x1)/2, wz=z+(z0+z1)/2;
+            if(Math.abs(ny)>.5) uv.setXY(i,wx*1.6,wz*1.6); else uv.setXY(i,(Math.abs(nx)>.5?wz:wx)*1.6,y*1.6);
+            const q=.05, ex=Math.max(0,Math.abs(x)-w/2+q), ey=Math.max(0,y-HH/2+q), ez=Math.max(0,Math.abs(z)-d/2+q), l=Math.hypot(ex,ey,ez); if(l>q){ const f=1-q/l; x-=Math.sign(x)*ex*f; y-=ey*f; z-=Math.sign(z)*ez*f; }
+            const b=.012*Math.sin(wx*9+y*5)*Math.sin(wz*8-y*7)+.007*Math.sin(wx*31+y*27+wz*29); a.setXYZ(i,x+b,y+b,z+b); }
+          g.computeVertexNormals(); add(new THREE.Mesh(g,hm),(x0+x1)/2,HH/2,(z0+z1)/2,tag('vgbamboo')); };
+        run(14.02,14.5,11.75,15.28); run(14.5,18.2,15.17,15.29);
+      }
+      if(kind==='f'){
+        // 素牆：越南宅院的屏風牆（bình phong）簡化成一道 L 型的舊石灰牆，紅瓦色壓頂，牆前不種東西
+        const lime=std(ctex(512,512,(g,w,h)=>{ g.fillStyle='#cfc4a6'; g.fillRect(0,0,w,h); const Rr=(k=>()=>(k=(k*48271)%2147483647)/2147483647)(41);
+          for(let k=0;k<260;k++){ g.fillStyle=Rr()<.5?`rgba(166,152,120,${.04+Rr()*.1})`:`rgba(228,220,196,${.05+Rr()*.12})`; g.beginPath(); g.ellipse(Rr()*w,Rr()*h,20+Rr()*60,10+Rr()*34,Rr()*3,0,7); g.fill(); } }),1,1,{roughness:.96});
+        const capT=M(0x9a5238,.8), foot=M(0x7d7a72,.95), HH=1.62, x0=14.2, z1=15.23;
+        bx(.14,HH,z1-11.6,lime,x0,HH/2,(z1+11.6)/2,t); bx(18.25-x0,HH,.09,lime,(18.25+x0)/2,HH/2,z1,t); bx(.17,.3,z1-11.6,foot,x0,.15,(z1+11.6)/2); bx(18.25-x0,.3,.12,foot,(18.25+x0)/2,.15,z1);
+        bx(.26,.05,z1-11.52,capT,x0,HH+.025,(z1+11.52)/2); bx(18.32-x0,.05,.18,capT,(18.32+x0)/2,HH+.025,z1-.02); bx(.13,.045,z1-11.52,capT,x0,HH+.07,(z1+11.52)/2); bx(18.32-x0,.045,.1,capT,(18.32+x0)/2,HH+.07,z1);
       }
       if(kind==='b'){
         const lime=std(ctex(512,512,(g,w,h)=>{ g.fillStyle='#e6e1d5'; g.fillRect(0,0,w,h); const Rr=(k=>()=>(k=(k*48271)%2147483647)/2147483647)(41);

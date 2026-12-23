@@ -346,7 +346,7 @@ const HAZE_GLSL='{ float hz=1.-exp(-length(vWP-cameraPosition)/1500.); outgoingL
   scene.add(rm); reflect(rm);
 }
 cliffShadows.value.forEach(s=>s.set(1e5,1e5,1,1));   // no crags to shade the fields
-// ---- 阿財's chopping stump by the wall, with split wood, and his pole and buckets set down beside it while he works
+// ---- 阿翔's chopping stump by the wall, with split wood, and his pole and buckets set down beside it while he works
 { const C=CAI, st=new THREE.MeshLambertMaterial({color:0x6e5a42}), cut=new THREE.MeshLambertMaterial({color:0xc9a878}), wd=new THREE.MeshLambertMaterial({color:0x7b5b3e});
   const sp=new THREE.Mesh(new THREE.CylinderGeometry(.3,.34,.42,12),st); sp.position.set(C.stump.x,.21,C.stump.z); scene.add(sp);
   const top=new THREE.Mesh(new THREE.CircleGeometry(.29,14),cut); top.rotation.x=-Math.PI/2; top.position.set(C.stump.x,.425,C.stump.z); scene.add(top);

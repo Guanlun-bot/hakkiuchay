@@ -651,11 +651,11 @@ window.__ZT=ZT; window.__inZT=p=>p.x>-13.8&&p.x<-5.8&&p.z>4.68&&p.z<14.92;
       if(k==='chant') Sp(.006,CHANT.led,-.09,yy,.01,bg,6,5);
       tag(bg,k); }); }
 
-  /* ---------- 早課, every morning 05:00–05:40 (back office ft.zkTimes: prepare, start, end). 阿春 sets out the water, lights the
-     lamps and a stick of incense at 04:50; the chandelier comes on at 60%. 玉姨 leads on the 拜墊, strikes the 大磬 once at the
+  /* ---------- 早課, every morning 05:00–05:40 (back office ft.zkTimes: prepare, start, end). 小穎 sets out the water, lights the
+     lamps and a stick of incense at 04:50; the chandelier comes on at 60%. 貞姨 leads on the 拜墊, strikes the 大磬 once at the
      start and once at the end; the 木魚 keeps time meanwhile; the first chant in the back office list plays, if there is one.
-     Seats at the reading tables: front left 頭家 (kept free) and 許總管, front right 阿春 and 火師, second left 阿福 and
-     阿來, second right 阿荷 (some days) and a guest. ---------- */
+     Seats at the reading tables: front left 頭家 (kept free) and 許總管, front right 小穎 and 鴻師, second left 阿睿 and
+     阿恩, second right 阿玲 (some days) and a guest. ---------- */
   const ZK=(()=>{ const t=String(NT('ft.zkTimes',0)||'04:50,05:00,05:40').split(/[,，、\s]+/).map(x=>{ const m=/(\d{1,2})[:：](\d{2})/.exec(x); return m?+m[1]*60+ +m[2]:null; }); return {prep:t[0]??290,a:t[1]??300,b:t[2]??340}; })();
   ZT.ZK=ZK; ZT.ZK_SEAT={xu:3,chun:1,huo:0,fu:6,lai:7,he:5};
   const zkMin=()=>{ const T=taipeiNow(); return T.min+(T.sec||0)/60; };
@@ -669,7 +669,7 @@ window.__ZT=ZT; window.__inZT=p=>p.x>-13.8&&p.x<-5.8&&p.z>4.68&&p.z<14.92;
       if(m!==lastM){ if(lastM>=0&&(m===ZK.a||m===ZK.b)&&inside) qingSound(); lastM=m; }
       if(inside&&inZK()&&m<ZK.b-1&&t>nextTock){ muyuSound(); nextTock=t+1050; } }); }
 
-  /* ---------- the candles' hours: from 阿春's 點佛燈 to her 收佛燈 (back office plan.chun) ---------- */
+  /* ---------- the candles' hours: from 小穎's 點佛燈 to her 收佛燈 (back office plan.chun) ---------- */
   const lampHours=()=>{ const L=(typeof OPLAN!=='undefined'&&OPLAN.chun)||[], on=L.find(e=>e.k==='點佛燈'), off=L.find(e=>e.k==='收佛燈'); return {on:on?on.b:1075,off:off?off.b:(DAY.sleep%1440||1440)}; };
   const lampsLit=()=>{ const m=taipeiNow().min, h=lampHours(); if(m>=ZK.prep&&m<ZK.b) return true; return h.on<h.off?(m>=h.on&&m<h.off):(m>=h.on||m<h.off); };
 
@@ -712,17 +712,17 @@ window.__ZT=ZT; window.__inZT=p=>p.x>-13.8&&p.x<-5.8&&p.z>4.68&&p.z<14.92;
       const names=incNames(), body=openPanel(NT('ft.incPick',0)||'上香',`<p class="meta">${esc(NT('ft.incPick',1)||'')}</p><p>${names.map((n,i)=>`<button type="button" data-k="${i}" style="margin:.2em .4em .2em 0">${esc(n)}</button>`).join('')}</p>`);
       body.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{ const k=+b.dataset.k; closePanel(); hAct({inc:Date.now(),incK:k}); toast(String(NT('ft.inc',0)).replace('{香}',names[k]||''),3000); try{ noiseBurst(.25,2400,3,.03); }catch{} }); return; }
     case 'paint': { if(BAI.sis.includes(ME.seat)) return BAI.bow(); const v=VRT.ftpaint; if(v) showText(v.title||'',vrParas(v.body)); return; }
-    case 'hua': toast(NT('ft.orchid',0)||'白瓷盆裡的蝴蝶蘭，白瓣淡紅唇心。水生每週澆一次水、擦葉子。',5000); return;
+    case 'hua': toast(NT('ft.orchid',0)||'白瓷盆裡的蝴蝶蘭，白瓣淡紅唇心。來哥每週澆一次水、擦葉子。',5000); return;
     case 'water': toast(NT('ft.water',0),4000); return;
     case 'lamp': { const on=!CANDLE.on; hAct({zlamp:{v:on?1:0,at:Date.now()}}); CANDLE.on=on?1:0; lampCheck=0; toast(NT('ft.lampSw',on?0:1)||(on?'點上宮燈。':'熄了宮燈。'),3000); return; }
     case 'wt': case 'ql': { const v=VRT[u.k==='wt'?'ftweituo':'ftqielan']; if(v) showText(v.title||'',vrParas(v.body)); return; }
     case 'cab': toast(NT('ft.cab',0),4000); return;
-    case 'qing': toast(NT('ft.qing',0)||'大磬。早課開始和結束時，玉姨各打一聲。',4000); qingSound(); return;
+    case 'qing': toast(NT('ft.qing',0)||'大磬。早課開始和結束時，貞姨各打一聲。',4000); qingSound(); return;
     case 'buddha': toast(NT('ft.buddha',0)||'釋迦牟尼佛，鎏金銅像，右手觸地。',4000); return;
     case 'sutra': dzOpen(u.i|0); return;
     case 'jing': toast(NT('ft.jing',0)||'經櫃：大正新脩大藏經一百冊。右邊第一到五十五冊，左邊第五十六到一百冊和課誦本。',5000); return;
     case 'tea': toast(NT('ft.tea',0)||'茶几上一把青白瓷壺、兩個杯子。',3500); return;
-    case 'pine': toast(NT('ft.pine',0)||'羅漢松，白瓷盆。水生每週修剪。',3500); return;
+    case 'pine': toast(NT('ft.pine',0)||'羅漢松，白瓷盆。來哥每週修剪。',3500); return;
     case 'shoe': toast(NT('ft.shoe',0)||'鞋子脫在門外的鞋架上，再進正廳。',3500); return;
     case 'muyu': toast(NT('ft.muyu',0)||'木魚，早課唸誦時定拍子。',4000); muyuSound(); return;
     case 'chant': { const L=chantList(); if(!L.length) return toast(NT('ft.chantNone',0)||'唸佛機裡還沒有佛號。',4000);

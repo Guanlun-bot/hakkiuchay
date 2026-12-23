@@ -3,10 +3,10 @@
    What can be done in the 過廳 (furniture in 18a-guoting-hall.js; the poker table in 18c-guoting-poker.js). Shared through
    the house state (17-steward.js: HOUSE.kfire, HOUSE.kq), so everyone in the house sees the same fire and the same orders.
    - The fireplace: click it to light it or put it out. Flames, glowing embers, a flickering light; crackling when near.
-     A few minutes before lights-out 阿財 comes and puts it out.
-   - Ordering: a brass bell on each table (and on the counter), or ask 阿春 in the 過廳. Up to three things a time from the
+     A few minutes before lights-out 阿翔 comes and puts it out.
+   - Ordering: a brass bell on each table (and on the counter), or ask 小穎 in the 過廳. Up to three things a time from the
      menu, shown in Chinese (back office kissa.m.*: espresso, pour-over, kissaten classics, fruit, cake, sundaes; the English
-     names in 乙). Every coffee asks for a bean: fourteen origins by region (kissa.region, kissa.bean.*). 阿春 takes the
+     names in 乙). Every coffee asks for a bean: fourteen origins by region (kissa.region, kissa.bean.*). 小穎 takes the
      beans from their jar, grinds them, makes it behind the bar and brings it on her trolley (across the counter for the
      stools); it stays on the table, under its English name and bean, to be drunk or eaten; she clears it later.
      Closed while she sleeps.
@@ -38,7 +38,7 @@
       emberM.emissiveIntensity=k*(.9+.3*Math.sin(t*3.1)+.15*Math.sin(t*7.7)); light.intensity=k*(2.4+.5*Math.sin(t*11)+.3*Math.sin(t*17.3));
       if(k>.5){ const d=Math.hypot(ME.x-FX,ME.z-FZ); crack-=dt; if(d<7&&crack<=0){ crack=.08+Math.random()*.5; try{ noiseBurst(.02+Math.random()*.05,1500+Math.random()*3000,3+Math.random()*4,.035*(1-d/7)*k); }catch{} } } });
     KISSA.fireToggle=()=>{ const on=!HOUSE.kfire; hAct({kfire:on?Date.now():0}); toast(NT('kissa.fire',on?0:1),2500); };
-    // 阿財 puts it out a few minutes before lights-out; a fire lit in the night goes out by itself after an hour
+    // 阿翔 puts it out a few minutes before lights-out; a fire lit in the night goes out by itself after an hour
     let douseAt=0; setInterval(()=>{ if(!window.__entered||!HOUSE.kfire) return; const m=taipeiNow().min, toSleep=((DAY.sleep-m)%1440+1440)%1440, now=Date.now();
       if(toSleep<6&&now-douseAt>10*60000){ douseAt=now; const n=NPC.cai; const out=()=>{ if(HOUSE.kfire&&hRank()===0) hAct({kfire:0}); };
         if(n&&n.g.visible&&!n.lie&&freeForRun('cai')){ doErrand(n,[{to:{x:26.6,z:6.95},face:{x:25.8,z:6.85},act:'prep',dur:4500,on:m2=>{ if(near(m2,9)) npcSay('cai',npcLine('kissa.douse',titleFill())); setTimeout(out,4000); }}]); } else setTimeout(out,60000); }
@@ -64,7 +64,7 @@
   const mySpot=()=>{ const s=ME.seat>=0?SEATS[ME.seat]:null; if(s&&s.kind==='kissabar') return {spot:'bar',st:nearestStool()};
     let best='sofa', bd=1e9; for(const k in SPOT){ const d=Math.hypot(ME.x-SPOT[k].c.x,ME.z-SPOT[k].c.z); if(d<bd){ bd=d; best=k; } } if(ME.x<28.4&&ME.z>10.8) return {spot:'bar',st:nearestStool()}; return {spot:best}; };
   const live=()=>(HOUSE.kq||[]).filter(o=>Date.now()<oT(o).end);
-  // the times of an order, the same in every browser: 阿春 takes them one after another
+  // the times of an order, the same in every browser: 小穎 takes them one after another
   function oT(o){ const L=(HOUSE.kq||[]).slice().sort((a,b)=>a.t0-b.t0); let free=0, me=null;
     for(const q of L){ const start=Math.max(q.t0,free), prep=45000+12000*Math.max(0,(q.it||[]).length-1), served=start+prep+(q.spot==='bar'?6000:24000); const T={start,ready:start+prep,served,clear:served+20*60000,end:served+20*60000+40000};
       free=served+(q.spot==='bar'?2000:15000); if(q.id===o.id) me=T; }
@@ -138,7 +138,7 @@
       d.traverse(m=>{ if(m.isMesh){ m.userData={type:'kissa',k:'dish',oid:o.id,i:k}; pickables.push(m); } }); });
     SHOWN.set(o.id,g); }
   function hide(id){ const g=SHOWN.get(id); if(!g) return; scene.remove(g); g.traverse(m=>{ if(m.isMesh){ const j=pickables.indexOf(m); if(j>=0) pickables.splice(j,1); } }); SHOWN.delete(id); }
-  // 阿春 and her trolley: she pushes it from the handle end, the trolley a little ahead of her
+  // 小穎 and her trolley: she pushes it from the handle end, the trolley a little ahead of her
   const TH=()=>KISSA.trolleyHome, TP={x:28.34,z:14.0};
   ZL_ANIM.push(()=>{ const t=KISSA.trolley, n=NPC.chun; if(!t) return; if(KISSA.push&&n){ const y=n.yaw||0; t.position.set(n.x-Math.sin(y)*.55,0,n.z-Math.cos(y)*.55); t.rotation.y=y-Math.PI/2; }
     else if(t.position.x!==TH().x||t.position.z!==TH().z){ t.position.set(TH().x,0,TH().z); t.rotation.y=0; } });

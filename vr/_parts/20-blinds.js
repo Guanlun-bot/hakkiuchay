@@ -65,7 +65,7 @@ function buildBlinds(){ try{
     ZL_DYN.push(g); }
   }catch(e){ console.warn('blinds',e); } }
 { const send=(d,to)=>{ try{ return !!(NET.bcast&&NET.bcast(Object.assign({k:'blind'},d),to)); }catch{ return false; } };
-  // the household's round: at getting-up time 玉姨 (east side) and 阿財 (west side) roll every blind up, at lights-out
+  // the household's round: at getting-up time 貞姨 (east side) and 阿翔 (west side) roll every blind up, at lights-out
   // they let every one down, each window as they reach it on their walk (see 傭人作息; b.off is when, from the start of
   // the round). Someone's own choice holds until the next round.
   const sched=(i,t)=>{ const b=BLINDS[i], mm=tpMin(t-(b.off||0)), down=asleepAt(mm)?1:0; return {down,since:t-minsSince(mm,down?DAY.sleep%1440:DAY.wake)*60000}; };

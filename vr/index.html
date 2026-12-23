@@ -260,7 +260,7 @@ button{font-family:var(--f);cursor:pointer}
     'hud.audioOn':'全部音效（含腳步聲）','hud.audioAmb':'只留互動提示（無腳步聲）','hud.audioOff':'全部靜音','hud.mouse':'鼠標','hud.fps':'FPS（鎖定視角）','hud.hand':'手模式（自由拖曳）','hud.acts':'動作',
     'hud.plan':'宅院平面','hud.books':'找書','hud.posts':'文章','hud.seat':'找位子','hud.name':'名字・裝扮','hud.smoke':'抽菸 (C)','hud.third':'第三人稱 (V)','hud.entry':'入口視角'};
   for(const k of Object.keys(UI)) K.labels[k]=UI[k];
-  let LOADING=['玉姨把門埕最後一撮落葉掃到牆邊','許總管翻開冊子，看今天有誰要來','阿春在備茶處燒水，擦乾茶盤','火師生起灶火，蒸籠冒出第一縷白煙','阿財把柴挑進灶腳，順手掩上後門','水生叔給含笑澆了水','書架上的書一本本歸位','壁燈點上了，請進'];
+  let LOADING=['貞姨把門埕最後一撮落葉掃到牆邊','許總管翻開冊子，看今天有誰要來','小穎在備茶處燒水，擦乾茶盤','鴻師生起灶火，蒸籠冒出第一縷白煙','阿翔把柴挑進灶腳，順手掩上後門','來哥給含笑澆了水','書架上的書一本本歸位','壁燈點上了，請進'];
   const T=k=>K.labels[k]||k;
   const COLORS=K.COLORS.map(c=>c[0]);
   let look=K.clean((()=>{ try{ return JSON.parse(LS.get('hk-look')||'null'); }catch{ return null; } })());

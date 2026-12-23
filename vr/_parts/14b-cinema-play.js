@@ -191,7 +191,7 @@ const POPCORN={pops:null,kettle:null};
 //      your hand (everyone sees it), sip it anywhere. The popcorn cart: a kettle in a lit glass case, popping all the time
 //      and hardest before and after a film; a striped bucket to take.
 { const M2=(c,r=.5,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:r},o));
-  // (the glass-door cooler that stood here is gone: 阿春 brings drinks and snacks into the cinema instead)
+  // (the glass-door cooler that stood here is gone: 小穎 brings drinks and snacks into the cinema instead)
   // the popcorn cart: red, a glass case on top with a kettle, the popcorn in a heap, a warm lamp; buckets on the shelf
   { const g=new THREE.Group(); g.position.set(17.29,0,18.72); g.rotation.y=Math.PI/2; scene.add(g); const tag={type:'popcorn'}, red=M2(0xb8282a,.4), gold=M2(0xc9a24a,.35,{metalness:.6});
     box(.62,.82,.5,red,0,.45,0,g,tag); for(const sx of [-1,1]){ const w=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,.04,16),M2(0x2a2a2a,.6)); w.rotation.x=Math.PI/2; w.rotation.z=Math.PI/2; w.position.set(sx*.33,.14,0); g.add(w); }
@@ -235,7 +235,7 @@ window.__coolerAct=u=>{ if(u.type==='popcorn'){ const i=SNACKS.findIndex(x=>x[2]
   DINE.smoke=[]; const sm2=new THREE.SpriteMaterial({color:0xd8d6d0,transparent:true,opacity:0,depthWrite:false,map:SOFT_TEX});
   for(let i=0;i<8;i++){ const s=new THREE.Sprite(sm2.clone()); s.scale.set(.5,.5,1); scene.add(s); DINE.smoke.push(s); MEAL_DYN.push(s); } }
 NPC_DYN.push(...MEAL_DYN);
-// 火師 carries the dishes on a tray
+// 鴻師 carries the dishes on a tray
 { const n=NPC.huo, P=n.g.userData.parts; n.tray=npcTool('tray'); P.F.add(n.tray); n.tray.position.set(0,1.02,-.36); n.tray.visible=false; }
 // who is sitting where at meals; the master's place is left for the master
 SEAT_KIND.bath.hello=NT('bath.hello'); SEAT_KIND.wstool.hello=NT('wash.hello'); SEAT_KIND.wstool.status=()=>NT('bath.status'); SEAT_KIND.sauna.hello=SEAT_KIND.sauna2.hello=NT('sauna.hello'); SEAT_KIND.bath.status=SEAT_KIND.sauna.status=SEAT_KIND.sauna2.status=()=>NT('bath.status'); SEAT_KIND.wc.hello=NT('wc.hello'); SEAT_KIND.wc.status=()=>NT('wc.status'); SEAT_KIND.dine.hello=NT('dine.hello'); SEAT_KIND.dine.status=()=>NT('dine.status');
@@ -250,7 +250,7 @@ window.__mealPlan=n=>{ const M=mealState();
   if(n.seated&&!(M.phase==='eat'&&n.meal===M.id)) mealStand(n);
   if(M.phase==='eat'){ if(n.meal!==M.id){ mealSend(n,M); return true; } if(n.seated){ n.act='eat'; n.busyUntil=M.endMs; return true; } }
   if(n.id!=='huo'||!M.phase||M.phase==='eat') return false;
-  // 火師: cooking, carrying in, washing up
+  // 鴻師: cooking, carrying in, washing up
   const now=Date.now();
   if(M.phase==='cook'){ n.carry=null;
     if(M.k==='l'||M.k==='n'){ npcGo(n,NP.noodle,m=>{ npcFace(m,{x:47,z:m.z}); m.act='noodle'; m.busyUntil=Date.now()+9000; }); return true; }

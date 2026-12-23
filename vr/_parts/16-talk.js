@@ -7,11 +7,11 @@ const slotOf=m=>m>=300&&m<480?'dawn':m>=480&&m<660?'morn':m>=660&&m<840?'noon':m
 const wxOf=()=>{ try{ if(raining()) return 'rain'; }catch{} const t=WX&&WX.temp; return t>=30?'hot':t!=null&&t<=15?'cold':null; };
 const sayK=(id,key)=>{ const t=npcLine(key,titleFill()); if(t) npcSay(id,t); return !!t; };
 // life stories: s.<id>.1, .2 … told one per chat. Guests hear only the first GUEST_STORY parts, then s.<id>.guest;
-// the later parts speak to the master of the house. Progress is kept per device (key npcStory2, reset when the stories were rewritten).
+// the later parts speak to the master of the house. Progress is kept per device (key npcStory3, reset when the stories were rewritten).
 const GUEST_STORY=4;
-const STORY=(()=>{ try{ return JSON.parse(localStorage.getItem('npcStory2')||'{}'); }catch{ return {}; } })();
+const STORY=(()=>{ try{ return JSON.parse(localStorage.getItem('npcStory3')||'{}'); }catch{ return {}; } })();
 function tellStory(id){ const k=(STORY[id]||0)+1, t=(isBoss()||k<=GUEST_STORY)?NT('s.'+id+'.'+k,0):'';
-  if(t){ STORY[id]=k; try{ localStorage.setItem('npcStory2',JSON.stringify(STORY)); }catch{} npcSay(id,String(t).replace(/\{稱呼\}/g,titleFill().稱呼)); }
+  if(t){ STORY[id]=k; try{ localStorage.setItem('npcStory3',JSON.stringify(STORY)); }catch{} npcSay(id,String(t).replace(/\{稱呼\}/g,titleFill().稱呼)); }
   else sayK(id,isBoss()?'s.'+id+'.end':'s.'+id+'.guest'); }
 function greet(id){ const m=taipeiNow().min, w=wxOf(), r=Math.random();
   if(isBoss()&&r<.3) return sayK(id,'b.'+id); if(w&&r<.55) return sayK(id,'w.'+id+'.'+w); return sayK(id,'g.'+id+'.'+slotOf(m)); }
@@ -49,7 +49,6 @@ function talkMenu(id){ const n=NPC[id], boss=isBoss(), back=[NT('ui.back'),()=>t
   if(id==='shui') ask.unshift([NT('ui.hanxiao'),()=>say(hanxiaoBloom()?'shui.bloom':'shui.bud')],[NT('ui.prune'),()=>say('shui.prune')]);
   if(id==='li') ask.push(['有衣服要洗',()=>say2('li','li.wash')]); if(id==='lai') ask.push([NT('lai.whatL'),()=>say2('lai','lai.what')]);
   const care=[[NT('ui.praise'),()=>sayK(id,'praise.'+id)],[NT('ui.rest'),()=>sayK(id,'rest.'+id)]];
-  if(boss&&(id==='shui'||id==='cai')) care.push([NT('ui.sup'),()=>sayK(id,'sup.'+id)]);
   const top=[[NT('ui.chat'),()=>npcChoices(id,chat.concat([back]))],[NT('ui.ask'),()=>npcChoices(id,ask.concat([back]))],[NT('ui.care'),()=>npcChoices(id,care.concat([back]))]];
   if(id==='xu') top.unshift([NT('ui.lead'),()=>openButler('lead')],[NT('h.title',1),()=>openButler()]);
   if(id==='chun'){ top.unshift([NT('snack.order'),()=>window.__food&&window.__food.snackMenu('chun')]); const ko=window.__kissaOpt&&window.__kissaOpt(); if(ko) top.unshift(ko); }
@@ -66,7 +65,7 @@ window.__npcTalk2=id=>{ const n=NPC[id];
   else greet(id);
   talkMenu(id); return true; };
 // ---- two of them meeting: a short exchange, now and then, when you are near enough to hear
-const PAIRS=[['shui','cai'],['huo','cai'],['chun','he'],['li','he'],['xu','fu'],['xu','lai'],['yu','xu'],['lai','huo'],['lai','he']].map(([a,b])=>({a,b,next:0,i:0}));
+const PAIRS=[['xu','chun'],['yu','chun'],['yu','xu'],['shui','li'],['shui','lai'],['huo','cai'],['cai','he'],['chun','cai'],['chun','he'],['li','he'],['xu','fu'],['xu','lai'],['fu','lai'],['fu','huo'],['lai','he']].map(([a,b])=>({a,b,next:0,i:0}));
 let pairT=0;
 ZL_ANIM.push(()=>{ const now=Date.now(); if(!window.__entered||now-pairT<1500) return; pairT=now;
   for(const p of PAIRS){ const A=NPC[p.a], B=NPC[p.b]; if(!A||!B||now<p.next) continue; const free=n=>n.g.visible&&!n.lie&&!n.look&&!n.tl&&!n.follow&&!n.gather&&!n.cineW&&performance.now()>(n.talk||0);
@@ -92,14 +91,14 @@ function mealTick(dt){ if(!window.__entered) return; const now=performance.now()
   if(NOODLE_STEAM.at) NOODLE_STEAM.s.forEach((s,i)=>{ const ph=(w*.45+i/10)%1, A=NOODLE_STEAM.at; s.position.set(A.x+(i%2?-.1:.1)+Math.sin(i*2+w)*.04,A.y+ph*.8,A.z+((i%3)-1)*.43+Math.cos(i*3)*.04); s.material.opacity=noodle?(1-ph)*.45:0; s.scale.setScalar(.22+ph*.5); });
   DINE.smoke.forEach((s,i)=>{ const ph=(w*.18+i/8)%1; s.position.set(46.25+Math.sin(i*2.3+w*.3)*.2+ph*.5*WIND.speed*.08,6.85+ph*2.2,-3.79-ph*.4); s.material.opacity=fire?(1-ph)*.32:0; s.scale.setScalar(.35+ph*1.2); });
   calPage();
-  // gas flames flicker, the tap runs, the pantry door swings; 火師 lights a ring when he stirs and runs the tap when he washes
+  // gas flames flicker, the tap runs, the pantry door swings; 鴻師 lights a ring when he stirs and runs the tap when he washes
   const hu=NPC.huo, autoGas=hu.act==='stir', autoTap=hu.act==='wash';
-  // the stove fire: lit by hand, for the cake, or when 火師 cooks at it
+  // the stove fire: lit by hand, for the cake, or when 鴻師 cooks at it
   { const on=KFIRE.on||fire||(Math.hypot(hu.x-NP.stove.x,hu.z-NP.stove.z)<.5&&['cook','steam','fire'].includes(hu.act)&&cooking);
     for(const F of KFIRE.fl){ if(F.f){ F.f.visible=on; if(on){ const k=Math.sin(w*9+F.ph)*.5+Math.sin(w*17+F.ph*2)*.3; F.f.scale.set(.9+k*.15,1+k*.35,1); F.f.position.y=F.base+.02*(1+k*.35); } }
       if(F.glow) F.glow.material.opacity=on?.35+Math.sin(w*7)*.08:0; if(F.end) F.end.material.emissiveIntensity=on?1.2+Math.sin(w*5+F.end.position.x*40)*.4:0; }
     if(on){ NPCP.fire.intensity=1.5+Math.sin(w*11)*.35+Math.sin(w*23)*.2; KFIRE.lit=true; } else if(KFIRE.lit){ KFIRE.lit=false; NPCP.fire.intensity=0; } }
-  // the noodle well boils when switched on, when 火師 cooks noodles, or at lunch and the late meal
+  // the noodle well boils when switched on, when 鴻師 cooks noodles, or at lunch and the late meal
   { const on=KNOOD.on||noodle||hu.act==='noodle'; KNOOD.cur=on; for(const B0 of KNOOD.bub){ B0.b.visible=on; if(on){ const ph=(w*1.6+B0.ph)%1; B0.b.scale.setScalar(.3+ph*1.1); B0.b.material.opacity=.8*(1-ph); } } }
   // the wash basin
   { const on=KBASIN.on; KBASIN.st.visible=KBASIN.pool.visible=KBASIN.spl.visible=on; if(on){ KBASIN.spl.children.forEach((d,k)=>{ const ph=(w*3+k/8)%1, a=k*.8; d.position.set(Math.cos(a)*.05*ph,Math.sin(ph*Math.PI)*.04,Math.sin(a)*.05*ph); }); } }

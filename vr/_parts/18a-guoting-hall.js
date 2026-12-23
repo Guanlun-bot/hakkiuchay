@@ -5,10 +5,10 @@
    the cinema's panel doors, 14-cinema.js). On the two long walls the solid brick runs z 5.74–7.93 and 11.67–13.86 between
    the windows. A cross of aisles (z ≈ 9.8 door to door, x ≈ 29.4 side door to side door) is kept clear; the four corners:
      西北 (low x, high z): the bar — an L counter at sill height (1.0 m), flush all round, plain walnut panels, a swing gate
-       at its open end by the showcase; behind it 阿春's aisle and the back-bar wrapping the corner: the mirror and cup wall,
+       at its open end by the showcase; behind it 小穎's aisle and the back-bar wrapping the corner: the mirror and cup wall,
        fourteen bean jars (back office kissa.bean.*), the pour-over station on the west run; a modern two-group espresso
        machine and its grinder on the north run. Everything written at the bar is in English capitals. A tap tower on the
-       counter; one pendant over it; three stools. The cake showcase and 阿春's trolley along the north wall.
+       counter; one pendant over it; three stools. The cake showcase and 小穎's trolley along the north wall.
      西南: the fireplace between the windows on the west wall (it can be lit: 18b-guoting-play.js); a buttoned leather chaise
        square to the fire, a velvet wingback reading chair in the corner with its lamp, a round table.
      東北: two vitrines and a long-case clock (a swinging pendulum, ticking, striking the hours: 18b) on the end wall, the
@@ -267,7 +267,7 @@ const KISSA={};
     B(L,.05,.58,WAL.H,0,TOP-.025,.0,g); B(L,.012,.02,WALD.H,0,TOP-.056,.28,g); return g; }
   counterRun(27.15,12.04,Math.PI/2,2.18,4,true); OB(26.86,27.44,10.95,13.13);
   counterRun(26.165,11.25,Math.PI,1.43,2,false); OB(25.43,26.88,10.96,11.54);
-  // a warm strip under the top on the inside, over 阿春's worktop
+  // a warm strip under the top on the inside, over 小穎's worktop
   { const glowS=mat(0xfff0d8,.3,{emissive:0xffd9a8,emissiveIntensity:1.2}); B(.012,.012,2.08,glowS,26.855,TOP-.07,12.06); B(1.3,.012,.012,glowS,26.15,TOP-.07,11.535); softLight(26.4,1.05,12.3,2.2,3); }
   // the tap tower on the counter, like a beer font: polished brass with two porcelain-handled taps toward the guests;
   // what comes out is nitro cold brew and chocolate (18b-guoting-play.js pours them; names, in English capitals: back office kissa.taps)
@@ -336,7 +336,7 @@ const KISSA={};
       for(let i=0;i<12;i++){ const a=i/12*Math.PI*2, r=i%2?.055:.03; Sp(.013,mat([0xc8202c,0x3a2a5a,0xe8902a,0x7aa040][i%4],.4),x+Math.cos(a)*r,y+.04,Math.sin(a)*r,g,8,6); } }
     for(let i=0;i<2;i++){ const x=.42, z=-.07+i*.12, y=1.195; Lt([[0,0],[.03,0],[.026,.05],[.018,.055],[0,.056]],mat(0xf0c860,.35),x,y,z,g,16); Cy(.018,.018,.004,mat(0x6a3410,.3),x,y+.057,z,g,12); }
     OB(26.93,28.0,14.28,14.92); }
-  // 阿春's serving trolley, parked beside the showcase: two walnut decks in brass, a folded cloth and a stack of trays
+  // 小穎's serving trolley, parked beside the showcase: two walnut decks in brass, a folded cloth and a stack of trays
   { const g=G(28.34,0,14.67); KISSA.trolleyHome={x:28.34,z:14.67}; KISSA.trolley=g; ZL_DYN.push(g);
     for(const y of [.32,.74]){ rbox(.62,.025,.38,.006,WAL.H,0,y,0,g); for(const s of [-1,1]) B(.62,.04,.008,brass,0,y+.03,s*.19,g); }
     for(const sx of [-1,1]) for(const sz of [-1,1]) Cy(.012,.012,.8,brass,sx*.29,.4,sz*.17,g,8); tube([[.29,.8,-.17],[.35,.86,0],[.29,.8,.17]],.012,brass,g,12,6);

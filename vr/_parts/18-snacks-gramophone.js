@@ -1,11 +1,11 @@
 // {% raw %}
 /* ================= 茶點與客飯：現做的茶點送到茶室、待客的飯菜 =================
-   An order (from 阿春 or from 許總管's panel; guests may order too) goes into the shared state with its time: a runner
-   takes it to the kitchen (許總管's way: 阿來, else 阿福, else 阿春 herself), 火師 makes it at its station for its minutes,
-   and 阿春 carries it with a pot of tea to the tea room (茶室). Everyone sees the same: the dish is on the tea table from
+   An order (from 小穎 or from 許總管's panel; guests may order too) goes into the shared state with its time: a runner
+   takes it to the kitchen (許總管's way: 阿恩, else 阿睿, else 小穎 herself), 鴻師 makes it at its station for its minutes,
+   and 小穎 carries it with a pot of tea to the tea room (茶室). Everyone sees the same: the dish is on the tea table from
    the same moment for all (served = ordered + 1 min + the minutes + 1 min), and someone coming in later finds it there.
-   A meal for guests (2–8, now or at a time) is cooked by 火師 with 阿荷 washing and 阿春 cutting, laid on the round table
-   in the 飯廳 and called by 阿春. Names and lines are in the back office (snack.<id>: name and 阿春's line; snack.cat.*). */
+   A meal for guests (2–8, now or at a time) is cooked by 鴻師 with 阿玲 washing and 小穎 cutting, laid on the round table
+   in the 飯廳 and called by 小穎. Names and lines are in the back office (snack.<id>: name and 小穎's line; snack.cat.*). */
 // where each kind of thing is made: the spot by the run or the table, and what the cook's hands do
 const KST={
   steam:{at:P(45.3,-2.95),face:P(47,-2.95),act:'steam'}, oven:{at:P(45.35,-2.6),face:P(47,-2.6),act:'load'},
@@ -38,7 +38,7 @@ const oTimes=o=>{ const s=SNKI[o.sk]||{min:3}; const cook=o.t0+60000, ready=cook
    on the front-right ring, a deep fryer and an electric rice cooker on the worktop, an iron ice shaver on a stand by the
    rice jar, and a stone mortar outside under the eaves ---- */
 const KGEAR={};
-// the morning soy milk: 火師 is at the stone mill from 65 to 40 minutes before breakfast (then he goes in to cook)
+// the morning soy milk: 鴻師 is at the stone mill from 65 to 40 minutes before breakfast (then he goes in to cook)
 const MILL={c:{x:44.72,z:4.85}, at:{x:44.72,z:5.6}, run:null, milk:null, stream:null};
 const millTime=()=>{ const T=taipeiNow(), B=MEALS[0].at, r=T.min-B; return r>=-65&&r<-40&&!asleepAt(T.min)?(r+65)/25:-1; };
 { const M=(c,r=.6,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:r},o)), x0=KIT.run.x0;
@@ -87,7 +87,7 @@ const millTime=()=>{ const T=taipeiNow(), B=MEALS[0].at, r=T.min-B; return r>=-6
     OB(mx-.36,mx+.48,mz-.36,mz+.36); KGEAR.mortar={x:mx,y:.5,z:mz}; }
   // 7 the stone mill between the mortar and the woodpile, on a low wooden stand: a granite bed with a channel round it and a
   //   spout, the runner stone on top with a feed hole and an upright wooden handle; a pail under the spout for the soy milk.
-  //   火師 grinds the soaked beans here every morning before breakfast (MILL), the runner turning as he works it.
+  //   鴻師 grinds the soaked beans here every morning before breakfast (MILL), the runner turning as he works it.
   { const cx=44.72, cz=4.85, tag=TG('mill'), g=new THREE.Group(); g.position.set(cx,0,cz); scene.add(g);
     const granL=M(0xa9aaa4,.95), granD=M(0x8d8e88,.95), soy=M(0xf1ead6,.5);
     for(const [x,z] of [[-.25,-.25],[.25,-.25],[-.25,.25],[.25,.25]]) put(new THREE.BoxGeometry(.06,.5,.06),wood,x,.25,z,g,tag);
@@ -146,7 +146,7 @@ function snPlace(slot){ const i=slot%6, row=Math.floor(i/3); return {x:TEA_T.cx-
 function snShow(o,slot){ if(SNACK_ON.has(o.id)) return; const s=SNKI[o.sk]; if(!s) return; const g=snMesh(s), p=snPlace(slot); g.position.set(p.x,p.y,p.z); g.rotation.y=Math.PI*(slot%2?.1:-.1); scene.add(g); SNACK_ON.set(o.id,g);
   g.traverse(c=>{ if(c.isMesh){ c.userData={type:'snackdish',oid:o.id}; pickables.push(c); } }); }
 function snHide(id){ const g=SNACK_ON.get(id); if(!g) return; scene.remove(g); g.traverse(c=>{ if(c.isMesh){ const i=pickables.indexOf(c); if(i>=0) pickables.splice(i,1); c.geometry.dispose(); } }); SNACK_ON.delete(id); }
-// the dish in 阿春's hands on the way (a plain tray with a cover)
+// the dish in 小穎's hands on the way (a plain tray with a cover)
 for(const id of ['chun','he']){ const n=NPC[id]; if(n&&n.propG){ const P0=n.g.userData.parts, h=new THREE.Group(); const tray=new THREE.Mesh(new THREE.BoxGeometry(.34,.02,.24),snMat(0x6a4630)); h.add(tray); const cv=new THREE.Mesh(new THREE.SphereGeometry(.09,12,8,0,Math.PI*2,0,Math.PI/2),snMat(0xd8d2c4)); cv.position.y=.01; h.add(cv);
     const tp=new THREE.Mesh(new THREE.SphereGeometry(.04,10,8),snMat(0x5a3428)); tp.position.set(.11,.04,.05); h.add(tp); h.visible=false; n.propG.mail.parent.add(h); n.propG.tray=h; } }
 
@@ -163,7 +163,7 @@ function orderRun(o,slot){ const now=Date.now(), T=oTimes(o); let R=RUN.get(o.id
   // the cook: at the station from cook to ready
   if(R.st<2&&now>=T.cook-10000){ R.st=2; if(!huo.lie&&!huo.look&&!huo.gather&&!huo.cineW){ leaveSpot(huo); huo.snackJob=o.id; if(near(huo,9)) npcSay('huo',npcLine('snack.huo',{菜:snName(o.sk)}));
       doErrand(huo,[{to:K.at,face:K.face,act:K.act,dur:Math.max(5000,T.ready-Date.now())}],m=>{ m.snackJob=null; if(near(m,9)) npcSay('huo',npcLine('snack.ready',{菜:snName(o.sk)})); }); } }
-  // 阿春 comes for it as it is done, and takes it with a pot of tea to the tea room
+  // 小穎 comes for it as it is done, and takes it with a pot of tea to the tea room
   if(R.st<3&&now>=T.ready-25000){ R.st=3; if(freeForRun('chun')||chun.snackJob){ leaveSpot(chun); chun.snackJob=o.id;
       doErrand(chun,[{to:P(43.2,-2.2),face:P(45,-2.2),act:'load',dur:Math.max(3000,T.ready-Date.now()+3000)},{to:()=>NP.tea,prop:'tray',act:'unload',drop:true,dur:3000,on:m=>{ snShow(o,slot); R.st=5; if(near(m,9)) npcSay('chun',String(NT('snack.'+o.sk,1)||npcLine('snack.served',{菜:snName(o.sk)})).replace(/\{稱呼\}/g,titleFill().稱呼)); }}],m=>{ m.snackJob=null; }); } }
 }

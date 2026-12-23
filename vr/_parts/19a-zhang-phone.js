@@ -246,7 +246,7 @@ ZL_ANIM.push(dt=>{ const Z=ZHANG, n=NPC.xu, at=n&&n.sSi===Z.si, T=taipeiNow();
   if(Z.hands){ Z.hands.h.rotation.z=-(T.min%720)/720*Math.PI*2; Z.hands.m.rotation.z=-(T.min%60)/60*Math.PI*2; Z.hands.pend.rotation.z=Math.sin(performance.now()/1000*Math.PI)*.22; }
   if(Z.lamp){ const on=at||ME.seat===Z.si||SKY_DAY<.35; Z.lamp.lt.intensity=on?1.1:0; Z.lamp.shadeM.emissiveIntensity=on?.35:0; Z.lamp.bulb.material.color.setHex(on?0xfff2c8:0x5a5040); }
   if(at&&Math.hypot(ME.x-n.x,ME.z-n.z)<4&&Math.random()<dt/25){ try{ for(let i=0;i<5;i++) noiseBurst(.03,3000+i*170,8,.035,i*.11); }catch{} } });
-// 阿春 brings drinks and snacks into the cinema: sit down in the cinema and after a little while she comes with a tray
+// 小穎 brings drinks and snacks into the cinema: sit down in the cinema and after a little while she comes with a tray
 // to your seat and asks what you would like (any of the twenty drinks, or popcorn); then not again for fifteen minutes
 { let since=0, chk=0;
   const free=n=>n&&!n.lie&&!n.errand&&!n.lead&&!n.gather&&!n.follow&&n.carry!=='cake'&&!n.seated;

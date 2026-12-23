@@ -4,7 +4,7 @@
    the spotting table; along the west wall two washer-extractors (18 kg, 11 kg), a deep sink with the detergent pumps, two
    stacked tumble dryers; along the east wall the pick-up shelf, a sewing machine, the steam ironing table, the folding
    table with shelves over it and the garment rail; a back door to the drying yard. Pale epoxy floor, strip lights.
-   阿莉 works here by her plan (plan.li: 洗衣、烘衣、曬衣、燙衣、摺衣、縫補); the machines run while she does. Guests can
+   阿妮 works here by her plan (plan.li: 洗衣、烘衣、曬衣、燙衣、摺衣、縫補); the machines run while she does. Guests can
    leave a bag of washing with her: a while later a folded bundle with their name waits on the pick-up shelf (this browser). */
 const LAUND={x0:27.39,x1:31.41,z0:15.27,z1:23.6, wash:[], dry:[], steam:null, yard:null, pick:null, bundle:null};
 { const L=LAUND, M2=(c,r=.5,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:r},o)), steel=M2(0xc9ccce,.28,{metalness:.75}), steelD=M2(0x8e9396,.35,{metalness:.7}),
@@ -133,14 +133,14 @@ const LAUND={x0:27.39,x1:31.41,z0:15.27,z1:23.6, wash:[], dry:[], steam:null, ya
   // the plate by the door in the 過廳
   { const pl=new THREE.Mesh(new THREE.PlaneGeometry(.5,.16),new THREE.MeshStandardMaterial({map:textCanvas(320,100,(g,w,h)=>{ g.fillStyle='#e9dfc8'; g.fillRect(0,0,w,h); g.strokeStyle='#5a4030'; g.lineWidth=6; g.strokeRect(3,3,w-6,h-6); g.fillStyle='#2a1f18'; g.font=F('700',56); g.textAlign='center'; g.textBaseline='middle'; g.fillText(NT('laund.plate'),w/2,h/2+3); }),roughness:.7}));
     pl.position.set(30.5,2.05,2*courtAxis-4.584-.17); pl.rotation.y=Math.PI; scene.add(pl); pl.userData=T('plate'); pickables.push(pl); }
-  // the drying yard: two lines of bamboo poles on crossed legs; the washing hangs there on fine days while 阿莉 has it out
+  // the drying yard: two lines of bamboo poles on crossed legs; the washing hangs there on fine days while 阿妮 has it out
   { const Y=LDRY.yard, g=new THREE.Group(); scene.add(g); const bam=M2(0xb59a5e,.7), clothes=new THREE.Group(); g.add(clothes);
     for(const z of [27.6,29.2]){ for(const x of [26.2,29.5,32.8]) for(const s2 of [-1,1]){ const l=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,2.2,6),bam); l.position.set(x,.95,z+s2*.25); l.rotation.x=-s2*.25; g.add(l); }
       const pole=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,7,8),bam); pole.rotation.z=Math.PI/2; pole.position.set(29.5,1.98,z); g.add(pole);
       for(let i=0;i<14;i++){ const c=new THREE.Mesh(new THREE.PlaneGeometry(.42,.62+(i%3)*.14),new THREE.MeshStandardMaterial({color:[0xf4f1ea,0xe8e2d6,0x6b7f95,0xd9c48a,0x9aa7b4,0x8a5a4a][i%6],side:THREE.DoubleSide,roughness:.9})); c.position.set(26.5+i*.46,1.6-(i%3)*.07,z); clothes.add(c); } }
     clothes.visible=false; L.yard={clothes}; g.traverse(o=>{ if(o.isMesh){ o.userData=T('yard'); pickables.push(o); } }); }
 }
-// the washing day: machines run while 阿莉 does that work; the washing hangs out on fine days; the steam at the iron
+// the washing day: machines run while 阿妮 does that work; the washing hangs out on fine days; the steam at the iron
 const laundOrder=()=>{ try{ return JSON.parse(localStorage.getItem('hkLaundry')||'null'); }catch{ return null; } };
 function laundTick(dt){ const L=LAUND, li=NPC.li, t=performance.now()/1000, task=li&&li.task, at=(spot,r=1.4)=>li&&Math.hypot(li.x-spot.x,li.z-spot.z)<r;
   const ord=laundOrder(), now=Date.now(), orderWash=ord&&now>=ord.t0&&now<ord.t0+LAUND_MIN*60000*.5, orderDry=ord&&now>=ord.t0+LAUND_MIN*60000*.5&&now<ord.t0+LAUND_MIN*60000*.85;

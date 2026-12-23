@@ -1,6 +1,6 @@
 // {% raw %}
 /* ================= 傭人作息：起床收簾、洗澡、就寢 =================
-   The household's day by Taipei time (back office: day.times). At getting-up time 玉姨 walks the east side and 阿財 the
+   The household's day by Taipei time (back office: day.times). At getting-up time 貞姨 walks the east side and 阿翔 the
    west, rolling up every blind as they come to it; at lights-out they go round again letting them down, then everyone
    is in bed (the men in 22 號房, the women in 26 號房), a lamp lit on the cabinet for the first half hour. In the evening
    each takes a basin from their room, changes at the lockers (towel on), washes at a station, soaks in the tub (four
@@ -155,11 +155,11 @@ ZL_ANIM.push(dt=>{ if(!window.__entered) return; dt=dt||.016; const w=performanc
     if(used&&el<5&&C.rang!==T.day){ C.rang=T.day; C.ring=5; ringBell(C.x,C.z); if(Math.hypot(ME.x-C.x,ME.z-C.z)<6) toast(NT('alarm.ring'),3000); }
     if(C.ring>0){ C.ring-=dt; C.ham.rotation.z=Math.sin(w*80)*.5; C.body.position.x=Math.sin(w*95)*.003; C.body.rotation.z=Math.sin(w*60)*.04; } else if(C.ham.rotation.z){ C.ham.rotation.z=0; C.body.position.x=0; C.body.rotation.z=0; } } });
 window.__staff={STAFF,BEDS,STANDS,BEDSIDE,staffRoutes,DAY}; window.__staffPlan=staffPlan; window.__staffTL=staffTL; window.__staffPose=staffPose;
-/* ================= 阿莉、阿荷、阿福、阿來：作息、對話、呼喚 =================
+/* ================= 阿妮、阿玲、阿睿、阿恩：作息、對話、呼喚 =================
    Each of the four keeps a day written in the back office (plan.li, plan.he, plan.fu, plan.lai: "05:00 禮拜、05:20 收衣…");
    meals, the women's bath and lights out are the household's. The pages answer only to the master (the name in
-   boss.name): F calls 阿福, R calls 阿來 (or the buttons), again to send them back; they come even from bed, walk a step
-   behind, wait outside the bath and the toilets, sit with you at the pictures, and 阿來 carries a lantern after dark. */
+   boss.name): F calls 阿睿, R calls 阿恩 (or the buttons), again to send them back; they come even from bed, walk a step
+   behind, wait outside the bath and the toilets, sit with you at the pictures, and 阿恩 carries a lantern after dark. */
 const isBoss=()=>{ try{ return String(myName||'').trim()===String(NT('boss.name')).trim()&&!!String(NT('boss.name')).trim(); }catch{ return false; } };
 const titleFill=()=>({稱呼:NT('boss.title',isBoss()?0:1)});
 const say2=(id,key)=>npcSay(id,npcLine(key,titleFill()));
@@ -174,7 +174,7 @@ const TASKS={
   禮拜:{bed:true,pose:'pray'}, 休息:{bed:true,pose:'bedsit'}, 補衣:{bed:true,pose:'mend'}, 梳洗:{bed:true,pose:'bedsit'},
   午睡:{nap:true},
   收衣:{spots:[P(33.64,19.6),P(34.56,19.6),P(34.1,0),P(29.4,1.2)],act:'load',dur:20000},
-  // 阿莉's work in the laundry (west 前過水): the washers, the dryers, the drying yard (the dryers when it rains), the iron,
+  // 阿妮's work in the laundry (west 前過水): the washers, the dryers, the drying yard (the dryers when it rains), the iron,
   // the folding table, the sewing machine
   洗衣:{spots:[{x:28.75,z:17.95},{x:28.75,z:18.95},{x:28.75,z:19.75}],act:'load',dur:40000,face:()=>({x:27,z:NPC.li?NPC.li.z:18.5})},
   烘衣:{spots:[{x:28.75,z:20.7},{x:28.75,z:21.55}],act:'load',dur:40000,face:()=>({x:27,z:NPC.li?NPC.li.z:21})},
@@ -199,6 +199,7 @@ const TASKS={
   掃院:{spots:[P(39.2,9.8),P(36.2,5.3),P(20,9.8),P(17,5.3)],act:'sweep',dur:35000},
   收茶具:{spots:[P(-6.3,20.7),P(10.4,-2.2)],act:'load',dur:15000},
   上課:{cls:true},
+  外出:{out:P(108,3.8)},   // 阿玲 goes down to 渡頭 in the afternoon (out of sight at the river end of the road until she is due back)
   跑腿:{errand:true},
   送信:{spots:[P(3,1),()=>NP.gate],act:'unload',dur:30000,hold:'mail'},
   點門燈:{spots:[()=>({x:NP.gate.x-.6,z:NP.gate.z+.4})],act:'blind',dur:20000},
@@ -232,6 +233,7 @@ function leaveSpot(n){ if(n.away){ n.away=false; if(n.g) n.g.visible=true; }
   else if(n.sSi>=0) n.sSi=-1; }   // only on the way to a seat: give the booking up where they are, no jump
 function runTask(n,key,m){ const T=TASKS[key]||TASKS.休息, now=Date.now(); if(n.task!==key){ leaveSpot(n); if(n.away){ n.away=false; n.g.visible=true; n.carry=null; } n.task=key; n.ti=0; }
   if(T.bath){ if(n.away){ n.busyUntil=now+30000; return true; } n.carry='basin'; npcGo(n,P(43.2,18.2),k=>{ k.carry=null; k.away=true; k.g.visible=false; k.act='away'; k.busyUntil=Date.now()+30000; }); return true; }
+  if(T.out){ if(n.away){ n.busyUntil=now+30000; return true; } leaveSpot(n); npcGo(n,T.out,k=>{ k.away=true; k.g.visible=false; k.act='away'; k.busyUntil=Date.now()+30000; }); return true; }
   if(T.tea){ const mine=n.sSi>=0&&SEATS[n.sSi]&&SEATS[n.sSi].kind==='kissa'; if(mine&&n.pose==='tea'){ n.busyUntil=now+30000; return true; }
     leaveSpot(n); const si=seatsOf('kissa').find(i=>i!==ME.seat&&!occupied(i)&&!Object.values(NPC).some(o=>o!==n&&o.sSi===i));
     if(si==null){ npcGo(n,P(29.4,10.6+Math.random()),k=>{ npcFace(k,P(28,12.2)); k.act='chat'; k.busyUntil=Date.now()+40000; }); return true; }
@@ -250,7 +252,7 @@ function runTask(n,key,m){ const T=TASKS[key]||TASKS.休息, now=Date.now(); if(
   const sp=T.by?T.by[n.id]:T.spots[si], p=typeof sp==='function'?sp():sp;
   npcGo(n,p,k=>{ if(T.face) npcFace(k,typeof T.face==='function'?T.face():T.face); k.act=T.act; k.busyUntil=Date.now()+T.dur*(.8+Math.random()*.4); if(T.hum&&near(k,8)&&Math.random()<.5) npcSay(k.id,NT('he.hum')); });
   return true; }
-// 許總管 sends 阿來 (or 阿福) off with something: to him, then to the gate, the store or the kitchen, and back to work
+// 許總管 sends 阿恩 (or 阿睿) off with something: to him, then to the gate, the store or the kitchen, and back to work
 function errand(n){ const xu=NPC.xu, to=[NP.gate,NP.store,NP.kitchenIn,NP.tea][Math.floor(Math.random()*4)];
   leaveSpot(n); n.errand=true; npcGo(n,{x:xu.x+.7,z:xu.z+.3},k=>{ npcFace(k,xu); npcFace(xu,k); if(near(k,9)) npcSay('xu',NT('xu.call')); k.act='idle'; k.busyUntil=Date.now()+2500;
     k.next=()=>{ npcGo(k,to,j=>{ j.act='unload'; j.busyUntil=Date.now()+3000; j.next=()=>{ j.errand=false; j.task=null; j.busyUntil=0; }; }); }; });
@@ -259,7 +261,7 @@ window.__dayPlan=(n,m)=>{ const M=mealState(); if(M.phase==='eat'){ leaveSpot(n)
   if(n.seated&&typeof mealStand==='function') mealStand(n);
   let key=planNow(n.id,m); if(key==='早課'&&n.id==='he'&&!heZK()) key='掃地';
   return runTask(n,key,m); };
-// 阿荷 comes to 早課 some days (about every other day, the same all day for everyone)
+// 阿玲 comes to 早課 some days (about every other day, the same all day for everyone)
 function heZK(){ const d=taipeiNow().day; let h=7; for(const c of d) h=(h*31+c.charCodeAt(0))%1000; return h%2===0; }
 window.__kidPlan=(n,m)=>{ if(kidAsleep(m)){ if(n.task!=='sleep'){ leaveSpot(n); n.task='sleep'; } if(!n.lie){ const late=minsSince(m,KIDS.sleep)>20&&m>KIDS.sleep-1||m<KIDS.wake; goLie(n,late||Math.hypot(ME.x-n.x,ME.z-n.z)>30); } else { n.act='lie'; n.busyUntil=Date.now()+30000; } return true; }
   if(n.task==='sleep'){ n.task=null; leaveSpot(n); }
@@ -292,7 +294,7 @@ function teaRun(){ const n=NPC.lai; if(!n.follow) return; n.teaRun=true; say2('l
 // where the followers stand: a step behind, one each side; outside the bath or the toilets; at the pictures, on the front sofa
 const inBath=()=>ME.x>41.85&&ME.x<46.6&&ME.z>15.6&&ME.z<23.6, inWC=()=>ME.x>36.62&&ME.x<41.78&&ME.z>20.9&&ME.z<23.6;
 ZL_ANIM.push(dt=>{ if(!window.__entered) return; const now=Date.now(); const ks=['fu','lai'].map(id=>NPC[id]).filter(n=>n.follow);
-  // a lantern for 阿來 after dark while he is with you
+  // a lantern for 阿恩 after dark while he is with you
   const L=NPC.lai; if(L.lantern){ const want=!!L.follow&&SKY_DAY<.35; if(L.lantern.visible!==want) L.lantern.visible=want; }
   if(!ks.length) return;
   if(Math.hypot(ME.x-FOLLOW.last.x,ME.z-FOLLOW.last.z)>.3||ME.seat>=0&&FOLLOW.seat!==ME.seat){ FOLLOW.last={x:ME.x,z:ME.z,t:now}; FOLLOW.seat=ME.seat; }
@@ -310,13 +312,13 @@ ZL_ANIM.push(dt=>{ if(!window.__entered) return; const now=Date.now(); const ks=
     else if(d<=.6&&!n.path.length){ n.act='idle'; if(ME.seat>=0||d<.3) npcFace(n,ME); } n.busyUntil=Infinity; }); });
 // a seat the master wants in class: the page moves to another
 window.__npcYield=si=>{ for(const id of ['fu','lai']){ const n=NPC[id]; if(n.sSi===si&&!n.follow){ const alt=seatsOf(SEATS[si].kind).find(j=>j!==si&&j!==ME.seat&&!occupied(j)); if(alt==null) return false; const s=SEATS[alt]; n.sSi=alt; npcPlace(n,{x:s.x,z:s.z},s.yaw); return true; } } return false; };
-// ---- talking with the four; teasing 阿荷
+// ---- talking with the four; teasing 阿玲
 function tease(k){ const n=NPC.he, now=Date.now(); if(now-(n.teaseAt||0)>5*60000) n.teaseN=0; n.teaseAt=now; n.teaseN=(n.teaseN||0)+1;
   const you=NT('he.t'+k,0); if(you) toast(you,2600);
   if(n.teaseN>=3){ n.teaseN=0; say2('he','he.angry'); leaveSpot(n); n.task=null; n.errand=true; const c=NPC.chun; setTimeout(()=>npcGo(n,{x:c.x+.6,z:c.z+.4},m=>{ npcFace(m,c); npcFace(c,m); say2('chun','chun.defend'); m.act='idle'; m.busyUntil=Date.now()+8000; m.next=()=>{ m.errand=false; m.busyUntil=0; }; }),1800); return; }
   say2('he','he.r'+k); }
 
-// 阿荷 sometimes speaks first when you pass; the master is welcomed home at the gate, and the pages nearby say hello
+// 阿玲 sometimes speaks first when you pass; the master is welcomed home at the gate, and the pages nearby say hello
 window.__npcNear=(n,now)=>{ if(n.id==='he'&&Math.random()<.35){ say2('he','he.hi'); return true; }
   if(n.id==='yu'&&isBoss()&&!FOLLOW.greeted){ FOLLOW.greeted=true; say2('yu','yu.boss'); for(const id of ['fu','lai']){ const k=NPC[id]; if(!k.follow&&!k.lie&&Math.hypot(k.x-ME.x,k.z-ME.z)<15) setTimeout(()=>say2(id,id+'.hi'),1500); } return true; }
   return false; };

@@ -137,12 +137,12 @@ const BEDS=[], STANDS=[], NPC_DYN_PRE=[];
       for(const zz of [-(D2/2-.04),D2/2-.04]) box(.016,H2-lg-.1,.02,dark,xx+sx*.004,lg+(H2-lg)/2,zz,g); }
     const hw=Math.abs(Math.sin(yaw))>.5?.22:W2/2+.03, hd=Math.abs(Math.sin(yaw))>.5?W2/2+.03:.22; OB(x-hw,x+hw,z-hd,z+hd); }
   // against the front wall (the one with the window) and the back wall: a bed along each side wall (the end wall and
-  // the partition), heads to the wall, and between them one long cabinet that both beds can reach. Room 22 (west
-  // wing): front face z≈15.6, back z≈23.6, end wall x≈31.72, partition x≈36.48; room 26 mirrors it about the axis.
+  // the partition), heads to the wall, and between them one long cabinet that both beds can reach. Beds 0–3 are in
+  // room 26 (west wing: front face z≈15.6, back z≈23.6, end wall x≈31.72, partition x≈36.48); beds 4–7 in room 22, its mirror about the axis.
   let qi=0; const xa=31.72+BW/2+.02, xb=36.48-BW/2-.02, cab=(xb-xa)-BW-.12, L=BL;
   for(const [front,back] of [[15.6,23.6],[4.0,-4.0]]){ const s=Math.sign(back-front);
     for(const [wallZ,toward] of [[front,s],[back,-s]]){ const zc=wallZ+toward*(L/2+.02), yaw=toward>0?Math.PI:0;
-      bed(xa,zc,yaw,qi++); bed(xb,zc,yaw,qi++); stand((xa+xb)/2,wallZ+toward*.22,yaw,cab); STANDS.push({x:(xa+xb)/2,z:wallZ+toward*.22,yaw,cab,beds:[BEDS.length-2,BEDS.length-1],room:front>9?22:26}); } }
+      bed(xa,zc,yaw,qi++); bed(xb,zc,yaw,qi++); stand((xa+xb)/2,wallZ+toward*.22,yaw,cab); STANDS.push({x:(xa+xb)/2,z:wallZ+toward*.22,yaw,cab,beds:[BEDS.length-2,BEDS.length-1],room:front>9?26:22}); } }
   // the two pages' room, in the east 前過水 (x 27.24–31.56, the door at the 過廳 end): two small beds, heads to the far
   // wall along each side, a cabinet between them with their lamps and clock; a chest at each foot, a little writing
   // desk and a row of pegs by the door half, which is left clear
@@ -150,11 +150,10 @@ const BEDS=[], STANDS=[], NPC_DYN_PRE=[];
     bed(xa,zc,Math.PI,1,kw,kl,cx); bed(xb,zc,Math.PI,3,kw,kl,cx); stand(cx,zw+.2,Math.PI,.62); STANDS.push({x:cx,z:zw+.2,yaw:Math.PI,cab:.62,beds:[BEDS.length-2,BEDS.length-1],room:'kids'});
     for(const x of [xa,xb]){ box(.62,.38,.42,frame,x,.19,zc+kl/2+.26); box(.64,.025,.44,dark,x,.39,zc+kl/2+.26); for(const sx of [-1,1]){ const r=new THREE.Mesh(new THREE.TorusGeometry(.02,.004,6,14),brass); r.position.set(x+sx*.2,.26,zc+kl/2+.48); scene.add(r); } OB(x-.31,x+.31,zc+kl/2+.05,zc+kl/2+.47); }
     // the writing desk against the west wall, a stool, brush rest, inkstone and a paper weight; a lamp on its corner
-    const dz=2.3; box(.5,.04,1.0,frame,27.39+.27,.72,dz); for(const ex of [-1,1]) for(const ez of [-1,1]) box(.04,.7,.04,dark,27.39+.27+ex*.2,.35,dz+ez*.45);
-    box(.2,.016,.13,new THREE.MeshStandardMaterial({color:0x1d1c1b,roughness:.45}),27.39+.3,.748,dz-.25); box(.3,.004,.22,new THREE.MeshStandardMaterial({color:0xefe6cf,roughness:.9}),27.39+.27,.742,dz+.1);
-    box(.32,.04,.32,frame,27.39+.75,.42,dz); for(const ex of [-1,1]) for(const ez of [-1,1]) box(.035,.4,.035,dark,27.39+.75+ex*.12,.2,dz+ez*.12); OB(27.39,27.39+.55,dz-.5,dz+.5);
-    // a row of pegs on the east wall by the door, a cap and a short coat on two of them
-    box(.03,.06,1.4,dark,31.41-.02,1.6,2.6); for(let k=0;k<5;k++){ const pg=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.1,8),dark); pg.rotation.z=Math.PI/2; pg.position.set(31.41-.08,1.6,2.0+k*.3); scene.add(pg); }
-    box(.06,.5,.34,new THREE.MeshStandardMaterial({color:0x6d7f97,roughness:.9}),31.41-.1,1.33,2.3); box(.06,.46,.32,new THREE.MeshStandardMaterial({color:0xb59a5e,roughness:.9}),31.41-.1,1.35,2.9); } }
+    const dz=2.3; box(.5,.04,1.0,frame,27.25+.27,.72,dz); for(const ex of [-1,1]) for(const ez of [-1,1]) box(.04,.7,.04,dark,27.25+.27+ex*.2,.35,dz+ez*.45);
+    box(.2,.016,.13,new THREE.MeshStandardMaterial({color:0x1d1c1b,roughness:.45}),27.25+.3,.748,dz-.25); box(.3,.004,.22,new THREE.MeshStandardMaterial({color:0xefe6cf,roughness:.9}),27.25+.27,.742,dz+.1);
+    box(.32,.04,.32,frame,27.25+.75,.42,dz); for(const ex of [-1,1]) for(const ez of [-1,1]) box(.035,.4,.035,dark,27.25+.75+ex*.12,.2,dz+ez*.12); OB(27.25,27.25+.55,dz-.5,dz+.5);
+    // a row of pegs on the east wall by the door (what hangs on them is in 18k-staff-rooms.js)
+    box(.03,.06,1.4,dark,31.56-.02,1.6,2.6); for(let k=0;k<5;k++){ const pg=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.1,8),dark); pg.rotation.z=Math.PI/2; pg.position.set(31.56-.08,1.6,2.0+k*.3); scene.add(pg); } } }
 await __yield(0.9);
 // {% endraw %}

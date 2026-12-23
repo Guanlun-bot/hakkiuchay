@@ -491,6 +491,9 @@ texts:
   - key: rmradio
     title: 收音機
     body: 電子管的木殼收音機，擺在矮櫃上，全家坐著一起聽。
+  - key: rmtank
+    title: 魚缸
+    body: 進門左邊一缸養日光燈魚，右邊一缸養青鱂，就是以前水田裡的稻田魚。晚上缸燈留著，當作夜燈。
   - key: rmnight
     title: 床頭櫃
     body: 兩張床中間共用一座，放檯燈和兩個茶杯。

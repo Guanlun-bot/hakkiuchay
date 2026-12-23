@@ -6,7 +6,7 @@
    seen and worked from both sides. It rolls
    up from the bottom: the roll rides up the window and is as long as the window is wide at that height, and at the top it
    tucks under a short cloth head. Windows that have been walled up (the toilets) are left out. All start rolled up; who lowers or raises one is shared with everyone
-   in the house, and the cinema's three (two octagons toward its 明間, the court window) come down by themselves while a film plays. */
+   in the house, and the cinema's two (the octagons toward its 明間) come down by themselves while a film plays. */
 const BLINDS=[];
 function buildBlinds(){ try{
   const slatT=ctex(128,512,(g,w,h)=>{ g.clearRect(0,0,w,h); let s=7; const r=()=>((s=s*16807%2147483647)/2147483647);
@@ -61,7 +61,7 @@ function buildBlinds(){ try{
         const e=new THREE.Mesh(new THREE.BoxGeometry(L+.02,.024,.012),bm); e.position.set((x0+x1)/2,(y0+y1)/2,0); e.rotation.z=Math.atan2(y1-y0,x1-x0); e.userData=pk; f.add(e); pickables.push(e); }
       const roll=new THREE.Mesh(cyl,rollM); roll.rotation.z=Math.PI/2; roll.userData=pk; f.add(roll); pickables.push(roll); rolls.push(roll);
       const head=new THREE.Mesh(headG,headM); head.position.set(0,top-.02,.03); head.userData=pk; f.add(head); pickables.push(head); }
-    BLINDS.push({g,plane,rolls,slats:slatsA,top,H,chord,k:0,on:0,v:0,id:'',at:0,cine:(Math.abs(c.x-(19.6-ZR.wallX))<.3&&c.z>15.6&&c.z<23.6)||Math.hypot(c.x-14.5,c.z-15.6)<.7});
+    BLINDS.push({g,plane,rolls,slats:slatsA,top,H,chord,k:0,on:0,v:0,id:'',at:0,cine:Math.abs(c.x-(19.6-ZR.wallX))<.3&&c.z>15.6&&c.z<23.6});
     ZL_DYN.push(g); }
   }catch(e){ console.warn('blinds',e); } }
 { const send=(d,to)=>{ try{ return !!(NET.bcast&&NET.bcast(Object.assign({k:'blind'},d),to)); }catch{ return false; } };
@@ -105,6 +105,7 @@ function optimizeScene(){
     if(Array.isArray(o.material)) return; const m=o.material, u=o.userData&&o.userData.type?o.userData:null;
     if(!(m.isMeshStandardMaterial||m.isMeshBasicMaterial)||m.visible===false||o.geometry.morphAttributes&&Object.keys(o.geometry.morphAttributes).length) return;
     if(u&&['shelf','lamp'].includes(u.type)) return;
+    if(m.vertexColors) return;   // its colours are in its vertices, which the merging below drops: the gilt 釋迦佛 turned black when it arrived before this ran
     const g=o.geometry; if(!g.attributes.position||!g.attributes.normal) return;
     const gg=g.clone().applyMatrix4(o.matrixWorld); for(const name of Object.keys(gg.attributes)) if(!['position','normal','uv'].includes(name)) gg.deleteAttribute(name);
     victims.push(o);

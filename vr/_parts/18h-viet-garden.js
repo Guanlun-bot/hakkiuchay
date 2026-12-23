@@ -445,12 +445,8 @@
       toast((VRT.vgfeed&&VRT.vgfeed.body)||'撒了一把飼料，錦鯉都游過來了。',3000); };
     ACTION_TYPES.add('koi');
 
-    /* ---- the sound of the falling water: made in the browser (filtered noise), louder the closer you stand */
-    const SND={g:null,ok:false}; const sndStart=()=>{ if(SND.ok) return; try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); const sr=actx.sampleRate, n=sr*4, buf=actx.createBuffer(2,n,sr);
-      for(let c=0;c<2;c++){ const d=buf.getChannelData(c); let b0=0,b1=0,b2=0; for(let i=0;i<n;i++){ const w=Math.random()*2-1; b0=.99765*b0+w*.099; b1=.963*b1+w*.2965; b2=.57*b2+w*1.0527; d[i]=(b0+b1+b2+w*.1848)*.12*(1+.25*Math.sin(i/sr*7.3+c)*Math.sin(i/sr*2.1)); } }
-      const src=actx.createBufferSource(); src.buffer=buf; src.loop=true; const hp=actx.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=380; const lp=actx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=3800; lp.Q.value=.4;
-      SND.g=actx.createGain(); SND.g.gain.value=0; src.connect(hp).connect(lp).connect(SND.g).connect(actx.destination); src.start(); SND.ok=true; }catch{} };
-    addEventListener('pointerdown',()=>{ if(Math.hypot(ME.x-WF.x,ME.z-WF.hitZ)<14) sndStart(); try{ actx&&actx.resume(); }catch{} },true);
+    // the waterfall is silent (the owner's choice, 2026-12-23)
+    addEventListener('pointerdown',()=>{ try{ actx&&actx.resume(); }catch{} },true);
 
     // night: a warm light hidden at the waterline washing up the rocks, one on the falling water, and a soft glow under the water so the koi show
     const up=new THREE.SpotLight(0xffd29a,0,4.5,.75,.6,1.5); up.position.set(17.6,P.wy+.08,12.1); up.target.position.set(16.1,P.wy+.9,13.8); scene.add(up); scene.add(up.target);
@@ -464,7 +460,7 @@
     const poolDist=(x,z)=>Math.hypot(Math.max(P.x0-x,0,x-P.x1),Math.max(P.z0-z,0,z-P.z1));
     let fallRip=0, lastMe={x:ME.x,z:ME.z};
     ZL_ANIM.push(dt=>{ dt=Math.min(dt,.1); const now=performance.now(), k=now/1000;
-      const near=poolDist(ME.x,ME.z); if(near>9&&!SND.ok) return;
+      const near=poolDist(ME.x,ME.z); if(near>9) return;
       // the waterfall
       for(const f of falls){ f.tx.offset.y=(k*f.sp)%1; if(f.spin) f.spin.rotation.z=k*.6; }
       for(let i=0;i<SPN;i++){ sprayL[i]-=dt; if(sprayL[i]<=0||sprayP[i*3+1]<P.wy){ respawn(i); continue; } sprayV[i*3+1]-=2.6*dt; sprayP[i*3]+=sprayV[i*3]*dt; sprayP[i*3+1]+=sprayV[i*3+1]*dt; sprayP[i*3+2]+=sprayV[i*3+2]*dt; }
@@ -472,8 +468,6 @@
       if((fallRip-=dt)<=0){ fallRip=.32+rnd()*.2; ripple(WF.x+(rnd()-.5)*.08,WF.hitZ-.02+(rnd()-.5)*.05,.06,.5,1.6); }
       for(const r of RIP){ if(!r.m.visible) continue; r.age+=dt; const q=r.age/r.life; if(q>=1){ r.m.visible=false; continue; } const s=r.size*(.3+q*2.2); r.m.scale.set(s,s,s); r.m.material.opacity=r.a*(1-q)*(1-q); }
       water.material.normalMap.offset.set(k*.012,k*.008);
-      // the sound
-      if(SND.ok){ const d=Math.hypot(ME.x-WF.x,ME.z-WF.hitZ); SND.g.gain.value+=(Math.max(0,Math.min(.5,.5*(1-(d-.6)/7)))**1.5-SND.g.gain.value)*Math.min(1,dt*3); }
       // what the person at the pool is doing
       const sp=Math.hypot(ME.x-lastMe.x,ME.z-lastMe.z)/Math.max(dt,.001); lastMe={x:ME.x,z:ME.z};
       if(near<2.2&&((sp>3.2&&sp<9)||ME.jy>0)&&now>MOOD.scare){ MOOD.scare=now+3800; MOOD.calm=now+9000; for(const f of fish){ const dx=f.x-ME.x, dz=f.z-ME.z, d=Math.hypot(dx,dz)||1; [f.tx,f.tz]=clampW(f.x+dx/d*1.6,f.z+dz/d*1.6); f.pause=0; } }

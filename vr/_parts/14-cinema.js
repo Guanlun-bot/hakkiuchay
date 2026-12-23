@@ -6,7 +6,7 @@
 // Seats are centred on the screen: a three-seat sofa with a walnut coffee table in front at floor level; a stepped riser
 // (45 cm, one 22.5 cm step the width of the room, lit nosings) behind with a U of sofa on it. Deep brown velvet curtains
 // open when a film is loaded and close when it stops; the light is kept low (darker still while a film runs), and
-// the court window has bamboo blinds like the rest of the house. Light scenes and level are shared by everyone in the house; volume is
+// there is no window behind the seats (it was walled up). Light scenes and level are shared by everyone in the house; volume is
 // each player's own. The films are files the master keeps on Cloudflare R2 and lists in the back office
 // (_data/vr.yml › films); choices travel through the house server's relay ({t:'b', d:{k:'cine'}}).
 SEAT_KIND.cine={eye:1.02,pitch:.16,front:true,sink:-.44,get label(){ return NT('cine.label'); },get hello(){ return NT('cine.hello'); },status:()=>NT('cine.status')};
@@ -40,7 +40,7 @@ SEAT_KIND.cine2={eye:1.02+CIN.rh,pitch:.06,front:true,sink:-.44+CIN.rh,get label
   // ---- walls: fabric on three, black on the screen wall; slim dark skirting
   wallPanel(fabric,'x',X0+.012,1,Z0,Z1,0,CEIL);
   wallPanel(fabric,'x',X1-.012,-1,Z0,Z1,0,CEIL,[rect(19.1,20.7,0,2.52),oct(17.85,1.55,.52),oct(21.95,1.55,.52)]);
-  wallPanel(fabric,'z',Z0+.012,1,X0,X1,0,CEIL,[rect(13.88,15.12,.98,2.47)]);
+  wallPanel(fabric,'z',Z0+.012,1,X0,X1,0,CEIL);
   wallPanel(black,'z',Z1-.012,-1,X0,X1,0,CEIL);
   for(const [x,z0,z1] of [[X0+.03,Z0,Z1],[X1-.03,Z0,19.1],[X1-.03,20.7,Z1]]) B(.03,.1,z1-z0,black,x,.05,(z0+z1)/2);
   B(X1-X0,.1,.03,black,XC,.05,Z0+.03);

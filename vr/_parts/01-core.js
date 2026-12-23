@@ -396,13 +396,14 @@ const gateHall=matchingRange(2*FIRST.cx-hallOffset,courtAxis,-Math.PI/2); gateHa
 var PINE=null, LANTERNS=[], EARLY_OBST=[];
 // Outer windows, built per building so each one meets its corner:
 // the long halls are only visible up to where the side halls start; the side halls show their whole front.
-function outerWindows(g,c0,c1){ for(const side of [-1,1]){ const [L,R]=side<0?[-8.3,-bayEdge]:[bayEdge,8.3];
+function outerWindows(g,c0,c1,walled=0){ for(const side of [-1,1]){ const [L,R]=side<0?[-8.3,-bayEdge]:[bayEdge,8.3];
+  if(side===walled){ facadePanel(L,R,0,.78,entryWall,stoneCourse,g); facadePanel(L,R,.78,3.26,entryWall,mBrick((R-L)*.78,(3.26-.78)*1.05),g); continue; }   // plain brick, no window
   windowBay(L,R,side*(c0+c1)/2,c1-c0,entryWall,1.04,2.37,g); } }
 { const cornerLocal=(courtAxis-entryWall-.0)/roomWidthScale;   // where a side hall's front meets the long hall
   outerWindows(mainHall,cornerLocal-1.12,cornerLocal-.02); outerWindows(oppositeWing,cornerLocal-1.12,cornerLocal-.02);
   for(const {hall} of axialHalls) outerWindows(hall,6.35,8.12);
   outerWindows(gateHall,6.35,8.12);
-  for(const w of [...firstWings,...frontWings]) outerWindows(w,cornerLocal-1.12,cornerLocal-.02); }
+  for(const w of [...firstWings,...frontWings]) outerWindows(w,cornerLocal-1.12,cornerLocal-.02,w===firstWings[1]?1:0); }   // 二進西廂's north end is the cinema: no window behind its seats
 // A second street front on the back of a hall: the same brick bays, barred windows, stone-framed door, beam and
 // trim as the courtyard fronts, with a plaque over the door left blank for now.
 function facadeAt(g,sg){ const z=sg*entryWall, gone=[];

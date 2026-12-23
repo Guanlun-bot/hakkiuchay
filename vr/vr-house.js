@@ -27,6 +27,7 @@
 {% include_relative _parts/16c-drama-daily.js %}
 {% include_relative _parts/16d-drama-names.js %}
 {% include_relative _parts/16e-doctor.js %}
+{% include_relative _parts/16f-drama-hearth.js %}
 {% include_relative _parts/17-steward.js %}
 {% include_relative _parts/18-snacks-gramophone.js %}
 {% include_relative _parts/18a-guoting-hall.js %}

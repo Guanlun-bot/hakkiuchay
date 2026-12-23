@@ -4,7 +4,7 @@
    The axis (z 9.8) stays clear, so the Buddha is seen from the garden door.
    東, by the garden: the grand piano, the player facing the garden, its lid open to the hall. 西, across from it: the family's settee and four armchairs, the raincoat and the hat of the crossing on the wall behind.
    Toward the 佛堂, high on the two side walls, the forebears, as the old houses hang them (六堆祖宗畫像的調查: the men on the 龍邊, the women
-   on the 虎邊, the eldest innermost, 40–60 cm, wood and glass); under them the medicine chest with the old teas and its counter (東), and (西) the raft of 許合發 with the 南管 before it, facing the family's seats. */
+   on the 虎邊, the eldest innermost, 40–60 cm, wood and glass); under them the medicine chest with the old teas and its counter (東), and (西) the 南管 on its little stage, facing the family's seats. */
 // what the one who fills the prescriptions needs: where to stand, the swing gate, where the scale and the paper lie
 const HERB={};
 { const X0=5.8, X1=13.8, Z0=4.68, Z1=14.92, XC=9.8, ZC=9.8;
@@ -20,7 +20,6 @@ const HERB={};
     'nt.jars':['紅棗 枸杞 菊花 桂圓 百合 陳皮 人蔘 靈芝 蓮子',''],
     'nt.teas':['老烏龍｜1976；老包種｜1981；凍頂｜1979；鐵觀音｜1985；老紅茶｜1968；普洱｜1988；白毫｜1983；陳皮茶｜1991；六堡｜1978；紅水烏龍｜1990',''],
     'nt.board':['許合發','學鳩齋'],
-    'nt.raft':['許合發竹筏渡　模型',''],
     'nt.map':['大陂溪 渡頭 許合發渡 水仙宮 卡拉洛安 鐵橋 斗安渡頭圖',''],
     'nt.banner':['御前清客',''],
     'nt.soc':['遏雲軒','竹石'],
@@ -49,7 +48,7 @@ const HERB={};
       const w=new THREE.Mesh(new THREE.ExtrudeGeometry(sp,{depth:.02,bevelEnabled:false}),lime()); w.receiveShadow=true; g.add(w);
       for(const e of [-1,1]) B(a-D,.045,.035,ky,e*(a+D)/2,.915,.016,g); } }
 
-  const PLAMP=[], ebonyN=m(0x14100d,.6), bone2=m(0xe6dcc4,.4), rope2=m(0x5a3a22,1); let MAP=null;
+  const PLAMP=[], ebonyN=m(0x14100d,.6), bone2=m(0xe6dcc4,.4), rope2=m(0x5a3a22,1);
 
   /* ---- the family's seats: a long settee with its back to the garden wall, two armchairs down each side, a low table between; the settee looks straight across the side aisle at the 南管 */
   const pad=m(0x7d8272,.95), padD=m(0x6b705f,.95);
@@ -193,10 +192,6 @@ const HERB={};
 
   /* ---- on the walls */
   const wall=(s,x)=>grp(x,s<0?Z0+.012:Z1-.012,s<0?0:Math.PI);
-  function altarTable(s,x,W=2.3){ const g=wall(s,x), H=.88, D=.42, c=.06+D/2; B(W,.045,D,ky,0,H,c,g); B(W-.3,.09,.025,ky,0,H-.07,c+D/2-.07,g); B(W-.3,.09,.025,ky,0,H-.07,c-D/2+.07,g);
-    for(const e of [-1,1]){ const u=new THREE.Shape(); u.moveTo(0,0); u.quadraticCurveTo(.07,.005,.09,.07); u.quadraticCurveTo(.04,.05,0,.045); u.closePath(); const q=new THREE.Mesh(new THREE.ExtrudeGeometry(u,{depth:D,bevelEnabled:false}),ky); q.position.set(e*(W/2-.02),H,c-D/2); if(e<0){ q.rotation.y=Math.PI; q.position.z=c+D/2; } g.add(sh(q));
-      for(const f of [-1,1]) B(.05,H-.02,.05,kyV,e*(W/2-.24),H/2-.01,c+f*(D/2-.07),g); B(.03,.5,D-.2,kyV,e*(W/2-.24),.5,c,g); B(.05,.04,D-.06,ky,e*(W/2-.24),.05,c,g); }
-    const z=s<0?Z0:Z1; OB(x-W/2-.05,x+W/2+.05,z,z-s*(.06+D)); return {g,y:H+.0225,c}; }
   const frame=(g,w,h,x,y,tex,mt=0)=>{ B(w+.09,h+.09,.025,dark,x,y,.014,g); if(mt) B(w+.02,h+.02,.027,paperM,x,y,.0145,g); const o=new THREE.Mesh(new THREE.PlaneGeometry(w-mt*2,h-mt*2),new THREE.MeshStandardMaterial({map:tex,roughness:.85})); o.position.set(x,y,.0295); g.add(o); };
   const old=(c,w,h,seed)=>{ const R=rnd(seed); for(let i=0;i<70;i++){ const x=R()*w,y=R()*h,r=20+R()*w*.16,q=c.createRadialGradient(x,y,0,x,y,r); q.addColorStop(0,`rgba(120,86,44,${.03+R()*.05})`); q.addColorStop(1,'rgba(120,86,44,0)'); c.fillStyle=q; c.fillRect(x-r,y-r,2*r,2*r); } speck(c,w,h,1500,['#7a6040','#f7efd9'],.18); };
   const NX=(X0+XC-.75)/2-.05, SX=(X1+XC+.75)/2+.05;                                // the middle of each wall length: toward the 佛堂, toward the garden
@@ -240,18 +235,8 @@ const HERB={};
         const pc=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshStandardMaterial({map:forebear(o),roughness:.5})); pc.position.set(0,y,.0125); t.add(pc);
         for(const e of [-1,1]) tube([[e*.16,h+.02,.075],[0,h+.3,.0]],.0022,brass,g,2,5); C(.008,.008,.03,brass,0,h+.3,.01,g,8).rotation.x=Math.PI/2; })); }
 
-  /* ---- 西牆, toward the 佛堂: the raft of 許合發 */
-  { const {g,y,c}=altarTable(1,NX,2.5), bam=m(0xb8955a,.6), bamD=m(0x94703c,.7), tie=m(0x5a4128,.9), r=grp(0,c,0,y+.1,g), n=10;
-    for(const e of [-1,1]){ B(.05,.09,.2,dark,e*.38,y+.045,c,g); } 
-    for(let i=0;i<n;i++){ const z=(i-(n-1)/2)*.029, k=1-Math.abs(i-(n-1)/2)*.012; tube([[-.68*k,.012,z],[-.3,0,z],[.25,0,z],[.5*k,.03,z*.95],[.7*k,.115,z*.86]],.0145,i%3?bam:bamD,r,22,8); }
-    for(const x of [-.55,-.28,0,.28,.47]) B(.02,.016,.32,tie,x,x>.4?.042:.02,0,r);
-    B(.3,.012,.2,bamD,-.05,.1,0,r); for(const a of [-1,1]) for(const b of [-1,1]) B(.012,.08,.012,tie,-.05+a*.13,.06,b*.085,r);      // the bench for passengers
-    L([[0,0],[.05,0],[.062,.05],[.06,.052],[.046,.008]],m(0x8a6a42,.8,{side:THREE.DoubleSide}),-.36,.03,.03,r,20);
-    tube([[-.5,.06,.1],[.1,.32,.06],[.62,.54,.02]],.0065,bamD,r,6);                                                              // the pole
-    B(.34,.05,.012,dark,.0,y+.03,c+.19,g); const lb=textCanvas(512,72,(q,w,h)=>{ q.fillStyle='#d8c79c'; q.fillRect(0,0,w,h); q.fillStyle='#33251a'; q.font='600 42px '+SERIF; q.textAlign='center'; q.textBaseline='middle'; q.fillText(NT('nt.raft',0),w/2,h/2+2); }); const lp=new THREE.Mesh(new THREE.PlaneGeometry(.32,.045),new THREE.MeshStandardMaterial({map:lb,roughness:.7})); lp.position.set(0,y+.03,c+.1975); g.add(lp);
-    // a storm lantern and the fare box, from the crossing
-    { const q=grp(-.98,c,0,y,g), gl=m(0xe8e2cf,.15,{transparent:true,opacity:.45}); C(.07,.08,.05,brass,0,.025,0,q,20); L([[.045,.05],[.065,.1],[.055,.17],[.04,.2]],gl,0,0,0,q); C(.03,.05,.04,brass,0,.22,0,q,18); for(const e of [-1,1]) tube([[e*.07,.04,0],[e*.082,.14,0],[e*.04,.24,0]],.005,brass,q,8); tube([[-.05,.24,0],[0,.32,0],[.05,.24,0]],.004,brass,q,10); }
-    B(.27,.13,.18,kyV,.98,y+.065,c,g); B(.29,.018,.2,ky,.98,y+.138,c,g); B(.07,.004,.012,m(0x15100c,.9),.98,y+.149,c,g); B(.04,.05,.006,brass,.98,y+.095,c+.093,g);
+  /* ---- 西牆, toward the garden: the map of the crossing between two old views */
+  { const g=wall(1,SX);
     const map=textCanvas(1536,1024,(q,w,h)=>{ q.fillStyle='#e3d3ab'; q.fillRect(0,0,w,h); old(q,w,h,71); const R=rnd(5);
       const riv=o=>{ q.beginPath(); q.moveTo(640+o,60); q.bezierCurveTo(820+o,260,560+o,420,720+o,600); q.bezierCurveTo(820+o,740,700+o,860,790+o*1.7,964); };
       q.save(); q.beginPath(); q.rect(60,60,w-120,h-120); q.clip(); q.lineJoin='round'; q.strokeStyle='#8fa6a2'; q.lineWidth=118; riv(40); q.stroke(); q.strokeStyle='#a9bab2'; q.lineWidth=104; riv(40); q.stroke();
@@ -265,11 +250,7 @@ const HERB={};
       q.fillStyle='#33261a'; q.textAlign='center'; q.textBaseline='middle'; const V=(t,x,y,s)=>{ q.font=`600 ${s}px `+SERIF; [...t].forEach((ch,i)=>q.fillText(ch,x,y+i*s*1.12)); };
       const MN=words('nt.map');
       V(MN[0]||'',735,770,40); V(MN[1]||'',420,560,46); V(MN[2]||'',606,470,30); V(MN[3]||'',1090,560,34); V(MN[4]||'',1160,690,34); V(MN[5]||'',950,300,32); V(MN[6]||'',1405,110,50); });
-    MAP=map; }
-
-  /* ---- 西牆, toward the garden: the map of the crossing between two old views */
-  { const g=wall(1,SX);
-    frame(g,1.29,.86,0,1.95,MAP);
+    frame(g,1.29,.86,0,1.95,map);
     // either side of it, a coil of palm rope and the poles of the crossing, standing on the floor against two pegs
     { const bp=m(0xa98548,.55), nd=m(0x7f5f30,.6), iron=m(0x4a4642,.5,{metalness:.6}); for(const [x,len,r,lean] of [[1.42,3.0,.021,.02],[1.33,2.72,.018,-.02]]){ const P=grp(x,.09,0,0,g); P.rotation.z=lean; P.rotation.x=-.012; C(r*.82,r,len,bp,0,len/2+.08,0,P,12); C(r*1.05,.008,.1,iron,0,.05,0,P,12); for(let k=1;k<9;k++) C(r*1.1,r*1.1,.008,nd,0,.08+k*len/9.2,0,P,12); } B(.24,.025,.03,kyV,1.38,2.2,.1,g); for(const e of [-1,1]) B(.018,.025,.1,kyV,1.38+e*.11,2.2,.05,g);
       const rp=m(0x5a3a22,1); for(let k=0;k<5;k++){ const o=new THREE.Mesh(new THREE.TorusGeometry(.135+(k%2)*.008,.0095,6,30),rp); o.scale.y=1.25; o.position.set(-1.02+(k-2)*.007,1.98-k*.006,.03+k*.013); g.add(sh(o)); } tube([[-1.0,1.82,.05],[-.98,1.72,.05],[-1.01,1.62,.045]],.0095,rp,g,8,6); C(.01,.01,.12,kyV,-1.02,2.145,.06,g,10).rotation.x=Math.PI/2; } }
@@ -434,7 +415,7 @@ const HERB={};
     const N=(t,w,h,d,x,y,z)=>hit(w,h,d,x,y,z,{type:t});
     N('ntchest',2.7,1.4,.52,7.17,.72,Z0+.28); N('nttea',2.7,.5,.32,7.17,1.67,Z0+.2); N('ntcounter',2.66,.3,.5,7.17,1.02,Z0+.012+1.392+.27);
     N('ntnanguan',1.9,1.05,2.3,CX,.55+DH,CZ); N('ntbanner',.06,.95,1.5,X0+.06,2.5,CZ); N('ntsoc',.2,1.6,.74,6.12,1.85+DH,CZ+1.12); N('ntsoc',.56,1.5,.56,6.13,1.85+DH,CZ-1.14);
-    N('ntmen',2.4,.9,.16,7.17,2.55,Z0+.09); N('ntwomen',2.4,.9,.16,7.17,2.55,Z1-.09); N('ntraft',2.5,.6,.44,NX,1.12,Z1-.28); N('ntmap',1.4,.95,.06,SX,1.95,Z1-.05); N('ntpole',.4,2.9,.16,SX-1.39,1.5,Z1-.1); N('ntpole',.36,.6,.12,SX+1.02,1.9,Z1-.08);
+    N('ntmen',2.4,.9,.16,7.17,2.55,Z0+.09); N('ntwomen',2.4,.9,.16,7.17,2.55,Z1-.09); N('ntmap',1.4,.95,.06,SX,1.95,Z1-.05); N('ntpole',.4,2.9,.16,SX-1.39,1.5,Z1-.1); N('ntpole',.36,.6,.12,SX+1.02,1.9,Z1-.08);
     N('ntcoat',.2,1.75,.9,X1-.12,2.2,12.77); N('nttools',.12,1.3,1.6,X1-.08,2.35,6.85); N('ntpiano',1.9,1.0,1.5,11.93,.52,6.85); N('ntink',2.2,1.0,.06,SX-.1,2.12,Z0+.05); N('ntalbum',.6,.12,.84,11.84,.48,12.77); N('ntoven',.76,1.52,.76,8.2,.8,17.6); }
 }
 // {% endraw %}

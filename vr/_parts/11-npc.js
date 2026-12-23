@@ -371,7 +371,7 @@ function npcFace(n,p){ n.yaw=Math.atan2(-(p.x-n.x),-(p.z-n.z)); }
 // out of a pose, so nobody slides across the house still lying, sitting or kneeling
 function npcRise(n){ if(n.lie||n.atBed){ const b=typeof bedOf==='function'&&bedOf(n); if(b&&typeof bedAp==='function') npcPlace(n,bedAp(b)); }
   else if(n.sSi>=0&&SEATS[n.sSi]&&SEATS[n.sSi].ap) npcPlace(n,SEATS[n.sSi].ap);
-  else if(n.seated&&typeof DINE_SEAT!=='undefined'&&DINE_SEAT[n.id]!=null&&SEATS[DINE_SEAT[n.id]]) npcPlace(n,SEATS[DINE_SEAT[n.id]].ap);
+  else if(n.seated&&typeof DINE_SEAT!=='undefined'&&DINE_SEAT[n.id]!=null&&SEATS[n.mealSi??DINE_SEAT[n.id]]) npcPlace(n,SEATS[n.mealSi??DINE_SEAT[n.id]].ap);
   n.pose=null; n.lie=false; n.atBed=false; n.sSi=-1; n.seated=false; n.inSauna=false; if(n.g){ n.g.rotation.x=0; n.g.position.y=0; } }
 function npcGo(n,p,then,again){ if(n.lie||n.atBed||n.pose||n.seated) npcRise(n);   /* stand up only if actually sitting or lying: a seat that is only booked (sSi set on the way to it) is no reason to jump to it */ p=npcSpotFor(n,p); n.goal={x:p.x,z:p.z}; n.then=then||null; n.stuck=0; if(!again) n.unstuck=0; const r=route({x:n.x,z:n.z},p); n.path=(r&&r.length?r.map(q=>({x:q.x,z:q.z})):[{x:p.x,z:p.z}]); npcLanes(n); n.act='walk'; }
 // shift the turning points (not the end) a little to this person's own side of the way, so two never walk in each other
@@ -433,9 +433,9 @@ document.body.append(npcBox);
 let boxFor=null;
 // a choice: [words, what it does, a small word on the right (the tone of an answer)]
 function npcChoices(id,list){ boxFor=list.length?id:null; npcBox.innerHTML=''; list.forEach(([label,fn,tone],i)=>{ const b=document.createElement('button'); b.type='button'; b.innerHTML=`<kbd>${i+1}</kbd><span>${esc(label)}</span>${tone?`<i>${esc(tone)}</i>`:''}`;
-    b.onclick=e=>{ e.stopPropagation(); closeChoices(); fn(); }; npcBox.append(b); }); npcBox.style.display=list.length?'block':'none'; npcBox._list=list; if(list.length&&window.__dOpen) window.__dOpen(id); }
+    b.onclick=e=>{ e.stopPropagation(); closeChoices(); if(window.__dPick) window.__dPick(); fn(); }; npcBox.append(b); }); npcBox.style.display=list.length?'block':'none'; npcBox._list=list; if(list.length&&window.__dOpen) window.__dOpen(id); }
 function closeChoices(){ npcBox.style.display='none'; boxFor=null; npcBox._list=null; }
-addEventListener('keydown',e=>{ if(!npcBox._list||e.target.tagName==='INPUT') return; const k=Number(e.key); if(k>=1&&k<=npcBox._list.length){ e.preventDefault(); e.stopImmediatePropagation(); const f=npcBox._list[k-1][1]; closeChoices(); f(); } else if(e.key==='Escape') closeChoices(); },true);
+addEventListener('keydown',e=>{ if(!npcBox._list||e.target.tagName==='INPUT') return; const k=Number(e.key); if(k>=1&&k<=npcBox._list.length){ e.preventDefault(); e.stopImmediatePropagation(); const f=npcBox._list[k-1][1]; closeChoices(); if(window.__dPick) window.__dPick(); f(); } else if(e.key==='Escape') closeChoices(); },true);
 function npcBookList(){ closeChoices(); openPanel(NT('ui.book'),'<table style="border-collapse:collapse;line-height:2">'+NPCS.map(d=>`<tr><td style="padding-right:1.2em"><a href="#" data-bio="${d.id}">${esc(npcName(d.id))}</a></td><td style="padding-right:1.2em">${esc(npcFull(d.id))}</td><td style="padding-right:1.2em" class="meta">${esc(NT('bio.'+d.id,0))}</td><td class="meta">${esc(NT('zone.'+({yu:'gate',xu:'porch',chun:'prep',shui:'garden',huo:'kitchen',cai:'well',li:'well',he:'porch',fu:'tearoom',lai:'tearoom'})[d.id]))}</td></tr>`).join('')+'</table>');
   $('#pbody').querySelectorAll('[data-bio]').forEach(a=>a.onclick=e=>{ e.preventDefault(); npcBio(a.dataset.bio); }); }
 // one person's profile, from the back office (bio.<id>: a = age and work, b = the profile, one line per paragraph)

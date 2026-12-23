@@ -274,7 +274,7 @@ const CIN={x0:12.24,x1:16.88,z0:15.6,z1:23.6,xc:14.56,rz:17.6,sz:17.9,rh:.45,sh:
     {c:0xf4f2ec,k:'box'},{c:0xf0e6f0,k:'bottle',cap:0xd04a7a},{c:0xff5a3a,k:'bottle',cap:0xe02a2a},{c:0xefe6d2,k:'box'},{c:0xe0d0a8,k:'box'},{c:0xf0961e,k:'box'},{c:0xd6e8a0,k:'box'},{c:0xb7c98a,k:'can'},{c:0x6ab0e0,k:'bottle',cap:0x2050a0},{c:0xd8eef8,k:'bottle',glass:true,cap:0x3a7ad0}],
   DRINK0:[{c:0x8a5a2b,k:'can'},{c:0x5a3a1c,k:'bottle',glass:true,cap:0xc8a040},{c:0x3a1f14,k:'can'},{c:0x7fb6d8,k:'bottle',glass:true,cap:0x2a6ad0},{c:0xc9952e,k:'bottle',glass:true,cap:0xe0e0e0},
     {c:0x9fb54a,k:'bottle',glass:true,cap:0x3f8a3a},{c:0xf0961e,k:'box'},{c:0xb7c98a,k:'can'},{c:0xf2eee4,k:'box'},{c:0xd8eef8,k:'bottle',glass:true,cap:0x3a7ad0}]};
-function floorY(x,z){ if(window.__caveFloor){ const y=window.__caveFloor(x,z); if(y!=null) return y; } if(typeof TWP!=='undefined'&&TWP.floorY){ const y=TWP.floorY(x,z); if(y!=null) return y; } if(x>CIN.x0&&x<CIN.x1&&z>CIN.z0&&z<CIN.sz) return z<CIN.rz?CIN.rh:CIN.sh; if(x>CLS_PLAT.x0&&x<CLS_PLAT.x1&&z>CLS_PLAT.z0&&z<CLS_PLAT.z1) return CLS_PLAT.h; return (x>TATAMI.x0&&x<TATAMI.x1&&z>TATAMI.z0&&z<TATAMI.z1)?TATAMI.h:0; }
+function floorY(x,z){ if(z>GARDEN.wall-GARDEN.dz-.4&&z<ZP.front+.01&&x>GARDEN.dx0&&x<GARDEN.dx1){ const f=GARDEN.wall-GARDEN.dz, t=GARDEN.step; if(z>f) return GARDEN.h; if(x>t.x0&&x<t.x1&&z>f-t.d-.03) return t.h; } if(window.__caveFloor){ const y=window.__caveFloor(x,z); if(y!=null) return y; } if(typeof TWP!=='undefined'&&TWP.floorY){ const y=TWP.floorY(x,z); if(y!=null) return y; } if(x>CIN.x0&&x<CIN.x1&&z>CIN.z0&&z<CIN.sz) return z<CIN.rz?CIN.rh:CIN.sh; if(x>CLS_PLAT.x0&&x<CLS_PLAT.x1&&z>CLS_PLAT.z0&&z<CLS_PLAT.z1) return CLS_PLAT.h; return (x>TATAMI.x0&&x<TATAMI.x1&&z>TATAMI.z0&&z<TATAMI.z1)?TATAMI.h:0; }
 const IRS=ZP.irori, IY=JR.rise;
 const TXu=(ux)=>JR.tat.x1-ux*JR.u, TZu=(uz)=>JR.tat.z1-uz*JR.u-(uz>5?JR.SK:0);
 const IRC={x:TXu(2.5), z:TZu(6.5)};   // the middle of the 次の間
@@ -323,27 +323,26 @@ const IRC={x:TXu(2.5), z:TZu(6.5)};   // the middle of the 次の間
   earth(xs-JR.dama.x0,nag+nh,.025,(xs+JR.dama.x0)/2,(nag+nh)/2,ZP.back-.013); earth(xs-JR.dama.x0,nag+nh,.025,(xs+JR.dama.x0)/2,(nag+nh)/2,zF+.013);
   for(const [z0,z1] of [[zF,ZR.door.z0],[ZR.door.z1,ZP.back]]) earth(.02,.905,z1-z0,ZR.wallX+ZR.wallT/2+.01,.4525,(z0+z1)/2);
   const DAYLIT=[], daylit=(m,k)=>{ m.emissive=new THREE.Color(1,.965,.90); m.emissiveMap=m.map; if(!m.map) m.emissive.multiply(m.color); m.emissiveIntensity=0; ZL_LIVE.push(m); DAYLIT.push([m,k]); return m; };
-  // ---- papers. A shoji shows its lattice to the room and its paper to the 土間: two faces, not one
+  // ---- papers. A shoji shows the same lattice on both its faces
   const DARK='#8a6138', frame=(g,w,h,foot)=>{ g.fillStyle=DARK; g.fillRect(0,0,w,14); g.fillRect(0,h-14,w,14); g.fillRect(0,0,11,h); g.fillRect(w-11,0,11,h); if(foot) g.fillRect(0,h*.8,w,h*.2); };
   const washi=(g,w,h)=>{ g.fillStyle='#ebe0c6'; g.fillRect(0,0,w,h); const q=rnd(9); for(let i=0;i<260;i++){ g.strokeStyle='rgba(190,176,140,.22)'; g.beginPath(); const x=q()*w,y=q()*h; g.moveTo(x,y); g.lineTo(x+q()*26-13,y+q()*14-7); g.stroke(); } };
   const grid=(g,w,h,foot,nx,ny,col,t)=>{ const b=foot?h*.8:h; g.fillStyle=col; for(let i=1;i<nx;i++) g.fillRect(w*i/nx-t/2,0,t,b); for(let i=1;i<ny;i++) g.fillRect(0,b*i/ny-t/2,w,t); };
   const PAPER=[]; const paper=(draw,k)=>{ const t=ctex(256,512,draw), m=new THREE.MeshStandardMaterial({map:t,emissive:0xffffff,emissiveMap:t,emissiveIntensity:k,roughness:.92}); ZL_LIVE.push(m); PAPER.push([m,k]); return m; };
   const inner=paper((g,w,h)=>{ washi(g,w,h); grid(g,w,h,true,4,6,DARK,4); frame(g,w,h,true); },.32);
-  const outer=paper((g,w,h)=>{ washi(g,w,h); grid(g,w,h,true,4,6,'rgba(120,96,62,.20)',5); frame(g,w,h,true); },.30);
   const winP=paper((g,w,h)=>{ washi(g,w,h); grid(g,w,h,false,4,5,DARK,4); frame(g,w,h,false); },.42);
   ZL_ANIM.push(()=>{ const d=typeof SKY_DAY==='number'?SKY_DAY:1; for(const [m,k] of PAPER) m.emissiveIntensity=k*(.12+.88*d); const lv=d+(1-d)*.7*Math.min(1,Number(lightLevel.value)/100); for(const [m,k] of DAYLIT) m.emissiveIntensity=k*lv; });   // at night the house lamps, by the light slider   // the light in the paper is the day outside
   // ---- toward the 土間: eight shoji, 鴨居 and 長押 on both faces, posts; the middle pair is the door (key Z), on the room's track
-  const H=y1-R-.008, leaf=(lw,dx)=>{ const m=new THREE.Mesh(new THREE.BoxGeometry(.03,H,lw),[inner,outer,sugi,sugi,sugiV,sugiV]); m.position.set(xs+dx,R+H/2,0); m.userData={type:'door',key:'Z'}; scene.add(m); pickables.push(m); return m; };
-  const A=1, B=5;
-  earth(.05,y1-R,zf-TZu(A),xs,(R+y1)/2,(zf+TZu(A))/2); earth(.05,y1-R,TZu(B)-zF,xs,(R+y1)/2,(TZu(B)+zF)/2);   // earthen either side: only the four leaves are paper
-  for(const u of [A+.5,B-.5]) leaf(JR.u+.02,-.018).position.z=TZu(u);
-  const mid=[[A+1.5,-1],[B-1.5,1]].map(([u,dir])=>{ const pv=leaf(JR.u+.02,.018); ZL_DYN.push(pv); return {pv,u,dir}; });
-  DOORS.Z={leaves:mid,bar:null,open:true,k:1,barK:0,slide:true,pose(d){ d.barK=0; for(const {pv,u,dir} of d.leaves) pv.position.z=TZu(u+dir*d.k); }}; DOORS.Z.pose(DOORS.Z);
-  DOOR_BLOCKS.push({key:'Z',x0:xs-.06,x1:xs+.06,z0:TZu(B-1),z1:TZu(A+1)});
-  OB(xs-.05,xs+.05,zF,TZu(B-1)-.02); OB(xs-.05,xs+.05,TZu(A+1)+.02,ZP.back);
-  box(.105,.04,zf-zF,sugi,xs,y1+.02,(zf+zF)/2); box(.105,.012,TZu(A)-TZu(B),sugi,xs,R+.004,(TZu(A)+TZu(B))/2);   // 鴨居, 敷居
+  const H=y1-R-.008, leaf=(lw,dx)=>{ const m=new THREE.Mesh(new THREE.BoxGeometry(.03,H,lw),[inner,inner,sugi,sugi,sugiV,sugiV]); m.position.set(xs+dx,R+H/2,0); m.userData={type:'door',key:'Z'}; scene.add(m); pickables.push(m); return m; };
+  const sB=TZu(5)-JR.SK/2+.0525, sA=ZR.door.z0+ZR.door.z1-sB, sw4=(sA-sB)/4, sz=i=>sB+sw4*(i+.5);   // four equal leaves from the post between the two rooms, their middle on the middle of the 明間's door
+  earth(.05,y1-R,zf-sA,xs,(R+y1)/2,(zf+sA)/2); earth(.05,y1-R,sB-zF,xs,(R+y1)/2,(sB+zF)/2);   // earthen either side: only the four leaves are paper
+  for(const i of [0,3]) leaf(sw4+.02,-.018).position.z=sz(i);
+  const mid=[[1,-1],[2,1]].map(([i,dir])=>{ const pv=leaf(sw4+.02,.018); ZL_DYN.push(pv); return {pv,i,dir}; });
+  DOORS.Z={leaves:mid,bar:null,open:true,k:1,barK:0,slide:true,pose(d){ d.barK=0; for(const {pv,i,dir} of d.leaves) pv.position.z=sz(i+dir*d.k*.98); }}; DOORS.Z.pose(DOORS.Z);
+  DOOR_BLOCKS.push({key:'Z',x0:xs-.06,x1:xs+.06,z0:sB+sw4,z1:sA-sw4});
+  OB(xs-.05,xs+.05,zF,sB+sw4-.02); OB(xs-.05,xs+.05,sA-sw4+.02,ZP.back);
+  box(.105,.04,zf-zF,sugi,xs,y1+.02,(zf+zF)/2); box(.105,.012,sA-sB,sugi,xs,R+.004,(sA+sB)/2);   // 鴨居, 敷居
   for(const q of [-1,1]) box(.03,nh,zf-zF,sugi,xs+q*.055,nag+nh/2,(zf+zF)/2);
-  for(const u of [0,A]) post(xs,TZu(u)); post(xs,zF+.05);
+  for(const z of [TZu(0),sA+.0525]) post(xs,z); post(xs,zF+.05);
   { const q=new THREE.Shape(), a=zF-19.6, b=ZP.back-19.6; q.moveTo(a,y1+.04); q.lineTo(b,y1+.04); for(let i=16;i>=0;i--){ const z=a+(b-a)*i/16; q.lineTo(z,roofUnder(z)); } q.closePath();   // 小壁, and on up to the roof
     const m=new THREE.Mesh(new THREE.ExtrudeGeometry(q,{depth:.03,bevelEnabled:false}),kokabe); m.rotation.y=-Math.PI/2; m.position.set(xs+.015,0,19.6); scene.add(m); }
   // ---- side wall: a painting in the 座敷, earthen in the 次の間
@@ -369,16 +368,23 @@ const IRC={x:TXu(2.5), z:TZu(6.5)};   // the middle of the 次の間
     pane(0,-.016); pane(3,-.016); const mv=[[1,-1],[2,1]].map(([i,dir])=>{ const pv=pane(i,.016); ZL_DYN.push(pv); return {pv,i,dir}; });
     DOORS.Z2={leaves:mv,bar:null,open:true,k:1,barK:0,slide:true,pose(d){ d.barK=0; for(const {pv,i,dir} of d.leaves) pv.position.x=x0+w*(i+.5+dir*d.k*.98); }}; DOORS.Z2.pose(DOORS.Z2);
     DOOR_BLOCKS.push({key:'Z2',x0:x0+w,x1:x1-w,z0:zK-.05,z1:zK+.05}); OB(xs,x0+w-.02,zK-.04,zK+.04); OB(x1-w+.02,xw,zK-.04,zK+.04); }
-  // ---- window wall: earthen, with a pair of shoji inside the stone frame, boards beneath
-  { const wx0=4.42, wx1=5.83, yb=R+.62, z=zF+.05, w=(wx1-wx0)/2;
-    for(const [a,b] of [[xs,wx0],[wx1,xw]]) earth(b-a,nag-R,.03,(a+b)/2,(R+nag)/2,z-.02);
-    earth(wx1-wx0,yb-R,.03,(wx0+wx1)/2,(R+yb)/2,z-.02); box(xw-xs,CEIL-nag+.05,.03,kokabe,(xs+xw)/2,(nag+CEIL+.05)/2,z-.02);
-    for(let i=0;i<2;i++) box(w+.01,y1-yb,.02,winP,wx0+w*(i+.5),(yb+y1)/2,z+(i?0:.014));   // kept shut: behind them are only the stone bars and the brick wall opposite, and shut they are the room's light
-    box(wx1-wx0+.1,.04,.09,sugi,(wx0+wx1)/2,yb-.02,z+.01); box(wx1-wx0+.1,.04,.07,sugi,(wx0+wx1)/2,y1+.02,z+.01); for(const x of [wx0-.02,wx1+.02]) box(.05,y1-yb,.07,sugiV,x,(yb+y1)/2,z);
-    box(xw-xs,nh,.04,sugi,(xs+xw)/2,nag+nh/2,z+.02);
-    if(JR.tat.z0-zF>.03) box(xw-xs,.02,JR.tat.z0-zF,sugi,(xs+xw)/2,R-.008,(JR.tat.z0+zF)/2); }
-  // 文机: a low writing desk under the window of the 次の間, its ends turned up (筆返し)
-  { const DX=xw-.98, DZ=zF+.27, g=new THREE.Group(), top=.31, shoin={type:'shoin'}, blk=new THREE.MeshStandardMaterial({color:0x111010,roughness:.25}); g.position.set(DX,R,DZ); scene.add(g);
+  // ---- the wall to the court: two full-height shoji (door key Z3) that both slide away to the west along the inside of the wall, and a veranda outside
+  { const {x0,x1}=GARDEN, z=zF+.05, w=(x1-x0)/2, pick={type:'door',key:'Z3'}, X=(a,b,h,d,m,y,zz)=>box(b-a,h,d,m,(a+b)/2,y,zz);
+    X(xs,x0,nag-R,.03,tsuchi,(R+nag)/2,z-.02); earth(xw-x1,nag-R,.03,(x1+xw)/2,(R+nag)/2,z-.02);
+    X(xs,xw,CEIL-nag+.05,.03,kokabe,(nag+CEIL+.05)/2,z-.02);
+    const pv=[0,1].map(i=>{ const m=new THREE.Mesh(new THREE.BoxGeometry(w+.02,H,.026),[sugiV,sugiV,sugi,sugi,inner,inner]); m.position.set(0,R+H/2,z+.012+i*.03); m.userData=pick; scene.add(m); pickables.push(m); ZL_DYN.push(m); return {pv:m,i}; });
+    DOORS.Z3={leaves:pv,bar:null,open:true,k:1,barK:0,slide:true,pose(d){ d.barK=0; for(const {pv,i} of d.leaves) pv.position.x=x0+w*(i+.5)+d.k*w*(2-i)*.99; }}; DOORS.Z3.pose(DOORS.Z3);
+    DOOR_BLOCKS.push({key:'Z3',x0,x1,z0:z-.04,z1:z+.05});
+    X(xs,xw,.04,.1,sugi,y1+.02,z+.03); X(xs,xw,.012,.09,sugi,R+.004,z+.03); X(xs,xw,nh,.03,sugi,nag+nh/2,z+.075);   // 鴨居, 敷居, 長押
+    for(const x of [x0-.03,x1+.03]) box(.06,y1-R,.03,sugiV,x,(R+y1)/2,z-.012);
+    // 縁側: boards along the wall, level with the mats, on short posts over the paving; a stone to step down by
+    const G=GARDEN, f=G.wall-G.dz, floor={type:'floor'}, n=4, bw=G.dz/n;
+    for(let i=0;i<n;i++) box(G.dx1-G.dx0,.03,bw-.004,sugi,(G.dx0+G.dx1)/2,R-.015,f+bw*(i+.5),scene,floor);
+    X(x0,x1,.03,zF+.035-G.wall,sugi,R-.015,(zF+.035+G.wall)/2).userData=floor; pickables.push(scene.children[scene.children.length-1]);
+    box(G.dx1-G.dx0,.09,.05,sugi,(G.dx0+G.dx1)/2,R-.075,f+.03); for(const x of [G.dx0+.05,G.dx1-.05]) box(.09,R-.03,.09,sugiV,x,(R-.03)/2,f+.06);
+    const st=G.step; box(st.x1-st.x0,st.h,st.d,new THREE.MeshStandardMaterial({color:0x7d776d,roughness:.95}),(st.x0+st.x1)/2,st.h/2,f-st.d/2-.03,scene,floor); }
+  // 文机: a low writing desk beside the opening to the court, the light on its left, its ends turned up (筆返し)
+  { const DX=xw-.98, DZ=zF+.32, g=new THREE.Group(), top=.31, shoin={type:'shoin'}, blk=new THREE.MeshStandardMaterial({color:0x111010,roughness:.25}); g.position.set(DX,R,DZ); scene.add(g);
     box(1.0,.028,.36,sugi,0,top-.014,0,g,shoin); for(const q of [-1,1]){ box(.03,.28,.3,sugiV,q*.42,.14,0,g,shoin); box(.045,.014,.36,sugi,q*.49,top+.01,0,g).rotation.z=q*.6; }
     box(.26,.05,.18,blk,-.28,top+.025,0,g,shoin);
     for(const dx of [-.04,.03]) cylinder(.006,.006,.22,new THREE.MeshStandardMaterial({color:0xc8a868}),-.04+dx,top+.014,0,g).rotation.x=Math.PI/2;
@@ -487,6 +493,12 @@ const IRORI_SEATS=[], IRORI_CUPS=[];
     const b=lathe([[0,.004],[.085,.004],[.12,.03],[.135,.062],[.128,.062],[.112,.032],[.08,.012]],bk); b.position.set(.02,y,-.03); b.userData=sn; kg.add(b); pickables.push(b);
     for(const [x,h,z] of [[.055,.045,0],[-.03,.045,.05],[-.035,.045,-.045],[.045,.045,-.075],[.005,.09,-.015]]){ const o=new THREE.Mesh(new THREE.SphereGeometry(.036,14,10),om); o.scale.y=.82; o.position.set(x+.02,y+h,z-.03); o.userData=sn; kg.add(o); pickables.push(o); }
     for(const [x,z] of [[.27,.2],[-.26,-.22]]){ const c=lathe([[0,.002],[.026,.002],[.034,.02],[.036,.075],[.032,.075],[.03,.02],[0,.014]],blueWhite); c.position.set(x,y,z); kg.add(c); } }
+  // a plain paper lamp over it: a cedar frame, one bar across each face
+  { const lg=new THREE.Group(), a=.44, h=.22, pg=new THREE.MeshStandardMaterial({color:0xf3ead6,emissive:0xffd2a0,emissiveIntensity:.6,roughness:.95,side:THREE.DoubleSide}), wd=woodPair('#bd9566','124,82,46',.62); lg.position.set(KX,IY+2.06,KZ); scene.add(lg);
+    box(a-.02,h-.02,a-.02,pg,0,0,0,lg); for(const p of [-1,1]) for(const q of [-1,1]){ box(.02,h,.02,wd.V,p*a/2,0,q*a/2,lg); box(a,.018,.018,wd.H,0,p*h/2,q*a/2,lg); box(.018,.018,a,wd.V,q*a/2,p*h/2,0,lg); }
+    for(const q of [-1,1]){ box(.01,h,.01,wd.V,0,0,q*(a/2-.004),lg); box(.01,h,.01,wd.V,q*(a/2-.004),0,0,lg); box(a,.01,.01,wd.H,0,0,q*(a/2-.004),lg); box(.01,.01,a,wd.V,q*(a/2-.004),0,0,lg); }
+    cylinder(.005,.005,2.52-2.06-h/2,new THREE.MeshStandardMaterial({color:0x4a3a2a}),0,h/2+(2.52-2.06-h/2)/2,0,lg);
+    LAMPS.push({f:{on:true},mat:pg}); softLight(KX,IY+1.8,KZ,1.8,3.6); }
   OB(KX-.43,KX+.43,KZ-.43,KZ+.43); }
 { const g=furn(IRC.x-.66,IRC.z-.7,0); g.position.y=IY+.002; const pick={type:'irori'};
   box(.32,.02,.22,new THREE.MeshStandardMaterial({color:0x2a1a12,roughness:.4}),0,.01,0,g,pick);

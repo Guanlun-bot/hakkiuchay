@@ -252,11 +252,13 @@ function npcFigure(o){ const g=new THREE.Group(), F=new THREE.Group(); g.add(F);
   // head, neck, hair
   C(.042,.046,.08,skin,0,1.43,0); const head=new THREE.Group(); head.position.set(0,1.56,0); F.add(head); S(.102,skin,0,0,0,head);
   if(o.round) head.children[0].scale.set(1.06,.97,1);
-  const cap=new THREE.Mesh(new THREE.SphereGeometry(.108,o.mod?28:14,o.mod?16:8,0,Math.PI*2,0,Math.PI/2.1),hair); cap.position.set(0,.02,.015); cap.rotation.x=o.hijab?.95:-.3; head.add(cap); if(o.bald) cap.visible=false;
+  const cap=new THREE.Mesh(new THREE.SphereGeometry(.108,o.mod?28:14,o.mod?16:8,0,Math.PI*2,0,Math.PI/2.1),hair); cap.position.set(0,.02,.015); cap.rotation.x=-.3; head.add(cap); if(o.bald) cap.visible=false;
   // today's cuts: the sides and back clipped short (crop: their colour), a full short head of hair (short), a parted fringe (part)
   const shell=(r,gap,th,mt)=>{ const k=new THREE.Mesh(new THREE.SphereGeometry(r,26,14,Math.PI*1.5+gap,Math.PI*2-gap*2,0,th),mt); mt.side=THREE.DoubleSide; k.position.set(0,.012,.012); k.castShadow=true; head.add(k); return k; };
   if(o.crop) shell(.1045,1.15,1.95,m(o.crop)); if(o.short0) shell(.116,.82,2.15,hair);
-  if(o.part){ const f=S(.05,hair,.035,.088,-.052,head); f.scale.set(1.35,.55,.85); f.rotation.z=-.3; }
+  const back=(o.tail||o.hijab)&&shell(.111,.98,2.2,hair), under=o.hijab?[cap,back]:[]; for(const k of under) k.visible=false;   // under a headscarf the hair is only there when the scarf is off (the bath)
+                                             // long hair drawn back: the sides and the whole back of the head covered down to the nape
+  if(o.part){ const f=S(.06,hair,.018,.082,-.03,head); f.scale.set(1.45,.62,1.25); f.rotation.z=-.22; }
   // a short bob to the jaw, clipped back behind the ears
   if(o.bob){ const bb=new THREE.Mesh(new THREE.CylinderGeometry(.11,.112,.17,16,1,true,Math.PI*1.3,Math.PI*1.4),hair); bb.material=hair; bb.position.set(0,-.005,.012); head.add(bb); }
   // round wire spectacles
@@ -276,7 +278,7 @@ function npcFigure(o){ const g=new THREE.Group(), F=new THREE.Group(); g.add(F);
   // a single long plait down the back
   if(o.braid){ const br=C(.024,.016,.5,hair,0,-.34,.16,head,8); br.rotation.x=.18; }
   // a ponytail tied at the back of the head
-  if(o.tail){ S(.03,hair,0,.02,.115,head); const tl=C(.03,.012,.26,hair,0,-.1,.135,head,8); tl.rotation.x=-.12; for(const sx of [-1,1]){ const lk=C(.014,.005,.15,hair,sx*.097,-.045,-.03,head,7); lk.rotation.z=sx*-.06; } }
+  if(o.tail){ S(.034,hair,0,.035,.125,head); const tl=C(.034,.014,.3,hair,0,-.11,.152,head,12); tl.rotation.x=-.1; for(const sx of [-1,1]){ const lk=C(.013,.005,.14,hair,sx*.094,-.05,-.03,head,7); lk.rotation.z=sx*-.06; } }
   if(o.earbud) S(.013,m(0xf2f2f0),.102,-.005,-.012,head);
   // arms (shoulder pivots), sleeves to the wrist
   // shoulder and elbow pivots: upper arm .25, forearm and hand below the elbow (it bends forward: a positive rotation.x);
@@ -288,11 +290,11 @@ function npcFigure(o){ const g=new THREE.Group(), F=new THREE.Group(); g.add(F);
   if(o.sunsleeve) for(const e of elbows) extra.push(C(.046,.04,.2,m(o.sunsleeve),0,-.12,0,e));
   if(o.side) for(let i=0;i<2;i++){ const sx=i?1:-1; extra.push(B(.006,.25,.022,m(o.side),sx*.05,-.125,0,arms[i])); extra.push(B(.006,.22,.022,m(o.side),sx*.047,-.11,0,elbows[i])); }
   const Wd=o.w||1; F.scale.set((o.thin?.92:o.wide?1.08:1)*Wd,H,(o.thin?.92:1)*Wd);
-  g.userData.parts={F,legs,knees,shoes,arms,elbows,head,body,extra,towel,htow,mats:{top,low,shoe},cols:{top:top.color.clone(),low:low.color.clone(),shoe:shoe.color.clone()},skin}; return g; }
+  g.userData.parts={F,legs,knees,shoes,arms,elbows,head,body,extra,under,towel,htow,mats:{top,low,shoe},cols:{top:top.color.clone(),low:low.color.clone(),shoe:shoe.color.clone()},skin}; return g; }
 // the bath look: clothes off (skin where the 衫 and trousers were, bare feet), the towel on; 'soak' moves it to the head
 function npcBathLook(n,mode){ const P=n.g.userData.parts; if(n.look===mode) return; n.look=mode; const bare=!!mode;
   for(const k of ['top','low','shoe']) P.mats[k].color.copy(bare?P.skin.color:P.cols[k]);
-  for(const e of P.extra) e.visible=!bare; P.towel.visible=mode==='towel'; P.htow.visible=mode==='soak'; if(n.toolG) n.toolG.visible=!bare&&!n.seated; if(n.shears) n.shears.visible=!bare&&!n.seated; }
+  for(const e of P.extra) e.visible=!bare; for(const e of P.under) e.visible=bare; P.towel.visible=mode==='towel'; P.htow.visible=mode==='soak'; if(n.toolG) n.toolG.visible=!bare&&!n.seated; if(n.shears) n.shears.visible=!bare&&!n.seated; }
 // tools held in the hands (on the arm pivots) and on the shoulder
 let _soft0=null; const SOFT_TEX0=()=>_soft0||(_soft0=textCanvas(64,64,(g,w,h)=>{ const r=g.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2); r.addColorStop(0,'rgba(255,255,255,1)'); r.addColorStop(.45,'rgba(255,255,255,.5)'); r.addColorStop(1,'rgba(255,255,255,0)'); g.clearRect(0,0,w,h); g.fillStyle=r; g.fillRect(0,0,w,h); }));
 function npcTool(kind){ const g=new THREE.Group(), wd=new THREE.MeshStandardMaterial({map:T.wood,color:0x8a6a48,roughness:.8}), bam=new THREE.MeshStandardMaterial({color:0xb59a5e,roughness:.75});

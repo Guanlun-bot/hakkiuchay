@@ -181,7 +181,7 @@ function addGlassDoor(key,x,z,rot,width,H,wallT,opt={}){ const g=new THREE.Group
   addGlassDoor('dtea',-ZR.wallX,zc,-Math.PI/2,w,ZR.door.h,ZR.wallT);                                          // the tea room (知了間 北間)
   addGlassDoor('d26',4*courtAxis-ZR.wallX,zc,-Math.PI/2,w,ZR.door.h,ZR.wallT,{room:[31.56,36.62,15.3,23.9]});  // 26: the women's room
   addGlassDoor('d22',4*courtAxis-ZR.wallX,2*courtAxis-zc,-Math.PI/2,w,ZR.door.h,ZR.wallT,{room:[31.56,36.62,-4.3,4.3]});   // 22: the men's room
-  addEuroDoor('dkids',29.4,4.584,0,.65,2.75,.3,{room:[27.24,31.56,-4.3,4.49]});                               // the pages' room (east 前過水): the cinema's panel doors, as the 過廳 asks
+  addEuroDoor('dkids',29.4,4.584,0,.65,2.75,.3);                               // the pages' study (east 前過水; their bedroom door is dkidr, 18k): the cinema's panel doors, as the 過廳 asks
   addEuroDoor('dlaund',29.4,2*courtAxis-4.584,Math.PI,.65,2.75,.3);                                         // the laundry (west 前過水)
   addGlassDoor('dlaundB',(LDRY.door.x0+LDRY.door.x1)/2,LDRY.door.z,0,LDRY.door.x1-LDRY.door.x0,LDRY.door.h,.3);   // and its back door
   addGlassDoor('dprep',courtAxis,4.584,0,1.3,2.75,.3,{room:[7.64,11.96,-4.3,4.49]});                            // 備茶處 (南廳's south 過水)

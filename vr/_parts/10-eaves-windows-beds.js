@@ -95,16 +95,16 @@ for(const [wing,zc] of [[frontWings[0],0],[frontWings[1],2*courtAxis]]){ const w
   const p=cutWindow(wing,FRONT.cx+7.5,zc,w,y0,y1); if(p) bambooWindow(p.x,p.z,Math.sign(p.x-FRONT.cx),w,y0,y1); }
 
 const BEDS=[], STANDS=[], NPC_DYN_PRE=[];
-/* ================= 22、26 號房（第一進兩廂北間）：各四張木床，兩兩相對，每對中間一個床頭櫃 =================
-   The beds stand with their heads against the long front and back walls, two pairs facing each other across the
-   room, so the middle of the room and the door to the 明間 stay clear. Wooden single beds in the manner of the 1930s:
+/* ================= 22、26 號房（第一進兩廂北間）：各四張單人木床，一排靠山牆，每對中間一個床頭櫃 =================
+   Wooden single beds in the manner of the 1930s:
    panelled head and foot boards, turned posts, a cotton mattress, pillow and a folded quilt. */
-{ const frame=new THREE.MeshStandardMaterial({map:T.cypress,bumpMap:T.cypressBump,bumpScale:.8,roughness:.55}), dark=new THREE.MeshStandardMaterial({map:T.cypressDark,bumpMap:T.cypressBump,bumpScale:.8,roughness:.55}),
-    cloth=new THREE.MeshStandardMaterial({color:0xefe8da,roughness:.95}), quilt=[0x6b7f95,0x8a5a4a,0x5f7a62,0x9a8460].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.9})),
+const STAFF_WOOD=(()=>{ const w=(c,d,l,seed)=>new THREE.MeshStandardMaterial({map:ctex(256,512,grainDraw(c,d,l,seed,{lines:120})),roughness:.55}); return {frame:w('#b0814f','88,54,26','222,182,130',137),dark:w('#8d6238','66,40,18','176,132,84',139)}; })();   // light cypress, shared with 18k-staff-rooms.js
+{ const {frame,dark}=STAFF_WOOD,
+    cloth=new THREE.MeshStandardMaterial({color:0xefe8da,roughness:.95}), quilt=[0x71829a,0x9c8286,0x7d8a74].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.9})),
     brass=new THREE.MeshStandardMaterial({color:0xb5945b,metalness:.8,roughness:.32});
-  const BL=2.02, BW=1.52;   // double beds
-  // one bed in its own group: local −z is the foot, the head board at z=+L/2
-  function bed(x,z,yaw,qi,W=BW,L=BL,cx=34.1){ const g=new THREE.Group(); g.position.set(x,0,z); g.rotation.y=yaw; scene.add(g);
+  const BL=2.0, BW=1.0;
+  // one bed in its own group: local −z is the foot, the head board at z=+L/2; qi: the quilt's colour; sd: ±1 if one gets in from its +z / −z side
+  function bed(x,z,yaw,qi,W=BW,L=BL,cx=34.1,sd=0){ const g=new THREE.Group(); g.position.set(x,0,z); g.rotation.y=yaw; scene.add(g);
     for(const sx of [-1,1]) for(const sz of [-1,1]){ const h=sz>0?1.02:.62; cylinder(.032,.032,h,dark,sx*(W/2-.03),h/2,sz*(L/2-.03),g); const k=new THREE.Mesh(new THREE.SphereGeometry(.042,12,8),dark); k.position.set(sx*(W/2-.03),h+.02,sz*(L/2-.03)); g.add(k); }
     box(W-.06,.12,L-.06,frame,0,.33,0,g);                                       // rails
     box(W-.06,.6,.035,frame,0,.66,L/2-.03,g); box(W-.2,.42,.012,dark,0,.68,L/2-.05,g);   // head board with a sunk panel
@@ -112,8 +112,8 @@ const BEDS=[], STANDS=[], NPC_DYN_PRE=[];
     box(W-.12,.14,L-.14,cloth,0,.46,0,g);                                       // mattress
     box(Math.min(.62,W-.3),.1,.34,cloth,0,.58,L/2-.28,g);     // pillow
     // folded quilt at the foot; spread out over a sleeper up to the shoulders, the head left on the pillow
-    const fq=box(W-.1,.07,.6,quilt[qi%4],0,.565,-(L/2-.5),g);
-    const sq=box(W-.14,.32,L-.66,quilt[qi%4],0,.72,-.2,g); box(W-.12,.05,.16,cloth,0,.165,(L-.66)/2-.06,sq); sq.visible=false; BEDS.push({x,z,yaw,fq,sq,W,L,cx}); NPC_DYN_PRE.push(fq,sq);
+    const fq=box(W-.1,.07,.6,quilt[qi],0,.565,-(L/2-.5),g);
+    const sq=box(W-.14,.32,L-.66,quilt[qi],0,.72,-.2,g); box(W-.12,.05,.16,cloth,0,.165,(L-.66)/2-.06,sq); sq.visible=false; BEDS.push({x,z,yaw,fq,sq,W,L,cx,sd}); NPC_DYN_PRE.push(fq,sq);
     OB(x-(Math.abs(Math.sin(yaw))>.5?L:W)/2,x+(Math.abs(Math.sin(yaw))>.5?L:W)/2,z-(Math.abs(Math.sin(yaw))>.5?W:L)/2,z+(Math.abs(Math.sin(yaw))>.5?W:L)/2); }
   // a bedside cabinet with framed panels: top with a moulded edge, a drawer and a door each in a raised frame, brass pulls, short tapered legs
   function stand(x,z,yaw,W2=.46){ const g=new THREE.Group(); g.position.set(x,0,z); g.rotation.y=yaw; scene.add(g);
@@ -136,24 +136,15 @@ const BEDS=[], STANDS=[], NPC_DYN_PRE=[];
       for(const [yy,hh,dd] of [[H2-.05,.02,D2-.06],[lg+.05,.02,D2-.06]]) box(.016,hh,dd,dark,xx+sx*.004,yy,0,g);
       for(const zz of [-(D2/2-.04),D2/2-.04]) box(.016,H2-lg-.1,.02,dark,xx+sx*.004,lg+(H2-lg)/2,zz,g); }
     const hw=Math.abs(Math.sin(yaw))>.5?.22:W2/2+.03, hd=Math.abs(Math.sin(yaw))>.5?W2/2+.03:.22; OB(x-hw,x+hw,z-hd,z+hd); }
-  // against the front wall (the one with the window) and the back wall: a bed along each side wall (the end wall and
-  // the partition), heads to the wall, and between them one long cabinet that both beds can reach. Beds 0–3 are in
-  // room 26 (west wing: front face z≈15.6, back z≈23.6, end wall x≈31.72, partition x≈36.48); beds 4–7 in room 22, its mirror about the axis.
-  let qi=0; const xa=31.72+BW/2+.02, xb=36.48-BW/2-.02, cab=(xb-xa)-BW-.12, L=BL;
-  for(const [front,back] of [[15.6,23.6],[4.0,-4.0]]){ const s=Math.sign(back-front);
-    for(const [wallZ,toward] of [[front,s],[back,-s]]){ const zc=wallZ+toward*(L/2+.02), yaw=toward>0?Math.PI:0;
-      bed(xa,zc,yaw,qi++); bed(xb,zc,yaw,qi++); stand((xa+xb)/2,wallZ+toward*.22,yaw,cab); STANDS.push({x:(xa+xb)/2,z:wallZ+toward*.22,yaw,cab,beds:[BEDS.length-2,BEDS.length-1],room:front>9?26:22}); } }
-  // the two pages' room, in the east 前過水 (x 27.24–31.56, the door at the 過廳 end): two small beds, heads to the far
-  // wall along each side, a cabinet between them with their lamps and clock; a chest at each foot, a little writing
-  // desk and a row of pegs by the door half, which is left clear
-  { const cx=29.4, zw=-4.0, kw=.95, kl=1.95, xa=27.39+.06+kw/2, xb=31.41-.06-kw/2, zc=zw+.02+kl/2;
-    bed(xa,zc,Math.PI,1,kw,kl,cx); bed(xb,zc,Math.PI,3,kw,kl,cx); stand(cx,zw+.2,Math.PI,.62); STANDS.push({x:cx,z:zw+.2,yaw:Math.PI,cab:.62,beds:[BEDS.length-2,BEDS.length-1],room:'kids'});
-    for(const x of [xa,xb]){ box(.62,.38,.42,frame,x,.19,zc+kl/2+.26); box(.64,.025,.44,dark,x,.39,zc+kl/2+.26); for(const sx of [-1,1]){ const r=new THREE.Mesh(new THREE.TorusGeometry(.02,.004,6,14),brass); r.position.set(x+sx*.2,.26,zc+kl/2+.48); scene.add(r); } OB(x-.31,x+.31,zc+kl/2+.05,zc+kl/2+.47); }
-    // the writing desk against the west wall, a stool, brush rest, inkstone and a paper weight; a lamp on its corner
-    const dz=2.3; box(.5,.04,1.0,frame,27.25+.27,.72,dz); for(const ex of [-1,1]) for(const ez of [-1,1]) box(.04,.7,.04,dark,27.25+.27+ex*.2,.35,dz+ez*.45);
-    box(.2,.016,.13,new THREE.MeshStandardMaterial({color:0x1d1c1b,roughness:.45}),27.25+.3,.748,dz-.25); box(.3,.004,.22,new THREE.MeshStandardMaterial({color:0xefe6cf,roughness:.9}),27.25+.27,.742,dz+.1);
-    box(.32,.04,.32,frame,27.25+.75,.42,dz); for(const ex of [-1,1]) for(const ez of [-1,1]) box(.035,.4,.035,dark,27.25+.75+ex*.12,.2,dz+ez*.12); OB(27.25,27.25+.55,dz-.5,dz+.5);
-    // a row of pegs on the east wall by the door (what hangs on them is in 18k-staff-rooms.js)
-    box(.03,.06,1.4,dark,31.56-.02,1.6,2.6); for(let k=0;k<5;k++){ const pg=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.1,8),dark); pg.rotation.z=Math.PI/2; pg.position.set(31.56-.08,1.6,2.0+k*.3); scene.add(pg); } } }
+  // four single beds in a row, heads to the gable wall (x 31.84), so the floor from their feet to the door stays clear; a cabinet
+  // between each pair. Beds 0–3 are in room 26 (west wing, z 15.6–23.6), 4–7 in room 22 (east wing, z −4–4), its mirror about the axis.
+  // The outer beds are entered from the cabinet's side, the inner two from the space between them.
+  for(const [room,Z,qi] of [[26,v=>19.6-v,1],[22,v=>v,0]]){ const f=room===26?-1:1, x0=31.87, yaw=-Math.PI/2, at=BEDS.length;
+    for(const [v,s] of [[3.2,-1],[1.15,-1],[-1.15,1],[-3.2,1]]) bed(x0+BL/2,Z(v),yaw,qi,BW,BL,34.1,s*f);
+    for(const [v,b] of [[2.175,at],[-2.175,at+2]]){ stand(x0+.2,Z(v),yaw,.62); STANDS.push({x:x0+.2,z:Z(v),yaw,cab:.62,beds:[b,b+1],room}); } }
+  // the two pages' bedroom, the inner half of the east 前過水 (x 27.24–31.56; the wall and the study are in 18k): two small beds,
+  // heads to the window wall, a cabinet between them with their lamps and clock
+  { const cx=29.4, zw=-4.0, kw=.95, kl=1.95, xa=27.236+.06+kw/2, xb=31.564-.06-kw/2, zc=zw+.03+kl/2;
+    bed(xa,zc,Math.PI,2,kw,kl,cx); bed(xb,zc,Math.PI,2,kw,kl,cx); stand(cx,zw+.23,Math.PI,.62); STANDS.push({x:cx,z:zw+.23,yaw:Math.PI,cab:.62,beds:[BEDS.length-2,BEDS.length-1],room:'kids'}); } }
 await __yield(0.9);
 // {% endraw %}

@@ -93,14 +93,16 @@ const mapUI=(()=>{ const tr=$('#hud-tr'), W=140, H=296, DPR=2; tr.innerHTML=`<ca
   const cam=new THREE.PerspectiveCamera(30,W/H,1,200), C={x:19.6,z:9.8}, SPAN_X=72, SPAN_Z=34;
   const r=Math.max(SPAN_X, SPAN_Z/(W/H))/2/Math.tan(THREE.MathUtils.degToRad(cam.fov/2))+2.35;
   cam.up.set(-1,0,0); cam.position.set(C.x,r,C.z); cam.lookAt(C.x,0,C.z); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
-  const R=(()=>{ const t=new THREE.WebGLRenderTarget(W*DPR,H*DPR); t.texture.colorSpace=THREE.SRGBColorSpace; return {t,buf:new Uint8Array(W*DPR*H*DPR*4),img:new ImageData(W*DPR,H*DPR)}; })();
-  let base=null;   // the building, drawn once in a while; people go on top every frame it is shown
-  function shoot(){ const w=W*DPR, h=H*DPR;
-    const clip=renderer.clippingPlanes, fog=scene.fog, fi=planFill.intensity; renderer.clippingPlanes=planClip; scene.fog=null; planFill.intensity=1.1;
-    const prev=renderer.getRenderTarget(); renderer.setRenderTarget(R.t); renderer.render(scene,cam); renderer.setRenderTarget(prev);
-    renderer.clippingPlanes=clip; scene.fog=fog; planFill.intensity=fi;
-    renderer.readRenderTargetPixels(R.t,0,0,w,h,R.buf); const d=R.img.data, row=w*4; for(let y=0;y<h;y++) d.set(R.buf.subarray((h-1-y)*row,(h-y)*row),y*row);
-    if(!base){ base=document.createElement('canvas'); base.width=w; base.height=h; } base.getContext('2d').putImageData(R.img,0,0); return true; }
+  const v2=new THREE.Vector2(); let base=null;   // the building, drawn once in a while; people go on top every frame it is shown
+  // drawn in a corner of the screen itself just before the frame that covers it, then copied: the same shaders as the house
+  // (a separate target, a clipping plane or no haze would each need a second set), and no waiting for the card to hand back pixels.
+  // The roofs are cut by starting the view at 2.35 m; the haze is only pushed out of sight.
+  cam.near=r-2.35; cam.updateProjectionMatrix();
+  function shoot(){ const k=renderer.getPixelRatio(), size=renderer.getSize(v2), f=Math.min(1,size.x*k/(W*DPR),size.y*k/(H*DPR)), w=Math.floor(W*DPR*f), h=Math.floor(H*DPR*f), fog=scene.fog, n=fog.near, m=fog.far, fi=planFill.intensity;
+    fog.near=1e6; fog.far=2e6; planFill.intensity=1.1; renderer.setViewport(0,0,w/k,h/k); renderer.setScissor(0,0,w/k,h/k); renderer.setScissorTest(true);
+    renderer.render(scene,cam);
+    renderer.setScissorTest(false); renderer.setViewport(0,0,size.x,size.y); renderer.setScissor(0,0,size.x,size.y); fog.near=n; fog.far=m; planFill.intensity=fi;
+    if(!base){ base=document.createElement('canvas'); base.width=W*DPR; base.height=H*DPR; } const b=base.getContext('2d'), el=renderer.domElement; b.clearRect(0,0,base.width,base.height); b.drawImage(el,0,el.height-h,w,h,0,0,base.width,base.height); return true; }
   const v=new THREE.Vector3(); const at=(x,z)=>{ v.set(x,0,z).project(cam); return [(v.x+1)/2*W*DPR,(1-v.y)/2*H*DPR]; };
   function marks(){ g.drawImage(base,0,0); const rr=3.2*DPR;
     for(const [,o] of others){ const p=o.av.g.position, [X,Y]=at(p.x,p.z); g.fillStyle=/^#[0-9a-f]{6}$/i.test(o.p.c)?o.p.c:'#888'; g.beginPath(); g.arc(X,Y,rr,0,Math.PI*2); g.fill(); g.lineWidth=1.5; g.strokeStyle='#fff'; g.stroke(); }
@@ -177,8 +179,10 @@ function renderDiag(){ const now=Date.now(); const L=[`連線：${room?(window.c
 function toggleDiag(){ chatUI.diag.style.display=chatUI.diag.style.display==='block'?'none':'block'; if(chatUI.diag.style.display==='block') renderDiag(); }
 // resolution follows the frame rate: down when it stutters, back up when there is room
 const FPS={v:60,n:0,t:0,pr:renderer.getPixelRatio(),max:renderer.getPixelRatio(),good:0};
-function tickFPS(dt){ FPS.n++; FPS.t+=dt; if(FPS.t<2) return; FPS.v=FPS.n/FPS.t; FPS.n=0; FPS.t=0;
-  if(FPS.v<38&&FPS.pr>.6){ FPS.pr=Math.max(.6,FPS.pr-.15); renderer.setPixelRatio(FPS.pr); FPS.good=0; }
+function tickFPS(dt){ FPS.n++; FPS.t+=dt; if(FPS.t<2) return; if(FPS.warm===undefined){ FPS.warm=1; FPS.n=0; FPS.t=0; return; } /* the first two seconds are still settling */ FPS.v=FPS.n/FPS.t; FPS.n=0; FPS.t=0;
+  // a lower resolution only helps when the graphics card is what is slow: if two steps down have not made it faster (a screen or a background window held to 30), go back up and leave it
+  if(FPS.tried&&FPS.pr<=FPS.tried.pr-.29){ if(FPS.tried.v>22&&FPS.v<FPS.tried.v*1.1){ FPS.pr=FPS.tried.pr; renderer.setPixelRatio(FPS.pr); FPS.fixed=true; } FPS.tried=null; if(FPS.fixed) return; }
+  if(FPS.v<38&&FPS.pr>.6&&!FPS.fixed){ if(!FPS.tried) FPS.tried={v:FPS.v,pr:FPS.pr}; FPS.pr=Math.max(.6,FPS.pr-.15); renderer.setPixelRatio(FPS.pr); FPS.good=0; }
   else if(FPS.v>56&&FPS.pr<FPS.max){ if(++FPS.good>=3){ FPS.pr=Math.min(FPS.max,FPS.pr+.1); renderer.setPixelRatio(FPS.pr); FPS.good=0; } } else FPS.good=0; }
 
 /* ---------------- toast ---------------- */

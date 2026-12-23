@@ -40,6 +40,11 @@ $('#today').textContent = `${cnNum(now.getMonth()+1)}æœˆ${cnNum(now.getDate())}æ
 const canvas = $('#c');
 const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true}); renderer.setClearAlpha(1); renderer.localClippingEnabled=true;   // alpha: a YouTube screen (13y) is a see-through hole onto the player behind the canvas   // seated figures are cut at the hip
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+// lamps: three.js writes the light sum out once for every lamp, 19 times over in every shader, which is slow to compile and to run.
+// None of the point or spot lights casts a shadow or a picture, so a plain loop does the same, and skips the lamps that do not reach.
+{ const cut=(s,n)=>{ const i=s.indexOf('for ( int i = 0; i < '+n+';'), a=s.lastIndexOf('#pragma unroll_loop_start',i), e='#pragma unroll_loop_end', b=s.indexOf(e,i)+e.length, info=n==='NUM_POINT_LIGHTS'?'getPointLightInfo( pointLights[ i ]':'getSpotLightInfo( spotLights[ i ]';
+    return s.slice(0,a)+'for ( int i = 0; i < '+n+'; i ++ ) { '+info+', geometryPosition, directLight ); if ( directLight.visible ) { RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight ); } }'+s.slice(b); };
+  THREE.ShaderChunk.lights_fragment_begin=cut(cut(THREE.ShaderChunk.lights_fragment_begin,'NUM_POINT_LIGHTS'),'NUM_SPOT_LIGHTS'); }
 renderer.setSize(innerWidth, innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;

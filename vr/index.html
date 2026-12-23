@@ -384,11 +384,18 @@ configReady.then(()=>{ if(!window.VR_CONFIG||!window.VR_CONFIG.url||window.VR_CO
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <script>
 let houseLoading=false;
+const houseUrl='./vr-house.js?v={{ site.time | date: "%s" }}';
+// while the visitor is still at the gate: fetch (not run) three.js and the house, and the writing for the book spines and signs, so 進門 has only the building left to do
+addEventListener('load',()=>{ if(matchMedia('(pointer:coarse) and (hover:none)').matches) return;
+  for(const h of ['https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js',houseUrl]){ const l=document.createElement('link'); l.rel='modulepreload'; l.href=h; document.head.append(l); }
+  fetch('./vr-library.json').then(r=>r.json()).then(D=>{ const S=new Set('自反軒拈花記大樹跤知了間獺祭魚書庫總類哲學與心理學宗教自然應用社會科學歷史語文地理藝術一二三四五六七八九十月日'+(D.quote||''));
+    for(const b of D.books||[]){ for(const c of b[0]) S.add(c); for(const c of (b[1]||'').slice(0,6)) S.add(c); } for(const q of D.posts||[]) for(const c of q.title) S.add(c);
+    const t=[...S].join(''); for(const w of [600,400,700]) document.fonts.load(w+' 20px "Noto Serif TC"',t).catch(()=>{}); }).catch(()=>{}); });
 // the house is built only after the visitor has chosen a name and look and pressed 進門 (nothing 3D runs at the gate)
 window.__loadHouse=()=>{
   if(houseLoading) return;
   houseLoading=true;
-  import('./vr-house.js?v={{ site.time | date: "%s" }}').catch(error=>{ console.error(error); houseLoading=false; window.__gateFail?.(); });
+  import(houseUrl).catch(error=>{ console.error(error); houseLoading=false; window.__gateFail?.(); });
 };
 </script>
 </body>

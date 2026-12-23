@@ -1,9 +1,9 @@
 // {% raw %}
 /* ================= 傭人房與書僮房 =================
    床、床頭櫃在 10-eaves-windows-beds.js；這裡是牆面、地板、衣櫃、書桌椅和書僮房的隔牆。
-   22 號房（男：許總管、來哥、鴻師、阿翔）、26 號房（女：貞姨、小穎、阿妮、阿玲）左右對稱：靠窗一座三人通舖，對面角落一張
-   單人床（都在 10）；單人床旁靠後牆一座四門大衣櫃，四個人一人
-   一門；山牆前是古典梳妝台和一張兩人用的桌子；門的一邊是鞋櫃，另一邊是衣帽架。齋主要的就是這幾樣，不要再加小物。
+   22 號房（男：許總管、來哥、鴻師、阿翔）、26 號房（女：貞姨、小穎、阿妮、阿玲）左右對稱：靠窗一座三人通舖，分三段：前段是
+   通舖，後段沿後牆是同樣做法的單人床（床在 10）和一座四門衣櫃，兩者前緣切齊、和通舖相對；中段門的中線上一張方桌、四張方凳、一盞吊燈。
+   古典梳妝台靠山牆，不正對門。門楣高一圈木線把門、窗、衣櫃頂收在同一條線上。門的一邊是鞋櫃，另一邊是衣帽架。不要再加小物。
    書僮房在 z=0.2 砌牆隔成兩間：裡面靠窗是臥房（衣櫃靠隔牆、正對著床，書桌在床腳和衣櫃之間靠側牆），
    外面靠過廳是日用品儲物間（兩邊櫃子接到天花板），中間的門 dkidr 有人睡覺時關上。椅子能坐（rmchair，文字在後台 rm.seat）。 */
 { const m=(c,r=.9,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:r},o));
@@ -32,7 +32,7 @@
   /* a wardrobe on low feet, its back at local z=0, facing +z: a drawer under each door. With two doors, cane above a wooden panel;
      with four (one for each of the four in a room), plain limed panels, which weigh less on the room than cane, and a post between the doors */
   const limed=new THREE.MeshStandardMaterial({map:texRep(T.white,.7,1.6),roughness:.9});
-  function wardrobe(x,z,yaw,W=1.2,n=2,H=1.84){ const D=.54, big=n>2, y0=.38, y1=H-.05, g=G(x,z,yaw), pw=W/n, dw=pw-(big?.05:.02), cw=dw-.11, ch=y1-.07-y0-.4875, cm=big?limed:cane(cw,ch);
+  function wardrobe(x,z,yaw,W=1.2,n=2,H=1.84,D=.54){ const big=n>2, y0=.38, y1=H-.05, g=G(x,z,yaw), pw=W/n, dw=pw-(big?.05:.02), cw=dw-.11, ch=y1-.07-y0-.4875, cm=big?limed:cane(cw,ch);
     B(W,H-.1,D,wood,0,.1+(H-.1)/2,D/2,g); B(W-.06,.1,D-.06,dark,0,.05,D/2-.01,g); B(W+.03,.03,D+.03,wood,0,H+.012,D/2+.008,g);
     if(big) for(let i=0;i<=n;i++) B(.03,H-.12,.03,wood,Math.max(-W/2+.015,Math.min(W/2-.015,-W/2+i*pw)),.1+(H-.12)/2,D+.01,g);
     for(let i=0;i<n;i++){ const dx=(i+.5-n/2)*pw, e=i%2?1:-1, h=y1-y0, yc=(y0+y1)/2; B(dw,.24,.02,wood,dx,.24,D+.008,g); const k=C(.012,.012,.02,brass,dx,.24,D+.028,g,12); k.rotation.x=Math.PI/2;
@@ -79,8 +79,13 @@
   const Q=Math.PI/2, X0=31.84, X1=36.48, WX=39.2-(courtAxis-entryWall-.57*roomWidthScale), WH=.55*roomWidthScale+.13;   // the gable wall and the partition; the court window: its middle and half width
   for(const F of [0,1]){ const Z=v=>F?19.6-v:v, back=F?0:Math.PI, W=X1-X0, xc=(X0+X1)/2;   // 26 is 22 mirrored about the axis; back: facing away from the court wall
     floor(X0,X1,Z(0)-4,Z(0)+4); skin(X0,Z(0),Q,8,u=>roofUnder(u)); skin(xc,Z(4),back,W,()=>roofUnder(3.95)+.03,[(F?1:-1)*(WX-xc),WH,.93,2.51]);
-    wardrobe(34.77,Z(-3.975),F?Math.PI:0,3.34,4,2.08); shoeCabinet(X1-.005,Z(1.16)); coatStand(36.17,Z(-1.5)); dresser(X0+.025,Z(.9),Q,F?rust:indigo);
-    { const v=-.95, t=desk(X0+.025,Z(v),Q,1.45,.55); lampOn(t.g,0,t.h,.14); for(const e of [-1,1]){ const x=X0+.88, z=Z(v+e*.36); chair(x,z,Q,F?rust:indigo); sit(x,z,Q,[x+.62,z]); } }
+    wardrobe((33.95+X1)/2,Z(-3.98),F?Math.PI:0,X1-33.95-.01,4,2.53,.97); shoeCabinet(X1-.005,Z(1.16)); coatStand(36.17,Z(-1.5)); dresser(X0+.025,Z(-1.9),Q,F?rust:indigo);
+    // a wooden line round the room at the height of the door head: doors, window and wardrobe all end at it
+    { const y=2.605, h=.07, t=.03; B(t,h,8,wood,X0+.03,y,Z(0)); B(t,h,8,wood,X1-.012,y,Z(0)); for(const v of [3.97,-3.97]) B(W,h,t,wood,xc,y,Z(v)); }
+    // the table on the line of the door, a stool on each side, a lamp over it
+    { const x=34.15, v=-.3, T=.96, g=G(x,Z(v)); B(T,.035,T,wood,0,.742,0,g); B(T-.1,.085,T-.1,wood,0,.68,0,g); for(const a of [-1,1]) for(const b of [-1,1]) B(.055,.725,.055,dark,a*(T/2-.06),.3625,b*(T/2-.06),g); for(const a of [-1,1]){ B(T-.14,.03,.03,dark,0,.14,a*(T/2-.06),g); B(.03,.03,T-.14,dark,a*(T/2-.06),.14,0,g); } OB(x-T/2,x+T/2,Z(v)-T/2,Z(v)+T/2);
+      for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){ const sx=x+dx*.68, sz=Z(v)+dz*.68, yaw=Math.atan2(dx,dz), st=G(sx,sz,yaw); B(.36,.035,.36,wood,0,.435,0,st); B(.3,.05,.3,wood,0,.395,0,st); for(const a of [-1,1]) for(const b of [-1,1]) B(.036,.42,.036,dark,a*.15,.21,b*.15,st); for(const a of [-1,1]){ B(.28,.024,.024,dark,0,.12,a*.15,st); B(.024,.024,.28,dark,a*.15,.12,0,st); } OB(sx-.18,sx+.18,sz-.18,sz+.18); sit(sx,sz,yaw,[sx+dx*.55,sz+dz*.55],.38,.48); }
+      const top=roofUnder(v)+.02, y=1.98, q=G(x,Z(v)); C(.004,.004,top-y,m(0x1f1d1b,.6),0,(top+y)/2,0,q,6); C(.03,.045,.07,brass,0,y+.01,0,q); L([[.035,0],[.07,-.02],[.2,-.12],[.235,-.17],[.24,-.18]],LAMPM,0,y,0,q,32); }
     { const o=new THREE.Mesh(new THREE.BoxGeometry(W-.06,.5,2.2),HITM); o.position.set(xc,.27,Z(2.88)); o.userData={type:'rmpuji'}; scene.add(o); pickables.push(o); } }
 
   // room 26 backs onto the bathhouse here, where the octagonal window is walled up: a coat of lime over its frame, from the door to the corner

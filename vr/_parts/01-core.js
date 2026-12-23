@@ -396,10 +396,19 @@ const gateHall=matchingRange(2*FIRST.cx-hallOffset,courtAxis,-Math.PI/2); gateHa
 var PINE=null, LANTERNS=[], EARLY_OBST=[];
 // Outer windows, built per building so each one meets its corner:
 // the long halls are only visible up to where the side halls start; the side halls show their whole front.
-function outerWindows(g,c0,c1){ for(const side of [-1,1]){ const [L,R]=side<0?[-8.3,-bayEdge]:[bayEdge,8.3];
+function outerWindows(g,c0,c1,sides=[-1,1]){ for(const side of sides){ const [L,R]=side<0?[-8.3,-bayEdge]:[bayEdge,8.3];
   windowBay(L,R,side*(c0+c1)/2,c1-c0,entryWall,1.04,2.37,g); } }
+// The 和室's side of 知了間 opens onto the court: a doorway down to the raised floor in place of the window, its head on the windows' line.
+// x0–x1 in world metres; h is the floor of the 和室, y1 its 鴨居, dz how far the veranda (縁側) stands out from the wall.
+const GARDEN={x0:3.80,x1:5.40,h:.25,y1:2.01,wall:2*courtAxis-entryWall-.15,dz:.72,dx0:3.62,dx1:5.48,step:{x0:4.22,x1:4.98,d:.34,h:.12}};
+function gardenDoor(g){ const S=roomWidthScale, L=-8.3, R=-bayEdge, lo=-GARDEN.x1/S, hi=-GARDEN.x0/S, z=entryWall, top=2.37, c=(lo+hi)/2, w=hi-lo;
+  for(const [a,b] of [[L,lo],[hi,R]]){ facadePanel(a,b,0,.78,z,stoneCourse,g); facadePanel(a,b,.78,3.26,z,mBrick((b-a)*.78,2.6),g); }
+  facadePanel(lo,hi,0,GARDEN.h-.03,z,stoneCourse,g); facadePanel(lo,hi,top,3.26,z,mBrick(w*.78,.93),g);
+  for(const x of [lo-.05,hi+.05]) frameBar(.13,top+.14,.36,x,(top+.14)/2,z,g);
+  frameBar(w+.23,.13,.36,c,top+.07,z,g);
+  box(w,.08,.2,M.woodDark,c,GARDEN.y1+.06,z,g,BLOCK); const n=Math.round(w/.2); for(let i=1;i<n;i++) box(.05,top-GARDEN.y1-.1,.08,M.woodDark,lo+i*w/n,(top+GARDEN.y1+.1)/2,z+.025,g); }
 { const cornerLocal=(courtAxis-entryWall-.0)/roomWidthScale;   // where a side hall's front meets the long hall
-  outerWindows(mainHall,cornerLocal-1.12,cornerLocal-.02); outerWindows(oppositeWing,cornerLocal-1.12,cornerLocal-.02);
+  outerWindows(mainHall,cornerLocal-1.12,cornerLocal-.02); outerWindows(oppositeWing,cornerLocal-1.12,cornerLocal-.02,[1]); gardenDoor(oppositeWing);
   for(const {hall} of axialHalls) outerWindows(hall,6.35,8.12);
   outerWindows(gateHall,6.35,8.12);
   for(const w of [...firstWings,...frontWings]) outerWindows(w,cornerLocal-1.12,cornerLocal-.02); }

@@ -576,7 +576,7 @@
         B.g.position.copy(B.at); B.g.rotation.y=B.yaw; const wf=flap?Math.sin(k*28)*.9:0; for(const w of B.wings) w.rotation.x=w.userData.s*(flap?.3+wf:.05); }
     });
     // sitting on the shore stones: two places on the front, one on the east, facing the water
-    if(!SEAT_KIND.poolrim) SEAT_KIND.poolrim={eye:1.08,pitch:-.25,front:false,sink:-.43,label:'小坐',hello:(VRT.vgsit&&VRT.vgsit.body)||'在池邊坐下，看錦鯉。',status:()=>(VRT.vgsit&&VRT.vgsit.title)||'在池邊看錦鯉'};
+    if(!SEAT_KIND.poolrim) SEAT_KIND.poolrim={eye:1.08,pitch:-.25,front:false,sink:-.43,fz:-.02,up:.02,label:'小坐',hello:(VRT.vgsit&&VRT.vgsit.body)||'在池邊坐下，看錦鯉。',status:()=>(VRT.vgsit&&VRT.vgsit.title)||'在池邊看錦鯉'};
     for(const x of [15.35,16.45]){ const si=addSeat(x,P.z0+R/2,Math.PI,'poolrim','池邊'); SEATS[si].ap={x,z:P.z0-.5}; }
     { const si=addSeat(P.x1-R/2,12.55,Math.PI/2,'poolrim','池邊'); SEATS[si].ap={x:19.25,z:12.1}; }
     OB(P.x0,P.x1,P.z0,P.z1); }

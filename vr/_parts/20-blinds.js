@@ -95,6 +95,7 @@ function optimizeScene(){
   try{
   applyLighting();   // lights added after 06-gate-controls-ui.js (過廳, 正廳, the rooms' main lights…) take their brightness here
   scene.updateMatrixWorld(true);
+  fitSeats(new Set(Object.values(NPC).map(n=>n.g)));   // while every piece is still its own mesh
   // anything that moves, changes visibility or is picked stays as it is
   const dyn=new Set();
   const keep=o=>{ if(o) o.traverse(c=>dyn.add(c)); };

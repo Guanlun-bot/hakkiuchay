@@ -21,7 +21,7 @@
    round; rugs in one family of deep green and wine.
    House rules: no marble anywhere (wood and brass); the bar serves coffee, fruit, cake and sundaes — no alcohol, no tea. */
 SEAT_KIND.kissa={eye:1.1,pitch:-.1,front:true,sink:-.45,get label(){ return NT('kissa.label',0); },get hello(){ return NT('kissa.hello',0); },status:()=>NT('kissa.status',0)};
-SEAT_KIND.kissabar={eye:1.36,pitch:-.2,front:true,sink:-.22,get label(){ return NT('kissa.label',1); },get hello(){ return NT('kissa.hello',1); },status:()=>NT('kissa.status',1)};
+SEAT_KIND.kissabar={eye:1.36,pitch:-.2,front:true,sink:-.22,fz:0,foot:.34,get label(){ return NT('kissa.label',1); },get hello(){ return NT('kissa.hello',1); },status:()=>NT('kissa.status',1)};
 SEAT_KIND.chaise={eye:1.0,pitch:-.05,front:true,sink:-.48,get label(){ return NT('kissa.label2',0); },get hello(){ return NT('kissa.hello2',0); },status:()=>NT('kissa.status2',0)};
 SEAT_KIND.poker={eye:1.14,pitch:-.55,front:true,sink:-.44,get label(){ return NT('kissa.label2',1); },get hello(){ return NT('kissa.hello2',1); },status:()=>NT('kissa.status2',1)};
 const KISSA={};
@@ -531,7 +531,7 @@ const KISSA={};
       Cy(.07,.07,.03,WALD.H,s*(W/2-.085),.55,D/2+.085,g,20).rotation.x=Math.PI/2; Sp(.025,WALD.H,s*(W/2-.085),.55,D/2+.1,g,10,8);
       Cy(.08,.08,.44,vWine,s*(W/2-.27),.54,.02,g,18).rotation.x=Math.PI/2; for(const e of [-1,1]) Sp(.03,gilt,s*(W/2-.27),.54,.02+e*.22,g,8,6);
       rbox(.38,.36,.12,.05,vGold,s*.42,.64,-.2,g).rotation.set(-.3,0,s*.08); }
-    const sis=[-.64,0,.64].map(dx=>seatAt(cx+dx,cz+.05,Math.PI,'kissa',NT('kissa.seat',1),{x:cx+dx*.6,z:7.05}));
+    const sis=[-.54,0,.54].map(dx=>seatAt(cx+dx,cz+.05,Math.PI,'kissa',NT('kissa.seat',1),{x:cx+dx*.6,z:7.05}));
     g.traverse(o=>{ if(!o.isMesh) return; const lx=o.position.x, i=lx<-.35?0:lx>.35?2:1; o.userData={type:'seat',si:sis[i]}; pickables.push(o); });
     OB(cx-W/2,cx+W/2,4.7,cz+D/2); }
   // the two armchairs with carved walnut frames, facing each other across the coffee table

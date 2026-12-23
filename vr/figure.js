@@ -171,9 +171,9 @@ const ITEM={cake:{at:V(-.03,-.066,-.028),c:[.42,.65]}, bar:{at:V(-.03,-.07,-.026
 
 // one foot in the cycle p, S the part of it spent on the ground: f forward of the hip, up off the floor, tip of the toes
 function foot(p,a,S,lift){ let f,up,tip; if(p<S){ const u=p/S, e=Math.max(0,(u-.68)/.32); f=a*(1-2*u); up=.055*e*e; tip=-.5*e*e+.22*Math.max(0,1-u/.14); } else { const u=(p-S)/(1-S), m=u*u*(3-2*u); f=a*(2*m-1); up=.055*(1-u)*(1-u)+lift*Math.sin(Math.PI*u); tip=-.5*(1-u)*(1-u)+.22*u*u; } return {f,up,tip}; }
-const _e=new THREE.Euler(), sv=V(), T1=.42, T2=.4, ANK=.05;
+const _e=new THREE.Euler(), sv=V(), T1=.42, T2=.4, ANK=.05, SOLE_Y=.058;
 
-/* st: {vf, vs} speed forward and to the right; air (height off the floor), fly, crouch; seat {floor, low, desk}; posture; emote [id, seconds];
+/* st: {vf, vs} speed forward and to the right; air (height off the floor), fly, crouch; seat {floor, low (cross-legged), long (legs out along it; its upward slope), desk {y, z} the table's top and edge, under (its underside), splay (knees apart)}; posture; emote [id, seconds];
    punch 0–1; smoke {t, type} ; held [{kind, bite, sip} …] (bite/sip: seconds since it began, <0 or >4 none); grab V — a cup on the table to reach for; fp first person */
 function tick(P,st,dt){ const S=P.s, ez=r=>1-Math.exp(-dt*r), F=P.F, fp=!!st.fp; S.t+=dt; const t=S.t;
   const sp=st.seat||st.fly?0:Math.hypot(st.vf||0,st.vs||0); S.v+=(sp-S.v)*ez(12); const go=S.go=ss(S.v,.08,.6), run=S.run=ss(S.v,2.7,4);
@@ -190,10 +190,13 @@ function tick(P,st,dt){ const S=P.s, ez=r=>1-Math.exp(-dt*r), F=P.F, fp=!!st.fp;
       P.H.rotation.y=S.ang; P.H.position.set(sway,0,0);
       for(let i=0;i<2;i++){ const q=ft[i]; if(air>0){ q.up+=air*(i?.16:.07); q.f+=air*(i?.1:-.06); } if(st.fly){ q.f=-.12-.05*i; q.up=.03+.05*i+.015*Math.sin(t*1.3+i); q.tip=-.6; }
         const dn=Math.max(.12,hy-ANK-q.up), D=clamp(Math.hypot(q.f,dn),.16,T1+T2-.0005), kn=Math.acos(clamp((D*D-T1*T1-T2*T2)/(2*T1*T2),-1,1)), h=Math.atan2(q.f,dn)+Math.asin(clamp(T2*Math.sin(kn)/D,-1,1)); P.leg[i].position.y=hy; P.leg[i].rotation.set(h,0,0); P.kn[i].rotation.set(-kn,0,0); P.an[i].rotation.x=kn-h+q.tip; } }
-    else { const fl=st.seat.floor, low=st.seat.low; P.lowSit=low; P.lowFl=fl; S.hy=.88; P.H.rotation.y=0; P.H.position.set(0,0,0); S.ang=0;
+    else { const fl=st.seat.floor, low=st.seat.low; P.lowSit=low; P.lowFl=fl; P.lap=0; S.hy=.88; P.H.rotation.y=0; P.H.position.set(0,0,0); S.ang=0;
       for(let i=0;i<2;i++){ const s=i?1:-1; P.leg[i].position.y=.88; if(low){ // cross-legged: the knees out to the sides, the shins folded in, one before the other
-          a1.set(s*.74,-.1-.1*(1-clamp((.88-fl)/.4,0,1)),-.66).normalize(); a2.set(s*.078,.88,0).addScaledVector(a1,T1); const dn=V(0,-1,.12), q1=frame(a1,dn); out.set(-s*.05,fl+.075+(i?.03:0),i?-.31:-.2).sub(a2).normalize(); const q2=frame(out,dn); P.leg[i].quaternion.copy(q1); P.kn[i].quaternion.copy(q1).invert().multiply(q2); P.an[i].rotation.x=-.5; }
-        else { const hipA=1.44, ky=.88-T1*Math.cos(hipA), r=clamp((ky-fl-ANK)/T2,0,1), kn=hipA-Math.acos(r)*.9; P.leg[i].rotation.set(hipA,-s*.09,0,'YXZ'); P.kn[i].rotation.set(-kn,0,0); P.an[i].rotation.x=clamp(kn-hipA,-.6,.6); } } lean=low?.04:.02; }
+          { const dy=clamp((fl+.072-.88)/T1,-.7,.15), c=Math.sqrt(1-dy*dy); a1.set(s*.746*c,dy,-.666*c); } a2.set(s*.078,.88,0).addScaledVector(a1,T1); const dn=V(0,-1,.12), q1=frame(a1,dn); out.set(-s*.05,fl+.075+(i?.03:0),i?-.31:-.2).sub(a2).normalize(); const q2=frame(out,dn); P.leg[i].quaternion.copy(q1); P.kn[i].quaternion.copy(q1).invert().multiply(q2); P.an[i].rotation.x=-.5; }
+        else if(st.seat.long){ P.leg[i].rotation.set(1.5+Math.atan(st.seat.long)*1.15,-s*.06,0,'YXZ'); P.kn[i].rotation.set(-.06,0,0); P.an[i].rotation.x=-.12; }
+        else { // the sole on the floor: the knee as high as the shin is long, lower (and the foot further out) when a table is close above it
+          const top=Math.min(fl+SOLE_Y+T2*.99,(st.seat.under??9)-.078), hipA=Math.acos(clamp((.88-top)/T1,-.4,.42)), ky=.88-T1*Math.cos(hipA), out=Math.acos(clamp((ky-fl-SOLE_Y)/T2,.3,.99)); if(!i) P.lap=Math.cos(hipA)/Math.sin(hipA);
+          P.leg[i].rotation.set(hipA,-s*(st.seat.splay??.09),0,'YXZ'); P.kn[i].rotation.set(out-hipA,0,0); P.an[i].rotation.x=-out; } } lean=low?.04:.02; }
     F.rotation.set(-lean+Math.sin(t*1.5)*.005*(1-go),turn+S.ang*.25,roll); P.head.rotation.set(nod*.9,look-S.ang*.2,0); P.nod=0;
     if(P.blob) P.blob.visible=!st.seat&&!st.fly&&!st.noBlob;
     // a blink every few seconds
@@ -204,8 +207,9 @@ function tick(P,st,dt){ const S=P.s, ez=r=>1-Math.exp(-dt*r), F=P.F, fp=!!st.fp;
   // ---- arms: first what they do when nothing is asked of them
   const Fy=fp?0:F.position.y, idle=1-ss(S.v,.05,.35), post=st.posture||'scholar'; let hide=-1;
   for(let i=0;i<2;i++){ const s=i?1:-1, sw=(i?-1:1)*c1*dir; P.arm[i].quaternion.setFromEuler(_e.set(sw*lerp(.42,.75,run)*go+.04+.12*cr,0,s*(.11+.05*run+(st.fly?.4:0)+air*.35))); P.el[i].quaternion.setFromEuler(_e.set(.16+.18*go+1.05*run+.5*cr+air*.3-sw*.12*go,0,0)); P.hand[i].quaternion.identity(); curl(P.hand[i],.3+.35*run); }
-  const table=st.seat&&st.seat.desk;
-  if(sit&&!fp) for(let i=0;i<2;i++){ reach(P,i,table?V(.13,1.1,-.31):st.seat.low?V(.17,.99,-.2):V(.1,.995,-.2),V(.8,-.6,.35),Q.lap); curl(P.hand[i],.2); }
+  let table=st.seat&&st.seat.desk; const far=table?Math.sqrt(Math.max(0,.225-(1.276-table.y)**2)):0; if(far<table?.z+.03) table=null;   // out of reach: hands in the lap
+  const rise=table?Math.max(0,table.y-1.07):0;   // how much higher than an ordinary table
+  if(sit&&!fp) for(let i=0;i<2;i++){ if(table) reach(P,i,V(.13,table.y+.05,-Math.min(table.z+.1,far)),V(.95,-.1,.3),Q.lap); else reach(P,i,st.seat.low?V(.17,.99,-.2):V(.1,Math.max(.985,.992-.2*(P.lap||0)),-.2),V(.8,-.6,.35),Q.lap); curl(P.hand[i],.2); }
   else if(!fp&&idle>.6&&!cr&&!st.fly&&!air&&!st.emote){
     if(post==='behind') for(let i=0;i<2;i++){ reach(P,i,V(.045,.93+i*.03,.175+.02*i),V(.7,-.3,.6),Q.behind); curl(P.hand[i],.45); }
     if(post==='upright') for(let i=0;i<2;i++){ reach(P,i,V(.07,.965+i*.012,-.2-.02*i),V(.85,-.4,.4),Q.clasp); curl(P.hand[i],.45); }
@@ -219,7 +223,7 @@ function tick(P,st,dt){ const S=P.s, ez=r=>1-Math.exp(-dt*r), F=P.F, fp=!!st.fp;
 
   // ---- things in the hands: what is smoked keeps the right one, the next takes the left
   const lip=fp?V(.01,1.455,-.235):LIP.clone(), busy=[false,false]; if(!fp) lip.applyAxisAngle(V(1,0,0),0); let bob=0, chew=0; P.exhale=false;
-  const lowS=fp?V(.17,1.415,-.42):table?V(.2,1.13,-.3):V(.235,1.03,-.2), lowF=fp?V(.15,1.415,-.42):table?V(.17,1.13,-.3):V(.17,1.12,-.24); if(go>.02&&fp){ const by=.007*Math.sin(ph*TAU*2)*go; lowS.y+=by; lowF.y+=by; }
+  const lowS=fp?V(.17,1.415,-.42):table?V(.2,1.13+rise,-.3):V(.235,1.03,-.2), lowF=fp?V(.15,1.415,-.42):table?V(.17,1.13+rise,-.3):V(.17,1.12,-.24); if(go>.02&&fp){ const by=.007*Math.sin(ph*TAU*2)*go; lowS.y+=by; lowF.y+=by; }
   if(st.smoke){ const {t:q,type}=st.smoke, C=SMOKE[type]||SMOKE.cig, u=q%9; busy[1]=true; hide=hide===1?-1:hide;
     // lit at the lips; then a draw every nine seconds, the smoke let out as the hand comes down
     const k=q<8?1-ss(q,2.7,3.6)*(1):u>4?ss(u,7.7,8.7):1-ss(u,1.35,2.2); const tip=C.tip.clone().applyEuler(_e.set(C.rx,0,0)).add(C.at), qq=Q.hold.clone().slerp(Q.mouth,k);
@@ -232,9 +236,9 @@ function tick(P,st,dt){ const S=P.s, ez=r=>1-Math.exp(-dt*r), F=P.F, fp=!!st.fp;
   const held=st.held||[]; P.slot=[]; held.forEach(it=>{ const C=ITEM[it.kind]; if(!C) return; let i=C.pick?0:1; if(busy[i]) i=1-i; if(busy[i]){ P.slot.push(-1); return; } busy[i]=true; P.slot.push(i); if(hide===i) hide=-1;
     const b=it.bite??-1, s=it.sip??-1;
     const gk=st.emote&&st.emote[0]==='give'?ss(st.emote[1],0,.35)*(1-ss(st.emote[1],.9,1.4)):0, gv=fp?V(.09,1.4,-.52):V(.05,1.2,-.46);   // held out to someone
-    if(C.drink){ const D=it.dur||2.4, k=s>=0&&s<D?ss(s,.05,.75)*(1-ss(s,D-.75,D)):0, qe=C.drink===2?Q.sipCup:Q.sip, top=it.top??C.top, low=fp?V(.18,1.4,-.4):table?V(.18,1.12,-.32):V(.18,1.1,-.23); low.lerp(gv,gk); reach(P,i,along(low,lipAt(qe,C.at.clone().add(V(0,0,-top)),lip.clone().add(V(0,-.004,-.012))),k),V(.8,-.7,.2),Q.cup.clone().slerp(qe,k)); curl(P.hand[i],C.c[0],C.c[1]); bob+=(C.drink===2?.06:.15)*k; }
+    if(C.drink){ const D=it.dur||2.4, k=s>=0&&s<D?ss(s,.05,.75)*(1-ss(s,D-.75,D)):0, qe=C.drink===2?Q.sipCup:Q.sip, top=it.top??C.top, low=fp?V(.18,1.4,-.4):table?V(.18,1.12+rise,-.32):V(.18,1.1,-.23); low.lerp(gv,gk); reach(P,i,along(low,lipAt(qe,C.at.clone().add(V(0,0,-top)),lip.clone().add(V(0,-.004,-.012))),k),V(.8,-.7,.2),Q.cup.clone().slerp(qe,k)); curl(P.hand[i],C.c[0],C.c[1]); bob+=(C.drink===2?.06:.15)*k; }
     else if(C.pick){ // a bag or a tub in one hand, the other goes in for a piece and brings it up
-      const hub=fp?V(.14,1.375,-.4):table?V(.15,1.13,-.3):V(.13,1.1,-.24); hub.lerp(gv,gk); reach(P,i,hub,V(.8,-.7,.2),Q.cup); curl(P.hand[i],C.c[0],C.c[1]); const j=1-i;
+      const hub=fp?V(.14,1.375,-.4):table?V(.15,1.13+rise,-.3):V(.13,1.1,-.24); hub.lerp(gv,gk); reach(P,i,hub,V(.8,-.7,.2),Q.cup); curl(P.hand[i],C.c[0],C.c[1]); const j=1-i;
       if(b>=0&&b<1.7&&!busy[j]){ const m=V(-hub.x+.03,hub.y+.135,hub.z-.03), up=lipAt(Q.mouth,V(-.02,-.095,-.02),lip), rst=V(.2,1.02,-.2); let p,qq; if(b<.45){ const k=ss(b,0,.4); p=rst.lerp(m,k); qq=Q.hold.clone().slerp(Q.pick,k); } else if(b<1.05){ const k=ss(b,.5,.95); p=along(m,up,k); qq=Q.pick.clone().slerp(Q.mouth,k); } else { const k=ss(b,1.15,1.7); p=along(up,rst,k); qq=Q.mouth.clone().slerp(Q.hold,k); } reach(P,j,p,HINT,qq); curl(P.hand[j],b>.4&&b<1.15?.5:.3); busy[j]=true; if(hide===j) hide=-1; } }
     else { const k=b>=0&&b<1.6?ss(b,.05,.6)*(1-ss(b,.95,1.6)):0; reach(P,i,along((C.from&&!fp?C.from:lowF).clone().lerp(gv,gk),lipAt(Q.mouth,C.at.clone().add(V(-.022,0,0)),lip),k),HINT,Q.hold.clone().slerp(Q.mouth,k)); curl(P.hand[i],C.c[0],C.c[1]); bob-=.07*k; }
     if(b>1&&b<3.4) chew=Math.abs(Math.sin(b*9))*(1-ss(b,2.9,3.4)); });

@@ -6,7 +6,6 @@ function enterHouse(){ const G=window.__gate||{}; const nm=String(G.name||'').tr
   if(nm){ myName=nm; LS.set('hk-name',myName); }
   if(G.color&&/^#[0-9a-f]{6}$/i.test(G.color)){ myColor=G.color; LS.set('hk-color',myColor); }
   myLook=cleanLook(G.look); LS.set('hk-look',JSON.stringify(myLook));
-  if(fpHands?.sleeveMat) fpHands.sleeveMat.color.set(myColor);
   if(ME.av){ setAvatarLook(ME.av,myColor,myLook); }
   const nextMode=G.mode==='solo'?'solo':'multi';
   const nextRoom=String(G.room||playRoom||'HAKKIUCHAY-01').trim().toUpperCase().slice(0,16)||'HAKKIUCHAY-01';
@@ -52,7 +51,7 @@ function tickZhiliao(dt){ const now=Date.now(), tt=performance.now()/1000;
     if(idx>=0&&sk!==irStepSeen){ irStepSeen=sk; toast(IR_STEPS[idx][1](TEAS[IR.t][0]),5000); if(idx===0){ boil(2.8,0,.9); pour(1.4,1.6); } if(idx===2) pour(1.4); if(idx===3) pour(1.0); } }
   // my snack in front of me
   const st=ME.seat>=0?SEATS[ME.seat]:null, sp=st&&SEAT_SPOT[st.kind];
-  mySnackMesh.visible=mySnack>=0&&!!sp&&sp[0]>0;
+  mySnackMesh.visible=mySnack>=0&&!!sp&&sp[0]>0&&!(FOOD.bi&&FOOD.bi[3]==='s'&&now-FOOD.bi[2]<2000);   // in the hand while it is being eaten
   if(mySnackMesh.visible){ const [fx,fz]=lookY(st.yaw); mySnackMesh.position.set(st.x+fx*(sp[0]+.08)+fz*.2,sp[1]-.04,st.z+fz*(sp[0]+.08)-fx*.2); mySnackMesh.rotation.y=st.yaw; }
 }
 function teaStatus(kind){ const f=kind==='gongfu'?['gf',myGF,22]:kind==='modern'?['md',myMD,MD_SERVE]:['ir',myIR,12]; const s=sharedLatest(f[0],f[1]); if(!s) return ''; const el=(Date.now()-s.at)/1000; return el>=f[2]&&el<TEA_LAST?'・'+TEAS[s.t][0]:el>=0&&el<f[2]?'・泡茶中':''; }

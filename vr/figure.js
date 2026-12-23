@@ -217,7 +217,7 @@ function tick(P,st,dt){ const S=P.s, ez=r=>1-Math.exp(-dt*r), F=P.F, fp=!!st.fp;
 
   // ---- things in the hands: what is smoked keeps the right one, the next takes the left
   const lip=fp?V(.01,1.455,-.235):LIP.clone(), busy=[false,false]; if(!fp) lip.applyAxisAngle(V(1,0,0),0); let bob=0, chew=0; P.exhale=false;
-  const lowS=fp?V(.2,1.335,-.4):table?V(.2,1.13,-.3):V(.235,1.03,-.2), lowF=fp?V(.17,1.345,-.4):table?V(.17,1.13,-.3):V(.17,1.12,-.24); if(go>.02&&fp){ const by=.007*Math.sin(ph*TAU*2)*go; lowS.y+=by; lowF.y+=by; }
+  const lowS=fp?V(.17,1.415,-.42):table?V(.2,1.13,-.3):V(.235,1.03,-.2), lowF=fp?V(.15,1.415,-.42):table?V(.17,1.13,-.3):V(.17,1.12,-.24); if(go>.02&&fp){ const by=.007*Math.sin(ph*TAU*2)*go; lowS.y+=by; lowF.y+=by; }
   if(st.smoke){ const {t:q,type}=st.smoke, C=SMOKE[type]||SMOKE.cig, u=q%9; busy[1]=true; hide=hide===1?-1:hide;
     // lit at the lips; then a draw every nine seconds, the smoke let out as the hand comes down
     const k=q<8?1-ss(q,2.7,3.6)*(1):u>4?ss(u,7.7,8.7):1-ss(u,1.35,2.2); const tip=C.tip.clone().applyEuler(_e.set(C.rx,0,0)).add(C.at), qq=Q.hold.clone().slerp(Q.mouth,k);
@@ -229,11 +229,12 @@ function tick(P,st,dt){ const S=P.s, ez=r=>1-Math.exp(-dt*r), F=P.F, fp=!!st.fp;
     if(!fp){ P.head.rotation.x+=.05*(u>2.2&&u<3.4&&q>9?Math.sin((u-2.2)/1.2*Math.PI):0); } }
   const held=st.held||[]; P.slot=[]; held.forEach(it=>{ const C=ITEM[it.kind]; if(!C) return; let i=C.pick?0:1; if(busy[i]) i=1-i; if(busy[i]){ P.slot.push(-1); return; } busy[i]=true; P.slot.push(i); if(hide===i) hide=-1;
     const b=it.bite??-1, s=it.sip??-1;
-    if(C.drink){ const D=it.dur||2.4, k=s>=0&&s<D?ss(s,.05,.75)*(1-ss(s,D-.75,D)):0, qe=C.drink===2?Q.sipCup:Q.sip, low=fp?V(.19,1.33,-.36):table?V(.18,1.12,-.32):V(.18,1.1,-.23); reach(P,i,along(low,lipAt(qe,C.at.clone().add(V(0,0,-C.top)),lip.clone().add(V(0,-.004,-.012))),k),V(.8,-.7,.2),Q.cup.clone().slerp(qe,k)); curl(P.hand[i],C.c[0],C.c[1]); bob+=(C.drink===2?.06:.15)*k; }
+    const gk=st.emote&&st.emote[0]==='give'?ss(st.emote[1],0,.35)*(1-ss(st.emote[1],.9,1.4)):0, gv=fp?V(.09,1.4,-.52):V(.05,1.2,-.46);   // held out to someone
+    if(C.drink){ const D=it.dur||2.4, k=s>=0&&s<D?ss(s,.05,.75)*(1-ss(s,D-.75,D)):0, qe=C.drink===2?Q.sipCup:Q.sip, top=it.top??C.top, low=fp?V(.18,1.4,-.4):table?V(.18,1.12,-.32):V(.18,1.1,-.23); low.lerp(gv,gk); reach(P,i,along(low,lipAt(qe,C.at.clone().add(V(0,0,-top)),lip.clone().add(V(0,-.004,-.012))),k),V(.8,-.7,.2),Q.cup.clone().slerp(qe,k)); curl(P.hand[i],C.c[0],C.c[1]); bob+=(C.drink===2?.06:.15)*k; }
     else if(C.pick){ // a bag or a tub in one hand, the other goes in for a piece and brings it up
-      const hub=fp?V(.16,1.3,-.36):table?V(.15,1.13,-.3):V(.13,1.1,-.24); reach(P,i,hub,V(.8,-.7,.2),Q.cup); curl(P.hand[i],C.c[0],C.c[1]); const j=1-i;
+      const hub=fp?V(.14,1.375,-.4):table?V(.15,1.13,-.3):V(.13,1.1,-.24); hub.lerp(gv,gk); reach(P,i,hub,V(.8,-.7,.2),Q.cup); curl(P.hand[i],C.c[0],C.c[1]); const j=1-i;
       if(b>=0&&b<1.7&&!busy[j]){ const m=V(-hub.x+.03,hub.y+.135,hub.z-.03), up=lipAt(Q.mouth,V(-.02,-.095,-.02),lip), rst=V(.2,1.02,-.2); let p,qq; if(b<.45){ const k=ss(b,0,.4); p=rst.lerp(m,k); qq=Q.hold.clone().slerp(Q.pick,k); } else if(b<1.05){ const k=ss(b,.5,.95); p=along(m,up,k); qq=Q.pick.clone().slerp(Q.mouth,k); } else { const k=ss(b,1.15,1.7); p=along(up,rst,k); qq=Q.mouth.clone().slerp(Q.hold,k); } reach(P,j,p,HINT,qq); curl(P.hand[j],b>.4&&b<1.15?.5:.3); busy[j]=true; if(hide===j) hide=-1; } }
-    else { const k=b>=0&&b<1.6?ss(b,.05,.6)*(1-ss(b,.95,1.6)):0; reach(P,i,along(C.from&&!fp?C.from:lowF,lipAt(Q.mouth,C.at.clone().add(V(-.022,0,0)),lip),k),HINT,Q.hold.clone().slerp(Q.mouth,k)); curl(P.hand[i],C.c[0],C.c[1]); bob-=.07*k; }
+    else { const k=b>=0&&b<1.6?ss(b,.05,.6)*(1-ss(b,.95,1.6)):0; reach(P,i,along((C.from&&!fp?C.from:lowF).clone().lerp(gv,gk),lipAt(Q.mouth,C.at.clone().add(V(-.022,0,0)),lip),k),HINT,Q.hold.clone().slerp(Q.mouth,k)); curl(P.hand[i],C.c[0],C.c[1]); bob-=.07*k; }
     if(b>1&&b<3.4) chew=Math.abs(Math.sin(b*9))*(1-ss(b,2.9,3.4)); });
   if(st.grab&&!fp){ busy[1]=true; const c=st.grab, k=ss(c.y,1.05,1.4); reach(P,1,V(c.x+.05,c.y+.03,c.z+.05),V(.8,-.7,.2),Q.cup.clone().slerp(Q.sipCup,k)); curl(P.hand[1],.6,.7); }
   if(st.punch>0){ const k=Math.sin((1-st.punch)*Math.PI); reach(P,1,V(.2,1.2,-.16).lerp(fp?V(.05,1.42,-.5):V(.05,1.33,-.5),k),HINT,Q.fist); curl(P.hand[1],1); }

@@ -45,6 +45,11 @@ let mySnack=-1;
    something iced cools you when it is hot, sweet things cheer you; a word over your head shows it to everyone. */
 var myFx=null;
 const FOOD={energy:0,full:0,bites:0,biteK:'',
+  // the last bite or sip, shared as presence `bi` so that everyone sees it: [how much is left, how much there was, when, what]
+  // — s the snack in the hand, b the bottle from the cooler, m the meal on the table (chopsticks), p a piece from a dish
+  bi:null, gv:null,
+  mark(left,of,what){ this.bi=[+(Math.max(0,left)/of).toFixed(2),+(Math.min(of,left+1)/of).toFixed(2),Date.now(),what]; pushPresence(true); },
+  ready(sec=1.3){ return !this.bi||Date.now()-this.bi[2]>sec*1000; },   // one mouthful at a time
   speed(){ const n=Date.now(); return (n<this.energy?1.15:1)*(n<this.full?.93:1); },
   kindOf(name){ const t=String(name||''); const k=[];
     if(/茶|咖啡|拿鐵|卡布/.test(t)) k.push('energy'); if(/汽水|沙士|可樂|西打|彈珠|運動/.test(t)) k.push('cool','sweet'); if(/汁|冰|剉|露|水$/.test(t)) k.push('cool');
@@ -63,18 +68,29 @@ function heldFood(){ const n=Date.now();
   if(window.__cineBt>=0&&window.__cineDrink){ const nm=window.__cineDrink.names()[window.__cineBt]||''; return {name:nm,verb:NT('food.sip'),eat:()=>window.__cineDrink.sip(),put:()=>window.__cineDrink.put()}; }
   if(mySnack>=0&&SNACKS[mySnack]&&!/^cig/.test(SNACKS[mySnack][2])){ const [nm,,shape]=SNACKS[mySnack], drink=/bottle|can|pack/.test(shape), N=shape==='popcorn'?12:shape==='mango'?4:drink?5:4;
     if(FOOD.biteK!=='s'+mySnack){ FOOD.biteK='s'+mySnack; FOOD.bites=N; }
-    return {name:nm,verb:NT(drink?'food.sip':'food.bite'),eat:()=>{ if(FOOD.bites<=0) return; FOOD.bites--; const k=FOOD.kindOf(nm); if(shape==='popcorn') k.push('crunch');
-      if(FOOD.bites===N-1||shape==='popcorn') FOOD.fx(k,nm); else toast(NT(drink?'food.sipd':'food.bited').replace('{名}',nm),1600); try{ noiseBurst(.06,drink?700:1800,4,.04); }catch{}
-      if(FOOD.bites<=0){ setTimeout(()=>{ setSnack(-1); toast(NT('food.done').replace('{名}',nm),2200); },700); } },put:()=>setSnack(-1)}; }
+    return {name:nm,verb:NT(drink?'food.sip':'food.bite'),give:true,eat:()=>{ if(FOOD.bites<=0||!FOOD.ready(drink?2:1.3)) return; FOOD.bites--; FOOD.mark(FOOD.bites,N,'s'); const k=FOOD.kindOf(nm), first=FOOD.bites===N-1; if(shape==='popcorn') k.push('crunch');
+      // the taste comes when it reaches the mouth
+      setTimeout(()=>{ if(first||shape==='popcorn') FOOD.fx(k,nm); else toast(NT(drink?'food.sipd':'food.bited').replace('{名}',nm),1600); try{ noiseBurst(.06,drink?700:1800,4,.04); }catch{} },drink?900:750);
+      if(FOOD.bites<=0){ const was=mySnack; setTimeout(()=>{ if(mySnack!==was||FOOD.bites>0) return; setSnack(-1); FOOD.biteK=''; toast(NT('food.done').replace('{名}',nm),2200); },drink?2100:1600); } },put:()=>setSnack(-1)}; }
   if(ME.seat>=0&&SEATS[ME.seat]&&SEATS[ME.seat].kind==='dine'){ const S=typeof mealState==='function'?mealState():null; if(S&&S.phase==='eat'){ const key='m'+S.id; if(FOOD.biteK!==key){ FOOD.biteK=key; FOOD.bites=8; }
-      return {name:NT('meal.'+S.k),verb:NT('food.bite'),eat:()=>{ if(FOOD.bites<=0){ toast(NT('food.fullup'),2000); return; } FOOD.bites--; try{ noiseBurst(.05,1500,4,.04); }catch{} if(FOOD.bites===0) FOOD.fx(['full'],''); else if(FOOD.bites===7) FOOD.fx(['warm'],''); else toast(NT('food.bited').replace('{名}',NT('meal.'+S.k)),1500); }}; } }
+      return {name:NT('meal.'+S.k),verb:NT('food.bite'),eat:()=>{ if(FOOD.bites<=0){ toast(NT('food.fullup'),2000); return; } if(!FOOD.ready()) return; FOOD.bites--; FOOD.mark(FOOD.bites,8,'m'); try{ noiseBurst(.05,1500,4,.04); }catch{} if(FOOD.bites===0) FOOD.fx(['full'],''); else if(FOOD.bites===7) FOOD.fx(['warm'],''); else toast(NT('food.bited').replace('{名}',NT('meal.'+S.k)),1500); }}; } }
   return null; }
+// handing what you hold to someone standing by, whose hands are free: sent as presence `gv` [to whom, what, when]
+function giveTo(){ if(mySnack<0) return null; let best=null, bd=1.9; for(const [,o] of others){ const p=o.p||{}, d=Math.hypot(o.av.g.position.x-ME.x,o.av.g.position.z-ME.z); if(d<bd&&p.pid&&num(p.sn,-1)<0){ bd=d; best=o; } } return best; }
+function giveSnack(){ const o=giveTo(); if(!o||!FOOD.ready()) return; const i=mySnack; myEmote=['give',Date.now()]; pushPresence(true);
+  setTimeout(()=>{ if(mySnack!==i) return; FOOD.gv=[o.p.pid,i,Date.now()]; setSnack(-1); FOOD.biteK=''; pushPresence(true); toast(NT('food.gave').replace('{人}',str(o.p.n,12)||'訪客').replace('{名}',SNACKS[i][0]),2600); },650); }
+setInterval(()=>{ if(!window.__entered) return; for(const [,o] of others){ const g=o.p&&Array.isArray(o.p.gv)?o.p.gv:null; if(!g||o.gvAt===g[2]) continue; o.gvAt=g[2]; const i=num(g[1],-1); if(g[0]!==MY_PID||!SNACKS[i]||Math.abs(Date.now()-num(g[2]))>10000||mySnack>=0) continue;
+  FOOD.biteK=''; setSnack(i); toast(NT('food.got').replace('{人}',str(o.p.n,12)||'訪客').replace('{名}',SNACKS[i][0]),4000); } },250);
 // the panel: bottom centre, only while there is something to eat
-{ const css=document.createElement('style'); css.textContent='#foodbar{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);z-index:21;display:none;gap:8px;align-items:center;background:var(--hud-bg,rgba(247,246,241,.9));color:var(--hud-ink,#3f3a39);border:1px solid var(--hud-rule,#d3cec3);border-radius:999px;padding:5px 8px 5px 14px;font:14px "Noto Serif TC",serif;box-shadow:var(--hud-sh,0 2px 8px rgba(0,0,0,.15))}#foodbar.on{display:flex}#foodbar button{font:13px "Noto Serif TC",serif;border:1px solid var(--hud-rule,#d3cec3);background:transparent;color:inherit;border-radius:999px;padding:3px 12px;cursor:pointer}'; document.head.appendChild(css);
-  const bar=document.createElement('div'); bar.id='foodbar'; bar.innerHTML='<span class="n"></span><button class="e"></button><button class="p"></button>'; document.body.appendChild(bar);
-  let cur=null; bar.querySelector('.e').onclick=()=>{ cur&&cur.eat(); }; bar.querySelector('.p').onclick=()=>{ cur&&cur.put&&cur.put(); };
-  setInterval(()=>{ if(!window.__entered){ bar.classList.remove('on'); return; } cur=heldFood(); bar.classList.toggle('on',!!cur); if(cur){ bar.querySelector('.n').textContent=cur.name; bar.querySelector('.e').textContent=cur.verb; const p=bar.querySelector('.p'); p.textContent=NT('food.put'); p.style.display=cur.put?'':'none'; } },250);
-  addEventListener('keydown',e=>{ if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA') return; if(e.key.toLowerCase()==='q'&&cur){ e.preventDefault(); cur.eat(); } }); }
+{ const css=document.createElement('style'); css.textContent='#foodbar{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);z-index:21;display:none;gap:8px;align-items:center;background:var(--hud-bg,rgba(247,246,241,.9));color:var(--hud-ink,#3f3a39);border:1px solid var(--hud-rule,#d3cec3);border-radius:999px;padding:5px 8px 5px 14px;font:14px "Noto Serif TC",serif;box-shadow:var(--hud-sh,0 2px 8px rgba(0,0,0,.15))}#foodbar.on{display:flex}#foodbar button{font:13px "Noto Serif TC",serif;border:1px solid var(--hud-rule,#d3cec3);background:transparent;color:inherit;border-radius:999px;padding:3px 12px;cursor:pointer}#foodbar kbd,#drink kbd{font:11px "Noto Serif TC",serif;border:1px solid var(--hud-rule,#d3cec3);border-radius:3px;padding:0 4px;margin-right:5px;opacity:.8}'; document.head.appendChild(css);
+  const bar=document.createElement('div'); bar.id='foodbar'; bar.innerHTML='<span class="n"></span><button class="e"><kbd>Q</kbd><span></span></button><button class="g"><kbd>T</kbd><span></span></button><button class="p"><kbd>X</kbd><span></span></button>'; document.body.appendChild(bar);
+  let cur=null, to=null; const put=()=>{ if(cur&&cur.put){ cur.put(); FOOD.biteK=''; } }, B=c=>bar.querySelector(c), say=(c,t)=>{ const e=B(c+' span'); if(e.textContent!==t) e.textContent=t; };
+  B('.e').onclick=()=>{ cur&&cur.eat(); }; B('.p').onclick=put; B('.g').onclick=giveSnack;
+  setInterval(()=>{ if(!window.__entered){ bar.classList.remove('on'); return; } cur=heldFood(); bar.classList.toggle('on',!!cur); if(cur){ to=cur.give?giveTo():null; B('.n').textContent=cur.name; say('.e',cur.verb); say('.p',NT('food.put')); B('.p').style.display=cur.put?'':'none'; B('.g').style.display=to?'':'none'; if(to) say('.g',NT('food.give').replace('{人}',str(to.p.n,12)||'訪客')); } },250);
+  // Q eats what is in the hand, or else drinks from the cup
+  addEventListener('keydown',e=>{ if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey||e.repeat||!window.__entered) return; const k=e.key.toLowerCase();
+    if(k==='q'){ if(cur){ e.preventDefault(); cur.eat(); } else if(cupOf(ME.seat,true)||myDrink>=0) takeSip(); }
+    else if(k==='x'&&cur&&cur.put) put(); else if(k==='t'&&to) giveSnack(); }); }
 
 /* ---------- shared tea sessions ---------- */
 function sharedLatest(field,mine){ let best=mine&&num(mine.at)>0?{t:mine.t,at:mine.at,by:'你',mine:true}:null;
@@ -1293,7 +1309,7 @@ function cupOf(si,mine){ if(si<0) return null; const st=SEATS[si]; if(!st) retur
   if(mine&&myDrink>=0&&myCup.visible) return {g:myCup,liq:coffeeLiquid(),type:'coffee',key:'cf'+myCoffeeAt,name:DRINKS[myDrink][0]};
   return null; }
 function sipsLeft(c){ return mySip&&mySip.k===c.key?mySip.l:3; }
-function takeSip(){ let c=cupOf(ME.seat,true); if(!c&&ME.seat<0&&myDrink>=0&&DRINKS[myDrink]) c={g:myCup,liq:coffeeLiquid(),type:'coffee',key:'cf'+myCoffeeAt,name:DRINKS[myDrink][0]}; if(!c){ toast(ME.seat<0?'先坐下或點杯咖啡。':'面前還沒有茶。'); return; }
+function takeSip(){ let c=cupOf(ME.seat,true); if(!c&&myDrink>=0&&DRINKS[myDrink]) c={g:myCup,liq:coffeeLiquid(),type:'coffee',key:'cf'+myCoffeeAt,name:DRINKS[myDrink][0]}; if(!c){ toast(ME.seat<0?'先坐下或點杯咖啡。':'面前還沒有茶。'); return; }
   const left=sipsLeft(c); if(left<=0){ toast('杯子已經空了。'); return; } if(mySip&&mySip.k===c.key&&(Date.now()-mySip.a)/1000<SIP_T) return;
   mySip={k:c.key,l:left-1,a:Date.now(),s:ME.seat}; pushPresence(true);
   const txt=SIP_TEXT[c.type==='coffee'?'coffee':'tea'][3-left]; setTimeout(()=>toast(txt(c.name),4500),900); if(left===3) setTimeout(()=>FOOD.fx(c.type==='coffee'?['energy']:['energy','warm'],c.name),2400);
@@ -1310,10 +1326,12 @@ function poseCup(c,st,t,level){ const g=c.g; if(!g.userData.rest||g===myCup) g.u
 function tickSips(){ const now=Date.now(), done=new Set();
   // mine
   const c=cupOf(ME.seat,true);
-  if(c){ const left=sipsLeft(c), t=mySip&&mySip.k===c.key?(now-mySip.a)/1000:-1; poseCup(c,SEATS[ME.seat],t,t>=0&&t<1.5?left+1:left); done.add(c.g); }
+  const lift=(av,g,t)=>{ if(av) av.reach=t>=.1&&t<SIP_T-.1?g:null; };   // the hand goes with the cup
+  if(ME.av) ME.av.reach=null; for(const [,o] of others) o.av.reach=null;
+  if(c){ const left=sipsLeft(c), t=mySip&&mySip.k===c.key?(now-mySip.a)/1000:-1; lift(ME.av,c.g,t); poseCup(c,SEATS[ME.seat],t,t>=0&&t<1.5?left+1:left); done.add(c.g); }
   // everyone else seated with a cup
   for(const [,o] of others){ const p=o.p||{}; if(typeof p.s!=='number'||p.s<0) continue; const oc=cupOf(p.s,false); if(!oc||done.has(oc.g)) continue;
-    const sp=p.sp&&p.sp.k===oc.key?p.sp:null, left=sp?Math.max(0,Math.min(3,+sp.l||0)):3, t=sp?(now-(+sp.a||0))/1000:-1;
+    const sp=p.sp&&p.sp.k===oc.key?p.sp:null, left=sp?Math.max(0,Math.min(3,+sp.l||0)):3, t=sp?(now-(+sp.a||0))/1000:-1; lift(o.av,oc.g,t);
     poseCup(oc,SEATS[p.s],t,t>=0&&t<1.5?left+1:left); done.add(oc.g); }
   // the bar at the bottom left
   const bar=$('#drink'), show=!!c||myDrink>=0; if(bar.classList.contains('hide')===show) bar.classList.toggle('hide',!show);

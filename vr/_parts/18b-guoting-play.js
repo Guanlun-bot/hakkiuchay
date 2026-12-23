@@ -160,7 +160,7 @@
     for(const id of [...SHOWN.keys()]) if(!L.some(o=>o.id===id)) hide(id);
     if(hRank()===0&&L.some(o=>now>=oT(o).end+5000)) hAct({kq:L.filter(o=>now<oT(o).end+5000)}); },1000);
   // eating: click a dish, a few bites
-  const eat=u=>{ const o=(HOUSE.kq||[]).find(q=>q.id===u.oid); if(!o) return; const it=(o.it||[])[u.i]||[], [c,i]=it; const nm=itemName(it), zh=(menu()[c]||[])[i]||nm; const key=u.oid+':'+u.i; let left=BITES.has(key)?BITES.get(key):4;
+  const eat=u=>{ const o=(HOUSE.kq||[]).find(q=>q.id===u.oid); if(!o||!FOOD.ready()) return; FOOD.mark(0,1,'p'); const it=(o.it||[])[u.i]||[], [c,i]=it; const nm=itemName(it), zh=(menu()[c]||[])[i]||nm; const key=u.oid+':'+u.i; let left=BITES.has(key)?BITES.get(key):4;
     if(left===4) toast(String(NT('snack.eat')).replace('{菜}',nm),2000); left--; BITES.set(key,left); try{ noiseBurst(.05,1600,4,.04); }catch{}
     const kinds=FOOD.kindOf(c<COFFEE?'咖啡'+zh:zh); if(c===5||(c===2&&i>=1&&i!==3)) kinds.push('cool'); if(left===3) setTimeout(()=>FOOD.fx(kinds,nm),600); else if(left>0) toast(NT('food.bited').replace('{名}',nm),1500);
     if(left<=0){ const g=SHOWN.get(o.id); if(g&&g.children[u.i]) g.children[u.i].visible=false; toast(NT('food.done').replace('{名}',nm),2200); } };

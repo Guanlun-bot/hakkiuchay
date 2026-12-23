@@ -454,8 +454,6 @@ function seatLabel(i){ const s=SEATS[i]; if(s.name) return s.name; return s.kind
 // stand up / sit down on the side you can reach: behind a desk chair, in front of a sofa or cushion
 // where a seated figure goes: its seat, moved forward 12 cm (6 on low seats) along the way it faces, and lifted 3 cm
 function seatPlace(s){ const k=SEAT_KIND[s.kind]||{}, low=(k.sink??-.42)<=-.6, f=k.fz??(low?.06:.12); return {x:s.x-Math.sin(s.yaw)*f, z:s.z-Math.cos(s.yaw)*f, y:(k.sink??-.42)+(k.lift??(low?.02:.03)), yaw:s.yaw, low, sink:(k.sink??-.42)+(k.lift??(low?.02:.03))}; }
-function poseSeated(av,st){ const f=av&&av.fig; if(!f||!f.userData.sit) return; const key=st?st.kind+(st.x.toFixed(2)):''; if(av.sitKey===key) { if(st) f.userData.sitCut(); return; } av.sitKey=key;
-  if(st){ const P=seatPlace(st); f.userData.sit(true,P.sink,P.low); f.userData.sitCut(); } else f.userData.sit(false); }
 function seatApproach(s){ if(s.ap) return s.ap; const k=SEAT_KIND[s.kind], d=k.front?-.62:.7; return {x:s.x+Math.sin(s.yaw)*d, z:s.z+Math.cos(s.yaw)*d}; }
 // a pickable that stands for several seats (the tub's water and stone step = its four places): keep the seat I'm in,
 // otherwise the free one nearest the click; null when all are taken (other players, staff in the bath)

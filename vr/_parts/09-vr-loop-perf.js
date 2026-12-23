@@ -34,45 +34,16 @@ function step(dt){
   else if(!isRightMouseDown&&targetFov<baseFov){ targetFov+=(baseFov-targetFov)*Math.min(1,dt*6.5); if(Math.abs(baseFov-targetFov)<0.05) targetFov=baseFov; }
   if(Math.abs(camera.fov-targetFov)>0.02){ camera.fov+=(targetFov-camera.fov)*Math.min(1,dt*14); camera.updateProjectionMatrix(); }
   else if(camera.fov!==targetFov){ camera.fov=targetFov; camera.updateProjectionMatrix(); }
-  // Punch timers & First-person hands (appear when holding items or punching)
   if(punchCooldown>0) punchCooldown=Math.max(0,punchCooldown-dt);
   if(punchAnimTimer>0) punchAnimTimer=Math.max(0,punchAnimTimer-dt);
-  {
-    const holdingBottle=window.__cineBt>=0, holdingDrink=myDrink>=0&&ME.seat<0&&!holdingBottle, holdingSnack=mySnack>=0&&ME.seat<0&&!holdingBottle, holdingSmoke=mySmoke>0;
-    const showHand=VIEW.mode==='walk'&&!VIEW.thirdPerson&&(holdingBottle||holdingDrink||holdingSnack||holdingSmoke||punchAnimTimer>0);
-    fpHands.g.visible=showHand;
-    if(showHand){
-      fpHands.cup.visible=holdingDrink;
-      fpHands.snack.visible=holdingSnack&&!holdingDrink;
-      const sipAge=mySip?(Date.now()-mySip.a)/1000:99;
-      const sipT=holdingBottle?(CIN.sipT||0):(holdingDrink&&sipAge>=0&&sipAge<1.4)?Math.sin((sipAge/1.4)*Math.PI):0;
-      const pT=punchAnimTimer>0?Math.sin((1-punchAnimTimer/0.22)*Math.PI):0;
-      const bobY=Math.sin((ME.walkBob||0)*2)*(isMoving?0.015:0.003);
-      const bobX=Math.cos(ME.walkBob||0)*(isMoving?0.01:0.002);
-      fpHands.rh.position.set(fpHands.baseX+bobX-sipT*0.14-pT*0.06, fpHands.baseY+bobY+sipT*0.14+pT*0.04, fpHands.baseZ+sipT*0.08-pT*0.24);
-      fpHands.rh.rotation.set(sipT*0.55+pT*0.35, sipT*0.2, sipT*0.25);
-    }
-  }
-  // Third-person local player avatar
+  // my own figure: the arms in first person, the whole of it in third
   if(!ME.av){ ME.av=makeAvatar(myColor,myLook); ME.av.g.visible=false; ME.av.tag.visible=false; }
-  {
-    const show3P=VIEW.mode==='walk'&&VIEW.thirdPerson;
-    ME.av.g.visible=show3P;
-    if(show3P){
-      const st=ME.seat>=0&&SEATS[ME.seat]?SEATS[ME.seat]:null, spot=st&&SEAT_SPOT[st.kind];
-      let ay=ME.fly?ME.fy-1.6:floorY(ME.x,ME.z); if(st) ay=seatPlace(st).y;
-      const wBob=(isMoving&&!(ME.jy>0))?Math.abs(Math.sin((ME.walkBob||0)*1.2))*0.03:0;
-      ME.av.g.position.set(ME.x,ay+(ME.jy||0)+wBob,ME.z);
-      ME.av.g.rotation.y=ME.yaw; poseSeated(ME.av,st);
-      ME.av.g.scale.y=ME.crouch&&ME.seat<0?0.66:1;
-      ME.av.cup.visible=myDrink>=0&&!!DRINKS[myDrink];
-      const sipAge=mySip?(Date.now()-mySip.a)/1000:99;
-      const sipLift=(ME.av.cup.visible&&sipAge>=0&&sipAge<1.6)?Math.sin((sipAge/1.6)*Math.PI):0;
-      if(spot) ME.av.cup.position.set(.18-sipLift*.06,spot[1]-ay-.045+sipLift*.28,-spot[0]-sipLift*.06);
-      else ME.av.cup.position.set(.27-sipLift*.12,.92+sipLift*.45,-.16-sipLift*.06);
-      ME.av.cup.rotation.x=sipLift*.45;
-    }
-  }
+  tickFPV(dt);
+  { const show3P=VIEW.mode==='walk'&&VIEW.thirdPerson, av=ME.av; av.g.visible=show3P;
+    if(show3P){ const s=ME.seat>=0?SEATS[ME.seat]:null, pl=s&&seatPlace(s), D=myDoing(); D.st.punch=punchAnimTimer>0?punchAnimTimer/.22:0;
+      av.g.position.set(pl?pl.x:ME.x,(pl?pl.y:ME.fly?ME.fy-1.6:floorY(ME.x,ME.z))+(ME.jy||0),pl?pl.z:ME.z); av.g.rotation.y=pl?pl.yaw:ME.yaw;
+      if(av.reach){ av.g.updateMatrixWorld(); D.st.grab=av.g.worldToLocal(av.reach.getWorldPosition(new THREE.Vector3())); }
+      holdSmoke(av,D.st.smoke); poseFigure(av,D.st,D.want,dt); } }
   marker.material.opacity=Math.max(0,marker.material.opacity-dt*1.2);
   if(hl.visible){ const t=(performance.now()-hl.userData.t0)/1000; hl.material.opacity=0.6+0.4*Math.sin(t*5); hlGlow.material.opacity=0.18+0.12*Math.sin(t*5); if(t>40){ hl.visible=hlGlow.visible=false; } }
   // lanterns sway
@@ -96,7 +67,7 @@ function step(dt){
       }
     }
   }
-  // others (velocity prediction + smooth interpolation + walking bob + coffee sip + punch knockback)
+  // others (velocity prediction + smooth interpolation + what they do + punch knockback)
   const nowMs=performance.now(), nowEpoch=Date.now(), rAlpha=1-Math.exp(-16*dt), yAlpha=1-Math.exp(-18*dt);
   for(const [,o] of others){ const p=o.p; const s=num(p.s,-1); let x=num(p.x), z=num(p.z), r=num(p.r), y=(p.cy!=null&&isFinite(p.cy))?+p.cy:num(p.fy)>0?num(p.fy)-1.6:floorY(x,z);   /* cy: down in the 暗河 */
     if(s>=0&&SEATS[s]){ const P=seatPlace(SEATS[s]); x=P.x; z=P.z; r=P.yaw; y=P.y; }
@@ -112,19 +83,7 @@ function step(dt){
         tryMove(num(p.ht.kx)*0.12,num(p.ht.kz)*0.12); playPunch();
       }
     }
-    o.av.cup.visible=num(p.dk,-1)>=0&&!!DRINKS[p.dk];
-    { const st=s>=0&&SEATS[s]?SEATS[s]:null, spot=st&&SEAT_SPOT[st.kind];
-      const spObj=p.sp&&typeof p.sp==='object'?p.sp:null;
-      const spAt=spObj?num(spObj.a||spObj.at):0;
-      if(spAt>0&&o.sipAtKey!==spAt){ o.sipAtKey=spAt; if(Math.abs(nowEpoch-spAt)<12000) o.sipLocalAt=nowMs; }
-      const sipAge=o.sipLocalAt?(nowMs-o.sipLocalAt)/1000:99;
-      const sipLift=(o.av.cup.visible&&sipAge>=0&&sipAge<1.6)?Math.sin((sipAge/1.6)*Math.PI):0;
-      if(spot) o.av.cup.position.set(.18-sipLift*.06,spot[1]-y-.045+sipLift*.28,-spot[0]-sipLift*.06);
-      else o.av.cup.position.set(.27-sipLift*.12,.92+sipLift*.45,-.16-sipLift*.06);
-      o.av.cup.rotation.x=sipLift*.45;
-      const sn=num(p.sn,-1); if(o.av.snI!==sn){ o.av.snI=sn; o.av.g.remove(o.av.snack); o.av.snack=snackMesh(SNACKS[sn]?sn:-1); o.av.g.add(o.av.snack); }
-      if(spot) o.av.snack.position.set(-.2,spot[1]-y-.04,-spot[0]-.08); else o.av.snack.position.set(-.27,.86,-.14); }
-    const g=o.av.g;
+    const g=o.av.g, px=g.position.x, pz=g.position.z;
     if(o.hitResetTimer>0){ o.hitResetTimer-=dt; if(o.hitResetTimer<=0) o.hitStreak=0; }
     if(o.knockTime>0){
       o.knockTime=Math.max(0,o.knockTime-dt);
@@ -135,15 +94,26 @@ function step(dt){
       const dSq=(x-g.position.x)**2+(z-g.position.z)**2;
       if(dSq>36){ g.position.x=x; g.position.z=z; } else { g.position.x+=(x-g.position.x)*rAlpha; g.position.z+=(z-g.position.z)*rAlpha; }
     }
-    poseSeated(o.av,s>=0&&SEATS[s]&&!(o.fallenTimer>0)?SEATS[s]:null);
     if(o.fallenTimer>0){ o.fallenTimer=Math.max(0,o.fallenTimer-dt); g.rotation.x=-Math.PI/2; g.position.y=0.2; }
     else {
       g.rotation.x=o.knockTime>0?-0.22:0;
-      const spSq=num(p.vx)**2+num(p.vz)**2; let wBob=0;
-      if(spSq>0.08&&s<0){ o.walkPhase=(o.walkPhase||0)+dt*9; wBob=Math.abs(Math.sin(o.walkPhase))*0.03; }
-      o.by=(o.by??g.position.y); o.by+=(y-o.by)*Math.min(1,dt*8); g.position.y=o.by+(o.jyNow||0)+wBob;
+      o.by=(o.by??g.position.y); o.by+=(y-o.by)*Math.min(1,dt*8); g.position.y=o.by+(o.jyNow||0);
     }
-    let dy=r-g.rotation.y; dy=Math.atan2(Math.sin(dy),Math.cos(dy)); g.rotation.y+=dy*yAlpha; }
+    let dy=r-g.rotation.y; dy=Math.atan2(Math.sin(dy),Math.cos(dy)); g.rotation.y+=dy*yAlpha;
+    // the figure walks as fast as it is seen to move; what it holds, eats, drinks and smokes comes from its presence
+    { const mx=(g.position.x-px)/Math.max(dt,.001), mz=(g.position.z-pz)/Math.max(dt,.001), jump=mx*mx+mz*mz>900, a=1-Math.exp(-10*dt); o.wx=(o.wx||0)+((jump?0:mx)-(o.wx||0))*a; o.wz=(o.wz||0)+((jump?0:mz)-(o.wz||0))*a;
+      // times on another computer's clock: from when the news arrived
+      const since=(key,at)=>{ if(at>0&&o[key]!==at){ o[key]=at; o[key+'L']=Math.abs(nowEpoch-at)<12000?nowMs:-1e9; } return at>0?(nowMs-o[key+'L'])/1000:99; };
+      const sp=p.sp&&typeof p.sp==='object'?p.sp:null, sip=since('sipK',sp?num(sp.a):0), bi=Array.isArray(p.bi)?p.bi:null, bt=since('biK',bi?num(bi[2]):0), em=Array.isArray(p.em)?p.em:null, st0=s>=0&&!(o.fallenTimer>0)?SEATS[s]:null;
+      const D=doing({vx:o.wx,vz:o.wz,yaw:g.rotation.y,seat:st0?s:-1,jy:o.jyNow,fly:num(p.fy)>0,crouch:p.cr===1,posture:cleanLook(p.av).p,emote:em&&(EMOTES.includes(em[0])||em[0]==='give')&&nowEpoch-num(em[1])<120000?[em[0],(nowEpoch-num(em[1]))/1000]:null,
+        smoke:num(p.sm)>0?[(nowEpoch-num(p.sm))/1000,SMOKE_TYPES.includes(p.sk)?p.sk:'cig']:null,dk:num(p.dk,-1),sn:num(p.sn,-1),bt:num(p.bt,-1),sip,bi:bi?[num(bi[0]),num(bi[1],1),bt,str(bi[3],1)]:null});
+      const av=o.av, sn=num(p.sn,-1), rest=!!D.spot&&D.spot[0]>0, ty=rest?D.spot[1]-y:0, inHand=k=>D.want.some(w=>w.key.startsWith(k));
+      av.cup.visible=rest&&num(p.dk,-1)>=0&&!!DRINKS[p.dk]&&!inHand('cup'); if(av.cup.visible) av.cup.position.set(.2,ty-.045,-D.spot[0]+.06);
+      if(av.snI!==sn){ av.snI=sn; g.remove(av.snack); av.snack=snackMesh(SNACKS[sn]?sn:-1); g.add(av.snack); } av.snack.visible=rest&&!inHand('sn'); if(av.snack.visible) av.snack.position.set(-.2,ty-.04,-D.spot[0]+.04);
+      if(av.reach){ g.updateMatrixWorld(); D.st.grab=g.worldToLocal(av.reach.getWorldPosition(new THREE.Vector3())); }
+      av.tag.position.y=1.95-.36*av.P.s.crouch; holdSmoke(av,D.st.smoke);
+      // far away, one frame in six will do
+      av.lag=(av.lag||0)+dt; if((g.position.x-ME.x)**2+(g.position.z-ME.z)**2<1600||av.lag>.1){ poseFigure(av,D.st,D.want,Math.min(.1,av.lag)); av.lag=0; } } }
   // seat cushions show occupancy
   presT+=dt; if(presT>0.12){ presT=0; pushPresence(); }
   tickExtras(dt); tickLights(dt);

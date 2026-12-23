@@ -142,32 +142,17 @@ const capUI=(()=>{ const css=document.createElement('style'); css.textContent=`
 addEventListener('keydown',e=>{ if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT'||e.repeat) return; const k=e.key.toLowerCase();
   if(k==='g'){ e.preventDefault(); capUI.toggleEmotes(); }
   if(myEmote&&['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright',' '].includes(k)){ myEmote=null; pushPresence(); capUI.sync(); } });
-// arm targets for each gesture (shoulder pivots: x forward, z out to the side), and how the body leans
-function emotePose(id,t,F){ const A=F.userData.arms, B=F.userData.armBase, R=F.userData.baseRot; if(!A) return;
-  let L={x:B[0].x,z:B[0].z}, Rt={x:B[1].x,z:B[1].z}, lean=0, done=false;
-  if(id==='bow'){ L={x:1.25,z:-.45}; Rt={x:1.25,z:.45}; const k=t<.6?t/.6:t<1.6?1:t<2.4?1-(t-1.6)/.8:0; lean=.28*Math.sin(Math.min(1,k)*Math.PI/2)*(t<2.4?1:0); if(t>3.2) done=true; }
-  else if(id==='behind'){ L={x:-.42,z:.32*-1}; Rt={x:-.42,z:.32}; }
-  else if(id==='think'){ Rt={x:2.3,z:.42}; L={x:1.0,z:-.55}; lean=.04; }
-  else if(id==='clap'){ const c=Math.sin(t*14); L={x:1.15,z:-.32-.12*c}; Rt={x:1.15,z:.32+.12*c}; if(t>3) done=true; }
-  const k=.25; A[0].rotation.x+=(L.x-A[0].rotation.x)*k; A[0].rotation.z+=(L.z-A[0].rotation.z)*k; A[1].rotation.x+=(Rt.x-A[1].rotation.x)*k; A[1].rotation.z+=(Rt.z-A[1].rotation.z)*k; F.rotation.x+=(lean-F.rotation.x)*k;
-  return done; }
-function emoteRest(F){ const A=F.userData.arms, B=F.userData.armBase, R=F.userData.baseRot; if(!A) return; const k=.2; A.forEach((a,i)=>{ a.rotation.x+=(B[i].x-a.rotation.x)*k; a.rotation.z+=(B[i].z-a.rotation.z)*k; }); F.rotation.x+=(R.x-F.rotation.x)*k; }
-ZL_ANIM.push(()=>{ const now=Date.now();
-  if(ME.av&&ME.av.fig){ if(myEmote){ if(emotePose(myEmote[0],(now-myEmote[1])/1000,ME.av.fig)){ myEmote=null; pushPresence(); } } else emoteRest(ME.av.fig); }
-  if(typeof others==='undefined') return;
-  for(const [,o] of others){ const F=o.av&&o.av.fig; if(!F) continue; const em=Array.isArray(o.p.em)?o.p.em:null, moving=(num(o.p.vx)**2+num(o.p.vz)**2)>.05;
-    if(em&&EMOTES.includes(em[0])&&!moving&&now-num(em[1])<120000){ if(o.emDone!==em[1]&&emotePose(em[0],(now-num(em[1]))/1000,F)) o.emDone=em[1]; if(o.emDone===em[1]) emoteRest(F); } else emoteRest(F); } });
+ZL_ANIM.push(()=>{ if(myEmote&&(Date.now()-myEmote[1])/1000>EMOTE_T[myEmote[0]]){ myEmote=null; pushPresence(); } });   // figure.js plays them
 
 // actions
 function doJump(){ if(ME.seat>=0||ME.jy>0||ME.jv>0) return; ME.jv=3.3; ME.jy=0.0001; playStep(); myAct=['j',Date.now()]; pushPresence(); }
 function toggleCrouch(){ if(ME.seat>=0) return; ME.crouch=!ME.crouch; pushPresence(); }
-// others: chat bubbles, jumps and crouching, every frame
+// others: chat bubbles and jumps, every frame
 function tickPeople(dt){ for(const [,o] of others){ const p=o.p||{};
     const cm=Array.isArray(p.cm)?p.cm:null; if(o.cmAt===undefined) o.cmAt=cm?cm[1]:null; else if(cm&&cm[1]!==o.cmAt){ if(typeof cm[0]==='string'){ const nm=str(p.n,12)||'訪客'; chatLine(nm,cm[0].slice(0,120),/^#[0-9a-f]{6}$/i.test(p.c)?p.c:'#888',{at:{x:o.av.g.position.x,z:o.av.g.position.z}}); showBubble(o,cm[0].slice(0,120)); } o.cmAt=cm[1]; }
     if(o.bub){ o.bubT-=dt; if(o.bubT<=0){ o.av.g.remove(o.bub); o.bub.material.map.dispose(); o.bub=null; } }
     const ac=Array.isArray(p.ac)?p.ac:null; if(o.acAt===undefined) o.acAt=ac?ac[1]:null; else if(ac&&ac[1]!==o.acAt){ if(ac[0]==='j') o.jt=0; o.acAt=ac[1]; }
     let jy=0; if(o.jt!==undefined&&o.jt<.68){ o.jt+=dt; jy=Math.max(0,Math.sin(Math.PI*Math.min(1,o.jt/.68)))*.55; }
-    const cr=p.cr===1&&num(p.s,-1)<0; o.cs=(o.cs??1)+((cr?.66:1)-(o.cs??1))*Math.min(1,dt*8); o.av.g.scale.y=o.cs; o.av.g.children.forEach(c=>{ if(c.isSprite) c.scale.y=(c===o.bub?1.2*160/512:.26)/o.cs; });
     const fx=Array.isArray(p.fx)?p.fx:null; if(o.fxAt===undefined) o.fxAt=fx?fx[1]:null; else if(fx&&fx[1]!==o.fxAt){ o.fxAt=fx[1]; if(typeof fx[0]==='string'&&Date.now()-fx[1]<15000){ showBubble(o,fx[0].slice(0,20)); o.bubT=3.2; } }
     o.jyNow=jy; }
   if(chatUI.diag.style.display==='block'){ diagT+=dt; if(diagT>.5){ diagT=0; renderDiag(); } } }

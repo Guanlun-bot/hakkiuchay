@@ -172,7 +172,7 @@ function orderSnack(sk,via){ const now=Date.now(); const keep=(HOUSE.orders||[])
   const o={id:MY_PID.slice(0,6)+now.toString(36),sk,by:myName,t0:now,via}; hAct({orders:keep.concat([o])}); npcSay(via,npcLine(via==='xu'?'snack.okX':'snack.okC',{菜:snName(sk),分:SNKI[sk].min+2})); }
 // clearing a dish from the tea table: click it
 const SNB=new Map();
-window.__snackAct=u=>{ const o=(HOUSE.orders||[]).find(o=>o.id===u.oid); if(!o) return; const nm=snName(o.sk), s=SNKI[o.sk]; let left=SNB.has(o.id)?SNB.get(o.id):4;
+window.__snackAct=u=>{ const o=(HOUSE.orders||[]).find(o=>o.id===u.oid); if(!o||!FOOD.ready()) return; FOOD.mark(0,1,'p'); const nm=snName(o.sk), s=SNKI[o.sk]; let left=SNB.has(o.id)?SNB.get(o.id):4;
   if(left===4) toast(String(NT('snack.eat')).replace('{菜}',nm),2000);
   left--; SNB.set(o.id,left); try{ noiseBurst(.05,1600,4,.04); }catch{}
   const k=FOOD.kindOf(nm); if(s&&s.eq==='ice') k.push('cool'); if(s&&(s.eq==='pot'||s.eq==='steam')) k.push('warm'); if(left===3) setTimeout(()=>FOOD.fx(k,nm),600); else if(left>0) toast(NT('food.bited').replace('{名}',nm),1500);

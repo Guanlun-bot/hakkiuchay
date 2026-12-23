@@ -48,10 +48,10 @@
     else if(d.k==='pack'){ const b=new THREE.Mesh(new THREE.BoxGeometry(.055,.1,.035),mt); b.position.y=.05; g.add(b); }
     else { const h=d.k==='bottle'?.2:.122, r=d.k==='bottle'?.026:.03, b=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,14),mt); b.position.y=h/2; g.add(b);
       if(d.k==='bottle'){ const n=new THREE.Mesh(new THREE.CylinderGeometry(.011,.024,.05,12),mt); n.position.y=h+.025; g.add(n); } } return g; };
-  let fpB=null, fpIdx=-1, sipAt=0, sips=0; window.__cineBt=-1;
-  window.__cineDrink={take:i=>takeDrink(i),sip:()=>{ sip(); FOOD.fx(FOOD.kindOf(names()[window.__cineBt]||''),names()[window.__cineBt]||''); },put:()=>putBack(),names:()=>names(),bottleOf:i=>bottleOf(i),left:()=>sips};
+  let sips=0; window.__cineBt=-1;
+  window.__cineDrink={take:i=>takeDrink(i),sip:()=>{ if(!sip()) return; FOOD.fx(FOOD.kindOf(names()[window.__cineBt]||''),names()[window.__cineBt]||''); },put:()=>putBack(),names:()=>names(),bottleOf:i=>bottleOf(i),left:()=>sips};
   function takeDrink(i){ window.__cineBt=i; sips=5; try{ pushPresence(); }catch{} toast(NT('cine.take',0)+'《'+(names()[i]||'')+'》',3000); refresh(); }
-  function sip(){ if(window.__cineBt<0) return; sipAt=performance.now(); if(--sips<=0){ setTimeout(()=>{ window.__cineBt=-1; try{ pushPresence(); }catch{} toast(NT('cine.take',1),2500); refresh(); },1400); } }
+  function sip(){ if(window.__cineBt<0||!FOOD.ready(2)) return; FOOD.mark(sips-1,5,'b'); if(--sips<=0){ setTimeout(()=>{ window.__cineBt=-1; try{ pushPresence(); }catch{} toast(NT('cine.take',1),2500); refresh(); },1900); } return true; }
   function putBack(){ window.__cineBt=-1; try{ pushPresence(); }catch{} refresh(); }
   // ---- the main loop
   let corrAt=0; const tmpC=new THREE.Color(), cur={cove:new THREE.Color(0xffd9b0),ci:1,sc:1,pt:1,st:0,amb:0};
@@ -93,10 +93,6 @@
       else if(Ls.setPosition){ Ls.setPosition(cp.x,cp.y,cp.z); Ls.setOrientation(fw.x,fw.y,fw.z,0,1,0); } }
     else vid.volume=Math.min(1,g);
     if(ac&&ac.state!=='running'&&L.want&&now-(R.acWarn||0)>15000){ R.acWarn=now; toast(NT('cine.tap'),5000); }
-    // the bottle: in my hand, and in the hands of others who hold one
-    const bi=window.__cineBt; if(bi!==fpIdx){ if(fpB){ fpB.parent&&fpB.parent.remove(fpB); fpB=null; } fpIdx=bi; if(bi>=0){ fpB=bottleOf(bi); fpB.position.set(0,.0,-.06); fpB.rotation.x=-.2; fpHands.rh.add(fpB); } }
-    if(fpB){ const a=(now-sipAt)/1400; R.sipT=a>=0&&a<1?Math.sin(a*Math.PI):0; }
-    for(const [,o] of others){ const want=o.p&&o.p.bt>=0?o.p.bt|0:-1; if(o.av.btI!==want){ if(o.av.bt){ o.av.g.remove(o.av.bt); o.av.bt=null; } o.av.btI=want; if(want>=0){ o.av.bt=bottleOf(want); o.av.bt.position.set(.24,.86,-.1); o.av.g.add(o.av.bt); } } }
     // the in-room panel
     if(hud){ const on=inRoom&&VIEW.mode==='walk'; if(hud.on!==on){ hud.on=on; hud.el.style.display=on?'block':'none'; } if(on&&now-hud.t>300){ hud.t=now; hudSync(); } }
     if(PANEL.el&&now-PANEL.t>250){ PANEL.t=now; tickPanel(); } if(fsBar&&L.fs&&now-PANEL.ft>250){ PANEL.ft=now; tickFs(); } });

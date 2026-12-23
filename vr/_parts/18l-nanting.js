@@ -68,7 +68,7 @@ const HERB={};
     OB(x-.29,x+.29,zc-.41,zc+.41); }
   /* ---- 南管: the 上四管 and the clapper, five chairs in a horseshoe, its mouth to the family's seats so that the master of the house and the clapper look at one another. The singer with the 拍板 sits at the back in the middle;
      on the singer's right 琵琶 then 三弦, on the left 洞簫 then 二弦. Each instrument rests on its player's chair */
-  const DH=.15;                                                // the height of the 南管's low dais
+  const DH=.34;                                                // the height of the 南管's little stage
   function chair(x,z,yaw){ const g=grp(x,z,yaw,DH), S=.47;
     B(.52,.035,.45,ky,0,S,0,g); B(.46,.03,.39,linen,0,S+.03,.005,g);
     for(const e of [-1,1]){ B(.036,S,.036,kyV,e*.235,S/2,.2,g); B(.02,.05,.38,ky,e*.235,S-.05,0,g); B(.022,.022,.38,ky,e*.235,.17,0,g);
@@ -78,11 +78,24 @@ const HERB={};
     const sp=new THREE.Mesh(new THREE.BoxGeometry(.16,.55,.014,1,8,1),kyV), P=sp.geometry.attributes.position; for(let i=0;i<P.count;i++){ const q=P.getY(i)/.55+.5; P.setZ(i,P.getZ(i)-.2-.075*q*q); } sp.geometry.computeVertexNormals(); sp.position.y=S+.295; g.add(sh(sp));   // the splat, following the back
     OB(x-.27,x+.27,z-.25,z+.25); }
   const CX=6.97, CZ=12.77;
-  // the dais: one low step of boards on a dark plinth, from the wall to just before the front chairs; the altar table by the side wall is reached from it
-  { const x0=X0+.02, x1=8.3, hw=1.5, n=8, w=(x1-x0)/n; B(x1-x0-.06,DH-.03,hw*2-.12,dark,(x0+x1)/2-.03,(DH-.03)/2,CZ);
-    for(let i=0;i<n;i++) B(w-.004,.03,hw*2,kyV,x0+(i+.5)*w,DH-.015,CZ);
-    B(.03,.045,hw*2+.03,kyV,x1+.005,DH-.022,CZ); for(const e of [-1,1]) B(x1-x0+.02,.045,.03,ky,(x0+x1)/2+.01,DH-.022,CZ+e*(hw+.005));
-    DAIS.push({x0,x1:x1+.02,z0:CZ-hw-.02,z1:CZ+hw+.02,h:DH}); }
+  // the stage: a deck of boards two steps high, its front framed into five lacquered panels with one worn gold line in each, a broad step in the middle, and a low rail
+  // down the two sides between short posts. Nothing overhead: the 御前清客 and the society's silks behind are all the backdrop it needs
+  { const x0=X0+.02, x1=8.34, hw=1.5, n=8, w=(x1-x0)/n, xm=(x0+x1)/2, T=.035, SW=1.16, SD=.32, SH=DH/2;
+    B(x1-x0-.1,DH-T,hw*2-.1,dark,xm-.05,(DH-T)/2,CZ); for(let i=0;i<n;i++) B(w-.004,T,hw*2,kyV,x0+(i+.5)*w,DH-T/2,CZ);
+    B(.045,.05,hw*2+.07,kyV,x1+.01,DH-.025,CZ); for(const e of [-1,1]) B(x1-x0+.03,.05,.045,ky,xm+.015,DH-.025,CZ+e*(hw+.012));      // the edge moulding
+    // the skirt, seen from the family's seats and from the two sides
+    const pan=(a)=>{ const W=Math.round(256*a), t=ctex(W,256,(q,w,h)=>{ q.fillStyle='#5a2118'; q.fillRect(0,0,w,h); const R=rnd(17); for(let k=0;k<500;k++){ q.fillStyle=`rgba(${R()<.5?'20,6,4':'150,70,44'},.12)`; q.fillRect(R()*w,R()*h,2+R()*26,1.5); }
+      q.strokeStyle='#a98140'; q.lineWidth=5; const m=34, c=26; q.beginPath(); q.moveTo(m+c,m); q.lineTo(w-m-c,m); q.quadraticCurveTo(w-m-c,m+c,w-m,m+c); q.lineTo(w-m,h-m-c); q.quadraticCurveTo(w-m-c,h-m-c,w-m-c,h-m); q.lineTo(m+c,h-m); q.quadraticCurveTo(m+c,h-m-c,m,h-m-c); q.lineTo(m,m+c); q.quadraticCurveTo(m+c,m+c,m+c,m); q.stroke(); }); return new THREE.MeshStandardMaterial({map:t,roughness:.6}); };
+    const skirt=(g,W,k)=>{ const h=DH-.05, u=W/k, mt=pan((u-.05)/(h-.09)); B(W,.05,.03,ky,0,.025,0,g); B(W,.035,.03,ky,0,h-.0175,0,g); for(let i=0;i<=k;i++) B(.05,h-.08,.028,kyV,-W/2+.025+i*(W-.05)/k,.05+(h-.085)/2,0,g);
+      for(let i=0;i<k;i++){ const o=new THREE.Mesh(new THREE.PlaneGeometry(u-.05,h-.085),mt); o.position.set(-W/2+u*(i+.5),.05+(h-.085)/2,.002); o.receiveShadow=true; g.add(o); } };
+    skirt(grp(x1-.025,CZ,Math.PI/2),hw*2-.04,5); for(const e of [-1,1]) skirt(grp(xm-.02,CZ+e*(hw-.03),e>0?0:Math.PI),x1-x0-.06,4);
+    // the step
+    B(SD-.02,SH-.03,SW-.06,dark,x1+SD/2-.01,(SH-.03)/2,CZ); B(SD+.02,.032,SW,kyV,x1+SD/2,SH-.016,CZ);
+    // posts and side rails, knee-high above the boards
+    const RH=.36, xb=6.5, bud=[[0,0],[.03,0],[.034,.012],[.022,.024],[.034,.05],[.03,.075],[.012,.098],[0,.106]];
+    for(const e of [-1,1]){ const z=CZ+e*(hw-.045), a=x1-.045; for(const x of [xb,(xb+a)/2,a]){ B(.055,RH,.055,kyV,x,DH+RH/2,z); L(bud,ky,x,DH+RH,z,scene,20); }
+      B(a-xb,.035,.04,ky,(a+xb)/2,DH+RH-.05,z); B(a-xb,.025,.028,ky,(a+xb)/2,DH+.075,z); for(let i=1;i<14;i++) if(i!==7) C(.009,.009,RH-.13,ky,xb+(a-xb)*i/14,DH+.08+(RH-.13)/2,z,scene,8); OB(xb-.03,a+.03,z-.03,z+.03); }
+    DAIS.push({x0,x1:x1+.02,z0:CZ-hw-.02,z1:CZ+hw+.02,h:DH},{x0:x1,x1:x1+SD+.02,z0:CZ-SW/2,z1:CZ+SW/2,h:SH}); }
   { const O=grp(CX,CZ,Math.PI/2,DH), snd=m(0xd6ae72,.55), rosew=m(0x4a261b,.35), bone=m(0xe6dcc4,.4), silk=m(0xe9e0c6,.6), bam=m(0xb98d4c,.45), node=m(0x8a6432,.5), snake=ctex(128,128,(q,w,h)=>{ q.fillStyle='#8d8468'; q.fillRect(0,0,w,h); for(let j=0;j<9;j++) for(let i=0;i<9;i++){ const x=i*16+(j%2)*8, y=j*16, k=Math.hypot(x-64,y-64)<34; q.fillStyle=k?'#3a3224':(i+j)%3?'#6f664c':'#a89e80'; q.beginPath(); q.moveTo(x,y-8); q.lineTo(x+7,y); q.lineTo(x,y+8); q.lineTo(x-7,y); q.fill(); } });
     // a seat at (x,z) in the horseshoe, turned by yaw; returns a group standing on the cushion, leaning into the back
     const seat=(x,z,yaw,lean=-.2)=>{ chair(CX+z,CZ-x,yaw+Math.PI/2); const g=grp(x,z,yaw,.517,O); const t=grp(0,-.06,0,0,g); t.rotation.x=lean; return t; };
@@ -122,7 +135,7 @@ const HERB={};
     // a hanging cloth with a slight fall of folds
     const cloth=(w,h,mt,x,y,z,g,wv=.008,seg=26)=>{ const ge=new THREE.PlaneGeometry(w,h,seg,4), P=ge.attributes.position; for(let i=0;i<P.count;i++) P.setZ(i,Math.sin(P.getX(i)/w*17)*wv*(.55-P.getY(i)/h)); ge.computeVertexNormals(); const o=new THREE.Mesh(ge,mt); o.position.set(x,y,z); g.add(sh(o)); return o; };
     // 御前清客, read from the right
-    { const g=grp(X0+.012,CZ,Math.PI/2,.1), W=1.42, H=.8, t=lettered(1420,800,q=>{ silk(q,0,0,1420,800,'#5e3a44',3,1.1); q.fillStyle='#c39a4a'; q.fillRect(0,0,1420,34); silk(q,92,92,1236,616,'#a04228',9,1.1); { const v=q.createLinearGradient(0,220,0,580); v.addColorStop(0,'rgba(150,60,36,0)'); v.addColorStop(.3,'rgba(150,60,36,.62)'); v.addColorStop(.7,'rgba(150,60,36,.62)'); v.addColorStop(1,'rgba(150,60,36,0)'); q.fillStyle=v; q.fillRect(108,200,1204,400); } q.strokeStyle='#d0a955'; q.lineWidth=9; q.strokeRect(92,92,1236,616); q.lineWidth=3; q.strokeRect(108,108,1204,584); [...NT('nt.banner',0)].slice(0,4).reverse().forEach((ch,i)=>ink(q,ch,262+i*299,400,246)); },NT('nt.banner',0));
+    { const g=grp(X0+.012,CZ,Math.PI/2,.22), W=1.42, H=.8, t=lettered(1420,800,q=>{ silk(q,0,0,1420,800,'#5e3a44',3,1.1); q.fillStyle='#c39a4a'; q.fillRect(0,0,1420,34); silk(q,92,92,1236,616,'#a04228',9,1.1); { const v=q.createLinearGradient(0,220,0,580); v.addColorStop(0,'rgba(150,60,36,0)'); v.addColorStop(.3,'rgba(150,60,36,.62)'); v.addColorStop(.7,'rgba(150,60,36,.62)'); v.addColorStop(1,'rgba(150,60,36,0)'); q.fillStyle=v; q.fillRect(108,200,1204,400); } q.strokeStyle='#d0a955'; q.lineWidth=9; q.strokeRect(92,92,1236,616); q.lineWidth=3; q.strokeRect(108,108,1204,584); [...NT('nt.banner',0)].slice(0,4).reverse().forEach((ch,i)=>ink(q,ch,262+i*299,400,246)); },NT('nt.banner',0));
       cloth(W,H,cl(t),0,2.32,.045,g); cloth(W,.13,fr(9),0,2.32-H/2-.06,.05,g); const r=C(.012,.012,W+.12,pole,0,2.32+H/2,.04,g,10); r.rotation.z=Math.PI/2; for(const e of [-1,1]) L([[0,-.03],[.018,-.015],[.02,0],[.018,.015],[0,.03]],YEL,e*(W/2+.07),2.32+H/2,.04,g,12); }
     const stand=(q,h)=>{ L([[0,0],[.19,0],[.2,.02],[.17,.045],[.06,.06],[.035,.11],[.022,.14],[0,.14]],pole,0,0,0,q,28); C(.0135,.017,h,pole,0,h/2+.05,0,q,12); L([[0,0],[.022,.005],[.03,.03],[.016,.055],[.02,.07],[.008,.1],[0,.16]],brass,0,h+.04,0,q,16); };
     // the flag: a cross-bar draped in red, a valance with the beast's face, and the society's name down the middle
@@ -420,7 +433,7 @@ const HERB={};
     sit('ntbench','nt.bench',10.58,6.85,-Math.PI/2,[10.15,6.85],.4,.52,.8);
     const N=(t,w,h,d,x,y,z)=>hit(w,h,d,x,y,z,{type:t});
     N('ntchest',2.7,1.4,.52,7.17,.72,Z0+.28); N('nttea',2.7,.5,.32,7.17,1.67,Z0+.2); N('ntcounter',2.66,.3,.5,7.17,1.02,Z0+.012+1.392+.27);
-    N('ntnanguan',1.9,1.05,2.3,CX,.55+DH,CZ); N('ntbanner',.06,.95,1.5,X0+.06,2.38,CZ); N('ntsoc',.2,1.6,.74,6.12,1.85+DH,CZ+1.12); N('ntsoc',.56,1.5,.56,6.13,1.85+DH,CZ-1.14);
+    N('ntnanguan',1.9,1.05,2.3,CX,.55+DH,CZ); N('ntbanner',.06,.95,1.5,X0+.06,2.5,CZ); N('ntsoc',.2,1.6,.74,6.12,1.85+DH,CZ+1.12); N('ntsoc',.56,1.5,.56,6.13,1.85+DH,CZ-1.14);
     N('ntmen',2.4,.9,.16,7.17,2.55,Z0+.09); N('ntwomen',2.4,.9,.16,7.17,2.55,Z1-.09); N('ntraft',2.5,.6,.44,NX,1.12,Z1-.28); N('ntmap',1.4,.95,.06,SX,1.95,Z1-.05); N('ntpole',.4,2.9,.16,SX-1.39,1.5,Z1-.1); N('ntpole',.36,.6,.12,SX+1.02,1.9,Z1-.08);
     N('ntcoat',.2,1.75,.9,X1-.12,2.2,12.77); N('nttools',.12,1.3,1.6,X1-.08,2.35,6.85); N('ntpiano',1.9,1.0,1.5,11.93,.52,6.85); N('ntink',2.2,1.0,.06,SX-.1,2.12,Z0+.05); N('ntalbum',.6,.12,.84,11.84,.48,12.77); N('ntoven',.76,1.52,.76,8.2,.8,17.6); }
 }

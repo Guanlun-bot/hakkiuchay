@@ -231,7 +231,7 @@
     /* ---- 池中一座山（參考齋主給的山水盆照片）：深色的石頭被青苔包住，頂面和凸面綠、垂直面露出黑石、碰水的地方濕暗；石上有山洞，水從主峰的山洞流出來。
        山在池子中間偏後偏南廳，一側高而密（主峰、次峰、配峰），往前、往東（面向中軸與過廳）一級級低下來入水，正面和東面空出一片開闊的水。
        石上長滿植物，但有主次：蕨、文竹狀的細葉、六月雪（白花）、一株青楓（隨月份轉色）、一株懸崖松、一棵真柏，薜荔從石壁垂下來；峰頂只有青苔。 */
-    const BACK=(m=>m&&'abcdef'.includes(m)?m:'')(new URLSearchParams(location.search).get('rock')||''), VIET=BACK>='d';
+    const BACK=(m=>m&&'abcdefgh'.includes(m)?m:'')(new URLSearchParams(location.search).get('rock')||''), VIET=BACK>='d';
     const IS=VIET?{x:15.92,z:14.05,rx:.8,rz:.6}:{x:16.25,z:13.65,rx:.85,rz:.6};           // the island (an ellipse); the koi keep out of it
     const ISLES=VIET?[IS,{x:17.32,z:13.95,rx:.28,rz:.32},{x:15.6,z:12.7,rx:.38,rz:.24},{x:17,z:12.78,rx:.08,rz:.08}]:[IS];
     const inIsland=(x,z,m=0)=>ISLES.some(I=>((x-I.x)/(I.rx+m))**2+((z-I.z)/(I.rz+m))**2<1);
@@ -457,9 +457,9 @@
         for(const [x,z,h] of [[14.44,12.85,1.35],[14.48,13.9,1.65],[14.6,15.1,1.9]]) bamboo(x,z,h,9,.1,.38,'mid',.15,[.08,0]);
         for(const [z,s] of [[12.05,.24],[12.5,.3],[12.95,.27],[13.5,.34],[14.1,.29],[14.65,.34]]) shrub(14.5,z,s,z*10%2<1?0x35592c:0x476f35);
       }
-      if(kind==='e'){
+      if('egh'.includes(kind)){
         // 修剪過的樹籬（順化老宅的茶樹籬）：一道 L 型、平頂、顏色單純的深綠，不用散開的葉子
-        const HH=1.62, hedgeTex=ctex(256,256,(g,w,h)=>{ g.fillStyle='#2c4526'; g.fillRect(0,0,w,h); const Rr=(k=>()=>(k=(k*48271)%2147483647)/2147483647)(47);
+        const HH=kind==='e'?1.62:1.38, hedgeTex=ctex(256,256,(g,w,h)=>{ g.fillStyle='#2c4526'; g.fillRect(0,0,w,h); const Rr=(k=>()=>(k=(k*48271)%2147483647)/2147483647)(47);
           for(let k=0;k<2600;k++){ const c=Rr(); g.save(); g.translate(Rr()*w,Rr()*h); g.rotate(Rr()*6.28); g.fillStyle=c<.4?'#24391f':c<.8?'#34502b':'#406033'; g.beginPath(); g.ellipse(0,0,2.2+Rr()*1.6,4.5+Rr()*3,0,0,7); g.fill(); g.restore(); } });
         const hm=std(hedgeTex,1,1,{roughness:1}), run=(x0,x1,z0,z1)=>{ const w=x1-x0, d=z1-z0, g=new THREE.BoxGeometry(w,HH,d,Math.ceil(w/.09),18,Math.ceil(d/.09)), a=g.attributes.position, n=g.attributes.normal, uv=g.attributes.uv;
           for(let i=0;i<a.count;i++){ let x=a.getX(i), y=a.getY(i), z=a.getZ(i); const nx=n.getX(i), ny=n.getY(i), wx=x+(x0+x1)/2, wz=z+(z0+z1)/2;
@@ -468,6 +468,23 @@
             const b=.012*Math.sin(wx*9+y*5)*Math.sin(wz*8-y*7)+.007*Math.sin(wx*31+y*27+wz*29); a.setXYZ(i,x+b,y+b,z+b); }
           g.computeVertexNormals(); add(new THREE.Mesh(g,hm),(x0+x1)/2,HH/2,(z0+z1)/2,tag('vgbamboo')); };
         run(14.02,14.5,11.75,15.28); run(14.5,18.2,15.17,15.29);
+        if(kind!=='e'){
+          // 疏竹：竿子直、看得到竹節，葉子只長在上半、一小簇一小簇往下垂；竿從樹籬後面立起來
+          const culmTex=ctex(256,16,(g,w,h)=>{ g.fillStyle='#8f9a4e'; g.fillRect(0,0,w,h); for(let i=0;i<9;i++){ const x=i*w/9; g.fillStyle='#d9d8b0'; g.fillRect(x,0,3,h); g.fillStyle='#59622e'; g.fillRect(x+3,0,3,h); const gr=g.createLinearGradient(x+6,0,x+w/9,0); gr.addColorStop(0,'rgba(80,96,44,.35)'); gr.addColorStop(1,'rgba(180,176,96,.25)'); g.fillStyle=gr; g.fillRect(x+6,0,w/9-6,h); } });
+          const culm2=std(culmTex,1,1,{roughness:.5}), sprayTex=ctex(256,256,(g,w,h)=>{ g.clearRect(0,0,w,h); const Rr=(k=>()=>(k=(k*48271)%2147483647)/2147483647)(53);
+            g.strokeStyle='#7c8748'; g.lineWidth=2; g.beginPath(); g.moveTo(w/2,h); g.quadraticCurveTo(w*.52,h*.6,w*.48,h*.3); g.stroke();
+            for(let i=0;i<17;i++){ const f=i/16, y=h*(.9-.62*f), a=(i%2?1:-1)*(1.25-.95*f)+(Rr()-.5)*.25, l=h*(.3+Rr()*.1), wd=12+Rr()*4; g.save(); g.translate(w*(.5-.02*f),y); g.rotate(a); g.fillStyle=['#4f7436','#648a42','#7fa250','#5a8040'][i%4]; g.beginPath(); g.moveTo(0,0); g.quadraticCurveTo(wd,-l*.3,0,-l); g.quadraticCurveTo(-wd,-l*.3,0,0); g.fill(); g.restore(); } });
+          const spM=new THREE.MeshStandardMaterial({map:sprayTex,color:0xb9c6a2,emissive:0xb9c6a2,emissiveMap:sprayTex,emissiveIntensity:0,alphaTest:.38,side:THREE.DoubleSide,roughness:.7}); ZL_ANIM.push(()=>{ spM.emissiveIntensity=.04+.2*Math.min(1,SKY_DAY); });
+          const grove=(list)=>{ const [cx0,cz0]=list[0], g=group(cx0,0,cz0,0), cg=[], lg=[]; for(const [x,z,h,dx,dz] of list){ const c=new THREE.CatmullRomCurve3([V3(x-cx0,0,z-cz0),V3(x-cx0+dx*.1,h*.5,z-cz0+dz*.1),V3(x-cx0+dx*.4,h*.85,z-cz0+dz*.4),V3(x-cx0+dx,h,z-cz0+dz)]), r=.0145+rnd()*.006;
+              const tg=new THREE.TubeGeometry(c,16,r,7,false); cg.push(tg);
+              const nodes=9; for(let k=0;k<nodes;k++){ const f=.64+.36*k/(nodes-1), p=c.getPointAt(Math.min(1,f)), m=k>nodes-4?3:2, yaw0=k*2.4+rnd(); for(let q=0;q<m;q++){ const s=(.36+rnd()*.14)*(1.1-.35*(f-.5)), yaw=yaw0+q*2.6+rnd()*.5, reach=.05+rnd()*.12, gg=new THREE.PlaneGeometry(s*.9,s,2,3), pa=gg.attributes.position;
+                  gg.translate(0,s*.5,0); for(let v=0;v<pa.count;v++){ const t2=pa.getY(v)/s; pa.setZ(v,-s*.42*t2*t2-Math.abs(pa.getX(v))*.25); } gg.rotateX(-(1.0+rnd()*.75)); gg.translate(0,0,-reach); gg.rotateY(yaw); gg.computeVertexNormals(); gg.translate(p.x,p.y+.02,p.z);
+                  const na=gg.attributes.normal; for(let v=0;v<na.count;v++){ const nn=V3(na.getX(v),na.getY(v),na.getZ(v)); if(nn.y<0) nn.negate(); nn.lerp(V3(0,1,0),.4).normalize(); na.setXYZ(v,nn.x,nn.y,nn.z); } lg.push(gg); } } }
+            bakeGeos(cg,culm2,g); bakeGeos(lg,spM,g); g.children.forEach(m=>{ m.userData=tag('vgbamboo'); pickables.push(m); }); sway(g,.01); };
+          // 主叢在右（靠南廳牆），竿子高低錯開、往池面微彎；左邊只留三竿呼應
+          grove([[14.1,13.25,2.95,.3,-.05],[14.14,13.02,2.7,.26,-.16],[14.1,13.5,2.75,.24,.1],[14.18,12.8,2.35,.24,-.2],[14.12,13.72,2.4,.2,.14],[14.2,13.14,2.2,.34,.04],[14.1,12.62,2.05,.14,-.2]]);
+          if(kind==='h') grove([[16.95,15.22,2.5,.08,-.26],[17.14,15.22,2.15,.18,-.22],[16.78,15.22,2.25,-.1,-.2]]);
+        }
       }
       if(kind==='f'){
         // 素牆：越南宅院的屏風牆（bình phong）簡化成一道 L 型的舊石灰牆，紅瓦色壓頂，牆前不種東西

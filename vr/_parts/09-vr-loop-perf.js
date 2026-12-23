@@ -42,6 +42,7 @@ function step(dt){
   { const show3P=VIEW.mode==='walk'&&VIEW.thirdPerson, av=ME.av; av.g.visible=show3P;
     if(show3P){ const s=ME.seat>=0?SEATS[ME.seat]:null, pl=s&&seatPlace(s), D=myDoing(); D.st.punch=punchAnimTimer>0?punchAnimTimer/.22:0;
       av.g.position.set(pl?pl.x:ME.x,(pl?pl.y:ME.fly?ME.fy-1.6:floorY(ME.x,ME.z))+(ME.jy||0),pl?pl.z:ME.z); av.g.rotation.y=pl?pl.yaw:ME.yaw;
+      poseLie(av,s);
       if(av.reach){ av.g.updateMatrixWorld(); D.st.grab=av.g.worldToLocal(av.reach.getWorldPosition(new THREE.Vector3())); }
       holdSmoke(av,D.st.smoke); poseFigure(av,D.st,D.want,dt); } }
   marker.material.opacity=Math.max(0,marker.material.opacity-dt*1.2);
@@ -107,6 +108,7 @@ function step(dt){
       const sp=p.sp&&typeof p.sp==='object'?p.sp:null, sip=since('sipK',sp?num(sp.a):0), bi=Array.isArray(p.bi)?p.bi:null, bt=since('biK',bi?num(bi[2]):0), em=Array.isArray(p.em)?p.em:null, st0=s>=0&&!(o.fallenTimer>0)?SEATS[s]:null;
       const D=doing({vx:o.wx,vz:o.wz,yaw:g.rotation.y,seat:st0?s:-1,jy:o.jyNow,fly:num(p.fy)>0,crouch:p.cr===1,posture:cleanLook(p.av).p,emote:em&&(EMOTES.includes(em[0])||em[0]==='give')&&nowEpoch-num(em[1])<120000?[em[0],(nowEpoch-num(em[1]))/1000]:null,
         smoke:num(p.sm)>0?[(nowEpoch-num(p.sm))/1000,SMOKE_TYPES.includes(p.sk)?p.sk:'cig']:null,dk:num(p.dk,-1),sn:num(p.sn,-1),bt:num(p.bt,-1),sip,bi:bi?[num(bi[0]),num(bi[1],1),bt,str(bi[3],1)]:null});
+      poseLie(o.av,st0);
       const av=o.av, sn=num(p.sn,-1), rest=!!D.spot&&D.spot[0]>0, ty=rest?D.spot[1]-y:0, inHand=k=>D.want.some(w=>w.key.startsWith(k));
       av.cup.visible=rest&&num(p.dk,-1)>=0&&!!DRINKS[p.dk]&&!inHand('cup'); if(av.cup.visible) av.cup.position.set(.2,ty-.045,-D.spot[0]+.06);
       if(av.snI!==sn){ av.snI=sn; g.remove(av.snack); av.snack=snackMesh(SNACKS[sn]?sn:-1); g.add(av.snack); } av.snack.visible=rest&&!inHand('sn'); if(av.snack.visible) av.snack.position.set(-.2,ty-.04,-D.spot[0]+.04);

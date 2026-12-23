@@ -12,10 +12,10 @@ function cutDoor(g,wx,wz,width=1.3,height=2.75){ g.updateMatrixWorld(true); cons
 const SIDE_ROOMS=[];
 function sideRoom(name,x0,x1,z0,z1,walls,rise){ const cx=(x0+x1)/2, cz=(z0+z1)/2, W=x1-x0, D=z1-z0;
   const fl=new THREE.Mesh(new THREE.PlaneGeometry(W,D),std(T.tile,W*1.25,D*1.25)); fl.rotation.x=-Math.PI/2; fl.position.set(cx,.002,cz); fl.userData={type:'floor'}; scene.add(fl); pickables.push(fl);
-  // walls: [axis, at, from, to, exterior?]  exterior walls get a barred window like the other outer walls
-  for(const [ax,at,a,b,ext] of walls){ const len=b-a, mid=(a+b)/2, g=new THREE.Group(); scene.add(g);
+  // walls: [axis, at, from, to, exterior?, window off centre by]; 東大房's side window is moved to its front room (z=1.3, 18j-rooms.js).  exterior walls get a barred window like the other outer walls
+  for(const [ax,at,a,b,ext,off=0] of walls){ const len=b-a, mid=(a+b)/2, g=new THREE.Group(); scene.add(g);
     if(ax==='x'){ g.position.set(at,0,mid); g.rotation.y=Math.PI/2; } else g.position.set(mid,0,at);
-    if(ext&&len>3.2){ windowBay(-len/2,len/2,0,Math.min(1.6,len-1.6),0,1.04,2.37,g); box(len,.43,.3,mBrick(len*.78,.45),0,3.475,0,g,BLOCK); }
+    if(ext&&len>3.2){ windowBay(-len/2,len/2,off,Math.min(1.6,len-1.6),0,1.04,2.37,g); box(len,.43,.3,mBrick(len*.78,.45),0,3.475,0,g,BLOCK); }
     else { box(len,.9,.3,mBrick(len,.9),0,.45,0,g,BLOCK); box(len,2.78,.3,mWhite(len/2,1.7),0,2.29,0,g,BLOCK); }
   }
   // roof: ridge along the long side, eaves flush with the walls so nothing pokes into the neighbours
@@ -31,7 +31,7 @@ const LDRY={door:{x0:27.92,x1:28.92,h:2.4,z:23.75}, yard:{x0:25.2,x1:33.8,z0:26.
   for(const s of [1,-1]){ const Z=z=>s>0?z:mirror(z), lo=(a,b)=>s>0?[a,b]:[mirror(b),mirror(a)];
     const [za,zb]=lo(-4.3,WZ), outerZ=Z(-4.15);
     // 大房 beside the 正廳
-    sideRoom(s>0?'東大房':'西大房',-14.1,-7.636,za,zb,[['x',-13.95,za,zb,true],['z',outerZ,-14.1,-7.636,true]],RISE*3.23/5.62);
+    sideRoom(s>0?'東大房':'西大房',-14.1,-7.636,za,zb,[['x',-13.95,za,zb,true,s>0?-1.206:0],['z',outerZ,-14.1,-7.636,true]],RISE*3.23/5.62);
     // 前過水 beside the 過廳: the same as the 過水 beside the 南廳, one bay (19.6 m) further south
     sideRoom(s>0?'前東過水':'前西過水',27.236,31.564,za,zb,s>0?[['z',outerZ,27.236,31.564,true]]:[['z',outerZ,27.236,LDRY.door.x0,false],['z',outerZ,LDRY.door.x1,31.564,false]],RISE*2.164/5.62);
     if(s<0){ const D=LDRY.door, w=D.x1-D.x0, cx=(D.x0+D.x1)/2; box(w,3.68-D.h,.3,mWhite(w,1),cx,(D.h+3.68)/2,outerZ,scene,BLOCK);   // the west 前過水 is the laundry: its back door

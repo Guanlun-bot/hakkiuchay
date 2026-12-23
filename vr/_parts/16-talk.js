@@ -69,7 +69,7 @@ window.__npcTalk2=id=>{ const n=NPC[id];
 const PAIRS=[['xu','chun'],['yu','chun'],['yu','xu'],['shui','li'],['shui','lai'],['huo','cai'],['cai','he'],['chun','cai'],['chun','he'],['li','he'],['xu','fu'],['xu','lai'],['fu','lai'],['fu','huo'],['lai','he']].map(([a,b])=>({a,b,next:0,i:0}));
 let pairT=0;
 ZL_ANIM.push(()=>{ const now=Date.now(); if(!window.__entered||now-pairT<1500) return; pairT=now;
-  for(const p of PAIRS){ const A=NPC[p.a], B=NPC[p.b]; if(!A||!B||now<p.next) continue; const free=n=>n.g.visible&&!n.scene&&!n.lie&&!n.look&&!n.tl&&!n.follow&&!n.gather&&!n.cineW&&performance.now()>(n.talk||0);
+  for(const p of PAIRS){ const A=NPC[p.a], B=NPC[p.b]; if(!A||!B||now<p.next||(window.__dRift&&window.__dRift(p.a,p.b))) continue; const free=n=>n.g.visible&&!n.scene&&!n.lie&&!n.look&&!n.tl&&!n.follow&&!n.gather&&!n.cineW&&performance.now()>(n.talk||0);
     if(!free(A)||!free(B)||Math.hypot(A.x-B.x,A.z-B.z)>2.6||Math.hypot(ME.x-A.x,ME.z-A.z)>9) continue;
     let k=0; for(;k<6;k++) if(NT('p.'+p.a+'_'+p.b+'.'+(((p.i+k)%6)+1),0)) break; const idx=((p.i+k)%6)+1, x=NT('p.'+p.a+'_'+p.b+'.'+idx,0); if(!x) continue; p.i=idx; p.next=now+4*60000;
     npcFace(A,B); npcFace(B,A); if(window.__dPair) window.__dPair(A,B); npcSay(p.a,String(x).replace(/\{稱呼\}/g,titleFill().稱呼)); setTimeout(()=>{ const y=NT('p.'+p.a+'_'+p.b+'.'+idx,1); if(y) npcSay(p.b,String(y).replace(/\{稱呼\}/g,titleFill().稱呼)); },3200); break; } });

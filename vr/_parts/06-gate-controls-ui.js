@@ -96,7 +96,9 @@ function applyCamera(){
     const dist=2.25, p=Math.max(-0.55,Math.min(0.85,ME.pitch));
     const camY=Math.max(0.45,ME.eye+0.42-Math.sin(p)*1.25+bob);
     const camZ=Math.max(0.9,Math.cos(p)*dist);
-    camera.position.set(0,camY,camZ);
+    // kept on my side of walls, shut doors and ceilings (20a): in at once, out again gently
+    const now=performance.now(), k=cameraReach(ME.x,ME.eye,ME.z,Math.sin(ME.yaw)*camZ,camY-ME.eye,Math.cos(ME.yaw)*camZ); ME.camK=Math.min(k,(ME.camK??k)+Math.min(.1,(now-(ME.camT||now))/1000)*2.5); ME.camT=now; ME.camD=camZ*ME.camK;
+    camera.position.set(0,ME.eye+(camY-ME.eye)*ME.camK,ME.camD);
     camera.rotation.set(p*0.65-0.12,0,0);
   } else {
     camera.position.set(0,ME.eye+bob,0); camera.rotation.set(ME.pitch,0,0);
@@ -265,6 +267,7 @@ function nameTex(name,status,color){ const w=Math.round(512), h=Math.round(150);
 
 /* ---------------- navigation ---------------- */
 const ME={x:-4.9,z:courtAxis,yaw:-Math.PI/2,pitch:-0.04,seat:-1,eye:1.6,path:[],faceTo:null,afterArrive:null,av:null};
+let MY_WAY=false;   // true while my own path is looked for: round the chairs as well (20a)
 function walkable(x,z){ if(window.__caveWalk){ const c=window.__caveWalk(x,z); if(c!==undefined) return c; }
   const inRoom = x>-7.25*roomWidthScale && x<7.2*roomWidthScale && z>-3.25 && z<3.94;
   const axisZ=z-courtAxis;
@@ -294,7 +297,7 @@ function walkable(x,z){ if(window.__caveWalk){ const c=window.__caveWalk(x,z); i
   if(inLand&&!inFore){ if(PATH_POSTS) for(const p of PATH_POSTS) if(Math.abs(x-p[0])<.26&&Math.abs(z-p[1])<.26) return false; return true; }
   for(const o of OBST) if(x>o.x0-0.22&&x<o.x1+0.22&&z>o.z0-0.22&&z<o.z1+0.22) return false;
   if(!NPC_WALK) for(const b of DOOR_BLOCKS){ const d=DOORS[b.key]; if(d&&!d.open&&x>b.x0-.12&&x<b.x1+.12&&z>b.z0-.12&&z<b.z1+.12) return false; }
-  return true; }
+  return !(MY_WAY&&bodyIn(x,z)); }
 const ZONE_DIR={S:[0,-1],N:[0,1],W:[-1,0],E:[1,0]};
 function zoneOf(p){ const dx=p.x, dz=p.z-courtAxis, ax=Math.abs(dx), az=Math.abs(dz);
   if(p.x>13.95||(p.x>12.2&&az>5.2)) return 'F';
@@ -337,6 +340,7 @@ function route(a,b){ if(window.__stnRoute){ const sr=window.__stnRoute(a,b); if(
     if(clearLine(from,to,.2)){ out.push(to); continue; }
     // a path that keeps a body's width from walls and furniture; failing that one that just fits; failing that the straight line
     GRID_CLR=.2; let path=gridPath(from,to); GRID_CLR=0; if(!path&&clearLine(from,to)){ out.push(to); continue; } if(!path) path=gridPath(from,to);
+    if(!path&&MY_WAY){ MY_WAY=false; path=gridPath(from,to); MY_WAY=true; }
     if(path) out.push(...path); else out.push(to); }
   return out.slice(1); }
 function standUp(){ if(ME.seat<0) return; const s=SEATS[ME.seat]; ME.seat=-1; const back=seatApproach(s);
@@ -345,7 +349,7 @@ function standUp(){ if(ME.seat<0) return; const s=SEATS[ME.seat]; ME.seat=-1; co
     if(best){ ME.x=best.x; ME.z=best.z; } } $('#timer').classList.add('hide'); setFocus('',0); pushPresence(); }
 function goTo(x,z,{faceTo=null,after=null}={}){ if(ME.seat>=0) standUp(); if(!walkable(x,z)){ // nudge toward nearest walkable
     let best=null; for(let r=0.2;r<1.6&&!best;r+=0.2) for(let a=0;a<6.28;a+=0.4){ const xx=x+Math.cos(a)*r, zz=z+Math.sin(a)*r; if(walkable(xx,zz)){best={x:xx,z:zz};break;} } if(!best) return; x=best.x; z=best.z; }
-  ME.path=route({x:ME.x,z:ME.z},{x,z}); ME.faceTo=faceTo; ME.afterArrive=after; }
+  MY_WAY=true; try{ ME.path=route({x:ME.x,z:ME.z},{x,z}); } finally{ MY_WAY=false; } ME.faceTo=faceTo; ME.afterArrive=after; }
 function sit(si){ const s=SEATS[si]; if(occupied(si)&&!(window.__npcYield&&window.__npcYield(si))){ toast('這個位子有人坐了'); return; }
   const approach=seatApproach(s);
   goTo(approach.x,approach.z,{after:()=>{ ME.seat=si; const P=seatPlace(s); ME.x=P.x; ME.z=P.z; ME.yaw=s.yaw; ME.pitch=SEAT_KIND[s.kind].pitch; setTimerButtons(s.kind); $('#timer').classList.remove('hide'); updateTimerUI(); pushPresence();

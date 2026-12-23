@@ -436,13 +436,13 @@ const SEAT_KIND={
   tea:   {eye:1.1, pitch:-.15,front:false,sink:-.42,label:'小憩',hello:'在知了間坐下。到吧檯點杯咖啡吧。',status:()=>'在知了間'},
   yard:  {eye:1.1, pitch:0,   front:true, sink:-.42,label:'乘涼',hello:'在大樹跤坐一下。',status:()=>'在大樹跤乘涼'},
   irori: {eye:1.0, pitch:-.35,front:false,sink:-.65,label:'圍爐',hello:'在囲炉裏邊坐下。點鐵壺或蓋碗，泡一碗茶。',status:()=>'圍爐坐著'+teaStatus('irori')},
-  kotatsu:{eye:1.0,pitch:-.18,front:false,sink:-.65,get label(){ return NT('kotatsu.seat',0); },get hello(){ return NT('kotatsu.hello',0); },status:()=>NT('kotatsu.seat',1)},
+  kotatsu:{eye:1.0,pitch:-.18,front:false,sink:-.65,fz:0,tuck:1,get label(){ return NT('kotatsu.seat',0); },get hello(){ return NT('kotatsu.hello',0); },status:()=>NT('kotatsu.seat',1)},
   gongfu:{eye:1.06,pitch:-.42,front:false,sink:-.52,label:'食茶',hello:'在茶席坐下。點紅泥小爐或孟臣罐，起炭泡一泡工夫茶。',status:()=>'在知了間食茶'+teaStatus('gongfu')},
   taishi:{eye:1.18,pitch:-.08,front:true, sink:-.38,label:'小坐',hello:'在太師椅坐下。',status:()=>'在明間坐著'},
   luohan:{eye:1.12,pitch:-.1, front:true, sink:-.42,label:'小憩',hello:'在羅漢床上坐下。牆上的月琴和殼仔弦可以點來調弦。',status:()=>'在羅漢床上'},
   modern:{eye:1.15,pitch:-.3, front:false,sink:-.42,label:'品茗',hello:'在當代茶席坐下。點提梁壺或紫砂壺，點爐泡一壺茶。',status:()=>'在當代茶席'+teaStatus('modern')},
-  bath:  {eye:.9,  pitch:-.05,front:true, sink:-.62,fz:.04,label:'泡湯',hello:'泡進檜木浴缸。',status:()=>'在浴室'},
-  wstool:{eye:.9,  pitch:-.15,front:true, sink:-.62,fz:.04,label:'洗身',hello:'坐下洗身。',status:()=>'在浴室'},
+  bath:  {eye:.9,  pitch:-.05,front:true, sink:-.62,fz:.14,label:'泡湯',hello:'泡進檜木浴缸。',status:()=>'在浴室'},
+  wstool:{eye:.9,  pitch:-.15,front:true, sink:-.62,fz:-.05,stool:1,label:'洗身',hello:'坐下洗身。',status:()=>'在浴室'},
   sauna: {eye:1.14,pitch:-.05,front:true, sink:-.40,label:'烤箱',hello:'在烤箱坐下。',status:()=>'在浴室'},
   sauna2:{eye:1.59,pitch:-.12,front:true, sink:.05,label:'烤箱',hello:'在烤箱上層坐下。',status:()=>'在浴室'},
   wc:    {eye:1.1, pitch:-.05,front:true, sink:-.42,label:'如廁',hello:'坐下了，門已關上。',status:()=>'在廁所'},
@@ -452,8 +452,40 @@ const SEAT_KIND={
 function deskNo(i){ let n=0; for(let k=0;k<=i;k++) if(SEATS[k].kind==='desk'&&!SEATS[k].name) n++; return n; }
 function seatLabel(i){ const s=SEATS[i]; if(s.name) return s.name; return s.kind==='desk'?'第'+cnNum(deskNo(i))+'席':({lounge:'閱讀角',bench:'講堂長凳',zen:'禪堂蒲團',tea:'知了間',yard:'大樹跤石椅',irori:'囲炉裏',gongfu:'茶席',qin:'琴凳',modern:'當代茶席',luohan:'羅漢床',taishi:'太師椅',dine:'飯桌',wc:'馬桶',bath:'浴缸',wstool:'洗身',sauna:'烤箱',sauna2:'烤箱'})[s.kind]; }
 // stand up / sit down on the side you can reach: behind a desk chair, in front of a sofa or cushion
-// where a seated figure goes: its seat, moved forward 12 cm (6 on low seats) along the way it faces, and lifted 3 cm
-function seatPlace(s){ const k=SEAT_KIND[s.kind]||{}, low=(k.sink??-.42)<=-.6, f=k.fz??(low?.06:.12); return {x:s.x-Math.sin(s.yaw)*f, z:s.z-Math.cos(s.yaw)*f, y:(k.sink??-.42)+(k.lift??(low?.02:.03)), yaw:s.yaw, low, sink:(k.sink??-.42)+(k.lift??(low?.02:.03))}; }
+/* where a seated figure goes: its seat, moved forward 12 cm (6 on low seats) along the way it faces, at the height that was
+   measured there. fitSeats() runs once, after everything is built and before the merging (20-blinds.js): it looks down on
+   every seat for the top of the cushion, the floor in front of it and the table over the knees, so a chair of any height is
+   sat on and not in, with the feet on the floor and the hands on the table. A seat it finds nothing under keeps its kind's `sink`. */
+const HIP=.808;   // the figure's underside when seated, from its own zero (figure.js)
+function seatPlace(s){ const k=SEAT_KIND[s.kind]||{}, F=s.fit, low=F?F.low:(k.sink??-.42)<=-.6, f=k.fz??(low?.06:.12), y=F?F.top-HIP+(k.up||0):(k.sink??-.42)+(k.lift??(low?.02:.03)); return {x:s.x-Math.sin(s.yaw)*f, z:s.z-Math.cos(s.yaw)*f, y, yaw:s.yaw, low, sink:y}; }
+// for figure.js, in the figure's own heights: the floor under the feet, the table's top and underside and how far off it begins, the legs' way
+function seatShape(s){ const p=seatPlace(s), F=s.fit; return {floor:(F?F.floor:0)-p.y, low:p.low, long:F?F.long:0, desk:F&&F.table?{y:F.table-p.y,z:F.edge}:null, under:F&&F.under?F.under-p.y:null, splay:(SEAT_KIND[s.kind]||{}).stool?.45:.09}; }
+function fitSeats(skip){ const R=.75, cell=new Map(), J=[];
+  for(const s of SEATS){ const k=SEAT_KIND[s.kind]; if(!k||k.lie) continue; s.fit=null; const P=seatPlace(s), j={s,P,k,fx:-Math.sin(s.yaw),fz:-Math.cos(s.yaw),tri:[]}; J.push(j);
+    for(let a=Math.floor(P.x-R);a<=Math.floor(P.x+R);a++) for(let b=Math.floor(P.z-R);b<=Math.floor(P.z+R);b++){ const q=a+','+b; if(!cell.has(q)) cell.set(q,[]); cell.get(q).push(j); } }
+  const I=new THREE.Matrix4(), W=new THREE.Matrix4(), bb=new THREE.Box3(), A=new THREE.Vector3(), B=new THREE.Vector3(), C=new THREE.Vector3(); scene.updateMatrixWorld();
+  const walk=o=>{ if(!o.visible||skip.has(o)||o.userData.blind) return;   /* the blinds' rolls have no size yet */ const g=o.geometry, m=Array.isArray(o.material)?o.material[0]:o.material;
+    if(o.isMesh&&g&&g.attributes.position&&m&&m.visible&&!(m.transparent&&m.opacity<.7)&&!m.isShaderMaterial){ if(!g.boundingBox) g.computeBoundingBox(); const p=g.attributes.position, ix=g.index, n=ix?ix.count:p.count;
+      for(let c=0;c<(o.isInstancedMesh?o.count:1);c++){ if(o.isInstancedMesh){ o.getMatrixAt(c,I); W.multiplyMatrices(o.matrixWorld,I); } else W.copy(o.matrixWorld); bb.copy(g.boundingBox).applyMatrix4(W); if(!(bb.max.y>-.05&&bb.min.y<1.5)||bb.max.x-bb.min.x>80) continue;
+        const x0=Math.floor(bb.min.x), x1=Math.floor(bb.max.x), z0=Math.floor(bb.min.z), z1=Math.floor(bb.max.z), hit=new Set(), see=j=>{ if(bb.min.x<j.P.x+R&&bb.max.x>j.P.x-R&&bb.min.z<j.P.z+R&&bb.max.z>j.P.z-R) hit.add(j); };
+        if((x1-x0)*(z1-z0)>400) J.forEach(see); else for(let a=x0;a<=x1;a++) for(let b=z0;b<=z1;b++) cell.get(a+','+b)?.forEach(see);
+        if(!hit.size) continue; for(let i=0;i+2<n;i+=3){ A.fromBufferAttribute(p,ix?ix.getX(i):i).applyMatrix4(W); B.fromBufferAttribute(p,ix?ix.getX(i+1):i+1).applyMatrix4(W); C.fromBufferAttribute(p,ix?ix.getX(i+2):i+2).applyMatrix4(W);
+          for(const j of hit) if(Math.min(A.x,B.x,C.x)<j.P.x+R&&Math.max(A.x,B.x,C.x)>j.P.x-R&&Math.min(A.z,B.z,C.z)<j.P.z+R&&Math.max(A.z,B.z,C.z)>j.P.z-R) j.tri.push(A.x,A.y,A.z,B.x,B.y,B.z,C.x,C.y,C.z); } } }
+    for(const c of o.children) walk(c); };
+  walk(scene);
+  for(const {s,P,k,fx,fz,tri:t} of J){ // every surface on the upright line `d` ahead and `r` to the right, highest first
+    const col=(d,r=0)=>{ const x=P.x+fx*d-fz*r, z=P.z+fz*d+fx*r, out=[]; for(let i=0;i<t.length;i+=9){ const ax=t[i]-x, az=t[i+2]-z, bx=t[i+3]-x, bz=t[i+5]-z, cx=t[i+6]-x, cz=t[i+8]-z, u=bx*cz-bz*cx, v=cx*az-cz*ax, w=ax*bz-az*bx; if((u<0||v<0||w<0)&&(u>0||v>0||w>0)) continue; const q=u+v+w; if(Math.abs(q)<1e-9) continue; out.push((u*t[i+1]+v*t[i+4]+w*t[i+7])/q); } return out.sort((a,b)=>b-a); };
+    const want=P.y+HIP, near=(d,r)=>col(d,r).find(y=>y<want+.17&&y>want-.24), tops=[near(-.06,0),near(0,0),near(0,-.07),near(0,.07)].filter(y=>y!=null).sort((a,b)=>a-b); if(!tops.length) continue;
+    const top=tops[k.up?tops.length-1:tops.length>>1], below=(d,h)=>Math.max(...[-.09,.09].map(r=>col(d,r).find(y=>y<h)??-9)), f1=below(.4,top-.04), f2=below(.5,top-.04); if(f1<-1&&f2<-1) continue;
+    let table=0, edge=0, under=0; if(!k.stool) for(let d=.16;d<=.44&&!table;d+=.03){ const [a,b]=[.1,-.1].map(r=>col(d,r).find(y=>y>top+.18&&y<top+.52)); if(a!=null&&b!=null){ table=a; edge=d; } }
+    if(table){ const u=[.1,-.1].flatMap(r=>[.2,.28,.36,.42].map(d=>col(d,r).filter(y=>y>top+.04&&y<table-.005).pop()??table)); under=Math.min(...u); table=Math.max(table,...[-.17,-.12,.12,.17].flatMap(r=>[.06,.12,.16].flatMap(d=>col(edge+d,r).filter(y=>y<table+.06)))); }   // the hands go on top of a book lying there
+    // the legs: on the floor (a bar stool: on its rail), crossed on a low seat, or out along the seat where it runs on — the 炬燵's quilt, the corner of the cinema sofa, a long chair with its end curving up
+    let low=P.low&&!k.stool, long=!!k.tuck, rise=top, floor=k.foot||(top>.6?Math.max(f1,f2):Math.min(f1<-1?9:f1,f2<-1?9:f2));
+    if(long) low=false; else if(!low&&!k.stool&&!table){ const e=col(.5,0).find(y=>y<top+.16)??-9; if([.28,.42,.55].every(d=>[-.09,.09].every(r=>col(d,r).some(y=>Math.abs(y-top)<.06)))) long=true; else if(e>top-.08&&col(.7,0).some(y=>Math.abs(y-e)<.2&&y>top-.08)){ long=true; rise=e; } }
+    if(long) floor=top; else if(!k.stool&&!k.up&&top-f1<.27) low=true;
+    if(low) floor=Math.max(...[.2,.3].flatMap(d=>[-.2,.2].map(r=>col(d,r).find(y=>y<top+.01)??-9))); if(floor<-1||floor>8) floor=f1;
+    s.fit={top,floor,low,long:long?Math.max(.01,(rise-top)/.5+.01):0,table,edge,under}; }
+  for(const {s} of J) s.fit??=J.find(j=>j.s.kind===s.kind&&j.s.fit)?.s.fit||null; }   // put away for now (the 共修 cushions): like the others of its kind
 // a bed (seat kind with `lie`): the seat is where the head rests; the figure lies face up with its feet the way it faces, st.lieY high
 function poseLie(av,st){ const g=av.g, on=!!(st&&SEAT_KIND[st.kind].lie); if(on){ g.rotation.order='YXZ'; g.rotation.set(Math.PI/2,st.yaw,0); g.position.set(st.x-Math.sin(st.yaw)*1.55,st.lieY||.7,st.z-Math.cos(st.yaw)*1.55); } else if(av.lying){ g.rotation.order='XYZ'; g.rotation.x=0; } av.lying=on; }
 function seatApproach(s){ if(s.ap) return s.ap; const k=SEAT_KIND[s.kind], d=k.front?-.62:.7; return {x:s.x+Math.sin(s.yaw)*d, z:s.z+Math.cos(s.yaw)*d}; }

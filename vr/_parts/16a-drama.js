@@ -39,37 +39,54 @@ function npcFaceTick(n,w,dt){ const P=n.g.userData.parts; if(!P.brows) return; c
   for(let i=0;i<2;i++){ const sx=i?1:-1; P.brows[i].position.y=.036+c.by; P.brows[i].rotation.z=sx*c.br; P.lips[i].rotation.z=sx*c.mr; P.lips[i].position.y=-.043+c.mo*.75; }
   P.mouthO.visible=c.mo>.0015; P.mouthO.scale.y=Math.max(.0005,c.mo); }
 // ================= gestures: how the arms, head and trunk go (e: 0–1 in and out; t: 0–1 through it; w: seconds)
+// H(i,{…}) asks for a hand (handTo, 11a-npc-hands.js); y(k,side): a place on the other one's body; mid(dy): between the two; dn: how far to stoop
 const GEST={
-  give:(o,m)=>{ m('aR',1.0); m('eR',.42); m('lean',.08); m('headX',.08); }, take:(o,m)=>{ m('aR',.95); m('eR',.5); m('lean',.06); m('headX',.12); },
-  heavy:(o,m)=>{ m('aL',.62); m('aR',.62); m('eL',.7); m('eR',.7); m('lean',.24); m('headX',.2); },
-  pat:(o,m,t,w)=>{ m('aR',1.42+Math.sin(w*9)*.07); m('eR',.35); m('lean',.05); },
+  // handed over with the right hand, taken with both
+  give:(o,m,t,w,H,y,n,mid)=>{ m('lean',.08); m('headX',.12); const q=mid(0); H(1,q?{at:q,off:[.035,0,0],n:[-1,.1,0],g:[-.15,0,-1],sh:'cup',grip:true}:{p:[.06,1.1,-.46],n:[-1,.25,0],g:[-.15,0,-1],sh:'cup',grip:true}); },
+  take:(o,m,t,w,H,y,n,mid)=>{ m('lean',.06); m('headX',.14); const q=mid(0), k=t>.45; if(q&&!k){ H(1,{at:q,off:[.045,-.01,0],n:[-1,.1,0],g:[-.15,0,-1],sh:t>.25?'cup':'open',grip:true}); H(0,{at:q,off:[.0,-.06,.02],n:[0,1,0],g:[-.5,.05,-1],sh:'under'}); } else { H(1,{p:[.04,1.08,-.33],n:[-1,.1,0],g:[-.3,.05,-1],sh:'cup',grip:true}); H(0,{p:[-.02,1.02,-.32],n:[0,1,0],g:[-.7,.05,-.8],sh:'under'}); } },
+  heavy:(o,m,t,w,H)=>{ m('lean',.2); m('headX',.2); for(const i of [0,1]) H(i,{p:[.17,.9,-.36],n:[-.75,.65,0],g:[-.15,-.1,-1],sh:'under'}); },
+  pat:(o,m,t,w,H,y,n,mid,dn)=>{ m('lean',.06+dn); m('headX',.06); const q=y('shoulder',1), k=Math.max(0,Math.sin(w*8)); H(1,q?{at:q,off:[0,.012+.045*k,0],n:[0,-1,-.1],g:[-.05,-.12,-1],sh:'lap'}:{p:[.05,1.36+.03*k,-.42],n:[0,-1,0],g:[0,0,-1],sh:'lap'}); },
   patted:(o,m)=>{ m('headX',.14); m('lean',.05); },
-  collar:(o,m,t,w)=>{ m('aL',1.15); m('aR',1.15+Math.sin(w*3)*.05); m('eL',.65); m('eR',.65+Math.sin(w*3.6)*.08); m('zL',.16); m('zR',-.16); m('headX',.12); },
-  still:(o,m)=>{ m('aL',.02); m('aR',.02); m('eL',.08); m('eR',.08); m('headX',-.08); m('lean',-.02); },
-  teach:(o,m,t,w)=>{ m('aR',.8); m('eR',.75+Math.sin(w*2.4)*.12); m('zR',-.08+Math.sin(w*1.7)*.06); m('lean',.26); m('headX',.38); },
-  study:(o,m,t,w)=>{ m('aL',.5); m('eL',1.1); m('aR',.55); m('eR',1.05+Math.sin(w*6)*.05); m('lean',.14); m('headX',.42); },
-  grab:(o,m,t)=>{ m('aR',1.75); m('eR',.55); m('lean',.1); }, ear:(o,m)=>{ m('aR',1.05); m('eR',2.2); m('zR',.12); m('headX',.1); },
-  laugh:(o,m,t,w)=>{ m('aR',.95); m('eR',2.25); m('zR',-.18); m('headX',.22); m('lean',.12+Math.sin(w*17)*.018); },
-  aside:(o,m)=>{ m('headY',o.away*.95); m('turn',o.away*.3); m('headX',-.04); m('aL',-.3); m('aR',-.3); m('eL',1.1); m('eR',1.1); m('zL',-.14); m('zR',.14); },
-  whisper:(o,m)=>{ m('aR',1.25); m('eR',1.95); m('zR',.1); m('lean',.2); m('headX',.05); },
-  listen:(o,m)=>{ m('lean',.08); m('headY',.35); m('headX',.12); },
-  point:(o,m)=>{ m('aR',.92); m('eR',.38); m('lean',.16); m('headX',.32); },
+  // the collar pulled straight, then smoothed down over the shoulders
+  collar:(o,m,t,w,H,y,n,mid,dn)=>{ m('headX',.14); m('lean',.05+dn); const k=t>.62; for(const i of [0,1]){ const s=i?1:-1, q=k?y('shoulder',s):y('collar',s); H(i,q?{at:q,off:[k?-.01:.0,k?.005:.004*Math.sin(w*4+i),k?.03:.012],n:k?[-.15,-.9,-.3]:[-.45,-.1,-.9],g:k?[.05,.1,-1]:[-.3,.75,-.6],sh:k?'lap':'pinch'}:{p:[.06,1.32,-.42],n:[-.5,0,-.9],g:[-.2,.6,-.7],sh:'pinch'}); } },
+  still:(o,m)=>{ m('headX',-.08); m('lean',-.02); },
+  teach:(o,m,t,w,H,y,n)=>{ m('lean',.2); m('headX',.36); H(1,{p:[-.03+.05*Math.sin(w*1.7),1.0+.012*Math.sin(w*4.8),-.44],n:[-.2,-1,.1],g:[-.25,-.35,-.9],sh:'point'}); handHip(n,0); },
+  study:(o,m,t,w,H)=>{ m('lean',.14); m('headX',.42); H(0,{p:[.04,1.04,-.31],n:[0,.95,.3],g:[-.5,.1,-.85],sh:'under'}); H(1,{p:[.01+.03*Math.sin(w*.9)+.004*Math.sin(w*9),1.085,-.345],n:[-.7,-.65,.1],g:[-.35,-.35,-.9],sh:'pinch'}); },
+  grab:(o,m,t,w,H,y)=>{ m('lean',.12); const q=t<.5&&y('ear',1); H(1,q?{at:q,off:[.03,0,.01],n:[-1,0,-.1],g:[-.1,.35,-1],sh:t>.3?'pinch':'open',quick:t>.15}:{p:[.1,1.22,-.3],n:[-.7,.4,.3],g:[-.3,.6,-.7],sh:'pinch',quick:t<.6}); },
+  ear:(o,m,t,w,H)=>{ m('headX',.1); H(1,{head:true,p:[.118,-.008,-.018],n:[-1,0,-.1],g:[-.05,.9,.3],sh:'pinch',pole:[.7,-1,-.25]}); },
+  // everybody has a laugh of their own: a hand before the mouth, or on the belly
+  laugh:(o,m,t,w,H,y,n)=>{ m('lean',.1+Math.sin(w*17)*.016); if(n.fem0){ m('headX',.2); H(1,{head:true,p:[-.004,-.05,-.128],n:[0,.05,1],g:[-.72,.68,.05],sh:'flat',pole:[.6,-1,0]}); H(0,{p:[-.01,1.03,-(frontOf(n)+.03)],n:[0,0,1],g:[-.95,.1,0],sh:'soft'}); } else if(n.kid){ m('headX',.1); for(const i of [0,1]) H(i,{p:[.05,1.03,-(frontOf(n)+.03)],n:[0,0,1],g:[-.95,.05,0],sh:'soft'}); } else { m('headX',-.16); if(n.id==='cai') handHip(n,0); H(1,{p:[-.01,1.05,-(frontOf(n)+.03)],n:[0,0,1],g:[-.95,.1,0],sh:'soft'}); } },
+  aside:(o,m,t,w,H,y,n)=>{ m('headY',o.away*.95); m('turn',o.away*.3); m('headX',-.04); handsBehind(n); },
+  whisper:(o,m,t,w,H)=>{ m('lean',.2); m('headX',.05); H(1,{head:true,p:[.062,-.04,-.125],n:[-.9,0,.4],g:[-.1,1,-.12],sh:'flat',pole:[.5,-1,0]}); },
+  listen:(o,m,t,w,H,y,n)=>{ m('lean',.1); m('headY',.35); m('headX',.12); if(n.fem0) handsClasp(n); else handsBehind(n); },
+  point:(o,m,t,w,H)=>{ m('lean',.12); m('headX',.26); const k=t>.2&&t<.45?Math.sin(w*9)*.02:0; H(1,{p:[.05,1.05+k,-.49],n:[-.35,-.9,0],g:[-.05,-.18,-1],sh:'point'}); },
   nod:(o,m,t)=>{ o.headX+=Math.max(0,Math.sin(t*Math.PI*4))*.28; }, shake:(o,m,t)=>{ o.headY+=Math.sin(t*Math.PI*4)*.3; },
-  fold:(o,m)=>{ m('aL',.5); m('aR',.55); m('eL',1.85); m('eR',1.75); m('zL',.3); m('zR',-.3); },
-  hands:(o,m,t,w)=>{ m('aL',.28); m('aR',.28); m('eL',1.35+Math.sin(w*3)*.06); m('eR',1.35-Math.sin(w*3)*.06); m('zL',.2); m('zR',-.2); m('headX',.22); },
-  wipe:(o,m,t,w)=>{ m('aL',.1); m('aR',.1); m('eL',.55+Math.sin(w*8)*.12); m('eR',.55-Math.sin(w*8)*.12); m('headX',.3); m('lean',.06); },
-  freeze:(o,m)=>{ m('aR',.75); m('eR',1.0); m('headX',-.05); m('lean',-.04); },
-  stare:(o,m)=>{ m('aL',.05); m('aR',.6); m('eR',1.5); m('headX',.42); m('lean',.05); } };
-function gest(n,k,ms=2200,away=1){ n.dp={k,t0:performance.now(),ms,away}; }
+  fold:(o,m,t,w,H,y,n)=>{ handsFold(n); m('lean',-.02); },
+  hands:(o,m,t,w,H,y,n)=>{ m('headX',.22); handsClasp(n,1.0,.016*Math.sin(w*3)); },
+  wipe:(o,m,t,w,H,y,n)=>{ m('headX',.3); m('lean',.08); const z=-(frontOf(n)+.04); for(const i of [0,1]){ const q=Math.sin(w*7+i*2.6); H(i,{p:[.085,.92+.05*q,z],n:[0,.05+.5*(t>.5?-.2:0),1],g:[-.35,-1,-.05],sh:'flat',pole:[1,-.6,.5]}); } },
+  freeze:(o,m,t,w,H)=>{ m('headX',-.05); m('lean',-.05); H(1,{p:[.15,1.17,-.27],n:[-.25,.05,-1],g:[.05,1,-.2],sh:'open',quick:true}); },
+  stare:(o,m,t,w,H,y,n)=>{ m('headX',.4); m('lean',.06); handChin(n,1); } };
+// who a gesture is meant for: named, or whoever they are looking at from close by
+function gest(n,k,ms=2200,away=1,to){ n.dp={k,t0:performance.now(),ms,away,to:to||null}; }
+function gestMate(n,d){ let q=d.to||(typeof n.lookAt==='string'?n.lookAt:null); if(q==='me') return ME; let b=q&&NPC[q]; if(!b){ let r=1.15; for(const k in NPC){ const e=NPC[k], c=Math.hypot(e.x-n.x,e.z-n.z); if(e!==n&&c<r&&!e.lie){ r=c; b=e; } } } return b&&Math.hypot(b.x-n.x,b.z-n.z)<1.35?b:null; }
+const _gv=[0,1,2].map(()=>new THREE.Vector3());
 const lookPt=n=>n.lookAt?(n.lookAt==='me'?ME:typeof n.lookAt==='string'?NPC[n.lookAt]:n.lookAt):null;
 window.__dramaPose=(n,o,w,go,posed)=>{ const now=performance.now(), dt=Math.min(.1,(now-(n._ft||now))/1000); n._ft=now; npcFaceTick(n,w,dt);
   const md=moodOf(n.id); if(md==='worry'&&!posed){ o.headX+=.1; o.lean+=.035; o.aL+=.04; o.aR+=.04; }
   if(md==='avoid'&&!n.scene&&!posed&&go<.25&&n.act==='idle'&&Math.hypot(ME.x-n.x,ME.z-n.z)<3.2&&now>n.talk){ o.headY=-Math.sign(o.headY||1)*.55; o.headX=.12; }
-  if(n.scene&&!posed&&go<.25&&(n.act==='idle'||n.act==='walk')&&now<(n.mouth||0)){ const s=Math.sin(w*2.6+n.ioff); o.aR=.26+Math.max(0,s)*.32; o.eR=.9+Math.sin(w*4.1)*.18; o.turn=Math.sin(w*1.1)*.06; o.headX+=Math.sin(w*3.3)*.05; }
+  if(n.scene&&!posed&&go<.25&&(n.act==='idle'||n.act==='walk')&&now<(n.mouth||0)){ o.turn=Math.sin(w*1.1)*.06; o.headX+=Math.sin(w*3.3)*.05; }
   if(n.scene&&!posed){ const q=lookPt(n); if(q){ let a=Math.atan2(-(q.x-n.x),-(q.z-n.z))-(n.vy??n.yaw); a=Math.atan2(Math.sin(a),Math.cos(a)); if(Math.abs(a)<2) o.headY=Math.max(-1,Math.min(1,a)); } }
-  if(n.held&&!n.dp){ o.aR=.32; o.eR=1.35; }
+  if(n.held&&!n.dp) holdPose(n);
   const d=n.dp; if(!d) return; const t=(now-d.t0)/d.ms; if(t>=1||t<0||posed){ n.dp=null; return; }
-  const T=d.ms/1000, e0=Math.min(1,t*T/.35,(1-t)*T/.4), e=e0*e0*(3-2*e0); o.away=d.away; const m=(k,v)=>{ o[k]+=(v-o[k])*e; }; const G=GEST[d.k]; if(G) G(o,m,t,w); };
+  const T=d.ms/1000, e0=Math.min(1,t*T/.35,(1-t)*T/.4), e=e0*e0*(3-2*e0); o.away=d.away; const m=(k,v)=>{ o[k]+=(v-o[k])*e; }; const G=GEST[d.k]; if(!G) return;
+  // the hands set out at once and are let go a little before the end, so that they are back when it is over
+  const on=(1-t)*T>.38, mate=gestMate(n,d); let v=0; const H=(i,q)=>{ if(on) handTo(n,i,q); }, y=(k,s)=>mate&&mate.g?bodyAt(mate,k,s,_gv[v++%3]):null,
+    mid=dy=>mate?_gv[v++%3].set((n.x+mate.x)/2,(mate.g?Math.min(n.hh||1,mate.hh||1):n.hh||1)*1.1+(n.g.position.y||0)+dy,(n.z+mate.z)/2):null;
+  const dn=mate&&mate.g?Math.max(0,(n.hh||1)-(mate.hh||1))*1.2:0;   // stooping to somebody smaller
+  if(!on){ const a=nHands(n).map(h=>h.ask); G(o,m,t,w,H,y,n,mid,dn); nHands(n).forEach((h,i)=>{ h.ask=a[i]; }); } else G(o,m,t,w,H,y,n,mid,dn); if(n.held&&!nHands(n)[1].ask) holdPose(n); };
+// something in the hand: a cup upright, a plate or a book on the open palm
+const HOLD_FLAT={dish:1,ledger:1,book:1};
+function holdPose(n){ if(HOLD_FLAT[n.held]) handTo(n,1,{p:[.06,1.03,-.33],n:[0,1,0],g:[-.35,.05,-1],sh:'under',grip:true}); else handTo(n,1,{p:[.1,1.08,-.32],n:[-1,.05,0],g:[-.2,.1,-1],sh:n.held==='bud'?'pinch':'cup',grip:true}); }
 // ================= things handed from one to another: each knows where it is (in a hand, on a table, on the way)
 const DOBJ=(()=>{ const O={}, M=(c,r=.7)=>new THREE.MeshStandardMaterial({color:c,roughness:r}), mk=(k,f)=>{ const g=new THREE.Group(); f(g); g.visible=false; g.traverse(o=>o.raycast=()=>{}); scene.add(g); NPC_DYN.push(g); O[k]={g,at:null,mv:null}; };
   const cup=(c,liq)=>g=>{ const b=new THREE.Mesh(new THREE.CylinderGeometry(.034,.028,.075,18),M(c,.35)); g.add(b); const t=new THREE.Mesh(new THREE.CircleGeometry(.03,18),M(liq,.4)); t.rotation.x=-Math.PI/2; t.position.y=.0382; g.add(t); };
@@ -80,7 +97,7 @@ const DOBJ=(()=>{ const O={}, M=(c,r=.7)=>new THREE.MeshStandardMaterial({color:
   mk('book',g=>{ g.add(new THREE.Mesh(new THREE.BoxGeometry(.17,.012,.23),M(0x4f7fa8))); });
   return O; })();
 const _hv=new THREE.Vector3(), _hw=new THREE.Vector3();
-function handPos(id,v){ if(id==='me'){ return v.set(ME.x-Math.sin(ME.yaw)*.45+Math.cos(ME.yaw)*.18,1.15,ME.z-Math.cos(ME.yaw)*.45-Math.sin(ME.yaw)*.18); } const E=NPC[id].g.userData.parts.elbows[1]; E.updateWorldMatrix(true,false); return v.set(0,-.27,-.05).applyMatrix4(E.matrixWorld); }
+function handPos(id,v){ if(id==='me'){ return v.set(ME.x-Math.sin(ME.yaw)*.45+Math.cos(ME.yaw)*.18,1.15,ME.z-Math.cos(ME.yaw)*.45-Math.sin(ME.yaw)*.18); } return palmPos(NPC[id],v); }
 const objPos=(at,v)=>typeof at==='string'?handPos(at,v):v.set(at.x,at.y,at.z);
 function objTo(k,at,ms=0){ const o=DOBJ[k]; if(typeof o.at==='string'&&NPC[o.at]) NPC[o.at].held=null; if(at==null){ o.at=null; o.g.visible=false; return; } o.mv=ms&&o.at?{from:o.at,t0:performance.now(),ms}:null; o.at=at; o.g.visible=true; if(typeof at==='string'&&NPC[at]) NPC[at].held=k; }
 function objTick(){ const now=performance.now(); for(const k in DOBJ){ const o=DOBJ[k]; if(!o.at) continue; objPos(o.at,_hv); if(o.mv){ const t=(now-o.mv.t0)/o.mv.ms; if(t>=1) o.mv=null; else { objPos(o.mv.from,_hw); const e=t*t*(3-2*t); _hv.lerpVectors(_hw,_hv,e); _hv.y+=Math.sin(e*Math.PI)*.04; } } o.g.position.copy(_hv); if(typeof o.at==='string'&&NPC[o.at]) o.g.rotation.y=NPC[o.at].vy||0; if(o.until&&now>o.until){ o.until=0; objTo(k,null); } } }
@@ -101,7 +118,7 @@ function* line(j,id,o={}){ const S=ST, t=NT('d.'+S.k+'.'+j,0); if(!t) return; co
   if(n){ if(o.to){ n.lookAt=o.to; if(o.turn!==false&&n.act!=='walk') npcFace(n,NPC[o.to]||n); } if(o.f) n.face=o.f; if(o.g) gest(n,o.g,o.gm||ms,o.away||1); n.mouth=performance.now()+ms-350; }
   S.n=(S.n||0)+1; S.line={id,name:n?npcName(id):NT('d.jfu'),t,c:0,at:n?null:o.at,note:o.note||null,until:performance.now()+ms}; if(S.log.push(S.line)>2) S.log.shift(); yield ms+(o.wait??260); }
 const until=(f,max=25000)=>{ const t0=performance.now(); return ()=>f()||performance.now()-t0>max; };
-function* hand(a,b,k){ npcFace(NPC[a],NPC[b]); npcFace(NPC[b],NPC[a]); gest(NPC[a],'give',1500); gest(NPC[b],'take',1700); yield 560; objTo(k,b,380); yield 700; }
+function* hand(a,b,k){ npcFace(NPC[a],NPC[b]); npcFace(NPC[b],NPC[a]); gest(NPC[a],'give',1500,1,b); gest(NPC[b],'take',1700,1,a); yield 560; objTo(k,b,380); yield 700; }
 const SCN={
  1:{cast:['xu','chun','yu'],at:P2(19.9,21.6),clear:5.9,faint:10.5,wit:'yu',win:[[1110,1325]],
   set:{xu:[P2(19.85,22.72),P2(19.9,20)],chun:[P2(24.2,9.4),P2(20,9.8)],yu:[P2(27.0,10.0),P2(20,9.8)]},
@@ -176,10 +193,10 @@ let DU=null, duNext=0;
 const duoPass=n=>canAct(n)&&!n.pose&&!n.seated&&n.sSi<0&&n.act==='walk'&&n.path.length>0&&!n.pushing&&!n.meal0&&!n.carry&&performance.now()>n.talk;
 const duoFree=n=>canAct(n)&&!n.pose&&!n.seated&&n.sSi<0&&n.act!=='walk'&&n.act!=='steam'&&!n.meal0&&performance.now()>n.talk;
 function duoStart(a,b,k,tell){ const A=NPC[a], B=NPC[b], D=DUO[k]; const sv=[A,B].map(n=>({n,act:n.act,busy:n.busyUntil,x:n.x,z:n.z,yaw:n.yaw,next:n.next,then:n.then,goal:n.act==='walk'?n.goal:null}));
-  for(const n of [A,B]){ n.scene=true; n.busyUntil=Infinity; n.lookAt=null; } const kids=k==='collar'||k==='pat'?.52:k==='heavy'?.8:k==='sweep2'?1.1:.66;
+  for(const n of [A,B]){ n.scene=true; n.busyUntil=Infinity; n.lookAt=null; } const kids=k==='collar'||k==='pat'||k==='bud'?.52:k==='heavy'?.8:k==='sweep2'?1.1:.66;
   const g=(function*(){ const dx=A.x-B.x, dz=A.z-B.z, d=Math.hypot(dx,dz)||1; let p={x:B.x+dx/d*kids,z:B.z+dz/d*kids}; if(d>kids+.18&&walkable(p.x,p.z)){ const w=walkTo(a,p,b,1.1); yield until(w,16000); if(Math.hypot(A.x-B.x,A.z-B.z)>1.5) return; }
     if(k==='sweep2'){ A.act=B.act='sweep'; A.yaw=B.yaw; yield 9000; } else { npcFace(A,B); npcFace(B,A); A.lookAt=b; B.lookAt=a; B.act=A.act='idle'; yield 550; const o=D[2]; if(o) objTo(o,k==='bud'?b:a);
-      const ms=k==='collar'?3200:k==='teach'?5200:k==='heavy'?3200:tell?3600:k==='give'?1500:2600; gest(A,D[0],ms); if(k==='aside') yield 350; gest(B,D[1],ms+(k==='give'?200:0),-1); if(k==='laugh') A.face=B.face='smile';
+      const ms=k==='collar'?3200:k==='teach'?5200:k==='heavy'?3200:tell?3600:k==='give'?1500:2600; gest(A,D[0],ms,1,b); if(k==='aside') yield 350; gest(B,D[1],ms+(k==='give'?200:0),-1,a); if(k==='laugh') A.face=B.face='smile';
       if(tell) duoTell(tell); if(o){ yield 560; objTo(o,k==='bud'?a:b,380); yield 700; } yield ms*(o?.4:1)+200; if(tell){ gest(B,'nod',1500); yield 1800; } if(o) objTo(o,null); } })();
   DU={g,sv,wait:null}; }
 function duoEnd(){ const D=DU; DU=null; for(const s of D.sv){ const n=s.n; if(!n.scene) continue; n.scene=false; n.lookAt=null; n.face=null; n.dp=null; if(n.follow||n.gather||n.lead||n.errand) continue; n.path=[]; n.act=s.act; n.busyUntil=s.busy===Infinity?Date.now()+500:s.busy; n.next=s.next; if(s.goal){ npcGo(n,s.goal,s.then); n.next=s.next; continue; } n.yaw=s.yaw; if(Math.hypot(n.x-s.x,n.z-s.z)>.3){ const go=s; npcGo(n,{x:s.x,z:s.z},m=>{ m.act=go.act; m.yaw=go.yaw; m.next=go.next; m.busyUntil=Math.max(Date.now()+1500,go.busy===Infinity?0:go.busy); }); } } for(const k of ['tea','bud']) if(!ST) objTo(k,null); }
@@ -191,7 +208,7 @@ function duoTick(){ const now=performance.now(); if(DU){ const D=DU; if(D.sv.som
   const L=Object.values(NPC).filter(n=>!n.ext&&mDist(n)<14), W=L.filter(duoFree), c=[]; for(const a of L) for(const b of W){ if(a===b||!DUO_OF[a.id+'_'+b.id]) continue; const d=Math.hypot(a.x-b.x,a.z-b.z); if(d<3.4&&W.includes(a)||d<8&&duoPass(a)) c.push([a.id,b.id]); } if(!c.length) return;
   const [a,b]=c[Math.floor(Math.random()*c.length)], K=DUO_OF[a+'_'+b]; duoTick.rest=now+50e3+Math.random()*40e3; duoStart(a,b,K[Math.floor(Math.random()*K.length)]); }
 // the pair lines (16-talk.js) come with a gesture, and the two look at each other
-window.__dPair=(A,B)=>{ const t=performance.now()+6500; A.talkTo=B; A.talkToT=t; B.talkTo=A; B.talkToT=t; if(A.pose||B.pose||A.seated||B.seated) return; const d=Math.hypot(A.x-B.x,A.z-B.z); gest(A,d<.9?'pat':'nod',1700); setTimeout(()=>gest(B,Math.random()<.5?'laugh':'nod',1700),3300); };
+window.__dPair=(A,B)=>{ const t=performance.now()+6500; A.talkTo=B; A.talkToT=t; B.talkTo=A; B.talkToT=t; if(A.pose||B.pose||A.seated||B.seated) return; const d=Math.hypot(A.x-B.x,A.z-B.z); gest(A,d<.9?'pat':'nod',1700,1,B.id); setTimeout(()=>gest(B,Math.random()<.5?'laugh':'nod',1700),3300); };
 window.__dBusy=n=>!!(ST&&ST.ph!=='set'&&mDist(ST.C.at)<ST.C.faint+2);
 window.__dramaTick=dt=>{ if(!NPC.lai||!SEATS.length) return; stageTick(dt); duoTick(); objTick(); if(window.__dUi) window.__dUi(dt); };
 // {% endraw %}

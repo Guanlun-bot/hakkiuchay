@@ -12,6 +12,7 @@
 {% include_relative _parts/08-chat-map-gestures.js %}
 {% include_relative _parts/09-vr-loop-perf.js %}
 {% include_relative _parts/10-eaves-windows-beds.js %}
+{% include_relative _parts/11a-npc-hands.js %}
 {% include_relative _parts/11-npc.js %}
 {% include_relative _parts/12-kitchen-dining.js %}
 {% include_relative _parts/13-classroom.js %}

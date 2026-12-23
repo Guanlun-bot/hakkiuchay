@@ -464,7 +464,7 @@ function fitSeats(skip){ const R=.75, cell=new Map(), J=[];
   for(const s of SEATS){ const k=SEAT_KIND[s.kind]; if(!k||k.lie) continue; s.fit=null; const P=seatPlace(s), j={s,P,k,fx:-Math.sin(s.yaw),fz:-Math.cos(s.yaw),tri:[]}; J.push(j);
     for(let a=Math.floor(P.x-R);a<=Math.floor(P.x+R);a++) for(let b=Math.floor(P.z-R);b<=Math.floor(P.z+R);b++){ const q=a+','+b; if(!cell.has(q)) cell.set(q,[]); cell.get(q).push(j); } }
   const I=new THREE.Matrix4(), W=new THREE.Matrix4(), bb=new THREE.Box3(), A=new THREE.Vector3(), B=new THREE.Vector3(), C=new THREE.Vector3(); scene.updateMatrixWorld();
-  const walk=o=>{ if(!o.visible||skip.has(o)) return; const g=o.geometry, m=Array.isArray(o.material)?o.material[0]:o.material;
+  const walk=o=>{ if(!o.visible||skip.has(o)||o.userData.blind) return;   /* the blinds' rolls have no size yet */ const g=o.geometry, m=Array.isArray(o.material)?o.material[0]:o.material;
     if(o.isMesh&&g&&g.attributes.position&&m&&m.visible&&!(m.transparent&&m.opacity<.7)&&!m.isShaderMaterial){ if(!g.boundingBox) g.computeBoundingBox(); const p=g.attributes.position, ix=g.index, n=ix?ix.count:p.count;
       for(let c=0;c<(o.isInstancedMesh?o.count:1);c++){ if(o.isInstancedMesh){ o.getMatrixAt(c,I); W.multiplyMatrices(o.matrixWorld,I); } else W.copy(o.matrixWorld); bb.copy(g.boundingBox).applyMatrix4(W); if(!(bb.max.y>-.05&&bb.min.y<1.5)||bb.max.x-bb.min.x>80) continue;
         const x0=Math.floor(bb.min.x), x1=Math.floor(bb.max.x), z0=Math.floor(bb.min.z), z1=Math.floor(bb.max.z), hit=new Set(), see=j=>{ if(bb.min.x<j.P.x+R&&bb.max.x>j.P.x-R&&bb.min.z<j.P.z+R&&bb.max.z>j.P.z-R) hit.add(j); };

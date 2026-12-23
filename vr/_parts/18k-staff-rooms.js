@@ -96,8 +96,8 @@
     // each page has his own side: a wardrobe on the wall between, facing his bed, and a desk on the side wall between the bed's foot and the wardrobe
     for(const e of [-1,1]){ const x=e<0?A+.02:E-.02, z=-1.32, cx=x-e*.8; wardrobe(xc+e*(W/2-.63),pz-T2/2-.025,Math.PI); const t=desk(x,z,-e*Q,1.0,.48); lampOn(t.g,e*.34,t.h,.14); chair(cx,z,-e*Q,e<0?indigo:oat); sit(cx,z,-e*Q,[cx-e*.62,z]); }
     /* the store room: cupboards along both side walls from the floor to the roof, panelled doors below, open shelves at hand
-       height, tall doors above for what is seldom wanted. From each a rack stands out into the room, so that only a passage from
-       door to door is left clear, with an alcove for the big things on either side of each rack */
+       height, tall doors above for what is seldom wanted. A narrow rack stands against the wall on either
+       side of the entrance, and the big things along the cupboards: the middle of the room stays clear (the master's wish) */
     const z0=pz+T2/2+.025, z1=ZS-.005, LN=z1-z0, D=.5, N=4, bw=(LN-.03)/N, y1=.92, y2=2.3, TOP=3.47, R=rnd(41), J=a=>(R()-.5)*a, kraft=m(0xb8956a,.95), kraft2=m(0x9c7d56,.95), tin=m(0x7d8f8a,.5,{metalness:.2}), basket=cane(.4,.24), straw=m(0xc2a468,.95), cream=m(0xe8dcbc,.8), brown=m(0x5a3820,.25), clear=m(0xb9cdc6,.15), iron=m(0x34383a,.55,{metalness:.4}), long=wood.clone();
     if(wood.map){ long.map=wood.map.clone(); long.map.needsUpdate=true; long.map.wrapS=long.map.wrapT=THREE.RepeatWrapping; long.map.repeat.set(6,1); }   // the boards run the whole length of the room: keep the grain fine
     const doorG=h=>{ const w=bw/2-.018, f=.055, sp=new THREE.Shape(), q=new THREE.Path(); sp.moveTo(-w/2,-h/2); sp.lineTo(w/2,-h/2); sp.lineTo(w/2,h/2); sp.lineTo(-w/2,h/2); sp.closePath(); q.moveTo(-w/2+f,-h/2+f); q.lineTo(-w/2+f,h/2-f); q.lineTo(w/2-f,h/2-f); q.lineTo(w/2-f,-h/2+f); q.closePath(); sp.holes.push(q); return new THREE.ExtrudeGeometry(sp,{depth:.02,bevelEnabled:false}); };
@@ -122,7 +122,7 @@
       twine:(g,x,y)=>{ for(let i=0;i<5;i++){ const o=new THREE.Mesh(new THREE.SphereGeometry(.055+R()*.015,16,12),pick([straw,cream,kraft2])); o.position.set(x-.38+i*.125,y+.06,D/2+.09); o.scale.y=.88; g.add(sh(o)); } for(const e of [0,1]){ B(.17,.03,.065,wood,x+.3,y+.05+e*.075,D/2+.09,g); B(.16,.035,.055,straw,x+.3,y+.02+e*.075,D/2+.09,g); } B(.4,.2,.18,basket,x-.2,y+.1,D/2-.09,g); B(.36,.26,.17,kraft,x+.24,y+.13,D/2-.09,g); },
       mats:(g,x,y)=>{ for(const [r,n] of [[0,6],[1,5]]) for(let i=0;i<n;i++){ const c=C(.066,.066,.34,pick([straw,oat,sage,straw]),x-.36+(r*.5+i)*.142,y+.067+r*.118,D/2+.03,g,18); c.rotation.x=Q; const q=C(.026,.026,.344,kraft2,c.position.x,c.position.y,D/2+.03,g,12); q.rotation.x=Q; } } };
     const FILL=[[['cartons','baskets','towels','mats'],['rolls','tins','blankets','cartons'],['basins','soaps','cartons','towels'],['bottles','lanterns','rolls','baskets']],[['blankets','towels','kettles','cartons'],['tins','cartons','rolls','blankets'],['baskets','twine','towels','rolls'],['cartons','bottles','basins','mats']]];
-    const RACK=[[['cartons','mats','kettles','soaps','baskets'],['basins','bottles','twine','rolls','cartons']],[['baskets','rolls','lanterns','towels','cartons'],['mats','twine','tins','blankets','baskets']]];
+    const RACK=[['cartons','mats','kettles','soaps','baskets'],['mats','rolls','lanterns','twine','cartons']];
     [-1,1].forEach((e,n)=>{ const x=e<0?A+.022:E-.022, g=G(x,(z0+z1)/2,-e*Q);
       B(LN,y1-.08,D,long,0,.08+(y1-.08)/2,D/2,g); B(LN,.08,D-.05,dark,0,.04,D/2-.025,g); B(LN,.028,D+.03,long,0,y1+.014,D/2+.015,g);
       B(LN,TOP-y2,D,long,0,(y2+TOP)/2,D/2,g); B(LN,.06,D+.035,long,0,TOP-.03,D/2+.0175,g); B(LN,y2-y1,.015,long,0,(y1+y2)/2,.0075,g); { const h=roofY(W/2-D)-TOP; if(h>.02) B(LN,h,.03,long,0,TOP+h/2,D-.015,g); }   // and closed up to the slope of the roof
@@ -130,20 +130,20 @@
       for(let i=0;i<N;i++){ const xb=-LN/2+.015+(i+.5)*bw; ys.forEach((y,k)=>GOODS[FILL[n][i][k]](g,xb,y));
         for(const s of [-1,1]) for(const [q,y,ky] of [[loG,.115+loH/2,y1-.2],[hiG,y2+.02+hiH/2,y2+.18]]){ const o=new THREE.Mesh(q,wood); o.position.set(xb+s*bw/4,y,D); g.add(sh(o)); const kn=C(.012,.012,.022,brass,xb+s*.034,ky,D+.03,g,12); kn.rotation.x=Q; } }
       OB(e<0?x:x-D-.03,e<0?x+D+.03:x,z0,z1);
-      // the rack: two frames of posts and five shelves, its goods turned to one alcove and the other
-      const F=x-e*(D+.035), P=1.0, xm=F-e*P/2, zm=(z0+z1)/2, rd=.62, r=G(xm,zm,0); for(const a of [-1,1]) for(const b of [-1,1]) B(.04,2.12,.04,dark,a*(P/2-.02),1.06,b*(rd/2-.02),r);
-      for(let k=0;k<6;k++){ const y=.12+k*.392; B(P-.01,.024,rd-.01,wood,0,y,0,r); } for(const a of [-1,1]) for(const y of [.6,1.4]) B(.02,.05,rd-.06,dark,a*(P/2-.02),y,0,r);
-      for(const f of [0,1]){ const h=G(0,0,f?Math.PI:0,0,r); for(let k=0;k<5;k++){ const q=G(0,.02,0,0,h); q.scale.set(.96,1,.86); q.position.z=-.095; GOODS[RACK[n][f][k]](q,0,.132+k*.392); } }
+      // the rack, its back to the entrance wall: two frames of posts and five shelves
+      const F=x-e*(D+.035), P=.82, rd=.38, xm=F-e*(P/2+.01), zm=z1-.03-rd/2, r=G(xm,zm,Math.PI); for(const a of [-1,1]) for(const b of [-1,1]) B(.035,2.12,.035,dark,a*(P/2-.0175),1.06,b*(rd/2-.0175),r);
+      for(let k=0;k<6;k++) B(P-.01,.024,rd-.01,wood,0,.12+k*.392,0,r); for(const a of [-1,1]) for(const y of [.6,1.4]) B(.018,.05,rd-.06,dark,a*(P/2-.0175),y,0,r);
+      for(let k=0;k<5;k++){ const q=G(0,0,0,.132+k*.392,r); q.scale.set(.8,1,.86); q.position.z=-.235; GOODS[RACK[n][k]](q,0,0); }
       OB(xm-P/2,xm+P/2,zm-rd/2,zm+rd/2);
-      // the alcoves: big things on the floor against the cupboards
+      // big things on the floor, against the cupboards
       const put=(dz,w,d,fn)=>{ const cx=F-e*(d/2+.01), cz=dz>0?z1-.12-w/2-(dz-1):z0+.1+w/2+(-dz-1); fn(G(cx,cz,-e*Q)); OB(cx-d/2,cx+d/2,cz-w/2,cz+w/2); };
       const crate=(q,w,h,d,y)=>{ for(let k=0;k<3;k++) for(const s of [-1,1]){ const hh=h/3-.012; B(w,hh,.014,wood,0,y+hh/2+.004+k*h/3,s*(d/2-.007),q); B(.014,hh,d-.03,wood,s*(w/2-.007),y+hh/2+.004+k*h/3,0,q); } B(w-.03,.014,d-.03,dark,0,y+.01,0,q); for(const s of [-1,1]) for(const t of [-1,1]) B(.03,h,.03,dark,s*(w/2-.03),y+h/2,t*(d/2-.03),q); };
       const hamper=(q,x0,mt)=>{ L([[0,0],[.17,0],[.2,.5],[.21,.51],[.21,.53],[.19,.53],[.18,.46],[0,.46]],mt,x0,0,0,q,26); for(let i=0;i<4;i++) soft(.2,.09,.17,.04,pick(CL),x0+J(.12),.5+i*.02,J(.12),q).rotation.set(J(.5),R()*3,J(.5)); };
       const roll=(q,x0,z2,h,mt,r2=.06)=>{ const c=C(r2,r2,h,mt,x0,h/2,z2,q,18); return c; }, sack=(q,x0,z2,h,mt)=>L([[0,0],[.15,0],[.19,.06],[.2,.2],[.17,h-.14],[.07,h-.06],[.1,h],[0,h-.02]],mt,x0,0,z2,q,18);
       if(e<0){ put(-1,.62,.42,q=>{ crate(q,.6,.32,.4,0); crate(q,.6,.32,.4,.33); soft(.5,.12,.3,.05,indigo,0,.64,0,q); B(.42,.1,.28,kraft,0,.75,0,q); });
-        put(1,.92,.44,q=>{ hamper(q,-.23,basket); hamper(q,.23,basket); }); }
+        put(1.5,.92,.44,q=>{ hamper(q,-.23,basket); hamper(q,.23,basket); }); }
       else { put(-1,.86,.42,q=>{ sack(q,-.22,0,.62,kraft2); sack(q,.2,.01,.56,straw); });
-        put(1,.78,.44,q=>{ B(.76,.36,.42,brown,0,.2,0,q); B(.78,.1,.44,brown,0,.43,0,q); for(const s of [-1,1]){ B(.04,.47,.45,straw,s*.24,.245,0,q); B(.03,.05,.02,brass,s*.24,.37,.226,q); } B(.44,.24,.32,kraft,-.1,.6,0,q); B(.45,.04,.33,oat,-.1,.71,0,q); roll(q,.27,0,.5,oat,.05).position.y=.73; }); }
+        put(1.5,.78,.44,q=>{ B(.76,.36,.42,brown,0,.2,0,q); B(.78,.1,.44,brown,0,.43,0,q); for(const s of [-1,1]){ B(.04,.47,.45,straw,s*.24,.245,0,q); B(.03,.05,.02,brass,s*.24,.37,.226,q); } B(.44,.24,.32,kraft,-.1,.6,0,q); B(.45,.04,.33,oat,-.1,.71,0,q); roll(q,.27,0,.5,oat,.05).position.y=.73; }); }
       // on the wall by the bedroom door: brooms, a mop and a feather duster on pegs; across from them a ladder for the high doors
       const wz=pz+T2/2+.025, wx=xc+e*.98;
       if(e<0){ const q=G(wx,wz,0); B(.74,.07,.022,wood,0,1.62,.011,q); [-.27,-.09,.09,.27].forEach((dx,i)=>{ const k=C(.008,.01,.07,dark,dx,1.62,.05,q,10); k.rotation.x=Q; const s=i===3?.42:1.2, top=1.6; C(.011,.011,s,i===3?dark:wood,dx,top-s/2,.055,q,10);

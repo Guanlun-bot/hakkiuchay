@@ -88,7 +88,7 @@ function poseSmoke(S,t,dt,mouth){ const on=t>=0&&t<SMOKE_T; S.R.visible=on; if(!
     if(t<1.6){ const k=(t-1.1)/.5; x=tip[0]+.035*(1-k); y=tip[1]-.012-.04*(1-k); z=tip[2]+.03*(1-k); f=1.6-k*.6; }   // the flare, brought up behind the other hand
     else if(t<2.25){ x=tip[0]; y=tip[1]-.012; z=tip[2]; f=1; }
     else { x=tip[0]+.02*Math.sin(t*60); y=tip[1]-.02; z=tip[2]+.01; f=Math.max(0,1-(t-2.25)*6); }   // shaken out
-    S.match.position.set(x,y,z); S.flame.visible=f>0; S.flame.scale.set(f,f*(1+.15*Math.sin(t*40)),f); S.glow.intensity=.7*f; } else S.glow.intensity=0;
+    S.match.position.set(x,y,z); S.flame.visible=f>0; S.flame.scale.set(f,f*(1+.15*Math.sin(t*40)),f); S.glow.intensity=.05*f; } else S.glow.intensity=0;
   S.ember.visible=t>2.0;
   const draw=(t%9)<1.2&&t>3; S.ember.material.color.setHex(draw?0xffb050:0xff5a10); S.ember.scale.setScalar((draw?1.4:1)*(S.type==='pipe'?1.6:1));
   S.ember.getWorldPosition(_tip);

@@ -24,7 +24,7 @@ GitHub Desktop 上方先按 **Fetch origin**（拿最新版），再按 **Curren
 |---|---|
 | 學鳩齋（書房）的家具 | `03-xuejiu-furniture.js` |
 | 知了間、茶室 | `04-zhiliao.js` |
-| 人物外型、扮相 | `05-looks-plan.js`（門口的選項在 `vr/look.js`） |
+| 人物外型、扮相 | `vr/figure.js`（模樣與姿勢）、`vr/look.js`（門口的選項）、`05-looks-plan.js`（拿東西、抽菸） |
 | 移動、操作、面板 | `06-gate-controls-ui.js` |
 | 多人連線、語音 | `07-network-voice.js` |
 | 傭人、書僮 | `11-npc.js`、`15-staff-pages.js` |

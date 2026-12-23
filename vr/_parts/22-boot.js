@@ -21,6 +21,6 @@ try{ const drawn={traverse:f=>scene.traverse(o=>{ if(o.layers.test(camera.layers
   await Promise.race([renderer.compileAsync(drawn,camera,scene),new Promise(r=>setTimeout(r,20000))]); }catch(e){ console.warn('compile',e); }
 renderer.setAnimationLoop(()=>{ const dt=Math.min(0.05,clock.getDelta()); step(dt); updateAimHint(); tickPeople(dt); tickNPC(dt); tickSips(); tickFPS(dt); reflectOutdoors(); GATE_LAMP_MATERIAL.emissiveIntensity=.08+(1-THREE.MathUtils.smoothstep(SKY_DAY,.2,.55))*1.7; renderer.render(scene,camera); });
 window.__enterHouse=enterHouse; window.__houseReady=true; { const b=document.getElementById('genter'); if(b&&!window.__wantEnter){ b.disabled=false; } } if(window.__wantEnter) enterHouse();
-toast('點畫面鎖定視角・滑鼠轉頭・右鍵+滾輪放大・左鍵互動/揮拳・V 第三人稱・W A S D 移動・Shift 跑・空白鍵跳・Z 蹲・M 麥克風・C 抽菸・Enter 聊天'+(myName==='訪客'?'・按「名字・裝扮」讓同伴認得你':''),9000);
+toast('點畫面鎖定視角・滑鼠轉頭・右鍵+滾輪放大・左鍵互動/揮拳・V 第三人稱・W A S D 移動・Shift 跑・空白鍵跳・Z 蹲・M 麥克風・C 抽菸・Q 吃喝・Enter 聊天'+(myName==='訪客'?'・按「名字・裝扮」讓同伴認得你':''),9000);
 if(location.hash==='#plan') setTimeout(()=>setView('plan'),50); if(location.hash==='#entry') setTimeout(()=>setView('entry'),50);
 // {% endraw %}

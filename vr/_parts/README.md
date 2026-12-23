@@ -8,7 +8,7 @@
 | `02-compound-lights.js` | 合院補齊（東西大房、過水間）、天氣與風、燈籠、壁燈、吊燈 |
 | `03-xuejiu-furniture.js` | 學鳩齋：匾額、書櫃、書桌、座位種類、唱盤、咖啡角 |
 | `04-zhiliao.js` | 知了間：和室、明間、茶室、雨、燈具、泡茶與喝茶（電影院尺寸 `CIN` 也在這裡） |
-| `05-looks-plan.js` | 扮相與 3D 人物 `buildFigure()`、抽菸、宅院平面圖 |
+| `05-looks-plan.js` | 訪客人物在做什麼、拿什麼（人物本身在 `../figure.js`）、抽菸、宅院平面圖 |
 | `06-gate-controls-ui.js` | 門口、每格畫面、兩個預設視角、咖啡、唱片、導航尋路、輸入、四角面板、閱讀器、計時器 |
 | `07-network-voice.js` | 多人連線（學鳩齋伺服器、Supabase、本機 server.py）與語音 |
 | `08-chat-map-gestures.js` | 聊天、操作說明、小地圖、手勢、提示訊息 |

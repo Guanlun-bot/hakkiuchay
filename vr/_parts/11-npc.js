@@ -421,7 +421,7 @@ npcBox.style.display='none';   // its looks: 16a-drama.js
 document.body.append(npcBox);
 let boxFor=null;
 // a choice: [words, what it does, a small word on the right (the tone of an answer)]
-function npcChoices(id,list){ boxFor=list.length?id:null; npcBox._far=5; npcBox.innerHTML=''; list.forEach(([label,fn,tone],i)=>{ const b=document.createElement('button'); b.type='button'; b.innerHTML=`<kbd>${i+1}</kbd><span>${esc(label)}</span>${tone?`<i>${esc(tone)}</i>`:''}`;
+function npcChoices(id,list){ boxFor=list.length?id:null; npcBox._far=5; npcBox.className=''; npcBox.innerHTML=''; list.forEach(([label,fn,tone],i)=>{ const b=document.createElement('button'); b.type='button'; b.innerHTML=`<kbd>${i+1}</kbd><span>${esc(label)}</span>${tone?`<i>${esc(tone)}</i>`:''}`;
     b.onclick=e=>{ e.stopPropagation(); closeChoices(); if(window.__dPick) window.__dPick(); fn(); }; npcBox.append(b); }); npcBox.style.display=list.length?'block':'none'; npcBox._list=list; if(list.length&&window.__dOpen) window.__dOpen(id); }
 function closeChoices(){ npcBox.style.display='none'; boxFor=null; npcBox._list=null; }
 addEventListener('keydown',e=>{ if(!npcBox._list||e.target.tagName==='INPUT') return; const k=Number(e.key); if(k>=1&&k<=npcBox._list.length){ e.preventDefault(); e.stopImmediatePropagation(); const f=npcBox._list[k-1][1]; closeChoices(); if(window.__dPick) window.__dPick(); f(); } else if(e.key==='Escape') closeChoices(); },true);

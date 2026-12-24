@@ -9,6 +9,8 @@
 #npcbox{position:fixed;left:calc(50% + 40px);bottom:190px;width:min(430px,44vw);max-height:56vh;overflow:auto;background:var(--hud-bg);box-shadow:var(--hud-sh);z-index:31}
 #npcbox button{display:flex;align-items:baseline;gap:10px;width:100%;text-align:left;font:16px/1.6 "Noto Serif TC","Songti TC",serif;padding:8px 16px;background:transparent;color:var(--hud-ink);border:0;border-bottom:1px solid var(--hud-rule);cursor:pointer}
 #npcbox button:last-child{border-bottom:0}
+#npcbox.songs{left:auto;right:18px;bottom:72px;width:max-content;max-width:240px}   /* a list to choose from while looking at the stage: small, in the corner */
+#npcbox.songs button{font-size:14px;line-height:1.5;gap:8px;padding:3px 14px 3px 10px;border-bottom:0}
 #npcbox button:hover,#npcbox button:focus-visible{background:var(--hud-on);color:var(--hud-on-ink);outline:0}
 #npcbox i{font-style:normal;font-size:13px;margin-left:auto;white-space:nowrap;opacity:.7}
 #npcbox kbd,#dbar kbd,#dact kbd{font:12px "Noto Serif TC",serif;border:1px solid var(--hud-rule);border-radius:3px;padding:0 6px;color:inherit;background:transparent}

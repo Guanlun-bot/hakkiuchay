@@ -152,7 +152,7 @@
   function which(){ const L=list('nan'), id=TR[0].id, tell=(t,f)=>{ if(!HOUSE.mus||HOUSE.mus.k!=='nan'||!S||!S.open) return; npcSay(id,t); hAct({mus:{...HOUSE.mus,q:{f,at:Date.now()}}}); };
     npcSay(id,HF('music.which',{},S.round?1:0));
     npcChoices(id,L.slice(0,7).map(c=>[c.title||c.file,()=>tell(HF('music.go',{曲:c.title||''},0),c.file)]).concat([[NT('music.pick',0),()=>tell(NT('music.go',1),'*')],[NT('music.pick',1),()=>{ if(HOUSE.mus&&HOUSE.mus.k==='nan') hAct({mus:{...HOUSE.mus,end:Date.now()}}); }]]));
-    npcBox._far=11; }
+    npcBox._far=11; npcBox.className='songs'; }
   let t1=0, said=0, bye=0, asked=false, asked2=null;
   ZL_ANIM.push(()=>{ if(!window.__entered) return; const t=performance.now();
     for(const n of TR){ if(n.pose==='nanguan'&&!n.away) hold(n,n.troupe); else putBack(n.troupe); if(n.pose&&n.myaw!=null) n.yaw=n.myaw; }

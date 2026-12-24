@@ -2,8 +2,9 @@
 /* ================= 灶腳與飯廳（第一進東廂：南間灶腳、明間飯廳）=================
    灶腳 (x 41.92–46.56, z −4.0–4.0): the old brick stove with its steamer stays on the back (east) wall, now with a brick
    chimney through the roof and the kitchen god 司命灶君 above it, a water jar in the corner; along the south wall one
-   built-in run in off-white and pale wood (a noodle station with two sunk pots, two gas rings under a hidden hood, the
-   sink under the bamboo window, a tall fridge and a pantry of the same height at the end); a work table in the middle;
+   built-in run in off-white and pale wood (a fast wok burner and two gas rings under a steel hood, two sinks under the
+   bamboo window, a noodle cooker) with the steel machines of 18n-kitchen-pro.js built in under it, and a big white fridge
+   at the end; a work table in the middle;
    against the front wall a cupboard for the bowls and a lidded rice jar under the window; terrazzo underfoot; an indigo
    curtain in the door to the 明間.
    明間 (x 36.62–41.78): the round table and four benches, three to a bench, stand in the back half so the T of the three
@@ -14,8 +15,8 @@
    carries the dishes in, calls everyone, and they eat for twenty minutes; then he washes up. Menu and words: back office. */
 const DINE={x:39.2,z:-2.5,r:.72,top:.77,bo:1.05,bl:1.65,bh:.46};
 const KIT={x0:41.92,x1:46.56,z0:-4.0,z1:4.0, run:{x0:45.94,z0:-3.58,z1:2.66}, tall:{z0:2.7,z1:3.98}};
-const MEAL_DYN=[], KGAS=[], KTAP={on:false}, KPANTRY={pv:null,open:false}, KFIRE={on:false,fl:[]}, KNOOD={on:false,bub:[]}, KBASIN={on:false}, WC={doors:[],seats:[],slides:[],spout:{on:false},incense:[],vases:[],mirror:null}, BATH={seats:[],sseats:[],wseats:[],steam:[],glows:[],lights:[],tubC:null,door:null,sdoor:null,shower:null,water:null,pour:null,mist:null,tray:null,wash:false}; var KITCHEN_STRIP=null; const NOODLE_STEAM={at:null,s:[]};
-Object.assign(NP,{noodle:{x:45.62,z:1.78},hob:{x:45.62,z:-2.72},sink:{x:45.62,z:-.05},pass:{x:45.62,z:-1.6},dineDoor:{x:41.25,z:-.3},tableDrop:{x:40.62,z:-1.3}});
+const MEAL_DYN=[], KGAS=[], KTAP={taps:[]}, KWOK={g:new THREE.Group(),r:.21,h:.1}, KFIRE={on:false,fl:[]}, KNOOD={on:false,bub:[]}, KBASIN={on:false}, WC={doors:[],seats:[],slides:[],spout:{on:false},incense:[],vases:[],mirror:null}, BATH={seats:[],sseats:[],wseats:[],steam:[],glows:[],lights:[],tubC:null,door:null,sdoor:null,shower:null,water:null,pour:null,mist:null,tray:null,wash:false}; var KITCHEN_STRIP=null; const NOODLE_STEAM={at:null,s:[]};
+Object.assign(NP,{noodle:{x:45.62,z:1.78},hob:{x:45.62,z:-2.62},sink:{x:45.62,z:-.05},pass:{x:45.62,z:-1.6},dineDoor:{x:41.25,z:-.3},tableDrop:{x:40.62,z:-1.3}});
 // click texts: back office (_data/vr.yml › texts) first, these when it is blank
 for(const [key,title,body] of [
   ['cinescreen','電影院銀幕','點銀幕打開片單：選片、播放、暫停、快轉、全螢幕。誰按都算，在電影院的人看到的都一樣。'],
@@ -42,12 +43,11 @@ for(const [key,title,body] of [
   ['kwine','醬油、麻油與醋','菜櫥旁的三罈：一罈醬油、一罈麻油、一罈烏醋，罈口包著布、用紅繩紮緊。宅裡吃蛋奶素，不用酒、不放五辛，紅燒、涼拌都靠這三罈。'],
   ['kwood','柴','劈好的乾柴堆在水缸旁，起灶火時伸手就拿得到。'],
   ['kcab','菜櫥','傳統菜櫥：上層霧面玻璃後放碗盤，中層竹條紗網透氣放剩菜醬菜，三個抽屜收筷匙，下層拉門放鍋子。'],
-  ['ktall','冰箱','冰箱和乾糧櫃做成一樣高、一樣的門板，看起來是一整面櫃子。旁邊的乾糧櫃點一下就打開。'],
+  ['ktall','冰箱','白色的大冰箱：上面對開門是冷藏，下面抽屜是冷凍，點門或抽屜就會打開。冷藏開著時，點裡面的飲料可以拿一瓶。'],
   ['dpaint','張熊《蔬果圖》','清・張熊《蔬果圖》，同治九年（1870）夏四月十九日作，畫紅、白蘿蔔與幾樣蔬果。國立故宮博物院藏，取自故宮開放資料。'],
   ['dbasin','洗手台','洗石子的洗手台，白瓷盆、老式黃銅龍頭。飯前洗手，毛巾摺好疊在旁邊的層板上。'],
   ['dcal','日曆','撕一頁過一天的老日曆，走臺北時間：國曆、農曆、星期，每天自動翻頁。'],
-  ['kgoven','烤箱','嵌在瓦斯爐下的烤箱，白琺瑯門、深色玻璃窗。蛋撻、菠蘿包、司康、泡芙、蘋果派都從這裡出爐。'],
-  ['kgsteam','蒸籠','三層竹蒸籠疊在瓦斯爐上，素燒賣、水晶素餃、素叉燒包、奶黃包、馬拉糕都用它蒸。有東西在蒸的時候會冒白煙。'],
+  ['kgsteam','蒸籠','三層竹蒸籠疊在瓦斯爐上，量少的時候用它蒸；整批的點心交給檯面下的電子蒸籠。'],
   ['kgfry','油炸鍋','檯面上的油炸鍋，油槽、炸籃、溫度旋鈕。春卷、芋角、煎堆、番薯餅、油條都靠它。'],
   ['kgpot','電鍋','檯面上的電鍋，外鍋放一杯水、按下開關，碗粿、紅豆湯圓、豆花都能蒸能熱。'],
   ['kgmill','石磨','花崗岩的老石磨，上下兩扇，木把手一轉，泡軟的黃豆從磨眼下去，磨成白漿沿著槽從嘴口流進木桶。鴻師每天早餐前在這裡磨豆漿。'],
@@ -192,45 +192,56 @@ for(const sp of (NPCP.steam||[])) sp.material.map=SOFT_TEX;
   // wall cabinets with the hood in them; two gas rings that can be lit, the sink with an old two-handled tap that runs,
   // and the noodle cooker sunk into the worktop at the far end (six baskets in a steaming well)
   { const R=KIT.run, x0=R.x0, xw=46.56, d=xw-x0, cx=(x0+xw)/2, zL=R.z1-R.z0, zc=(R.z0+R.z1)/2;
-    B(d-.06,.1,zL,mat(0x6e6a64,.8),cx+.03,.05,zc); B(d-.02,.76,zL,carcass,cx+.01,.1+.38,zc);
-    const doorsAt=[R.z0,-2.94,-2.3,-1.66,-1.02,-.36,.36,.96,1.56,2.11,R.z1];
-    for(let i=0;i<doorsAt.length-1;i++){ const a=doorsAt[i]+.004, b=doorsAt[i+1]-.004; B(.02,.72,b-a,door,x0-.005,.5,(a+b)/2); if(!(a>.95&&b<2.2)) B(.012,.012,.16,steel,x0-.03,.8,(a+b)/2); }
-    B(d+.03,.04,zL+.02,worktop,cx-.015,.88,zc); B(.004,.6,zL,tile,xw-.002,1.2,zc);
-    const uppers=[[R.z0,-1.02],[1.02,R.z1]]; for(const [a,b] of uppers){ B(.35,.72,b-a,door,xw-.175,1.94,(a+b)/2); for(let z=a+.6;z<b-.05;z+=.6) B(.004,.7,.004,seam,xw-.352,1.94,z); }
-    for(const [a,b] of [[-3.2,-2.25],[1.05,2.55]]) B(.36,.03,b-a,glassBlack,xw-.18,1.565,(a+b)/2);    // the hood's intake over the rings and the noodles
-    const strip=mat(0xfff0d0,.6,{emissive:0xffd9a0,emissiveIntensity:0}); B(.03,.01,1.6,strip,xw-.33,1.572,1.84); B(.03,.01,2.5,strip,xw-.33,1.572,-2.3); KITCHEN_STRIP=strip;
+    B(d-.06,.1,zL,mat(0x6e6a64,.8),cx+.03,.05,zc); // the cupboards' bodies: left out where a machine is built in (oven, dry-goods pull-out, steamer, rice-roll steamer), low under the sinks
+    for(const [a,b,top] of [[R.z0,-3.12,.86],[-2,-1.46,.86],[-.6,.43,.64],[1.04,R.z1,.86]]) B(d-.02,top-.1,b-a,carcass,cx+.01,(top+.1)/2,(a+b)/2);
+    const doorsAt=[R.z0,-3.12,-2.32,-2,-1.46,-.6,-.085,.43,1.04,1.56,2.11,R.z1], builtIn=new Set([1,2,4,7]);
+    for(let i=0;i<doorsAt.length-1;i++){ if(builtIn.has(i)) continue; const a=doorsAt[i]+.004, b=doorsAt[i+1]-.004; B(.02,.72,b-a,door,x0-.005,.5,(a+b)/2); if(!(a>.95&&b<2.2)) B(.012,.012,.16,steel,x0-.03,.8,(a+b)/2); }
+    { const wa=R.z0-.01, wb=R.z1+.01, wd=d+.03, wx=cx-.015; for(const [a,b] of [[wa,-.55],[-.095,-.05],[.405,wb]]) B(wd,.04,b-a,worktop,wx,.88,(a+b)/2);   // cut out for the two sinks
+      for(const [a,b] of [[-.55,-.095],[-.05,.405]]){ B(x0+.06-(cx-.015-wd/2),.04,b-a,worktop,(x0+.06+cx-.015-wd/2)/2,.88,(a+b)/2); B(xw-x0-.46,.04,b-a,worktop,(x0+.46+xw)/2,.88,(a+b)/2); } } B(.004,.6,zL,tile,xw-.002,1.2,zc);
+    const uppers=[[1.02,R.z1]];   // on the other side: the steel hood and the dry-goods cupboard (18n)
+    for(const [a,b] of uppers){ B(.35,.72,b-a,door,xw-.175,1.94,(a+b)/2); for(let z=a+.6;z<b-.05;z+=.6) B(.004,.7,.004,seam,xw-.352,1.94,z); }
+    for(const [a,b] of [[1.05,2.55]]) B(.36,.03,b-a,glassBlack,xw-.18,1.565,(a+b)/2);    // the hood's intake over the noodles
+    const strip=mat(0xfff0d0,.6,{emissive:0xffd9a0,emissiveIntensity:0}); B(.03,.01,1.6,strip,xw-.33,1.572,1.84); B(.03,.01,1.1,strip,xw-.33,1.572,-1.62); KITCHEN_STRIP=strip;
     OB(x0,xw,R.z0,R.z1);
-    // the gas stove: an old white enamel top with four burners in round wells, cast-iron star grates; turn a knob to light it
-    { const hx=x0+.29, hz=-2.72, enamel=mat(0xf4f1ea,.25), wellM=mat(0xece8de,.3,{side:THREE.DoubleSide}), castI=mat(0x3a3836,.6,{metalness:.4});
-      B(.6,.02,.86,enamel,hx,.91,hz,scene,{type:'kgas',i:0}); B(.006,.022,.86,mat(0xd9d5cc,.4),hx,.912,hz);
+    // the stove: a fast wok burner in a steel top (KGAS[0]: a heavy ring and pan stand, one big flame) and, in the corner, two
+    // small gas rings in white enamel; turn a knob to light one. The wok, its fire and what is cooked in it may move KWOK.g
+    { const bx0=x0+.29, castI=mat(0x3a3836,.6,{metalness:.4}), enamel=mat(0xf4f1ea,.25), wellM=mat(0xece8de,.3,{side:THREE.DoubleSide}), wellD=mat(0x4a4c4e,.45,{metalness:.5,side:THREE.DoubleSide}), dark=mat(0x2a2827,.5,{metalness:.5}), grey=mat(0xb8b4ac,.4,{metalness:.6}), knobM=mat(0xf1ede4,.3), red=mat(0xb03028,.4);
+      B(.6,.02,.66,steel,bx0,.91,-2.62,scene,{type:'kgas',i:0}); for(const s of [-1,1]) B(.6,.02,.012,steel,bx0,.925,-2.62+s*.324); B(.012,.16,.66,steel,xw-.02,.98,-2.62);
+      B(.6,.02,.54,enamel,bx0,.91,-3.24,scene,{type:'kgas',i:1}); B(.006,.022,.54,mat(0xd9d5cc,.4),bx0,.912,-3.24);
       const flameM=new THREE.MeshBasicMaterial({color:0x4a8cff,transparent:true,opacity:.85,blending:THREE.AdditiveBlending,depthWrite:false}), coreM=new THREE.MeshBasicMaterial({color:0x9cc8ff,transparent:true,opacity:.7,blending:THREE.AdditiveBlending,depthWrite:false});
-      [[-.13,-.2],[.13,-.2],[-.13,.2],[.13,.2]].forEach(([dx,dz],i)=>{ const tag={type:'kgas',i}, bx=hx+dx, bz=hz+dz;
-        L([[0,-.012],[.06,-.01],[.11,.0],[.125,.004]],wellM,bx,.92,bz,scene,tag); const rr=new THREE.Mesh(new THREE.TorusGeometry(.125,.004,5,32),enamel); rr.rotation.x=Math.PI/2; rr.position.set(bx,.924,bz); scene.add(rr);
-        C(.05,.055,.02,mat(0x2a2827,.5,{metalness:.5}),bx,.918,bz,scene,16,tag); C(.032,.032,.012,mat(0xb8b4ac,.4,{metalness:.6}),bx,.932,bz,scene,16,tag); C(.012,.012,.012,mat(0xb8b4ac,.4,{metalness:.6}),bx,.942,bz,scene,10);
-        const hex=new THREE.Mesh(new THREE.TorusGeometry(.055,.007,4,6),castI); hex.rotation.x=Math.PI/2; hex.position.set(bx,.965,bz); scene.add(hex);
-        for(let k=0;k<6;k++){ const a=k*Math.PI/3+Math.PI/6, sp=B(.075,.011,.011,castI,bx+Math.cos(a)*.092,.965,bz+Math.sin(a)*.092,scene,tag); sp.rotation.y=-a; const ft=B(.011,.04,.011,castI,bx+Math.cos(a)*.128,.947,bz+Math.sin(a)*.128); }
+      [[0,-2.62,1.45],[-.13,-3.24,1],[.13,-3.24,1]].forEach(([dx,bz,k0],i)=>{ const tag={type:'kgas',i}, bx=bx0+dx, big=i===0;
+        L([[0,-.012],[.06*k0,-.01],[.11*k0,.0],[.125*k0,.004]],big?wellD:wellM,bx,.92,bz,scene,tag); const rr=new THREE.Mesh(new THREE.TorusGeometry(.125*k0,big?.009:.004,6,32),big?castI:enamel); rr.rotation.x=Math.PI/2; rr.position.set(bx,.924,bz); scene.add(rr);
+        C(.05*k0,.055*k0,.02,dark,bx,.918,bz,scene,16,tag); C(.032*k0,.032*k0,.012,grey,bx,.932,bz,scene,16,tag); if(big) C(.02,.02,.012,brass,bx,.942,bz,scene,12); else C(.012,.012,.012,grey,bx,.942,bz,scene,10);
+        const hex=new THREE.Mesh(new THREE.TorusGeometry(big?.12:.055,big?.01:.007,5,big?28:6),castI); hex.rotation.x=Math.PI/2; hex.position.set(bx,big?.96:.965,bz); scene.add(hex);
+        for(let k=0;k<6;k++){ const a=k*Math.PI/3+Math.PI/6, sp=B(big?.06:.075,.011*k0,.011*k0,castI,bx+Math.cos(a)*(big?.15:.092),.965,bz+Math.sin(a)*(big?.15:.092),scene,tag); sp.rotation.y=-a; const ft=B(.011*k0,.04,.011*k0,castI,bx+Math.cos(a)*.128*(big?1.36:1),.947,bz+Math.sin(a)*.128*(big?1.36:1)); }
         const fl=new THREE.Group(); fl.position.set(bx,.935,bz); scene.add(fl);
-        for(let k=0;k<18;k++){ const a=k/18*Math.PI*2, c=new THREE.Mesh(new THREE.ConeGeometry(.008,.05,5),flameM); c.position.set(Math.cos(a)*.05,.022,Math.sin(a)*.05); c.rotation.z=-Math.cos(a)*.35; c.rotation.x=Math.sin(a)*.35; fl.add(c);
-          const cc=new THREE.Mesh(new THREE.ConeGeometry(.004,.022,4),coreM); cc.position.set(Math.cos(a)*.048,.012,Math.sin(a)*.048); fl.add(cc); }
+        for(let k=0;k<18;k++){ const a=k/18*Math.PI*2, c=new THREE.Mesh(new THREE.ConeGeometry(.008*k0,.05*(big?1.2:1),5),flameM); c.position.set(Math.cos(a)*.05*k0,.022,Math.sin(a)*.05*k0); c.rotation.z=-Math.cos(a)*.35; c.rotation.x=Math.sin(a)*.35; fl.add(c);
+          const cc=new THREE.Mesh(new THREE.ConeGeometry(.004*k0,.022,4),coreM); cc.position.set(Math.cos(a)*.048*k0,.012,Math.sin(a)*.048*k0); fl.add(cc); }
         const gl=new THREE.PointLight(0x6aa0ff,0,.9,2); gl.position.set(0,.06,0); fl.add(gl); fl.userData.light=gl;
         fl.visible=false; MEAL_DYN.push(fl); KGAS.push({fl,on:false});
-        const kn=L([[0,0],[.024,0],[.022,.02],[.012,.03]],mat(0xf1ede4,.3),x0-.012,.8,hz+(i-1.5)*.17,scene,tag); kn.rotation.z=Math.PI/2; B(.008,.03,.006,mat(0xf1ede4,.3),x0-.04,.8,hz+(i-1.5)*.17,scene,tag); });
-      // an iron wok resting on one ring, a steel pot on another
-      L([[0,0],[.1,.01],[.16,.05],[.17,.065]],mat(0x232120,.45,{metalness:.5,side:THREE.DoubleSide}),hx-.13,.972,hz-.2); const wh=C(.011,.011,.17,woodDk,hx-.13,1.02,hz-.2-.24,scene,8); wh.rotation.x=Math.PI/2.4;
-      L([[0,0],[.09,0],[.095,.13],[.1,.135]],mat(0xc9ccce,.25,{metalness:.8,side:THREE.DoubleSide}),hx+.13,.972,hz+.2); C(.1,.1,.01,mat(0xc9ccce,.25,{metalness:.8}),hx+.13,1.11,hz+.2); C(.015,.015,.025,woodDk,hx+.13,1.125,hz+.2,scene,8); }
-    // the sink under the window and an old bridge tap: two cross handles, a swan spout; it runs when you turn it
-    { const tag={type:'ktap'}; B(.42,.006,.7,steel,x0+.27,.903,0,scene,tag); B(.36,.004,.62,mat(0x9aa0a3,.3,{metalness:.6}),x0+.27,.907,0,scene,tag); C(.02,.02,.003,iron,x0+.27,.91,.15,scene,12);
-      const tx=xw-.09; for(const s of [-1,1]){ C(.013,.016,.2,steel,tx,1.0,s*.12,scene,10,tag); C(.017,.017,.03,steel,tx,1.115,s*.12,scene,10,tag);
-        for(let k=0;k<2;k++){ const arm=B(.09,.012,.012,steel,tx,1.135,s*.12,scene,tag); arm.rotation.y=k*Math.PI/2+.4; } const nb=new THREE.Mesh(new THREE.SphereGeometry(.013,8,6),steel); nb.position.set(tx,1.145,s*.12); scene.add(nb);
-        const cap=new THREE.Mesh(new THREE.CircleGeometry(.009,10),mat(s<0?0x2f5fa8:0xa8343a,.4)); cap.position.set(tx,1.159,s*.12); cap.rotation.x=-Math.PI/2; scene.add(cap); }
-      const br=C(.012,.012,.24,steel,tx,1.07,0,scene,10,tag); br.rotation.x=Math.PI/2;
-      const neck=new THREE.Mesh(new THREE.TorusGeometry(.09,.011,8,20,Math.PI),steel); neck.position.set(tx-.09,1.07,0); scene.add(neck); neck.userData=tag; pickables.push(neck);
-      C(.012,.01,.04,steel,tx-.18,1.05,0,scene,10,tag);
-      const wM=new THREE.MeshStandardMaterial({color:0xeaf4f8,roughness:.05,metalness:.1,transparent:true,opacity:.8,emissive:0x8aa8b8,emissiveIntensity:.25}), sl=1.03-.907;
-      const stream=new THREE.Mesh(new THREE.CylinderGeometry(.008,.011,sl,8,1,true),wM); stream.position.set(tx-.18,.907+sl/2,0); stream.visible=false; scene.add(stream);
-      const splash=new THREE.Group(); splash.position.set(tx-.18,.91,0); scene.add(splash); splash.visible=false;
+        const kz=big?bz:-3.24+(i-1.5)*.17, kn=L([[0,0],[.024,0],[.022,.02],[.012,.03]],big?red:knobM,x0-.012,.8,kz,scene,tag); kn.rotation.z=Math.PI/2; B(.008,.03,.006,knobM,x0-.04,.8,kz,scene,tag); });
+      // the big wok on the fast burner: its own group (origin at the bottom, mouth up) so that it can be tossed; a steel pot on a small ring
+      { const g=KWOK.g; g.position.set(bx0,.972,-2.62); scene.add(g); L([[0,0],[.08,.004],[.15,.035],[.195,.08],[.21,.1]],mat(0x232120,.45,{metalness:.5,side:THREE.DoubleSide}),0,0,0,g);
+        const ri=new THREE.Mesh(new THREE.TorusGeometry(.21,.004,5,32),mat(0x34302e,.4,{metalness:.6})); ri.rotation.x=Math.PI/2; ri.position.y=.1; g.add(ri);
+        const hs=C(.013,.015,.1,iron,-.25,.115,0,g,8), hw=C(.016,.014,.16,woodDk,-.37,.15,0,g,10); hs.rotation.z=hw.rotation.z=Math.PI/2-.28; MEAL_DYN.push(g); }
+      L([[0,0],[.09,0],[.095,.13],[.1,.135]],mat(0xc9ccce,.25,{metalness:.8,side:THREE.DoubleSide}),bx0+.13,.972,-3.24); C(.1,.1,.01,mat(0xc9ccce,.25,{metalness:.8}),bx0+.13,1.11,-3.24); C(.015,.015,.025,woodDk,bx0+.13,1.125,-3.24,scene,8); }
+    // two sinks under the window, one for vegetables and one for dishes, each with an old bridge tap (two cross handles, a swan
+    // spout) that runs when you turn it; KTAP.taps[0] is the one people wash at
+    [.1775,-.3225].forEach((sz,i)=>{ const tag={type:'ktap',i}, bot=.7, a0=x0+.06, a1=x0+.46, w=.455, bm=mat(0xb4babd,.3,{metalness:.65});
+      B(a1-a0,.006,w,bm,(a0+a1)/2,bot,sz,scene,tag); for(const s of [-1,1]) B(a1-a0,.2,.006,bm,(a0+a1)/2,bot+.1,sz+s*(w/2-.003),scene,tag); for(const x of [a0+.003,a1-.003]) B(.006,.2,w,bm,x,bot+.1,sz,scene,tag);
+      for(const s of [-1,1]) B(a1-a0+.03,.005,.014,steel,(a0+a1)/2,.902,sz+s*w/2,scene,tag); for(const x of [a0,a1]) B(.014,.005,w+.014,steel,x,.902,sz,scene,tag);
+      C(.022,.022,.004,iron,(a0+a1)/2,bot+.005,sz,scene,12);
+      const tx=xw-.09; for(const s of [-1,1]){ C(.013,.016,.2,steel,tx,1.0,sz+s*.09,scene,10,tag); C(.017,.017,.03,steel,tx,1.115,sz+s*.09,scene,10,tag);
+        for(let k=0;k<2;k++){ const arm=B(.08,.012,.012,steel,tx,1.135,sz+s*.09,scene,tag); arm.rotation.y=k*Math.PI/2+.4; } const nb=new THREE.Mesh(new THREE.SphereGeometry(.013,8,6),steel); nb.position.set(tx,1.145,sz+s*.09); scene.add(nb);
+        const cap=new THREE.Mesh(new THREE.CircleGeometry(.009,10),mat(s<0?0x2f5fa8:0xa8343a,.4)); cap.position.set(tx,1.159,sz+s*.09); cap.rotation.x=-Math.PI/2; scene.add(cap); }
+      const br=C(.012,.012,.18,steel,tx,1.07,sz,scene,10,tag); br.rotation.x=Math.PI/2;
+      const neck=new THREE.Mesh(new THREE.TorusGeometry(.09,.011,8,20,Math.PI),steel); neck.position.set(tx-.09,1.07,sz); scene.add(neck); neck.userData=tag; pickables.push(neck);
+      C(.012,.01,.04,steel,tx-.18,1.05,sz,scene,10,tag);
+      const wM=new THREE.MeshStandardMaterial({color:0xeaf4f8,roughness:.05,metalness:.1,transparent:true,opacity:.8,emissive:0x8aa8b8,emissiveIntensity:.25}), y0=bot+.006, sl=1.03-y0;
+      const stream=new THREE.Mesh(new THREE.CylinderGeometry(.008,.011,sl,8,1,true),wM); stream.position.set(tx-.18,y0+sl/2,sz); stream.visible=false; scene.add(stream);
+      const splash=new THREE.Group(); splash.position.set(tx-.18,y0+.004,sz); scene.add(splash); splash.visible=false;
       const ring=new THREE.Mesh(new THREE.RingGeometry(.012,.05,20),new THREE.MeshBasicMaterial({color:0xeef6f8,transparent:true,opacity:.5,depthWrite:false})); ring.rotation.x=-Math.PI/2; splash.add(ring);
-      for(let k=0;k<8;k++){ const d=new THREE.Mesh(new THREE.SphereGeometry(.004,5,4),wM); splash.add(d); } KTAP.stream=stream; KTAP.splash=splash; MEAL_DYN.push(stream,splash); }
+      for(let k=0;k<8;k++){ const d=new THREE.Mesh(new THREE.SphereGeometry(.004,5,4),wM); splash.add(d); } KTAP.taps.push({on:false,stream,splash}); MEAL_DYN.push(stream,splash); });
     // on the wall over the worktop: a rail of ladles and spatulas, a knife rack, two chopping boards hanging on hooks
     { const wx=xw-.004, rail=C(.007,.007,.62,steel,wx-.035,1.5,-2.02,scene,8); rail.rotation.x=Math.PI/2; for(const z of [-2.31,-1.73]) B(.035,.03,.02,steel,wx-.017,1.5,z);
       ['ladle','slot','spatula','strainer','gourd'].forEach((k,i)=>{ const u=utensil(k,scene); u.position.set(wx-.035,1.5,-2.26+i*.12); u.rotation.y=-Math.PI/2; });
@@ -254,36 +265,8 @@ for(const sp of (NPCP.steam||[])) sp.material.map=SOFT_TEX;
       for(let i=0;i<36;i++){ const b=new THREE.Mesh(new THREE.SphereGeometry(.013,6,4),bm); b.position.set(nx+(((i*37)%17)/17-.5)*.38,.914,nz+(((i*53)%29)/29-.5)*1.24); b.visible=false; scene.add(b); KNOOD.bub.push({b,ph:i*.37}); MEAL_DYN.push(b); }
       for(const z of [nz-.45,nz,nz+.45]){ const h=new THREE.Mesh(new THREE.BoxGeometry(.05,.06,.06),new THREE.MeshBasicMaterial({visible:false})); h.position.set(x0-.03,.78,z); h.userData={type:'knood'}; scene.add(h); pickables.push(h); MEAL_DYN.push(h); }
       NOODLE_STEAM.at={x:nx,y:.93,z:nz}; } }
-  // fridge and pantry: same height, same doors as the run; the pantry opens (click it) on four shelves of dry goods
-  { const tag={type:'ktall'}, T2=KIT.tall, x0=KIT.run.x0, xw=46.56, d=xw-x0, h=2.3, half=(T2.z1-T2.z0)/2, fz1=T2.z0+half;
-    B(d,h,half,carcass,(x0+xw)/2,h/2,(T2.z0+fz1)/2,scene,tag);
-    { const a=T2.z0+.004, b=fz1-.004, zc=(a+b)/2; B(.02,1.36,b-a,door,x0-.005,.1+1.36/2+.8,zc,scene,tag); B(.02,.76,b-a,door,x0-.005,.1+.38,zc,scene,tag); B(.014,.5,.014,steel,x0-.03,1.3,b-.06); B(.014,.3,.014,steel,x0-.03,.7,b-.06); }
-    const pt={type:'kpantry'}, za=fz1, zb=T2.z1, pc=(za+zb)/2, pw=zb-za;
-    B(d,.02,pw,carcass,(x0+xw)/2,h-.01,pc); B(d,.1,pw,carcass,(x0+xw)/2,.05,pc); B(.02,h,pw,carcass,xw-.01,h/2,pc); for(const z of [za+.01,zb-.01]) B(d,h,.02,carcass,(x0+xw)/2,h/2,z);
-    const inner=mat(0xf0ebe0,.7), sx=(x0+xw)/2+.01; const shelves=[.1,.58,1.06,1.54,2.02];
-    for(const y of shelves.slice(1)) B(d-.04,.018,pw-.04,inner,sx,y,pc,scene,pt);
-    // dry goods: jars of beans, mushrooms, wood ear, noodles in bundles, bottles of soy sauce and sesame oil, tins
-    const glass=mat(0xdfe8e6,.05,{transparent:true,opacity:.35}), jar=(x,y,z,c,r=.05,hh=.14,lid=0x8a2a24)=>{ C(r,r,hh,glass,x,y+hh/2,z,scene,14,pt); C(r*.94,r*.94,hh*.72,mat(c,.85),x,y+hh*.36,z,scene,14); C(r*1.02,r*1.02,.025,mat(lid,.5),x,y+hh+.012,z,scene,14); };
-    const bottle=(x,y,z,c,lab)=>{ L([[0,0],[.032,0],[.032,.17],[.014,.21],[.012,.25]],mat(c,.15,{transparent:true,opacity:.9}),x,y,z,scene,pt); C(.033,.033,.06,mat(lab,.7),x,y+.09,z,scene,12); C(.013,.013,.02,mat(0xb03a2a,.5),x,y+.26,z,scene,8); };
-    const bundle=(x,y,z,c,band)=>{ for(let i=0;i<5;i++){ const b=B(.03,.03,.3,mat(c,.8),x+(i%3)*.03,y+.017+Math.floor(i/3)*.03,z,scene,pt); } B(.1,.064,.03,mat(band,.6),x+.03,y+.032,z); };
-    const tin=(x,y,z,c)=>{ C(.04,.04,.1,mat(c,.4,{metalness:.4}),x,y+.05,z,scene,14,pt); };
-    const X=i=>x0+.12+i*.15;
-    // shelf 1 (floor): rice-flour noodles and bean thread in bundles, a bag of brown sugar
-    bundle(X(0),shelves[0],pc-.12,0xf2ead6,0xa8343a); bundle(X(0),shelves[0],pc+.14,0xe9e4d6,0x2f5f8a); B(.14,.2,.16,mat(0xa7703a,.9),X(2.4),shelves[0]+.1,pc,scene,pt);
-    // shelf 2: beans and grains
-    jar(X(0),shelves[1],pc-.17,0x7a2a24); jar(X(0),shelves[1],pc,0x4f7a3a); jar(X(0),shelves[1],pc+.17,0xd9b45a); jar(X(1.6),shelves[1],pc-.09,0xc89a68,.055,.16); jar(X(1.6),shelves[1],pc+.11,0x2c2a28,.055,.16,0x3a5a3a);
-    // shelf 3: shiitake, wood ear, goji, dried bean curd sticks
-    jar(X(0),shelves[2],pc-.16,0x6a4630,.06,.16); jar(X(0),shelves[2],pc+.04,0x1d1b1a,.06,.16); jar(X(1.5),shelves[2],pc-.12,0xb83224,.04,.11); for(let i=0;i<4;i++){ const s=B(.025,.025,.34,mat(0xe0b862,.7),X(1.7)+(i%2)*.03,shelves[2]+.02+Math.floor(i/2)*.026,pc+.13,scene,pt); }
-    // shelf 4: soy sauce, sesame oil, vinegar, salt and sugar tins, vegetarian floss
-    bottle(X(0),shelves[3],pc-.18,0x2a160c,0xe8d9b0); bottle(X(0),shelves[3],pc-.08,0x8a5a1a,0xb83224); bottle(X(.4),shelves[3],pc+.02,0x3a1a10,0xf0ece0);
-    tin(X(1.7),shelves[3],pc-.14,0xd9d3c4); tin(X(1.7),shelves[3],pc-.03,0xb83224); tin(X(1.7),shelves[3],pc+.09,0x2f5f8a); jar(X(1),shelves[3],pc+.18,0xc89a68,.045,.12,0xd9a43a);
-    // shelf 5: kelp and nori, a sack of flour
-    B(.2,.05,.14,mat(0x2a3a2a,.8),X(.3),shelves[4]+.025,pc-.1,scene,pt); B(.16,.02,.2,mat(0x15201a,.6),X(.3),shelves[4]+.06,pc-.1); B(.2,.18,.2,mat(0xe9e1cf,.95),X(1.3),shelves[4]+.09,pc+.08,scene,pt);
-    // the door, on a hinge at the front-wall end
-    const pv=new THREE.Group(); pv.position.set(x0-.005,0,zb-.004); scene.add(pv); const dw=pw-.008;
-    B(.02,2.16,dw,door,0,.1+1.08,-dw/2,pv,pt); B(.014,.5,.014,steel,-.025,1.15,-dw+.06,pv);
-    KPANTRY.pv=pv; MEAL_DYN.push(pv);
-    OB(x0,xw,T2.z0,T2.z1); }
+  // the big white fridge at the end of the run: 18n-kitchen-pro.js
+  OB(KIT.run.x0,46.56,KIT.tall.z0,KIT.tall.z1);
   // the work table in the middle, twice as long; a pot rack above it with the pans and baskets hanging on S-hooks
   { const tx=(KIT.x0+KIT.x1)/2, tz=0, TL=2.8; B(.72,.05,TL,wood,tx,.82,tz); for(const sx of [-1,1]) for(const sz of [-1,0,1]) B(.06,.8,.06,woodDk,tx+sx*.3,.4,tz+sz*(TL/2-.07)); B(.6,.03,TL-.14,woodDk,tx,.18,tz);
     B(.36,.025,.26,mat(0xd9c39c,.7),tx-.1,.857,tz-.8); B(.02,.005,.2,steel,tx-.1,.874,tz-.75); L([[0,0],[.13,0],[.16,.06],[.17,.08]],porcelain,tx+.08,.845,tz-.2);
@@ -293,9 +276,9 @@ for(const sp of (NPCP.steam||[])) sp.material.map=SOFT_TEX;
     for(const dx of [-.18,.18]) B(.05,.05,2.3,woodDk,tx+dx,ry,tz,rack); for(const dz of [-1.1,1.1]) B(.42,.05,.05,woodDk,tx,ry,tz+dz,rack);
     for(const dz of [-1.0,1.0]) for(const dx of [-.18,.18]){ C(.004,.004,1.6,iron,tx+dx,ry+.8,tz+dz,rack,4); }
     const hook=(x,z)=>{ const h=new THREE.Mesh(new THREE.TorusGeometry(.018,.003,5,10),iron); h.position.set(x,ry-.045,z); rack.add(h); const h2=h.clone(); h2.position.y-=.03; rack.add(h2); return ry-.075; };
-    const pans=[
-      ['banana',-.18,-.85],['chili',-.18,-.4],['corn',-.18,.05],['banana',-.18,.5],['chili',-.18,.9],
-      ['corn',.18,-.8],['mush',.18,-.35],['corn',.18,.1],['chili',.18,.55],['banana',.18,.92]];
+    const pans=[   // strings of chillies, corn and dried shiitake, and three bunches of bananas, with room between them
+      ['banana',-.18,-.9],['chili',-.18,-.45],['mush',-.18,0],['corn',-.18,.45],['banana',-.18,.92],
+      ['corn',.18,-.68],['banana',.18,-.2],['chili',.18,.25],['mush',.18,.7]];
     for(const [k,dx,dz] of pans){ const x=tx+dx, z=tz+dz, y=hook(x,z), g=new THREE.Group(); g.position.set(x,y,z); rack.add(g);
       if(k==='wok'){ g.rotation.x=Math.PI/2.1; L([[0,0],[.12,.01],[.17,.05],[.18,.065]],mat(0x232120,.45,{metalness:.5,side:THREE.DoubleSide}),0,-.19,0,g); C(.012,.012,.16,woodDk,0,-.02,0,g,8); }
       if(k==='fry'){ g.rotation.x=Math.PI/2.05; L([[0,0],[.11,0],[.12,.04]],mat(0x2b2b2b,.4,{metalness:.5,side:THREE.DoubleSide}),0,-.25,0,g); C(.012,.012,.18,mat(0x3a2418,.5),0,-.06,0,g,8); }
@@ -304,8 +287,10 @@ for(const sp of (NPCP.steam||[])) sp.material.map=SOFT_TEX;
       if(k==='steamer'){ g.rotation.x=Math.PI/2; C(.13,.13,.08,bamboo,0,-.13,0,g,20); const b=new THREE.Mesh(new THREE.TorusGeometry(.13,.007,5,20),bambooDk); b.position.y=-.13; b.rotation.x=Math.PI/2; g.add(b); }
       if(k==='colander'){ L([[0,0],[.1,.01],[.13,.07]],mat(0xd8cba0,.7,{side:THREE.DoubleSide}),0,-.2,0,g); C(.003,.003,.12,iron,0,-.07,0,g,4); }
       if(k==='sieve'){ g.rotation.x=Math.PI/2; C(.16,.16,.025,bamboo,0,-.17,0,g,24); const f=new THREE.Mesh(new THREE.CircleGeometry(.15,20),mat(0xc9ae72,.8,{side:THREE.DoubleSide})); f.rotation.x=Math.PI/2; f.position.y=-.17; g.add(f); }
-      if(k==='banana'){ C(.004,.004,.06,mat(0x6a5a3a,.8),0,-.03,0,g,4); const st=C(.018,.02,.18,mat(0x7a6a3a,.8),0,-.14,0,g,8);
-        for(let r=0;r<3;r++) for(let i=0;i<6;i++){ const a=i/6*Math.PI*2+r*.5, b=new THREE.Mesh(new THREE.CapsuleGeometry(.019,.13,4,8),mat(r===0?0xe6c43a:0xd9c048,.6)); b.position.set(Math.cos(a)*.05,-.09-r*.055,Math.sin(a)*.05); b.rotation.z=Math.cos(a)*-.9; b.rotation.x=Math.sin(a)*.9; g.add(b); } }
+      // a bunch: a stout stalk, three hands of fruit that curve out and up from it
+      if(k==='banana'){ C(.004,.004,.06,mat(0x6a5a3a,.8),0,-.03,0,g,4); C(.012,.016,.24,mat(0x8a8a42,.8),0,-.17,0,g,8); const V=(a,b,c)=>new THREE.Vector3(a,b,c), tip=mat(0x4a3a22,.8);
+        const finger=new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(.008,-.03,0),V(.04,-.045,0),V(.075,-.03,0),V(.096,.005,0),V(.102,.045,0)]),8,.0165,7,false);
+        for(let r=0;r<3;r++) for(let i=0;i<7;i++){ const f=new THREE.Group(); f.position.y=-.1-r*.07; f.rotation.y=i/7*Math.PI*2+r*.45; f.scale.setScalar(1-r*.1); g.add(f); const b=new THREE.Mesh(finger,mat([0xe8c63c,0xe2bd34,0xcfc048][(i+r)%3],.55)); b.castShadow=true; f.add(b); const e=new THREE.Mesh(new THREE.SphereGeometry(.0165,7,5),tip); e.position.set(.102,.047,0); e.scale.y=.7; f.add(e); } }
       if(k==='chili'){ C(.002,.002,.5,mat(0xc9b48a,.8),0,-.25,0,g,4); for(let i=0;i<16;i++){ const a=i*2.4, c=new THREE.Mesh(new THREE.ConeGeometry(.012,.08,6),mat(i%5?0xb82418:0x8e1a12,.5)); c.position.set(Math.cos(a)*.03,-.05-i*.028,Math.sin(a)*.03); c.rotation.z=Math.PI+Math.cos(a)*.6; c.rotation.x=Math.sin(a)*.6; g.add(c); } }
       if(k==='corn'){ C(.002,.002,.08,mat(0xc9b48a,.8),0,-.04,0,g,4); for(let i=0;i<3;i++){ const a=i*2.1, cg=new THREE.Group(); cg.position.set(Math.cos(a)*.035,-.09,Math.sin(a)*.035); cg.rotation.z=Math.cos(a)*.25; cg.rotation.x=Math.sin(a)*.25; g.add(cg);
           const cob=new THREE.Mesh(new THREE.CapsuleGeometry(.03,.16,4,10),mat(i===1?0xd9952a:0xe8b23a,.65)); cob.position.y=-.14; cg.add(cob);

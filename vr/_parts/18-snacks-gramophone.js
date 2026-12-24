@@ -8,8 +8,9 @@
    in the 飯廳 and called by 小穎. Names and lines are in the back office (snack.<id>: name and 小穎's line; snack.cat.*). */
 // where each kind of thing is made: the spot by the run or the table, and what the cook's hands do
 const KST={
-  steam:{at:P(45.3,-2.95),face:P(47,-2.95),act:'steam'}, oven:{at:P(45.35,-2.6),face:P(47,-2.6),act:'load'},
-  fry:{at:P(45.3,-1.75),face:P(47,-1.75),act:'cook'}, pan:{at:P(45.3,-2.35),face:P(47,-2.35),act:'cook'},
+  steam:{at:P(45.15,-1.03),face:P(47,-1.03),act:'load'}, oven:{at:P(45.15,-2.6),face:P(47,-2.6),act:'load'},
+  cf:{at:P(45.15,.73),face:P(47,.73),act:'load'}, mix:{at:P(45.4,.7),face:P(47,.7),act:'prep'}, blend:{at:P(45.4,-1.2),face:P(47,-1.2),act:'prep'}, sheet:{at:P(43.4,1.18),face:P(45,1.18),act:'prep'},
+  fry:{at:P(45.3,-1.75),face:P(47,-1.75),act:'cook'}, pan:{at:P(45.6,-2.62),face:P(47,-2.62),act:'cook'},
   pot:{at:P(45.3,-.95),face:P(47,-.95),act:'prep'}, ice:{at:P(44.97,3.0),face:P(44.97,3.6),act:'prep'},
   mortar:{at:P(43.4,5.55),face:P(43.4,4.85),act:'sweep'}, table:{at:P(43.25,0),face:P(44,0),act:'prep'} };
 // the menu: id, kind, equipment, minutes, the dish's shape and colours
@@ -18,15 +19,15 @@ const SNK=[
   ['douhua','tw','pot',2,'bowl',[0xf3ecd9,0xc9a05a]],['tangyuan','tw','pot',4,'bowl',[0x7a3a2a,0xf6f2ea]],['xingren','tw','fry',4,'cup',[0xefe6d2,0xd9a84a]],['runbing','tw','pan',4,'roll',[0xf1e8d2,0x5c8a3a]],
   ['baoice','tw','ice',2,'ice',[0xf7f7f4,0xb0402e]],['mangoice','tw','ice',2,'ice',[0xf7efd8,0xf2a830]],['wangue','tw','pot',4,'bowl',[0xd8c7a2,0x7a5a3a]],
   ['shaomai','hk','steam',5,'basket',[0xf3e6b8,0xe0b040]],['shuijing','hk','steam',5,'basket',[0xeef0e6,0x8ab070]],['chashao','hk','steam',5,'basket',[0xf6f1e4,0xb0503a]],['naihuang','hk','steam',5,'basket',[0xf6f1e4,0xf0c040]],
-  ['liusha','hk','steam',5,'basket',[0xf6f1e4,0xe8a030]],['changfen','hk','steam',4,'roll',[0xf3f0e8,0x6a4a2a]],['luobo','hk','pan',4,'plate',[0xe8dcc0,0xc89a5a]],['mati','hk','pan',4,'plate',[0xd8b97a,0xe8d4a0]],
+  ['liusha','hk','steam',5,'basket',[0xf6f1e4,0xe8a030]],['changfen','hk','cf',4,'roll',[0xf3f0e8,0x6a4a2a]],['luobo','hk','pan',4,'plate',[0xe8dcc0,0xc89a5a]],['mati','hk','pan',4,'plate',[0xd8b97a,0xe8d4a0]],
   ['xianzhu','hk','steam',5,'roll',[0xe0c48a,0x8a5a2a]],['chunjuan','hk','fry',3,'roll',[0xd99a40,0xc0802a]],['yujiao','hk','fry',4,'plate',[0xe0b060,0xc49040]],['jiandui','hk','fry',4,'plate',[0xd99a40,0xf2ead8]],
-  ['dantat','hk','oven',5,'tart',[0xe8b45a,0xf2cc4a]],['yangzhi','hk','table',2,'cup',[0xf2b640,0xf6efe0]],['shuangpi','hk','table',2,'bowl',[0xf8f4ea,0xf0e6c8]],['mala','hk','steam',5,'slice',[0xc99a5a,0xb88a4a]],
+  ['dantat','hk','oven',5,'tart',[0xe8b45a,0xf2cc4a]],['yangzhi','hk','blend',2,'cup',[0xf2b640,0xf6efe0]],['shuangpi','hk','table',2,'bowl',[0xf8f4ea,0xf0e6c8]],['mala','hk','steam',5,'slice',[0xc99a5a,0xb88a4a]],
   ['nuomi','hk','table',3,'plate',[0xf6f2ea,0xe9e0c8]],['doufuhua','hk','pot',2,'bowl',[0xf6f2ea,0xb9874a]],
   ['bolo','we','oven',5,'plate',[0xe8b45a,0xd99a40]],['scone','we','oven',5,'plate',[0xd8a868,0xf2ead8]],['madeleine','we','oven',4,'plate',[0xe0b060,0xc99040]],['financier','we','oven',4,'plate',[0xc8904a,0xb07a3a]],
-  ['puff','we','oven',5,'plate',[0xe0b070,0xf6f0e0]],['millefeuille','we','oven',5,'slice',[0xf0e0b8,0xd8b070]],['croissant','we','oven',5,'plate',[0xd99a40,0xc0802a]],['chiffon','we','table',2,'slice',[0xf2e0a8,0xf6ecd0]],
+  ['puff','we','oven',5,'plate',[0xe0b070,0xf6f0e0]],['millefeuille','we','sheet',5,'slice',[0xf0e0b8,0xd8b070]],['croissant','we','oven',5,'plate',[0xd99a40,0xc0802a]],['chiffon','we','mix',2,'slice',[0xf2e0a8,0xf6ecd0]],
   ['cheesecake','we','table',2,'slice',[0xf3e6c4,0xc89a5a]],['brownie','we','oven',4,'plate',[0x4a2e1e,0x6a4a32]],['souffle','we','oven',5,'cup',[0xe8c070,0xf6efe0]],['pudding','we','table',2,'tart',[0xf0c860,0x7a4a20]],
   ['pannacotta','we','table',2,'cup',[0xf8f4ea,0xb03040]],['tiramisu','we','table',2,'slice',[0xe8dcc0,0x6a4a32]],['applepie','we','oven',5,'slice',[0xd9a050,0xc08040]],['fruittart','we','table',3,'tart',[0xe0b060,0xc03a3a]],
-  ['pancake','we','pan',3,'plate',[0xd9a050,0xf4e6b0]],['frtoast','we','pan',3,'plate',[0xd99a40,0xf2ead8]],['macaron','we','table',2,'plate',[0xe8a8b8,0xa8d0a0]],['cookie','we','oven',4,'plate',[0xc8904a,0x5a3a26]],
+  ['pancake','we','pan',3,'plate',[0xd9a050,0xf4e6b0]],['frtoast','we','pan',3,'plate',[0xd99a40,0xf2ead8]],['macaron','we','mix',2,'plate',[0xe8a8b8,0xa8d0a0]],['cookie','we','oven',4,'plate',[0xc8904a,0x5a3a26]],
 ].map(([id,cat,eq,min,shape,col])=>({id,cat,eq,min,shape,col}));
 const SNKI=Object.fromEntries(SNK.map(s=>[s.id,s]));
 const snName=id=>NT('snack.'+id,0)||id;
@@ -34,8 +35,7 @@ const mangoMonth=()=>new Date(Date.now()+8*3600e3).getUTCMonth()+1, mangoRipe=()
 // timing of one order (ms from the order): the runner, the cooking, the carrying
 const oTimes=o=>{ const s=SNKI[o.sk]||{min:3}; const cook=o.t0+60000, ready=cook+s.min*60000, served=ready+60000; return {cook,ready,served,gone:served+45*60000}; };
 
-/* ---- the new things in the kitchen (as approved on the plan): an oven under the gas rings, a stack of bamboo steamers
-   on the front-right ring, a deep fryer and an electric rice cooker on the worktop, an iron ice shaver on a stand by the
+/* ---- the new things in the kitchen (as approved on the plan): a stack of bamboo steamers on the front small ring, a deep fryer and an electric rice cooker on the worktop, an iron ice shaver on a stand by the
    rice jar, and a stone mortar outside under the eaves ---- */
 const KGEAR={};
 // the morning soy milk: 鴻師 is at the stone mill from 65 to 40 minutes before breakfast (then he goes in to cook)
@@ -47,15 +47,12 @@ const millTime=()=>{ const T=taipeiNow(), B=MEALS[0].at, r=T.min-B; return r>=-6
   const enamel=M(0xf1ede4,.28), chrome=M(0xc9ccce,.22,{metalness:.85}), glass=M(0x1a1612,.15,{metalness:.2}), steelM=M(0xb9bec0,.3,{metalness:.75}), black=M(0x1b1a19,.45),
     bamboo=M(0xc9a66a,.75), bambooD=M(0xa98648,.8), wood=M(0x7a5232,.6,{map:T.wood}), iron=M(0x2e2c2a,.55,{metalness:.45}), granite=M(0x8f8b84,.95), red=M(0xb8322c,.38);
   const TG=k=>({type:'kg'+k});
-  // 1 oven: an enamel front under the rings, a dark window, a chrome bar, a dial
-  { const zc=-2.72, w=.8; bx(.014,.6,w,enamel,x0-.024,.44,zc,scene,TG('oven')); bx(.006,.3,w-.24,glass,x0-.033,.46,zc); bx(.004,.32,w-.22,chrome,x0-.031,.46,zc);
-    const bar=cy(.011,.011,w-.16,chrome,x0-.07,.7,zc); bar.rotation.x=Math.PI/2; for(const s of [-1,1]) bx(.05,.012,.012,chrome,x0-.05,.7,zc+s*(w/2-.1));
-    const dial=cy(.026,.026,.02,M(0x2a2827,.4),x0-.04,.2,zc+w/2-.09,scene,16); dial.rotation.z=Math.PI/2; KGEAR.oven={x:x0-.04,z:zc}; }
-  // 2 the steamer stack on the front-right ring: three bamboo baskets and a lid
-  { const sx=x0+.16, sz=-2.52, g=new THREE.Group(); g.position.set(sx,.975,sz); scene.add(g); const tag=TG('steam');
+  // 1 the oven, the electric steamer and the other steel machines: 18n-kitchen-pro.js, which adds its own places here
+  // 2 the steamer stack on the front small ring: three bamboo baskets and a lid
+  { const sx=x0+.16, sz=-3.24, g=new THREE.Group(); g.position.set(sx,.975,sz); scene.add(g); const tag=TG('steam');
     for(let i=0;i<3;i++){ const r=put(new THREE.CylinderGeometry(.13,.13,.07,24,1,true),bamboo,0,.035+i*.072,0,g); r.material.side=THREE.DoubleSide; for(const y of [.005,.065]) put(new THREE.TorusGeometry(.13,.006,5,24),bambooD,0,y+i*.072,0,g).rotation.x=Math.PI/2; }
     const lid=put(new THREE.SphereGeometry(.132,20,8,0,Math.PI*2,0,Math.PI/2.6),bamboo,0,.216,0,g); lid.scale.y=.45; put(new THREE.TorusGeometry(.03,.006,5,12),bambooD,0,.262,0,g);
-    g.traverse(c=>{ if(c.isMesh){ c.userData=tag; pickables.push(c); } }); KGEAR.steam={x:sx,y:1.24,z:sz}; }
+    g.traverse(c=>{ if(c.isMesh){ c.userData=tag; pickables.push(c); } }); }
   // 3 the fryer, built into the worktop as in a fast-food kitchen: a steel frame flush with the top round one oil well, two
   //   wire baskets with long handles toward the cook (hung up on the back rail to drain), a steel cover over the well when
   //   it is not in use; on the front of the counter below, the panel: two thermostats, two timers, a lamp
@@ -111,7 +108,7 @@ const millTime=()=>{ const T=taipeiNow(), B=MEALS[0].at, r=T.min-B; return r>=-6
 // steam from the steamer while something is in it; a shimmer over the fryer
 { const pm=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,depthWrite:false}); const puffs=[]; for(let i=0;i<10;i++){ const p=new THREE.Mesh(new THREE.SphereGeometry(.05,8,6),pm.clone()); p.visible=false; scene.add(p); puffs.push(p); MEAL_DYN.push(p); }
   ZL_ANIM.push(()=>{ const huo=NPC.huo, L=(HOUSE.orders||[]), now=Date.now(); let at=null;
-    for(const o of L){ const T=oTimes(o), s=SNKI[o.sk]; if(s&&now>=T.cook&&now<T.ready&&(s.eq==='steam'||s.eq==='fry'||s.eq==='pot')){ at=KGEAR[s.eq]; break; } }
+    for(const o of L){ const T=oTimes(o), s=SNKI[o.sk]; if(s&&now>=T.cook&&now<T.ready&&(s.eq==='steam'||s.eq==='cf'||s.eq==='fry'||s.eq==='pot')){ at=KGEAR[s.eq]; break; } }
     const F=KGEAR.fryer; if(F){ let fry=false, drain=false; for(const o of L){ const T=oTimes(o), s=SNKI[o.sk]; if(s&&s.eq==='fry'){ if(now>=T.cook&&now<T.ready) fry=true; else if(now>=T.ready&&now<T.ready+40000) drain=true; } }
       const open=fry||drain, tt=performance.now()/1000; F.lid.position.x=F.fx+(open?-.46:0); F.lid.position.y=F.top+(open?.0:.008); F.lid.visible=!open;
       F.baskets.forEach(({g,dz},i)=>{ if(fry){ g.position.set(F.fx-.01,F.top-.07+Math.sin(tt*3+i)*.004,F.fz+dz); g.rotation.z=0; } else { g.position.set(F.fx+.14,F.top+.09,F.fz+dz); g.rotation.z=.55; } });
@@ -175,7 +172,7 @@ const SNB=new Map();
 window.__snackAct=u=>{ const o=(HOUSE.orders||[]).find(o=>o.id===u.oid); if(!o||!FOOD.ready()) return; FOOD.mark(0,1,'p'); const nm=snName(o.sk), s=SNKI[o.sk]; let left=SNB.has(o.id)?SNB.get(o.id):4;
   if(left===4) toast(String(NT('snack.eat')).replace('{菜}',nm),2000);
   left--; SNB.set(o.id,left); try{ noiseBurst(.05,1600,4,.04); }catch{}
-  const k=FOOD.kindOf(nm); if(s&&s.eq==='ice') k.push('cool'); if(s&&(s.eq==='pot'||s.eq==='steam')) k.push('warm'); if(left===3) setTimeout(()=>FOOD.fx(k,nm),600); else if(left>0) toast(NT('food.bited').replace('{名}',nm),1500);
+  const k=FOOD.kindOf(nm); if(s&&s.eq==='ice') k.push('cool'); if(s&&(s.eq==='pot'||s.eq==='steam'||s.eq==='cf')) k.push('warm'); if(left===3) setTimeout(()=>FOOD.fx(k,nm),600); else if(left>0) toast(NT('food.bited').replace('{名}',nm),1500);
   if(left<=0){ setTimeout(()=>{ snHide(o.id); toast(NT('food.done').replace('{名}',nm),2200); },600); } };
 // the menu, in a panel: three kinds, a name each
 function snackMenu(via){ const cats=['tw','hk','we'];

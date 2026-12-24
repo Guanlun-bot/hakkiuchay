@@ -6,7 +6,7 @@ var myLook=cleanLook((()=>{ try{ return JSON.parse(LS.get('hk-look')||'null'); }
 /* the visitors' figures come from ../figure.js, the same one the wardrobe at the gate draws: build a look, then tick it
    every frame with what the person is doing. Here: what each one holds, and where that comes from. */
 const FIG=window.HK_FIGURE(THREE);
-const FOOD_KIND={box:'cake',bar:'bar',bag:'bag',mango:'mango',popcorn:'tub',can:'can',bottle:'can',pack:'can'};   // SNACKS shape → how it is held
+const FOOD_KIND={box:'cake',bar:'bar',bag:'bag',mango:'mango',popcorn:'tub',can:'can',bottle:'can',pack:'can',juice:'can',cfroll:'cake'};   // SNACKS shape → how it is held
 // something that stands on its base, turned to stand upright in a closed hand; `mid`: gripped halfway up
 const upright=(m,mid)=>{ const w=new THREE.Group(), t=new THREE.Group(); t.rotation.x=-Math.PI/2; if(mid) t.position.z=mid; t.add(m); w.add(t); return w; };
 function heldThing(key){ const [k,n]=key.split(':'), i=+n;
@@ -16,7 +16,7 @@ function heldThing(key){ const [k,n]=key.split(':'), i=+n;
   if(k==='bt'){ const b=window.__cineDrink.bottleOf(i), h=new THREE.Box3().setFromObject(b).max.y; return {obj:upright(b,h/2),kind:'can',top:h/2}; }
   const [, ,shape,col]=SNACKS[i], kind=FOOD_KIND[shape];
   if(shape==='popcorn') return {obj:upright(snackMesh(i)),kind};
-  if(shape==='bottle'||shape==='pack'){ const h=shape==='bottle'?.2:.1; return {obj:upright(snackMesh(i),h/2),kind,top:h/2}; }
+  if(shape==='bottle'||shape==='pack'||shape==='juice'){ const h=shape==='bottle'?.2:shape==='juice'?.13:.1; return {obj:upright(snackMesh(i),h/2),kind,top:h/2}; }
   return {obj:FIG.food(kind,col,shape==='mango'?0xf4b63e:new THREE.Color(col).multiplyScalar(.72).getHex()),kind}; }
 const freeThing=o=>{ o.removeFromParent(); o.traverse(m=>{ if(m.isMesh) m.geometry.dispose(); }); };
 // put a figure (av.P) into its pose, with `want`: [{key, bite, sip, dur, left}] in its hands

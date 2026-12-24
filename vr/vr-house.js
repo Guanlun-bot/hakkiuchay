@@ -49,6 +49,7 @@
 {% include_relative _parts/18k-staff-rooms.js %}
 {% include_relative _parts/18l-nanting.js %}
 {% include_relative _parts/18m-music.js %}
+{% include_relative _parts/18n-kitchen-pro.js %}
 {% include_relative _parts/18z-township.js %}
 {% include_relative _parts/19-land.js %}
 {% include_relative _parts/19a-zhang-phone.js %}

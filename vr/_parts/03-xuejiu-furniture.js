@@ -656,9 +656,9 @@ const LEAVES=[]; { const leafMat=new THREE.MeshStandardMaterial({color:0x6d7a3a,
   for(let i=0;i<14;i++){ const m=new THREE.Mesh(lg,leafMat); scene.add(m); LEAVES.push({m,t:Math.random(),x0:-5+Math.random()*10,z0:courtAxis-5+Math.random()*10,dir:.4+Math.random()*.5,ph:Math.random()*6}); } }
 /* The house's own rule for its doors, unless someone opened or shut one since the rule last changed:
    from lights-out to getting-up (DAY.sleep, DAY.wake, with the steward's changes for tonight) every door is shut; by day
-   they stand open, except the doors of the 過水 rooms (書僮房, 洗衣間 front and back, 貓房 (back and hidden door), 製茶室), which are always shut:
+   they stand open, except the doors of the 過水 rooms (書僮房, 洗衣間 front and back, 廁所, 貓房 (back and hidden door), 製茶室), which are always shut:
    whoever opens one (or the door of a room where someone is asleep: shut, never locked), it swings shut again behind them (GUOSHUI_OPEN ms after it was opened, once no one is in the doorway). */
-const GUOSHUI_DOORS=new Set(['dkids','dlaund','dlaundB','dprep','dcatB','dsecret']), GUOSHUI_OPEN=8000;
+const GUOSHUI_DOORS=new Set(['dkids','dlaund','dlaundB','dprep','dstore','dcatB','dsecret']), GUOSHUI_OPEN=8000;
 let DOOR_RULE={t:0};
 function doorRule(){ const now=Date.now(); if(now-DOOR_RULE.t<1000) return DOOR_RULE;
   const m=taipeiNow().min, night=asleepAt(m), start=night?DAY.sleep%1440:DAY.wake;

@@ -376,7 +376,7 @@ const IRC={x:TXu(2.5), z:TZu(6.5)};   // the middle of the 次の間
     // 六扇屏風的第四扇是暗門：先往牆裡退一點，再滑到隔壁那扇後面
     { const u={type:'door',key:'dsecret',aim:()=>NT('sdoor.hidden',0)}, pv=new THREE.Group(), w=SD.z1-SD.z0; scene.add(pv); ZL_DYN.push(pv); part(SD.z0,SD.z1,u,0,pv,0);
       const lf=box(.026,h,w-.004,sugiV,.0145,R+.02+h/2,0,pv,u); for(const y of [R+.5,R+1.4]) box(.012,.05,w-.004,sugi,.033,y,0,pv,u);
-      DOORS.dsecret={leaves:[pv],bar:null,open:false,k:0,barK:0,slide:true,pose(d){ d.barK=0; const i=Math.min(1,d.k/.2), s=Math.max(0,(d.k-.2)/.8); pv.position.set(xw-.036+.03*i,0,(SD.z0+SD.z1)/2+s*(w-.03)); }}; DOORS.dsecret.pose(DOORS.dsecret);
+      DOORS.dsecret={leaves:[pv],bar:null,open:false,k:0,barK:0,slide:true,cat:()=>!!window.__catAtDoor&&window.__catAtDoor(SD),pose(d){ d.barK=0; const i=Math.min(1,d.k/.2), s=Math.max(0,(d.k-.2)/.8); pv.position.set(xw-.036+.03*i,0,(SD.z0+SD.z1)/2+s*(w-.03)); }}; DOORS.dsecret.pose(DOORS.dsecret);
       DAIS.push({x0:xw-.01,x1:xw+.3,z0:SD.z0,z1:SD.z1,h:R}); DOOR_BLOCKS.push({key:'dsecret',x0:xw-.06,x1:xw+.24,z0:SD.z0,z1:SD.z1}); }
     box(.02,.02,L,sugi,xw-.036,R+.01,(z0+z1)/2); }
   // ---- between the two rooms: posts, 敷居, 鴨居, 長押, the 欄間 above and four shoji below

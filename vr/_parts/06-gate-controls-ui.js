@@ -206,6 +206,7 @@ function tickExtras(dt){
   // doors: follow the shared state; leaves swing first, then the bar slides in (reverse when opening)
   for(const key in DOORS){ const d=DOORS[key]; const want=doorState(key); if(want!==d.open) d.open=want;
     const sp=dt*1.4, show=d.open||(!(d.room&&doorSleeper(d))&&npcAtDoor(key));
+    if(d.cat&&!show&&d.cat()&&d.k<=.62){ d.k=Math.min(.6,d.k+sp); doorPose(d); continue; }   // 貓推開一條縫
     if(show){ if(d.barK>0) d.barK=Math.max(0,d.barK-sp*1.6); else d.k=Math.min(1,d.k+sp); }
     else { if(d.k>0) d.k=Math.max(0,d.k-sp); else d.barK=Math.min(1,d.barK+sp*1.6); }
     doorPose(d); }
@@ -296,9 +297,9 @@ function groundCode(x,z){ const S=GROUND, posts=PATH_POSTS?PATH_POSTS.length:0;
   const c=at(i,j); return at(i+1,j)===c&&at(i,j+1)===c&&at(i+1,j+1)===c?c:groundAt(x,z); }
 function walkable(x,z){ const c=groundCode(x,z); if(c!==1) return c===2;
   for(const o of GROUND.moving) if(x>o.x0-0.22&&x<o.x1+0.22&&z>o.z0-0.22&&z<o.z1+0.22) return false;
-  if((CAT_WAY||NPC_WALK&&!secretOpen())&&x>7.1&&x<7.9&&z>CATR.secret.z0-.1&&z<CATR.secret.z1+.1) return false;   // 暗門：貓不走，傭人下雨天才走
+  if(NPC_WALK&&!secretOpen()&&x>7.1&&x<7.9&&z>CATR.secret.z0-.1&&z<CATR.secret.z1+.1) return false;   // 暗門：傭人下雨天才走
   if(CAT_WAY&&z>23.4&&z<24.3&&x>9&&x<10.6) return false;   // 貓也不走後門
-  if(!NPC_WALK) for(const b of DOOR_BLOCKS){ const d=DOORS[b.key]; if(d&&!d.open&&x>b.x0-.12&&x<b.x1+.12&&z>b.z0-.12&&z<b.z1+.12) return false; }
+  if(!NPC_WALK) for(const b of DOOR_BLOCKS){ if(CAT_WAY&&b.key==='dsecret') continue;   /* 貓自己會推暗門 */ const d=DOORS[b.key]; if(d&&!d.open&&x>b.x0-.12&&x<b.x1+.12&&z>b.z0-.12&&z<b.z1+.12) return false; }
   return !(MY_WAY&&bodyIn(x,z)||CAT_WAY&&catIn(x,z)); }
 const ZONE_DIR={S:[0,-1],N:[0,1],W:[-1,0],E:[1,0]};
 function zoneOf(p){ const dx=p.x, dz=p.z-courtAxis, ax=Math.abs(dx), az=Math.abs(dz);

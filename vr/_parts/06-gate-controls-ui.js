@@ -248,7 +248,7 @@ function nameTex(name,status,color){ const w=Math.round(512), h=Math.round(150);
 /* ---------------- navigation ---------------- */
 const ME={x:-4.9,z:courtAxis,yaw:-Math.PI/2,pitch:-0.04,seat:-1,eye:1.6,path:[],faceTo:null,afterArrive:null,av:null};
 // 傭人能不能走和室的暗門：下雨，而且沒有人在和室裡
-const inWashitsu=p=>p.x>TATAMI.x0&&p.x<TATAMI.x1&&p.z>18.3&&p.z<22.8, washitsuBusy=()=>inWashitsu(ME)||[...others.values()].some(o=>inWashitsu(o.av.g.position)), secretOpen=()=>raining()&&!washitsuBusy();
+const inWashitsu=p=>p.x>TATAMI.x0&&p.x<TATAMI.x1&&p.z>18.3&&p.z<22.8, washitsuBusy=()=>inWashitsu(ME)||[...others.values()].some(o=>inWashitsu(o.av.g.position)), secretOpen=()=>raining()&&!washitsuBusy(), secretNear=p=>p.x>5.9&&p.x<=7.6&&p.z>20&&p.z<21.8;
 let CAT_WAY=false, catIn=()=>0, catStop=()=>false;   // true while a cat's path is looked for: round low things too (18m)
 let MY_WAY=false;   // true while my own path is looked for: round the chairs as well (20a)
 // where one can stand, by the plan of the house: 0 no, 1 yes, 2 yes and out on the land (no doors or furniture to mind there)
@@ -339,8 +339,9 @@ function route(a,b){ const LO=window.__landOut;
     if(LO(a)&&LO(b)) return window.__landRoute(a,b);
     if(LO(b)) return route(a,gate).concat([out]).concat(window.__landRoute(out,b));
     return window.__landRoute(a,out).concat([gate]).concat(route(gate,b)); }
-  // 傭人去貓房：平常從洗衣間後門出去，沿宅後走到貓房後門（CATR.lane）；下雨、和室又沒人時走暗門，照一般的路找
-  { const inC=p=>p.x>7.6&&p.x<12&&p.z>CATR.wall&&p.z<24.2; if(NPC_WALK&&inC(a)!==inC(b)&&!secretOpen()){ const D=CATR.door, L=LDRY.door, lx=(L.x0+L.x1)/2, W=[{x:lx,z:22.7},{x:lx,z:25},{x:(D.x0+D.x1)/2,z:25},{x:(D.x0+D.x1)/2,z:22.7}];
+  // 傭人去貓房：平常從洗衣間後門出去，沿宅後走到貓房後門（CATR.lane）；下雨、和室又沒人時先到和室的暗門前，再穿過去（不分段的話找路的範圍不夠大，會直直走進廁所）
+  { const inC=p=>p.x>7.6&&p.x<12&&p.z>CATR.wall&&p.z<24.2; if(NPC_WALK&&inC(a)!==inC(b)&&secretOpen()&&!secretNear(inC(a)?b:a)){ const S=CATR.secret, z=(S.z0+S.z1)/2, I={x:8.3,z}, O={x:6.7,z}; return inC(b)?[...route(a,O),I,...route(I,b)]:[...route(a,I),O,...route(O,b)]; }
+    if(NPC_WALK&&inC(a)!==inC(b)&&!secretOpen()){ const D=CATR.door, L=LDRY.door, lx=(L.x0+L.x1)/2, W=[{x:lx,z:22.7},{x:lx,z:25},{x:(D.x0+D.x1)/2,z:25},{x:(D.x0+D.x1)/2,z:22.7}];
     return inC(b)?[...route(a,W[0]),...W.slice(1),...route(W[3],b)]:[...route(a,W[3]),W[2],W[1],W[0],...route(W[0],b)]; } }
   let pts=[a]; const za=zoneOf(a), zb=zoneOf(b);
   if(za!==zb){ if((za==='F'&&zb==='E')||(za==='E'&&zb==='F')){ const bk=[{x:15.0,z:courtAxis},{x:12.7,z:courtAxis}]; pts.push(...(za==='F'?bk:bk.reverse())); }

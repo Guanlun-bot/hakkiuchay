@@ -271,6 +271,8 @@ function npcFigure(o){ const g=new THREE.Group(), R=new THREE.Group(), waistP=ne
   // a ponytail tied at the back of the head
   if(o.tail){ S(.034,hair,0,.035,.125,head); tail=new THREE.Group(); tail.position.set(0,.035,.14); head.add(tail); const tl=C(.034,.014,.3,hair,0,-.145,.012,tail,12); tl.rotation.x=-.1; for(const sx of [-1,1]){ const lk=C(.013,.005,.14,hair,sx*.094,-.05,-.03,head,7); lk.rotation.z=sx*-.06; } }
   if(o.earbud) S(.013,m(0xf2f2f0),.102,-.005,-.012,head);
+  // a man's trunk is flat, not round like a barrel: everything on it is drawn in to four fifths of its depth (the neck and what lies round it stays)
+  const depth=o.fem?1:.8; if(!o.fem) for(const G of [F,R]) for(const k of G.children){ if(k===head||k===waistP||legs.includes(k)||k.position.y>1.41) continue; const q=k.position; if(q.x||q.z) q.z-=Math.sign(q.z)*Math.min(Math.abs(q.z),waist+.02)*(1-depth); else k.scale.z*=depth; }
   // arms (shoulder pivots), sleeves to the wrist
   // shoulder and elbow pivots: upper arm .25, forearm and hand below the elbow (it bends forward: a positive rotation.x);
   // what is held in the hand hangs on the forearm group (hands[i]), 0.25 below the elbow
@@ -281,7 +283,7 @@ function npcFigure(o){ const g=new THREE.Group(), R=new THREE.Group(), waistP=ne
   if(o.sunsleeve) for(const e of elbows) extra.push(C(.046,.034,.2,m(o.sunsleeve),0,-.125,0,e));
   if(o.side) for(let i=0;i<2;i++){ const sx=i?1:-1; extra.push(B(.006,.25,.022,m(o.side),sx*.05,-.125,0,arms[i])); extra.push(B(.006,.22,.022,m(o.side),sx*.047,-.11,0,elbows[i])); }
   const Wd=o.w||1; R.scale.set((o.thin?.92:o.wide?1.08:1)*Wd,H,(o.thin?.92:1)*Wd);
-  g.userData.parts={F:R,U:F,waist:waistP,lapA,eyes,brows,lips,mouthO,tail,legs,knees,ankles,shoes,arms,elbows,hands,head,body,extra,under,towel,htow,mats:{top,low,shoe},cols:{top:top.color.clone(),low:low.color.clone(),shoe:shoe.color.clone()},skin}; return g; }
+  g.userData.parts={depth,F:R,U:F,waist:waistP,lapA,eyes,brows,lips,mouthO,tail,legs,knees,ankles,shoes,arms,elbows,hands,head,body,extra,under,towel,htow,mats:{top,low,shoe},cols:{top:top.color.clone(),low:low.color.clone(),shoe:shoe.color.clone()},skin}; return g; }
 // the bath look: clothes off (skin where the 衫 and trousers were, bare feet), the towel on; 'soak' moves it to the head
 function npcBathLook(n,mode){ const P=n.g.userData.parts; if(n.look===mode) return; n.look=mode; const bare=!!mode;
   for(const k of ['top','low','shoe']) P.mats[k].color.copy(bare?P.skin.color:P.cols[k]);

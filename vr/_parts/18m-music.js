@@ -57,9 +57,10 @@
   // everything about the piano is reckoned from its bench, whichever way it stands: f metres before the player, r to the right (the open side of the lid)
   const byPiano=(f,r)=>{ const b=SEATS[BENCH], s=Math.sin(b.yaw), c=Math.cos(b.yaw); return {x:b.x-s*f+c*r,z:b.z-c*f-s*r}; };
   SRC.pno=byPiano(.75,0);
+  const level=p=>[[.22,0],[-.22,0],[0,.22],[0,-.22]].every(([x,z])=>(floorY(p.x+x,p.z+z)||0)===(floorY(p.x,p.z)||0));   // not astride the edge of a step
   // open floor in the hall, clear of the axis and of the way to the bench, at least so far from the others
-  const stand=(L,near)=>{ const out=[]; for(const [f,r] of L) for(const e of [1,-1]){ const p=byPiano(f,r*e), a=SEATS[BENCH].ap; if(out.length<2&&p.x>HX[0]+.4&&p.x<HX[1]-.35&&p.z>HZ[0]+.35&&p.z<HZ[1]-.35&&Math.abs(p.z-9.8)>.9&&Math.hypot(p.x-a.x,p.z-a.z)>.75&&walkable(p.x,p.z)&&!out.concat(near||[]).some(q=>Math.hypot(q.x-p.x,q.z-p.z)<.8)) out.push(p); } return out; };
-  const KIDS=stand([[.87,1.4],[1.77,1.4],[.4,1.4],[1.3,1.7],[2.2,1.5],[0,1.6]]), GROWN=stand([[-1.4,1.55],[-.4,2.15],[.8,2.3],[1.8,2.4],[-1.6,.6],[-1.2,2.4],[2.6,2.4]],KIDS);
+  const stand=(L,near)=>{ const out=[]; for(const [f,r] of L) for(const e of [1,-1]){ const p=byPiano(f,r*e), a=SEATS[BENCH].ap; if(out.length<2&&p.x>HX[0]+.4&&p.x<HX[1]-.35&&p.z>HZ[0]+.35&&p.z<HZ[1]-.35&&Math.abs(p.z-9.8)>.9&&Math.hypot(p.x-a.x,p.z-a.z)>.75&&walkable(p.x,p.z)&&level(p)&&!out.concat(near||[]).some(q=>Math.hypot(q.x-p.x,q.z-p.z)<.8)) out.push(p); } return out; };
+  const KIDS=stand([[.87,1.4],[1.77,1.4],[.87,1.72],[1.77,1.72],[.4,1.4],[1.3,1.7],[2.2,1.5],[0,1.6]]), GROWN=stand([[-1.4,1.55],[-.4,2.15],[.8,2.3],[1.8,2.4],[-1.6,.6],[-1.2,2.4],[2.6,2.4]],KIDS);
   // the middle of the settee and one pair of armchairs stay free for whoever visits
   const PLACES={pno:[...KIDS.map(p=>({kid:1,p})),{si:sofa(12.07,13.99)},{si:sofa(13.36,12.17)},{si:sofa(13.36,13.37)},...GROWN.map(p=>({p}))],
     nan:[{kid:1,p:P(9.5,12.0)},{kid:1,p:P(9.6,13.6)},{si:sofa(13.36,12.17)},{si:sofa(13.36,13.37)},{si:sofa(12.07,13.99)},{si:sofa(12.07,11.55)},{p:P(10.0,11.0)},{p:P(10.0,14.2)}]};
@@ -122,6 +123,7 @@
   NHAND_POSE.piano=(n,w)=>{ const on=live()?1:0, t=beats(w), b=on?breath(t,3):0; for(const i of [0,1]){ const r=i?t*3:t*1.5, f=r-Math.floor(r), up=on*Math.sin(Math.PI*f), x=on?(i?.2+.13*step(t,2,9,.3)+.03*step(t,1/3,10):.23+.1*step(t,2/3,11,.6)):.19;
       handTo(n,i,{p:[Math.max(.06,x),1.112+(i?.03:.045)*up+.12*b,-.47+.05*b],n:[0,-1,.05-.35*b],g:[-.12,-.22+.3*up,-1],sh:on?(f<.35?'lap':f<.7?'soft':'cup'):'soft',pole:[.6+.3*b,-1,.3],quick:!!on}); } };
   const pose0=window.__staffPose; window.__staffPose=(n,P,dt,w)=>{ pose0(n,P,dt,w);
+    if(n.pose==='piano') n.g.position.y=floorY(n.x,n.z)||0;     // the piano may stand on a platform
     if(n.pose==='nanguan'||n.pose==='piano'){ P.F.position.y=-.33; P.legs[0].rotation.x=P.legs[1].rotation.x=1.5; n._hy=n._turn=0; const on=live()?1:0, t=beats(w), c=Math.PI*2, bar=Math.sin(t*c/8+(n.i||0)*.5), nod=on*stroke(t/2);
       if(n.pose==='piano'){ n._lean=.07+on*(.075*bar+.03*Math.sin(t*c/4)); n._turn=on*.1*Math.sin(t*c/16); n._hy=on*.16*Math.sin(t*c/16+.6); P.head.rotation.x=.24+on*(.13*Math.sin(t*c/8+1)+.05*nod); }
       else { const xiao=n.troupe==='xiao', pai=n.troupe==='pai'; n._lean=.03+on*(xiao?.085:.06)*bar; n._turn=on*(xiao?.1:n.troupe==='erxian'?.09:.06)*Math.sin(t*c/8+1.2+n.i);

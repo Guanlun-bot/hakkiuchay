@@ -25,7 +25,6 @@ const HERB={};
     'nt.soc':['遏雲軒','竹石'],
     'nt.oven':['溫度 °C，定時，電源，風量，焙茶機',''],
     'nt.seat':['坐下','坐下歇一會兒，對面就是南管。'],
-    'nt.pulse':['診脈凳','坐下來，把個脈。'],
     'nt.bench':['琴凳','在鋼琴前坐下。'],
     'nt.status':['在南廳坐著','坐在鋼琴前']};
   for(const k in NTT) if(!NPC_TXT[k]) NPC_TXT[k]=NTT[k];
@@ -344,19 +343,6 @@ const HERB={};
         ZL_ANIM.push(()=>{ const t=performance.now(), dt=Math.min(.1,(t-last)/1000); last=t; let want=near(ME); if(!want) for(const k in NPC) if(near(NPC[k])){ want=true; break; } if(!want&&typeof others!=='undefined') for(const [,o] of others) if(o&&o.p&&near({x:+o.p.x,z:+o.p.z})){ want=true; break; }
           const G=HERB.gate; G.k+=((want?1:0)-G.k)*Math.min(1,dt*5); for(const {pv,dir} of leaves) pv.rotation.y=-dir*Math.PI/2*.92*G.k; }); } } }
 
-  /* ---- before the counter, where one waits: the 診脈 table, a small desk with the wrist cushion, brush and prescription sheets, a square stool at either end */
-  const PX=7.75, PZ=7.98;
-  { const g=grp(PX,PZ), H=.76, W=.84, D=.54, ind=m(0x3f5672,.95), wh=m(0xe9dfc8,.95); B(W,.03,D,ky,0,H-.015,0,g); B(W-.06,.012,D-.06,dark,0,H-.036,0,g);
-    for(const a of [-1,1]){ for(const b of [-1,1]) B(.042,H-.03,.042,kyV,a*(W/2-.05),(H-.03)/2,b*(D/2-.05),g); B(.028,.03,D-.14,ky,a*(W/2-.05),.14,0,g); B(.024,.07,D-.14,ky,a*(W/2-.05),H-.085,0,g); }
-    for(const b of [-1,1]){ B(W-.14,.07,.024,ky,0,H-.085,b*(D/2-.05),g); B(W-.14,.03,.028,ky,0,.14,b*(D/2-.05),g); }
-    // the cushion lies toward the one who is seen; paper, an inkstone and two brushes toward the doctor
-    soft(.12,.055,.2,ind,.17,H+.0275,.02,g); soft(.07,.012,.14,wh,.17,H+.058,.02,g);
-    { const rx=textCanvas(256,360,(q,w,h)=>{ q.fillStyle='#e9dfc8'; q.fillRect(0,0,w,h); q.strokeStyle='rgba(150,60,46,.75)'; q.lineWidth=2; for(let k=1;k<8;k++){ q.beginPath(); q.moveTo(k*w/8,34); q.lineTo(k*w/8,h-20); q.stroke(); } q.strokeRect(12,34,w-24,h-54); q.fillStyle='#2a211a'; const R=rnd(31); for(let k=1;k<5;k++) for(let y=52;y<h-60-R()*90;y+=21) q.fillRect(w-k*w/8-22+R()*3,y,11+R()*6,11+R()*4); });
-      const o=grp(-.17,.03,Math.PI/2+.06,H,g); B(.15,.008,.21,wh,0,.004,0,o); const t=new THREE.Mesh(new THREE.PlaneGeometry(.15,.21),new THREE.MeshStandardMaterial({map:rx,roughness:.95})); t.rotation.x=-Math.PI/2; t.position.y=.0088; o.add(t); }
-    B(.075,.018,.11,m(0x24211e,.5),-.2,H+.009,-.17,g); C(.026,.03,.09,celadon,-.05,H+.045,-.19,g,18); for(const e of [-1,1]){ const b=C(.0035,.0035,.17,m(0x9a7440,.6),-.05+e*.008,H+.12,-.19,g,8); b.rotation.z=e*.12; }
-    for(const e of [-1,1]){ const q=grp(e*.73,0,0,0,g); B(.34,.03,.34,ky,0,.445,0,q); soft(.3,.035,.3,linen,0,.475,0,q); for(const a of [-1,1]) for(const b of [-1,1]) B(.034,.43,.034,kyV,a*.135,.215,b*.135,q); for(const a of [-1,1]){ B(.024,.026,.25,ky,a*.135,.13,0,q); B(.25,.026,.024,ky,0,.17,a*.135,q); B(.02,.05,.25,ky,a*.135,.4,0,q); B(.25,.05,.02,ky,0,.4,a*.135,q); } }
-    OB(PX-W/2,PX+W/2,PZ-D/2,PZ+D/2); for(const e of [-1,1]) OB(PX+e*.73-.17,PX+e*.73+.17,PZ-.17,PZ+.17); }
-
   /* ---- the tea roaster (箱型電焙茶機), in the 西 過水 beyond the side door, which is to be 許龍江's tea-making room, the ten-tray size: 76 by 70 by 152 cm, brushed steel on castors, a glazed door on the trays, the thermostat and timer over it,
    the damper on top */
   { const w=.76, d=.66, h=1.4, yb=.12, RX=7.86, RZ=17.6, q=grp(RX+d/2,RZ,Math.PI/2), zf=d/2, st=m(0xb8b1a4,.5,{metalness:.2}), st2=m(0x8f8a81,.4,{metalness:.6}), blk=m(0x24211e,.55), S=(...a)=>B(...a,q);
@@ -420,15 +406,14 @@ const HERB={};
   /* ---- what one can sit on and what one can ask about (undrawn boxes, as in 18j) */
   { const HITM=new THREE.MeshBasicMaterial({visible:false}), hit=(w,h,d,x,y,z,u)=>{ const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),HITM); o.position.set(x,y,z); o.userData=u; scene.add(o); pickables.push(o); };
     const kind=(nm,st,o)=>Object.assign({front:true,status:()=>NT('nt.status',st),get label(){ return NT(nm,0); },get hello(){ return NT(nm,1); }},o);
-    SEAT_KIND.ntsofa=kind('nt.seat',0,{eye:1.12,pitch:-.04,sink:-.42}); SEAT_KIND.ntstool=kind('nt.pulse',0,{eye:1.16,pitch:-.12,sink:-.42}); SEAT_KIND.ntbench=kind('nt.bench',1,{eye:1.16,pitch:-.2,sink:-.42});
+    SEAT_KIND.ntsofa=kind('nt.seat',0,{eye:1.12,pitch:-.04,sink:-.42}); SEAT_KIND.ntbench=kind('nt.bench',1,{eye:1.16,pitch:-.2,sink:-.42});
     // facing as a seat's yaw: 0 = −z, π/2 = −x; ap: where one stands before sitting down
     const sit=(k,nm,x,z,yaw,ap,w,h,d)=>{ const si=addSeat(x,z,yaw,k); Object.defineProperty(SEATS[si],'name',{get:()=>NT(nm,0)}); SEATS[si].ap={x:ap[0],z:ap[1]}; hit(w,h,d,x,h/2,z,{type:'seat',si,aim:()=>NT(nm,0)}); };
     for(const k of [-1,0,1]) sit('ntsofa','nt.seat',13.36,12.77+k*.6,Math.PI/2,[12.75,12.77+k*.6],.7,.84,.58);
     for(const x of [12.07,11.22]) for(const e of [-1,1]) sit('ntsofa','nt.seat',x,12.77+e*1.22,e>0?0:Math.PI,[x,12.77+e*.64],.72,.84,.7);
     sit('ntbench','nt.bench',10.58,6.85,-Math.PI/2,[10.15,6.85],.4,.52,.8);
-    for(const e of [-1,1]) sit('ntstool','nt.pulse',PX+e*.73,PZ,e*Math.PI/2,[PX+e*.73,PZ+.42],.36,.5,.36);
     const N=(t,w,h,d,x,y,z)=>hit(w,h,d,x,y,z,{type:t});
-    N('ntchest',2.7,1.4,.52,7.17,.72,Z0+.28); N('nttea',2.7,.5,.32,7.17,1.67,Z0+.2); N('ntcounter',2.66,.3,.5,7.17,1.02,Z0+.012+1.932+.27); N('ntpulse',.8,.2,.5,PX,.84,PZ);
+    N('ntchest',2.7,1.4,.52,7.17,.72,Z0+.28); N('nttea',2.7,.5,.32,7.17,1.67,Z0+.2); N('ntcounter',2.66,.3,.5,7.17,1.02,Z0+.012+1.932+.27);
     N('ntnanguan',1.9,1.05,2.3,CX,.55+DH,CZ); N('ntbanner',.06,.95,1.5,X0+.06,2.5,CZ); N('ntsoc',.2,1.6,.74,6.12,1.85+DH,CZ+1.12); N('ntsoc',.56,1.5,.56,6.13,1.85+DH,CZ-1.14);
     N('ntmen',2.4,.9,.16,7.17,2.55,Z0+.09); N('ntwomen',2.4,.9,.16,7.17,2.55,Z1-.09); N('ntmap',1.4,.95,.06,SX,1.95,Z1-.05); N('ntpole',.4,2.9,.16,SX-1.39,1.5,Z1-.1); N('ntpole',.36,.6,.12,SX+1.02,1.9,Z1-.08);
     N('ntcoat',.2,1.75,.9,X1-.12,2.2,12.77); N('nttools',.12,1.3,1.6,X1-.08,2.35,6.85); N('ntpiano',1.9,1.0,1.5,11.93,.52,6.85); N('ntink',2.2,1.0,.06,SX-.1,2.12,Z0+.05); N('ntalbum',.6,.12,.84,11.84,.48,12.77); N('ntoven',.76,1.52,.76,8.2,.8,17.6); }

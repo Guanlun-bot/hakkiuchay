@@ -306,7 +306,7 @@ const HERB={};
     OB(HX-W/2,HX+W/2,Z0,Z0+.06+D);
     /* the counter: built like the bar of the 過廳 (18a), as high, flush with the chest at both ends. It runs from the 佛堂 wall to the line of the chest's side, and there
        a pair of swing leaves closes the gap between chest and counter, opening inward to whoever comes up. Whoever fills the prescription stands at HERB.stand */
-    { const TOP=1.0, gap=.86, cd=.54, zb=c+D/2+.012+gap, z=zb+cd/2, n=5, q=grp(0,z,0,0,g), S=(...a)=>B(...a,q), bw=W/n;   // zb: the counter's inner face
+    { const TOP=1.0, gap=1.4, cd=.54, zb=c+D/2+.012+gap, z=zb+cd/2, n=5, q=grp(0,z,0,0,g), S=(...a)=>B(...a,q), bw=W/n;   // zb: the counter's inner face
       S(W,.1,cd-.02,dark,0,.05,-.01); S(W,TOP-.15,.03,dark,0,.1+(TOP-.15)/2,cd/2-.045); for(const e of [-1,1]) S(.045,TOP-.1,cd-.02,kyV,e*(W/2-.0225),.05+(TOP-.1)/2,-.01); S(W-.09,.024,cd-.08,ky,0,.52,-.02); S(W-.09,.024,cd-.08,ky,0,.112,-.02);
       for(let k=0;k<n;k++){ const x=-W/2+bw*(k+.5), ph=TOP-.4, py=.2+ph/2; for(const e of [-1,1]) S(.06,TOP-.27,.03,kyV,x+e*(bw/2-.03),.12+(TOP-.27)/2,cd/2-.015); for(const y of [.15,TOP-.14]) S(bw,.05,.03,ky,x,y,cd/2-.015); S(bw-.12,ph,.02,dark,x,py,cd/2-.022); S(bw-.2,ph-.1,.024,ky,x,py,cd/2-.013); }
       S(W,.05,cd+.02,ky,0,TOP-.025,0); S(W,.012,.02,dark,0,TOP-.056,cd/2+.002);
@@ -338,7 +338,7 @@ const HERB={};
       { const gx=HX+W/2-.03, z0=Z0+.012+c+D/2+.012, z1=Z0+.012+zb, wl=(z1-z0)/2-.006, leaves=[];
         for(const [zz,dir] of [[z0,1],[z1,-1]]){ const pv=grp(gx,zz), BB=(w,h,d,mt,x,yy,z)=>B(w,h,d,mt,x,yy,z,pv); for(const u of [.02,wl-.02]) BB(.04,TOP-.1,.04,kyV,0,(TOP-.1)/2+.08,dir*u); for(const yy of [.12,TOP-.05]) BB(.045,.07,wl,ky,0,yy,dir*wl/2); BB(.045,.05,wl,ky,0,.55,dir*wl/2);
           for(const [a,b] of [[.16,.52],[.58,TOP-.09]]){ BB(.025,b-a,wl-.06,dark,0,(a+b)/2,dir*wl/2); BB(.032,b-a-.06,wl-.13,ky,0,(a+b)/2,dir*wl/2); } for(const yy of [.2,TOP-.15]) BB(.05,.05,.02,brass,0,yy,dir*.005); ZL_DYN.push(pv); leaves.push({pv,dir}); }
-        const zm=(z0+z1)/2; HERB.gate={x:gx,z:zm,leaves,k:0}; HERB.stand={x:HX+.2,z:zm,ry:0}; HERB.chest={x:HX,z:zm,ry:Math.PI}; HERB.out={x:gx+.55,z:zm}; const at=(x,z2)=>({x:HX+x,y:TOP,z:Z0+.012+z+z2}); HERB.scale=at(-.05,-.12); HERB.paper=at(.36,-.05); HERB.stack=at(.72,-.12); HERB.mortar=at(1.08,-.08);
+        const zm=(z0+z1)/2; HERB.gate={x:gx,z:zm,leaves,k:0}; HERB.stand={x:HX+.2,z:z1-.42,ry:0}; HERB.chest={x:HX,z:z0+.44,ry:Math.PI}; HERB.out={x:gx+.55,z:zm}; const at=(x,z2)=>({x:HX+x,y:TOP,z:Z0+.012+z+z2}); HERB.scale=at(-.05,-.12); HERB.paper=at(.36,-.05); HERB.stack=at(.72,-.12); HERB.mortar=at(1.08,-.08);
         let last=performance.now(); const near=p=>p&&Math.abs(p.x-gx)<.85&&Math.abs(p.z-zm)<.75;
         ZL_ANIM.push(()=>{ const t=performance.now(), dt=Math.min(.1,(t-last)/1000); last=t; let want=near(ME); if(!want) for(const k in NPC) if(near(NPC[k])){ want=true; break; } if(!want&&typeof others!=='undefined') for(const [,o] of others) if(o&&o.p&&near({x:+o.p.x,z:+o.p.z})){ want=true; break; }
           const G=HERB.gate; G.k+=((want?1:0)-G.k)*Math.min(1,dt*5); for(const {pv,dir} of leaves) pv.rotation.y=-dir*Math.PI/2*.92*G.k; }); } } }
@@ -390,7 +390,7 @@ const HERB={};
       for(let f=0;f<6;f++){ const fa=a+f*1.7+R()*.6, yy=h-f*.14, el=.35+R()*.4, dir=new THREE.Vector3(Math.cos(fa)*Math.cos(el),Math.sin(el),Math.sin(fa)*Math.cos(el)), hub=new THREE.Vector3(lx*(yy/h),yy,lz*(yy/h)).addScaledVector(dir,.13+R()*.05);
         for(let b=0;b<7;b++){ const t=(b-3)*.36, d=dir.clone().applyAxisAngle(UP,t); d.y=dir.y*.55*(1-Math.abs(b-3)*.12); d.normalize(); blade(hub,d,.24+R()*.06,.021); } } }
     const q=new THREE.BufferGeometry(); q.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); q.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(pos.length/3*2),2)); q.setIndex(idx); q.computeVertexNormals(); g.add(sh(new THREE.Mesh(q,m(0x4a6340,.7,{side:THREE.DoubleSide})))); OB(x-.22,x+.22,z-.22,z+.22); }
-  for(const [x,z,H] of [[X1-.42,Z0+.5,1.8],[X1-.42,Z1-.5,1.75],[X0+.4,ZC-2.35,1.45]]) palm(x,z,H,Math.round(x*3+z));
+  for(const [x,z,H] of [[X1-.42,Z0+.5,1.8],[X1-.42,Z1-.5,1.75],[X0+.4,ZC-1.85,1.45]]) palm(x,z,H,Math.round(x*3+z));
 
   /* ---- leaves of the garden that reach through the wall into this hall: the same cut 18i makes for the east rooms, with this hall's bounds */
   scene.traverse(o=>{ if(!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh||o.position.lengthSq()||!o.geometry.attributes.position||o.geometry.attributes.position.count<200) return; const ge=o.geometry; if(!ge.boundingBox) ge.computeBoundingBox(); const b=ge.boundingBox;
@@ -413,7 +413,7 @@ const HERB={};
     for(const x of [12.07,11.22]) for(const e of [-1,1]) sit('ntsofa','nt.seat',x,12.77+e*1.22,e>0?0:Math.PI,[x,12.77+e*.64],.72,.84,.7);
     sit('ntbench','nt.bench',10.58,6.85,-Math.PI/2,[10.15,6.85],.4,.52,.8);
     const N=(t,w,h,d,x,y,z)=>hit(w,h,d,x,y,z,{type:t});
-    N('ntchest',2.7,1.4,.52,7.17,.72,Z0+.28); N('nttea',2.7,.5,.32,7.17,1.67,Z0+.2); N('ntcounter',2.66,.3,.5,7.17,1.02,Z0+.012+1.392+.27);
+    N('ntchest',2.7,1.4,.52,7.17,.72,Z0+.28); N('nttea',2.7,.5,.32,7.17,1.67,Z0+.2); N('ntcounter',2.66,.3,.5,7.17,1.02,Z0+.012+1.932+.27);
     N('ntnanguan',1.9,1.05,2.3,CX,.55+DH,CZ); N('ntbanner',.06,.95,1.5,X0+.06,2.5,CZ); N('ntsoc',.2,1.6,.74,6.12,1.85+DH,CZ+1.12); N('ntsoc',.56,1.5,.56,6.13,1.85+DH,CZ-1.14);
     N('ntmen',2.4,.9,.16,7.17,2.55,Z0+.09); N('ntwomen',2.4,.9,.16,7.17,2.55,Z1-.09); N('ntmap',1.4,.95,.06,SX,1.95,Z1-.05); N('ntpole',.4,2.9,.16,SX-1.39,1.5,Z1-.1); N('ntpole',.36,.6,.12,SX+1.02,1.9,Z1-.08);
     N('ntcoat',.2,1.75,.9,X1-.12,2.2,12.77); N('nttools',.12,1.3,1.6,X1-.08,2.35,6.85); N('ntpiano',1.9,1.0,1.5,11.93,.52,6.85); N('ntink',2.2,1.0,.06,SX-.1,2.12,Z0+.05); N('ntalbum',.6,.12,.84,11.84,.48,12.77); N('ntoven',.76,1.52,.76,8.2,.8,17.6); }

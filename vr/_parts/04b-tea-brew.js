@@ -142,10 +142,7 @@ const brazier={light:null,g:null};
   const pot=TW.pot(.043,TW.M.zhuni()); scene.add(pot.g,pot.lid); ZL_DYN.push(pot.g,pot.lid); TW.tag(pot.shell,pick); TW.tag(pot.lidMesh,pick);
   const kettle=TW.sidePot(); scene.add(kettle.g); ZL_DYN.push(kettle.g); TW.tag(kettle.shell,pick);
   const LR=B(.235,.0205,.225); stand(TW.rest(.022,TW.M.pewter),LR.clone().setY(GY));
-  stand(TW.towel(.1,.075),B(.375,0,.17),.08);
   const caddy=TW.tin(.031,.085,'工夫'); stand(caddy.g,B(.2,0,-.345)); TW.tag(caddy.g,pick); ZL_DYN.push(caddy.g);
-  { const wash=TW.bowl(.062,.045,TW.M.blueCup,TW.M.porc); stand(wash,B(-.25,0,.25)); TW.tag(wash,pick); wash.userData.liq.userData.set(.55); }
-  { const tube=new THREE.Group(); TW.put(TW.turn([[0,0],[.02,0,1],[.021,.004],[.02,.075,1],[.0165,.075,1],[.016,.006,1],[0,.005]],26),TW.M.bamboo,tube); const nd=TW.needle(.13); nd.position.set(.004,.006,0); nd.rotation.z=-.1; tube.add(nd); const sc=TW.scoop(.13,.009); sc.position.set(-.004,.07,0); sc.rotation.z=Math.PI/2-.1; tube.add(sc); stand(tube,B(.31,0,-.36)); TW.tag(tube,pick); }
   // 素紙: the plain paper the leaf is weighed on, folded once down the middle so it pours
   const paper=new THREE.Group(); { const q=new THREE.PlaneGeometry(.12,.095,12,10).rotateX(-Math.PI/2), p=q.attributes.position; for(let i=0;i<p.count;i++){ const x=p.getX(i), z=p.getZ(i); p.setY(i,.002+Math.abs(z)*.2+Math.max(0,-x)*.05); } q.computeVertexNormals(); const m=TW.put(q,TW.M.paper,paper); m.userData=pick; pickables.push(m); } scene.add(paper); ZL_DYN.push(paper); paper.tip=V(.058,.003,0);
   const paperO={g:paper,tip:V(.058,.003,0)};
@@ -168,9 +165,11 @@ const brazier={light:null,g:null};
   const sweep=el=>at(mouth.clone().addScaledVector(TEA.dirOf(kYaw),-.03+.06*ramp(el,56.8,58.6)).add(V(0,.004,0)),potYaw,.14);
   const lKeys=[[19.6,()=>on(pot)],[20.8,lidDown,.05],[25,lidDown],[26.2,()=>on(pot),.05],[37,()=>on(pot)],[38,lidDown,.05],[55.6,lidDown],[56.7,sweep,.04],[58.7,sweep],[59.8,()=>on(pot),.012]];
   const paperOver=el=>TEA.lip(paperO,mouth.clone().addScaledVector(TEA.dirOf(2.6),-.004).add(V(0,.022+.002*Math.sin(el*16)*ramp(el,43,43.4),0)),2.6,lv(el,[[42.4,.05],[43.4,.5],[46,.95]]));
-  const paKeys=[[41,paperRest],[42.4,paperOver,.04],[46.4,paperOver],[47.6,paperRest,.04]];
+  // the tin and the paper are on the table only while the leaf is measured out: they come up from the host's lap and go back
+  const lap=z=>at(B(GW/2+.09,-.16,z),0), edge=z=>at(B(GW/2+.05,.1,z),0);
+  const paKeys=[[35.4,lap(-.12)],[36.1,edge(-.12)],[36.9,paperRest],[41,paperRest],[42.4,paperOver,.04],[46.4,paperOver],[47.6,edge(-.12),.03],[48.3,lap(-.12)]];
   const tinOver=at(B(.262,.115,-.262),-.95-Math.PI/2+Math.PI*.5,0);
-  const tKeys=[[37.2,tinRest],[38.2,{p:B(.235,.12,-.33),q:new THREE.Quaternion().setFromEuler(new THREE.Euler(1.95,0,-.2))},.02],[40.4,{p:B(.24,.115,-.32),q:new THREE.Quaternion().setFromEuler(new THREE.Euler(2.15,0,-.2))}],[41.4,tinRest,.02]];
+  const tKeys=[[35.6,lap(-.3)],[36.3,edge(-.3)],[37.2,tinRest],[38.2,{p:B(.235,.12,-.33),q:new THREE.Quaternion().setFromEuler(new THREE.Euler(1.95,0,-.2))},.02],[40.4,{p:B(.24,.115,-.32),q:new THREE.Quaternion().setFromEuler(new THREE.Euler(2.15,0,-.2))}],[41.4,tinRest,.02],[42.4,edge(-.3),.02],[43.1,lap(-.3)]];
   // rolling: cup i lies in its neighbour's water and turns
   const rolls=i=>[32.4+i*1.12,32.4+i*1.12+1.3], turnQ=new THREE.Quaternion();
   const rollPose=i=>el=>{ const j=(i+1)%4, C=cupAt(j), u=centre.clone().sub(C).setY(0).normalize().applyAxisAngle(V(0,1,0),.9), ax=u.clone().multiplyScalar(Math.sin(1.32)).add(V(0,Math.cos(1.32),0)).normalize(); const q=new THREE.Quaternion().setFromUnitVectors(V(0,1,0),ax).multiply(turnQ.setFromAxisAngle(V(0,1,0),(el-rolls(i)[0])*11)); return {p:C.add(V(0,.046,0)).addScaledVector(u,-.021),q:q.clone()}; };
@@ -192,7 +191,7 @@ const brazier={light:null,g:null};
       FX.sparks(V(sx,.44,sz),on_?(el<9?16*Math.min(1,el/2):el<20?6:.6)+FAN.boost*10:FAN.boost*8,dt);
       if(on_&&el<7) FX.steam('smoke',V(sx,.5,sz),{rate:5*(1-el/7),size:.07,rise:.2,life:1.8,op:.18},dt);
       if(!on_){ if(!wasIdle){ wasIdle=true; el=0; } else { FX.tick(dt); return; } } else wasIdle=false;
-      run(kettle.g,kKeys,el); run(pot.g,pKeys,el); run(pot.lid,lKeys,el); run(paper,paKeys,el); run(caddy.g,tKeys,el); caddy.lid.visible=!(el>37.6&&el<41.2); GF_CUPS.forEach((c,i)=>run(c,cKeys[i],el));
+      run(kettle.g,kKeys,el); run(pot.g,pKeys,el); run(pot.lid,lKeys,el); run(paper,paKeys,el); run(caddy.g,tKeys,el); paper.visible=on_&&el>35.4&&el<48.3; caddy.g.visible=on_&&el>35.6&&el<43.1; caddy.lid.visible=!(el>37.6&&el<41.2); GF_CUPS.forEach((c,i)=>run(c,cKeys[i],el));
       const hx=s?TEAS[s.t][2]:0xc8862c;
       // boiling: the lid chatters, steam from the lip and from under the lid
       const boilK=on_?ramp(el,9,17)*(el>GF_SERVE?Math.max(.12,1-(el-GF_SERVE)/240):1):0, chat=boilK>.8&&el<75?1:0; kettle.lid.position.y=.108+chat*.0016*Math.abs(Math.sin(t*31)); kettle.lid.rotation.set(chat*.035*Math.sin(t*27),0,chat*.04*Math.sin(t*37));

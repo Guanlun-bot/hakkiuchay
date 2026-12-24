@@ -93,13 +93,14 @@ function handsLap(n,k=0){ const o=x=>({p:[x,.978,-.25],n:[0,-1,-.05],g:[-.22,-.0
 function handsFold(n){ const z=frontOf(n); handTo(n,0,{p:[-.135,1.115,-(z+.035)],n:[0,0,1],g:[-1,.12,.25],sh:'soft',pole:[.5,-1,0]}); handTo(n,1,{p:[-.12,1.165,-(z+.085)],n:[0,-.15,1],g:[-1,.16,.2],sh:'soft',pole:[.6,-1,-.1]}); }
 function handHip(n,i){ handTo(n,i,{p:[.185,.935,-.045],n:[-1,0,.1],g:[-.1,-.35,-1],sh:'lap',pole:[1,-.1,.55]}); }
 function handChin(n,i){ handTo(n,i,{head:true,p:[.012,-.118,-.105],n:[-.35,.35,1],g:[-.55,.8,.1],sh:'point',pole:[.25,-1,-.1]}); handTo(n,1-i,{p:[-.1,1.075,-(frontOf(n)+.05)],n:[0,.5,1],g:[-1,.05,.1],sh:'soft',pole:[.6,-1,.1]}); }
-// ---- somebody talking: a hand comes up, says its piece, holds, and goes down again; everybody has their own habits
+// ---- somebody talking: a hand comes up, says its piece, holds, and goes down again; everybody has their own habits.
+//      Always one hand at a time: nobody holds up both
 const TALK={
   offer:(n,i,u)=>handTo(n,i,{p:[.19+.05*u,1.08+.05*u,-.3-.09*u],n:[-.25,.95,-.1],g:[.12,.12,-1],sh:'open'}),
-  both:(n,i,u)=>{ for(const j of [0,1]) handTo(n,j,{p:[.17+.07*u,1.07+.05*u,-.31-.03*u],n:[-.45,.85,-.1],g:[.12,.15,-1],sh:'open'}); },
+  wide:(n,i,u)=>handTo(n,i,{p:[.18+.1*u,1.07+.06*u,-.31-.03*u],n:[-.4,.88,-.1],g:[.25,.15,-1],sh:'open'}),
   beat:(n,i,u,w)=>handTo(n,i,{p:[.12,1.14+.035*Math.sin(w*5.2)*u,-.33],n:[-.8,-.55,-.1],g:[-.15,.25,-1],sh:'ok'}),
   chest:(n,i)=>handTo(n,i,{p:[-.035,1.235,-(frontOf(n)+.022)],n:[0,0,1],g:[-.88,.45,0],sh:'flat',pole:[.8,-1,0]}),
-  count:(n,i,u,w)=>{ handTo(n,0,{p:[.05,1.1,-.31],n:[-.2,.95,.25],g:[-.35,.15,-1],sh:'open'}); handTo(n,1,{p:[-.03+.012*Math.sin(w*4.4),1.128+.014*Math.sin(w*4.4),-.375],n:[-.1,-1,.1],g:[-.5,-.35,-.8],sh:'point'}); },
+  count:(n,i,u,w)=>handTo(n,i,{p:[.12,1.16+.02*Math.sin(w*4.4),-.32],n:[-.2,.25,.95],g:[-.2,1,-.15],sh:['point','two','open'][Math.floor(w*.9)%3]}),
   there:(n,i)=>handTo(n,i,{p:[.34,1.2,-.34],n:[-.5,-.2,-.85],g:[.62,.12,-.78],sh:'soft',pole:[.5,-1,.2]}),
   no:(n,i,u,w)=>handTo(n,i,{p:[.13+.045*Math.sin(w*7),1.2,-.33],n:[0,-.1,-1],g:[.12*Math.sin(w*7),1,-.1],sh:'flat'}),
   neck:(n,i,u,w)=>handTo(n,i,{head:true,p:[.045,-.03+.01*Math.sin(w*6),.115],n:[0,.1,-1],g:[-.75,.6,0],sh:'soft',pole:[1,.25,-.25]}),
@@ -107,9 +108,9 @@ const TALK={
   clasp:n=>handsClasp(n), hip:(n,i)=>handHip(n,i), behind:n=>handsBehind(n), fold:n=>handsFold(n), think:(n,i)=>handChin(n,i), down:()=>{},
   wring:(n,i,u,w)=>handsClasp(n,1.0,.012*Math.sin(w*3.2)) };
 // what each says with their hands, and how they stand when listening
-const TALK_OF={yu:['offer both chest beat no','clasp'],xu:['beat offer up there','behind'],chun:['chest offer both','clasp'],shui:['offer there no','behind'],huo:['both beat offer no','down'],cai:['neck offer there','hip'],li:['chest offer both','clasp'],he:['both count beat no','clasp'],fu:['up count both','down'],lai:['neck offer','clasp']};
-const TALK_ANY=['offer both beat chest','clasp'];
-const TALK_ONE=['offer','beat','chest','there','no','neck','up'];
+const TALK_OF={yu:['offer wide chest beat no','clasp'],xu:['beat offer up there','behind'],chun:['chest offer wide','clasp'],shui:['offer there no','behind'],huo:['wide beat offer no','down'],cai:['neck offer there','hip'],li:['chest offer wide','clasp'],he:['wide count beat no','clasp'],fu:['up count wide','down'],lai:['neck offer','clasp']};
+const TALK_ANY=['offer wide beat chest','clasp'];
+const TALK_ONE=['offer','beat','chest','there','no','neck','up','wide','count'];
 function talkHands(n,w,say,only){ const t=performance.now(), K=TALK_OF[n.id]||TALK_ANY; let c=n.tk; if(!c||t>c.t1||c.say!==say){ const L=K[0].split(' ').filter(k=>(!c||k!==c.k)&&(only==null||TALK_ONE.includes(k))), hold=1500+Math.random()*1300; const k=say?(Math.random()<.2||!L.length?'down':L[Math.floor(Math.random()*L.length)]):only!=null?'down':K[1]; c=n.tk={k,say,i:only??(Math.random()<.72?1:0),t0:t,t1:t+(say?hold:4e3)}; }
   const u=Math.min(1,(t-c.t0)/420); (TALK[c.k]||TALK.down)(n,c.i,u,w); }
 // ---- work. o: the pose being worked out (lean, turn, headX …)

@@ -51,7 +51,7 @@ const COOK=(()=>{
   // finished dishes on the work table: two abreast, between the ingredients and the noodle machine
   const slot=j=>({x:TX+(j%2?.17:-.17),z:-.17+Math.floor(j/2)*.3});
   // where he stands for each kind of work, and what he looks at
-  function at(k){ if(k==='wok'){ const w=wok().p; return {x:w.x-.6,z:w.z,f:{x:w.x,z:w.z}}; } if(k==='cut') return {x:BOARD.x+.5,z:BOARD.z,f:BOARD}; if(k==='pot') return {x:POT.x,z:POT.z+.76,f:POT}; if(k==='basket') return {x:STEAMER.x,z:STEAMER.z+.74,f:STEAMER}; if(k==='noodle') return {x:NP.noodle.x+.02,z:WELL.z,f:WELL};
+  function at(k){ if(k==='wok'){ const w=wok().p; return {x:w.x-.6,z:w.z,f:{x:w.x,z:w.z}}; } if(k==='cut') return {x:BOARD.x+.5,z:BOARD.z,f:BOARD}; if(k==='pot') return {x:POT.x,z:POT.z+.76,f:POT}; if(k==='fry'){ const F=KGEAR.fryer; return {x:F.fx-.6,z:F.fz,f:{x:F.fx,z:F.fz}}; } if(k==='basket') return {x:STEAMER.x,z:STEAMER.z+.74,f:STEAMER}; if(k==='noodle') return {x:NP.noodle.x+.02,z:WELL.z,f:WELL};
     const s=slot(C.j||0); return {x:TX-.62,z:s.z,f:{x:TX,z:s.z}}; }
   const C={D:null,j:0,d:null,ready:0,served:0,tray:-1,id:''};
 
@@ -111,17 +111,19 @@ const COOK=(()=>{
       handTo(n,1,{at:g,n:[-1,-.25,0],g:[-.1,-.2,-1],sh:'grip',grip:true,quick:true}); handHold(n,1,T.knife,new V(),new THREE.Quaternion().setFromEuler(_e.set(.12+.2*lift,0,0))); C.tool='knife';
       // the fingertips tucked in on the vegetable, giving way before the knife
       handTo(n,0,{at:K.clone().addScaledVector(r,-Math.min(L*.6,.085)-.02).addScaledVector(up,v[2]*2+.028).addScaledVector(f,-.045),n:[-.15,-1,.1],g:[-.55,-.45,-.8],sh:t.u>7.6||t.u<.5?'open':'cup'}); },
-    pot:(n)=>{ C.tool=null; const u=clockT(PC), f=fwd(n), r=right(n).clone(), c=new V(POT.x,POT.y,POT.z), H=n.g.userData.parts.head; const tas=sm(u,8,9.2)-sm(u,11,12), w=u*2.3; const tip=c.clone().addScaledVector(f,Math.sin(w)*.1-.06).addScaledVector(r,Math.cos(w)*.12).addScaledVector(up,.005), grip=tip.clone().addScaledVector(up,.2).addScaledVector(f,-.17).addScaledVector(r,.05);
+    pot:(n)=>{ C.tool=null; const u=clockT(PC), f=fwd(n), r=right(n).clone(), c=new V(POT.x,POT.y,POT.z), H=n.g.userData.parts.head; const tas=sm(u,8,9.2)-sm(u,11,12), w=u*2.3; const tip=c.clone().addScaledVector(f,Math.sin(w)*.1-.06).addScaledVector(r,Math.cos(w)*.12).addScaledVector(up,-.075), grip=tip.clone().addScaledVector(up,.215).addScaledVector(f,-.17).addScaledVector(r,.05);
       if(tas>0){ H.updateWorldMatrix(true,false); _a.set(0,-.055,-.15).applyMatrix4(H.matrixWorld); const g2=_a.clone().addScaledVector(r,.2).addScaledVector(up,-.02).addScaledVector(f,.06); grip.lerp(g2,tas); tip.lerp(_a,tas); }
       point(n,n.ladle,grip,tip); if(u>12.2&&u<14) handTo(n,0,{at:c.clone().addScaledVector(up,.3+.015*Math.sin(u*14)).addScaledVector(f,-.13).addScaledVector(r,-.1),n:[-.2,-1,0],g:[-.2,-.4,-.9],sh:'pinch'}); else handHip(n,0); },
+    // pushing what is in the fryer about with the ladle, in the oil between the two baskets
+    fry:(n)=>{ C.tool=null; const F=KGEAR.fryer, f=fwd(n), r=right(n).clone(), w=clockT(600)*2.1, tip=new V(F.fx,F.top-.07,F.fz).addScaledVector(f,.08*Math.sin(w)-.03).addScaledVector(r,.05*Math.cos(w)); point(n,n.ladle,tip.clone().addScaledVector(up,.215).addScaledVector(f,-.17).addScaledVector(r,.05),tip); handHip(n,0); },
     basket:(n)=>{ C.tool=null; const l=lidUp(), r=right(n).clone(), c=new V(STEAMER.x,STEAMER.y+.03+l.y,STEAMER.z+.17); if(l.hold) for(const i of [0,1]) handTo(n,i,{at:c.clone().addScaledVector(r,i?.26:-.26),n:[-.9,.4,0],g:[-.15,.1,-1],sh:'cup'}); else { handTo(n,1,{p:[.13,1.12,-.36],n:[-.3,.9,0],g:[-.3,.1,-1],sh:'open'}); handHip(n,0); } },
     noodle:(n)=>{ const u=clockT(NCY), f=fwd(n), r=right(n).clone(), l=sm(u,3.6,4.2)-sm(u,7.4,8), sh=u>4.3&&u<6.2?Math.abs(Math.sin((u-4.3)*8)):0; const tip=new V(WELL.x-.06,WELL.y-.03+l*.26-sh*.07,WELL.z).addScaledVector(r,l<.1?.05*Math.sin(u*3):0); point(n,T.net,tip.clone().addScaledVector(up,.2).addScaledVector(f,-.255),tip,{quick:sh>0}); C.tool='net'; handTo(n,0,{p:[.14,1.02,-.33],n:[-.4,-.8,0],g:[-.2,-.1,-1],sh:'soft'}); },
     plate:(n)=>{ C.tool=null; const s=slot(C.j||0), w=performance.now()/1000, f=fwd(n), r=right(n).clone(), c=new V(s.x,TT+.05,s.z), d=c.clone().addScaledVector(f,-.02); const q=(w*.6)%1, l=.5-.5*Math.cos(q*Math.PI*2); handTo(n,1,{at:d.clone().addScaledVector(up,.055+.09*l).addScaledVector(r,.03+.05*Math.sin(w*.9)).addScaledVector(f,-.03),n:[-.3,-1,0],g:[-.25,-.6,-.8],sh:'pinch'}); handTo(n,0,{at:c.clone().addScaledVector(r,-.13).addScaledVector(f,-.05),n:[-.9,.2,0],g:[-.3,-.1,-1],sh:'soft'}); } });
   function lidUp(){ const u=clockT(BC), y=(sm(u,3,4)-sm(u,8,9)); return {y:y*.2,k:y,hold:u>2.2&&u<9.6,u}; }
-  const ACTS=new Set(['wok','cut','pot','basket','noodle','plate']); for(const a of ACTS) D_WORK.add(a);
+  const ACTS=new Set(['wok','cut','pot','fry','basket','noodle','plate']); for(const a of ACTS) D_WORK.add(a);
   // how the body goes with it (called from the pose of 11-npc.js)
   window.__cookPose=(n,o)=>{ const a=n.act; if(!ACTS.has(a)) return false; if(a==='wok'){ const t=wokT(), k=t.toss>=0?Math.sin(t.toss*Math.PI*2):0; o.lean=.1-.07*k; o.turn=t.toss>=0?.05*k:.07*Math.sin(t.u*2.6); o.headX=.42-(t.toss>=0?.16*Math.max(0,Math.sin(t.toss*Math.PI)):0); o.y=-.025*Math.max(0,k); if(t.toss>=0) n._quick=true; }
-    else if(a==='cut'){ o.lean=.13; o.headX=.5; o.turn=.03*Math.sin(performance.now()/900); } else if(a==='pot'){ const u=clockT(PC), k=sm(u,8,9.2)-sm(u,11,12); o.lean=.16*(1-k); o.headX=.42-.3*k+(k>.9?.06*Math.sin(u*9):0); } else if(a==='basket'){ const l=lidUp(); o.lean=.03; o.headX=.12+.2*l.k; } else if(a==='noodle'){ o.lean=.08; o.headX=.36; o.turn=.04*Math.sin(performance.now()/500); } else { o.lean=.2; o.headX=.5; } return true; };
+    else if(a==='cut'){ o.lean=.13; o.headX=.5; o.turn=.03*Math.sin(performance.now()/900); } else if(a==='pot'){ const u=clockT(PC), k=sm(u,8,9.2)-sm(u,11,12); o.lean=.16*(1-k); o.headX=.42-.3*k+(k>.9?.06*Math.sin(u*9):0); } else if(a==='basket'){ const l=lidUp(); o.lean=.03; o.headX=.12+.2*l.k; } else if(a==='noodle'||a==='fry'){ o.lean=.08; o.headX=.36; o.turn=.04*Math.sin(performance.now()/500); } else { o.lean=.2; o.headX=.5; } return true; };
 
   // ------------------------------------------------------------ the sounds, for those who are near
   const heard=(p,r=7)=>Math.max(0,1-Math.hypot(ME.x-p.x,ME.z-p.z)/r); let sizAt=0, chopK=-1, tossK=-1, bubAt=0;
@@ -186,9 +188,10 @@ const COOK=(()=>{
     if(C.took<servedBy(M.r,N)){ const s=slot(C.took); C.j=C.took; npcGo(n,{x:TX-.7,z:s.z},m=>{ npcFace(m,{x:TX,z:s.z}); m.act='load'; m.busyUntil=Date.now()+1300; m.next=()=>{ C.took++; m.carry='dish'; npcGo(m,NP.tableDrop,q=>{ npcFace(q,DINE); q.carry=null; q.act='unload'; q.busyUntil=Date.now()+1500; }); }; }); return true; }
     C.j=Math.min(N-1,C.took); C.d=L[C.j].d; return go(n,'plate',1200); };
   const IDLE=['cut','wok','pot','cut','wok','basket'];
-  window.__cookIdle=n=>{ C.d=null; C.j=0; const k=Math.floor(Date.now()/42000)%IDLE.length; return go(n,IDLE[k]); };
+  // while the 甜粿 steams its lid stays shut, so he sees to the stewing pot; when it is done he cuts until 小穎 has fetched it
+  window.__cookIdle=(n,cake)=>{ C.d=null; C.j=0; if(cake===2) return go(n,'pot'); if(cake===3) return go(n,'cut'); const k=Math.floor(Date.now()/42000)%IDLE.length; return go(n,IDLE[k]); };
   // a dish for the tea room from the pan, and the meal for guests: the same wok
-  if(typeof KST!=='undefined') KST.pan={at:()=>at('wok'),face:()=>at('wok').f,act:'wok'};
+  if(typeof KST!=='undefined') { KST.pan={at:()=>at('wok'),face:()=>at('wok').f,act:'wok'}; KST.fry={at:()=>at('fry'),face:()=>at('fry').f,act:'fry'}; }
   ZL_ANIM.push(tick);
   return {at,C,PUFF,slot,ACTS}; })();
 // {% endraw %}

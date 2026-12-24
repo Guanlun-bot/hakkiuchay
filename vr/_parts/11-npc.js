@@ -464,7 +464,7 @@ function npcPlan(n){
     if(NS.tea.st==='arrived') return caiTea(n);
     return caiRound(n); }
   if(n.id==='huo'&&typeof millTime==='function'&&millTime()>=0) return npcGo(n,MILL.at,m=>{ npcFace(m,MILL.c); m.act='mill'; m.busyUntil=Date.now()+15000; });
-  if(n.id==='huo'&&!(c>=1&&c<=3)&&window.__cookIdle) return window.__cookIdle(n);
+  if(n.id==='huo'&&c!==1&&window.__cookIdle) return window.__cookIdle(n,c);
   if(n.id==='huo'){ if(Math.hypot(n.x-NP.stove.x,n.z-NP.stove.z)>.4){ n.carry=null; return npcGo(n,NP.stove,m=>{ m.yaw=0; m.act='cook'; m.busyUntil=Date.now()+1500; }); } npcPlace(n,NP.stove,0); n.act=c===2?'steam':c===1?'fire':'cook'; n.busyUntil=now+4000; return; }
   if(n.id==='chun'){ if(c===3) return chunFetch(n); n.act=n.writeUntil>now?'write':'prep'; npcGo(n,NP.prep,m=>{ npcFace(m,{x:25.6,z:m.z}); m.act=m.writeUntil>Date.now()?'write':'prep'; m.busyUntil=Date.now()+8000; }); return; }
   if(n.id==='shui'){ const R=NP.gardenRound, s=R[(n.round=(n.round||0)+1)%R.length]; npcGo(n,s.p,m=>{ npcFace(m,s.f); m.act=s.act; m.tend=s.k||null; m.busyUntil=Date.now()+(s.dur||14000); }); return; }   // a round of the courtyard: 含笑, the pool, the potted trees, the areca
@@ -545,7 +545,7 @@ function npcProximity(n,dist,now){ if(n.scene||window.__dBusy&&window.__dBusy(n)
   if(n.id==='xu'&&!NS.talked.xu){ NS.talked.xu=true; npcSave(); k='xu.first'; }
   if(n.id==='chun'&&n.carry==='cake') k='chun.tray';
   if(n.id==='shui'&&n.act!=='walk'&&n.tend) k='shui.'+n.tend; else if(n.id==='shui'&&n.act==='water') k='shui.water';
-  if(n.id==='huo'&&n.act==='steam') k='huo.steaming'; else if(n.id==='huo'&&n.act==='mill') k='huo.mill';
+  if(n.id==='huo'&&(n.act==='steam'||NS.cake.st===2&&n.act==='pot')) k='huo.steaming'; else if(n.id==='huo'&&n.act==='mill') k='huo.mill';
   if(n.id==='cai'&&(n.carry==='wood'||n.carry==='both')){ k='cai.stopped'; n.wait=Math.max(n.wait,now+1800); } else if(n.id==='cai'&&n.carry==='water') k='cai.water';
   if(k){ n.lastAuto=now; npcSay(n.id,npcLine(k)); } }
 function tickNPC(dt){ if(!window.__entered) return; NPC_WALK=true; try{ if(window.__dramaTick) window.__dramaTick(dt); tickNPC1(dt); } finally{ NPC_WALK=false; } }

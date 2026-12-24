@@ -22,6 +22,9 @@ const HERB={};
     'nt.board':['許合發','學鳩齋'],
     'nt.plaque.w':['德重鄉邦','許海潮先生當選鄉長誌慶｜立法院院長　黃國書　敬題｜中華民國五十三年吉旦'],
     'nt.plaque.e':['世濟其美','許海潮先生當選鄉長誌慶｜竹石市市長　黃正元　敬題｜中華民國五十三年吉旦'],
+    'nt.plaque.sw':['斯文在茲','許俊雄先生當選鄉長誌慶｜竹石縣縣長　蔡明德　敬題｜中華民國七十九年吉旦'],
+    'nt.plaque.se':['德重鄉邦','許俊雄先生當選立法委員誌慶｜行政院院長　蕭萬長　敬題｜中華民國八十七年十二月吉旦'],
+    'nt.photo':['第四屆立法委員就職合影','中華民國八十八年二月一日'],
     'nt.map':['大陂溪 渡頭 許合發渡 水仙宮 卡拉洛安 鐵橋 斗安渡頭圖',''],
     'nt.banner':['御前清客',''],
     'nt.soc':['遏雲軒','竹石'],
@@ -259,7 +262,7 @@ const HERB={};
       const rp=m(0x5a3a22,1); for(let k=0;k<5;k++){ const o=new THREE.Mesh(new THREE.TorusGeometry(.135+(k%2)*.008,.0095,6,30),rp); o.scale.y=1.25; o.position.set(-1.02+(k-2)*.007,1.98-k*.006,.03+k*.013); g.add(sh(o)); } tube([[-1.0,1.82,.05],[-.98,1.72,.05],[-1.01,1.62,.045]],.0095,rp,g,8,6); C(.01,.01,.12,kyV,-1.02,2.145,.06,g,10).rotation.x=Math.PI/2; } }
 
   /* ---- 南牆, over the settee, in the middle between the two windows: the palm-fibre raincoat and the bamboo hat of the crossing */
-  { const g=grp(X1-.012,12.77,-Math.PI/2);
+  { const g=grp(X1-.012,12.77,-Math.PI/2,-.2);
     // 棕簑: a cape and a skirt of palm-sheath fibre, each of overlapping coats with a ragged hem, sewn across in rope, hung from a peg by its collar
     { const q=grp(0,.03,0,1.44,g), _s=q.scale.setScalar(1.12), fibre=(sd,hem)=>textCanvas(512,512,(k,w,h)=>{ const R=rnd(sd); k.clearRect(0,0,w,h); for(let i=0;i<2600;i++){ const x=R()*w, l=h*(1-hem*Math.pow(R(),1.6)), y0=R()<.5?0:R()*h*.6, t=R(); k.strokeStyle=t<.35?`rgba(52,32,19,${.75+R()*.25})`:t<.8?`rgba(104,69,41,${.8+R()*.2})`:`rgba(158,116,74,${.7+R()*.3})`; k.lineWidth=1.4+R()*2.4; k.beginPath(); k.moveTo(x,y0); k.quadraticCurveTo(x+(R()-.5)*16,(y0+l)/2,x+(R()-.5)*34,l); k.stroke(); } });
       const tA=fibre(3,.3), tB=fibre(8,.24), mt=t=>new THREE.MeshStandardMaterial({map:t,alphaTest:.45,roughness:1,side:THREE.DoubleSide}), mA=mt(tA), mB=mt(tB);
@@ -272,7 +275,7 @@ const HERB={};
       const H2=grp(0,.02,0,1.27,q); H2.rotation.x=Math.PI/2-.1; const mh=new THREE.MeshStandardMaterial({map:hat,roughness:.85,side:THREE.DoubleSide}); L([[.235,0],[.2,.022],[.12,.075],[.045,.125],[.012,.14],[0,.141]],mh,0,0,0,H2,40); const rm=new THREE.Mesh(new THREE.TorusGeometry(.235,.006,6,40),m(0x6d4b28,.8)); rm.rotation.x=Math.PI/2; H2.add(rm); } }
 
   /* ---- 南牆 by the garden door, between the two windows over the piano: the field tools, five in all. 扁擔, 鋤頭, 鐮刀, 米篩, 秤 */
-  { const g=grp(X1-.012,6.85,-Math.PI/2), hw=m(0x8a6238,.6), bam=m(0xb18a4c,.65), iron=m(0x4d4843,.5,{metalness:.55}), peg=(x,y)=>{ C(.011,.011,.1,kyV,x,y,.05,g,10).rotation.x=Math.PI/2; };
+  { const g=grp(X1-.012,6.85,-Math.PI/2,-.24), hw=m(0x8a6238,.6), bam=m(0xb18a4c,.65), iron=m(0x4d4843,.5,{metalness:.55}), peg=(x,y)=>{ C(.011,.011,.1,kyV,x,y,.05,g,10).rotation.x=Math.PI/2; };
     tube([[-.72,2.86,.055],[-.4,2.885,.055],[0,2.895,.055],[.4,2.885,.055],[.72,2.86,.055]],.02,bam,g,20,8); for(const e of [-1,1]){ peg(e*.42,2.85); C(.026,.026,.02,hw,e*.7,2.863,.055,g,12).rotation.z=Math.PI/2; }                       // 扁擔
     { const q=grp(-.58,.05,0,1.78,g); q.rotation.z=.03; C(.013,.015,.98,hw,0,.49,0,q,10); C(.028,.028,.05,iron,0,.95,0,q,12); const b=B(.13,.2,.008,iron,0,.86,.045,q); b.rotation.x=-.35; peg(-.58,2.62); }                                                   // 鋤頭
     { const q=grp(-.12,.03,0,2.36,g); const rim=new THREE.Mesh(new THREE.TorusGeometry(.27,.012,8,44),bam); rim.scale.z=2.2; q.add(sh(rim)); const wv=textCanvas(256,256,(k,w,h)=>{ k.fillStyle='#8d6a37'; k.fillRect(0,0,w,h); for(let i=0;i<32;i++) for(let j=0;j<32;j++){ k.fillStyle=(i+j)%2?'#c9a566':'#a98548'; k.fillRect(i*8+1,j*8+1,6,6); k.fillStyle='rgba(30,18,8,.8)'; k.fillRect(i*8+7,j*8+7,2,2); } }); const f=new THREE.Mesh(new THREE.CircleGeometry(.265,40),new THREE.MeshStandardMaterial({map:wv,roughness:.9})); f.position.z=-.012; q.add(f); peg(-.12,2.6); }   // 米篩
@@ -378,20 +381,47 @@ const HERB={};
     draw(); if(document.fonts&&document.fonts.load) document.fonts.load('200px Reisho',NT('nt.board',0)).then(()=>document.fonts.load('200px ReishoFull',NT('nt.board',0))).then(draw).catch(()=>{});
     const g=grp(X0+.14,ZC,Math.PI/2,3.3); g.rotation.order='YXZ'; g.rotation.x=.12; B(1.66,.54,.05,dark,0,0,0,g); const o=new THREE.Mesh(new THREE.PlaneGeometry(1.58,.47),new THREE.MeshStandardMaterial({map:tx,roughness:.55})); o.position.z=.027; g.add(o); }
 
-  /* ---- 德重鄉邦 and 世濟其美, the two boards given to 許海潮 when he was elected 鄉長 in 1964 (民國五十三年), high on the same wall, one over the 南管 and one over the medicine
-     chest, evenly either side of 許合發. Red lacquer gone dull, the characters in gold; read from the right, the dedication at the right, the giver and the year at the left */
+  /* ---- the boards given to the two of the family who held office, high on the two end walls and evenly either side of the doors; read from the right, the dedication at the right, the giver and the year at the left.
+     北牆, red lacquer gone dull: 許海潮, elected 鄉長 in 1964. 南牆, black lacquer and newer gold: 許俊雄, elected 鄉長 in 1990 (from the 縣長) and 立法委員 at the end of 1998 (from the 行政院長) */
   const CLERK={'德':'徳','鄉':'郷'};   // the clerical face has neither character: 德 as the Han steles write it, without the short bar; 鄉 with its dot put back below
-  for(const [k,z,sd] of [['nt.plaque.w',ZC+2.97,61],['nt.plaque.e',ZC-2.97,67]]){ const T=[...NT(k,0)].slice(0,4).map(ch=>CLERK[ch]||ch), [to='',by='',yr='']=String(NT(k,1)||'').split(/[｜|]/), tx=textCanvas(1600,512,()=>{}), q=tx.image.getContext('2d');
+  for(const [k,n,z,sd] of [['nt.plaque.w',1,ZC+2.97,61],['nt.plaque.e',1,ZC-2.97,67],['nt.plaque.sw',0,ZC+2.97,71],['nt.plaque.se',0,ZC-2.97,73]]){ const T=[...NT(k,0)].slice(0,4).map(ch=>CLERK[ch]||ch), [to='',by='',yr='']=String(NT(k,1)||'').split(/[｜|]/), tx=textCanvas(1600,512,()=>{}), q=tx.image.getContext('2d');
     const draw=()=>{ const R=rnd(sd), w=1600, h=512, gold=(y0,y1)=>{ const s=q.createLinearGradient(0,y0,0,y1); s.addColorStop(0,'#e2c078'); s.addColorStop(1,'#b0863f'); return s; };
-      q.fillStyle='#5e1d15'; q.fillRect(0,0,w,h); for(let i=0;i<170;i++){ q.strokeStyle=`rgba(${R()<.55?'28,8,6':'150,64,44'},${.08+R()*.14})`; q.lineWidth=1+R()*2.6; const Y=R()*h; q.beginPath(); q.moveTo(0,Y); q.bezierCurveTo(w*.33,Y+R()*8,w*.66,Y-R()*8,w,Y); q.stroke(); }
+      q.fillStyle=n?'#5e1d15':'#1d1814'; q.fillRect(0,0,w,h); for(let i=0;i<170;i++){ q.strokeStyle=`rgba(${R()<.55?(n?'28,8,6':'6,4,3'):(n?'150,64,44':'92,70,52')},${.08+R()*.14})`; q.lineWidth=1+R()*2.6; const Y=R()*h; q.beginPath(); q.moveTo(0,Y); q.bezierCurveTo(w*.33,Y+R()*8,w*.66,Y-R()*8,w,Y); q.stroke(); }
       q.strokeStyle='#a67f3c'; q.lineWidth=7; q.strokeRect(26,26,w-52,h-52); q.lineWidth=2.5; q.strokeRect(42,42,w-84,h-84); q.textAlign='center'; q.textBaseline='middle';
       q.font='268px '+LI; const put=(ch,x,y)=>{ q.fillText(ch,x,y); if(ch==='郷'){ q.beginPath(); q.moveTo(x-4,y-101); q.lineTo(x+13,y-94); q.lineTo(x+9,y-74); q.lineTo(x-6,y-74); q.closePath(); q.fill(); } };
       T.slice().reverse().forEach((ch,i)=>{ const x=w/2+(i-1.5)*290; q.fillStyle='rgba(12,3,2,.65)'; put(ch,x+5,h/2+13); q.fillStyle=gold(110,410); put(ch,x,h/2+6); });
       const col=(t,x,fs,top,bot)=>{ const c=[...t], st=Math.min(fs*1.12,(bot-top)/Math.max(1,c.length)); q.font=`600 ${Math.min(fs,st*.96)}px `+SERIF; q.fillStyle='#d2ab62'; c.forEach((ch,i)=>q.fillText(ch,x,top+st*(i+.5))); };
-      col(to,w-112,46,58,h-58); col(by,164,48,58,h-58); col(yr,92,38,70,h-58); speck(q,w,h,1500,['#2a0c08','#8a4a34'],.3); tx.needsUpdate=true; };
+      col(to,w-112,46,58,h-58); col(by,164,48,58,h-58); col(yr,92,38,70,h-58); speck(q,w,h,n?1500:500,n?['#2a0c08','#8a4a34']:['#0c0907','#5a4632'],.3); tx.needsUpdate=true; };
     draw(); if(document.fonts&&document.fonts.load){ const t=T.join(''); document.fonts.load('200px Reisho',t).then(()=>document.fonts.load('200px ReishoFull',t)).then(draw).catch(()=>{}); }
-    const g=grp(X0+.13,z,Math.PI/2,3.3); g.rotation.order='YXZ'; g.rotation.x=.12; B(1.94,.64,.045,dark,0,0,0,g); const o=new THREE.Mesh(new THREE.PlaneGeometry(1.84,.589),new THREE.MeshStandardMaterial({map:tx,roughness:.5})); o.position.z=.0235; g.add(o);
+    const g=grp(n?X0+.13:X1-.13,z,n?Math.PI/2:-Math.PI/2,3.3); g.rotation.order='YXZ'; g.rotation.x=.12; B(1.94,.64,.045,dark,0,0,0,g); const o=new THREE.Mesh(new THREE.PlaneGeometry(1.84,.589),new THREE.MeshStandardMaterial({map:tx,roughness:.5})); o.position.z=.0235; g.add(o);
     for(const e of [-1,1]){ B(.05,.68,.06,ky,e*.965,0,.004,g); B(1.98,.045,.06,ky,0,e*.32,.004,g); } }
+
+  /* ---- under 世濟其美, between the two windows beside the medicine chest: the long group picture of the 第四屆立法委員 on the day they took office, 許俊雄 among them.
+     Drawn, no likeness of anyone: rows on the steps before a brick front with white columns, colours a little faded */
+  { const PH=textCanvas(2400,1080,(q,w,h)=>{ const R=rnd(1999), top=0, ph=h-96; q.fillStyle='#ece6d8'; q.fillRect(0,0,w,h); q.save(); q.beginPath(); q.rect(0,0,w,ph); q.clip();
+      { const s=q.createLinearGradient(0,0,0,ph); s.addColorStop(0,'#a9b7bd'); s.addColorStop(.2,'#c3c8c4'); q.fillStyle=s; q.fillRect(0,0,w,ph); }
+      q.fillStyle='#9a6a54'; q.fillRect(120,70,w-240,ph); for(let y=78;y<ph;y+=9){ q.fillStyle='rgba(70,36,26,.16)'; q.fillRect(120,y,w-240,1.5); } q.fillStyle='#d9d2c2'; q.fillRect(96,52,w-192,26); q.fillRect(120,250,w-240,12);
+      for(let i=0;i<14;i++){ const x=190+i*156; if(i>4&&i<9) continue; q.fillStyle='#d5cebe'; q.fillRect(x-6,104,92,130); q.fillStyle='#4d5a60'; q.fillRect(x+2,112,76,116); q.fillStyle='#d5cebe'; q.fillRect(x+37,112,5,116); q.fillRect(x+2,165,76,5); }
+      q.fillStyle='#cfc8b8'; q.fillRect(w/2-330,24,660,330); q.fillStyle='#6d6a62'; q.fillRect(w/2-290,120,580,240); for(let i=0;i<6;i++){ const x=w/2-300+i*112, s=q.createLinearGradient(x,0,x+40,0); s.addColorStop(0,'#c9c2b1'); s.addColorStop(.4,'#efe9db'); s.addColorStop(1,'#a89f8c'); q.fillStyle=s; q.fillRect(x,104,40,280); } q.fillStyle='#e0d9c9'; q.fillRect(w/2-345,78,690,30);
+      q.fillStyle='#8d897f'; q.fillRect(0,ph-60,w,60);
+      // the people, back row first: a suit or a jacket, a collar, a head. Nobody in particular
+      const skin=['#c99a78','#d2a684','#bd8c6a','#d8b090'], suit=['#23262e','#2b2f3a','#33302e','#1d1f24','#3d4149','#4a4640'], tie=['#7a2a2a','#2f4a72','#8a6a2a','#3a5a48','#5a3350'], dress=['#8a2f38','#b8a27c','#3f5f7a','#7a5a72','#a84a3a','#ded6c6'];
+      const one=(x,y,k,sit)=>{ const f=R()<.19, sk=skin[Math.floor(R()*4)], c=f&&R()<.75?dress[Math.floor(R()*6)]:suit[Math.floor(R()*6)], a=(R()-.5)*3; q.save(); q.translate(x+(R()-.5)*7,y+(R()-.5)*9); q.scale(k,k); q.rotate(a*.012);
+        q.fillStyle='rgba(0,0,0,.28)'; q.beginPath(); q.ellipse(3,44,42,20,0,0,7); q.fill();
+        q.fillStyle=c; q.beginPath(); q.moveTo(-14,25); q.quadraticCurveTo(-38,30,-40,54); q.lineTo(-38,170); q.lineTo(38,170); q.lineTo(40,54); q.quadraticCurveTo(38,30,14,25); q.closePath(); q.fill(); q.strokeStyle='rgba(0,0,0,.3)'; q.lineWidth=1.5; for(const e of [-1,1]){ q.beginPath(); q.moveTo(e*27,62); q.lineTo(e*26,150); q.stroke(); }
+        q.fillStyle=f?'#e6dccb':'#e9e6de'; q.beginPath(); q.moveTo(-10,25); q.lineTo(10,25); q.lineTo(0,74); q.fill(); if(!f||R()<.1){ q.fillStyle=tie[Math.floor(R()*5)]; q.beginPath(); q.moveTo(-3.5,31); q.lineTo(3.5,31); q.lineTo(4.5,66); q.lineTo(0,73); q.lineTo(-4.5,66); q.fill(); }
+        q.fillStyle='#8f1f2a'; if(sit) q.fillRect(14,52,9,6);
+        q.fillStyle=sk; q.fillRect(-7,14,14,14); q.fillStyle='rgba(60,30,20,.3)'; q.fillRect(-7,19,14,5); q.fillStyle=sk; q.beginPath(); q.ellipse(0,2,16,20,0,0,7); q.fill(); for(const e of [-1,1]){ q.beginPath(); q.ellipse(e*16,3,3,5,0,0,7); q.fill(); }
+        const hr=R()<.16?'#8c8880':R()<.3?'#4a4642':'#1c1917'; q.fillStyle=hr; q.beginPath(); if(f){ q.moveTo(-19,16); q.bezierCurveTo(-25,-26,25,-26,19,16); q.quadraticCurveTo(15,8,14,-4); q.quadraticCurveTo(0,-12,-14,-4); q.quadraticCurveTo(-15,8,-19,16); } else { q.moveTo(-16.5,1); q.bezierCurveTo(-21,-25,21,-25,16.5,1); q.quadraticCurveTo(13,-9,5,-10); q.quadraticCurveTo(-8,-13,-13,-7); q.quadraticCurveTo(-15,-4,-16.5,1); } q.fill();
+        q.fillStyle='rgba(40,22,16,.75)'; for(const e of [-1,1]){ q.fillRect(e*6-2.4,1,4.8,1.8); q.fillRect(e*6-3.4,-3.5,6.8,1.3); } q.fillStyle='rgba(120,60,46,.65)'; q.fillRect(-4,12.5,8,1.6); q.fillStyle='rgba(90,50,34,.28)'; q.fillRect(-1,3,2,6); q.fillStyle='rgba(60,30,18,.16)'; q.beginPath(); q.ellipse(7,4,8,17,0,0,7); q.fill();
+        if(R()<.34){ q.strokeStyle='rgba(30,26,24,.85)'; q.lineWidth=1.2; for(const e of [-1,1]) q.strokeRect(e*6.4-4.6,-1.2,9.2,6.4); }
+        if(sit){ q.fillStyle=f?c:'#24262c'; q.fillRect(-36,140,72,54); q.fillStyle=f?sk:'#1c1d22'; q.fillRect(-28,190,20,56); q.fillRect(8,190,20,56); q.fillStyle='#0e0d0c'; q.fillRect(-30,240,24,10); q.fillRect(6,240,24,10); q.fillStyle=sk; for(const e of [-1,1]){ q.beginPath(); q.ellipse(e*18,140,9,6,0,0,7); q.fill(); } }
+        q.restore(); };
+      for(let r=0;r<6;r++){ const n=36+(r%2), k=.84+r*.03, y=332+r*66; if(r) { q.fillStyle='rgba(20,18,16,.10)'; q.fillRect(0,y-10,w,80); } for(let i=0;i<n;i++) one(110+(i+.5)*(w-220)/n,y,k,0); }
+      for(let i=0;i<29;i++) one(120+(i+.5)*(w-240)/29,744,.98,1);
+      q.fillStyle='rgba(196,150,96,.10)'; q.fillRect(0,0,w,ph); { const v=q.createRadialGradient(w/2,ph/2,ph*.7,w/2,ph/2,w*.62); v.addColorStop(0,'rgba(0,0,0,0)'); v.addColorStop(1,'rgba(30,18,10,.3)'); q.fillStyle=v; q.fillRect(0,0,w,ph); } q.restore();
+      q.fillStyle='#3a2f26'; q.textAlign='center'; q.textBaseline='middle'; q.font='600 42px '+SERIF; q.fillText(NT('nt.photo',0)+'　　'+NT('nt.photo',1),w/2,h-46); });
+    const g=grp(X0+.012,ZC-2.97,Math.PI/2); frame(g,1.6,.72,0,2.12,PH); }
 
   /* ---- two frosted-glass pendants, off the axis so nothing crosses the view of the Buddha */
   const LP=[]; for(const s of [-1,1]){ const z=ZC+s*2.3, g=grp(XC,z), y=2.75, top=roof(XC)-.05, gm=new THREE.MeshStandardMaterial({color:0xf6ead2,emissive:0xffd9a0,emissiveIntensity:.5,roughness:.6,side:THREE.DoubleSide});
@@ -434,6 +464,6 @@ const HERB={};
     N('ntchest',2.7,1.4,.52,7.17,.72,Z0+.28); N('nttea',2.7,.5,.32,7.17,1.67,Z0+.2); N('ntcounter',2.66,.3,.5,7.17,1.02,Z0+.012+1.932+.27);
     N('ntnanguan',1.9,1.05,2.3,CX,.55+DH,CZ); N('ntbanner',.06,.95,1.5,X0+.06,2.36,CZ); N('ntsoc',.2,1.6,.74,6.12,1.85+DH,CZ+1.12); N('ntsoc',.56,1.5,.56,6.13,1.85+DH,CZ-1.14);
     N('ntmen',2.4,.9,.16,7.17,2.55,Z0+.09); N('ntwomen',2.4,.9,.16,7.17,2.55,Z1-.09); N('ntmap',1.4,.95,.06,SX,1.95,Z1-.05); N('ntpole',.4,2.9,.16,SX-1.39,1.5,Z1-.1); N('ntpole',.36,.6,.12,SX+1.02,1.9,Z1-.08);
-    N('ntcoat',.2,1.75,.9,X1-.12,2.2,12.77); N('nttools',.12,1.3,1.6,X1-.08,2.35,6.85); N('ntpiano',1.9,1.0,1.5,PIX+.93,.52,PIZ); N('ntink',2.2,1.0,.06,SX-.1,2.12,Z0+.05); N('ntalbum',.6,.12,.84,11.84,.48,12.77); N('ntoven',.76,1.52,.76,8.2,.8,17.6); }
+    N('ntcoat',.2,1.75,.9,X1-.12,2.0,12.77); N('nttools',.12,1.3,1.6,X1-.08,2.11,6.85); N('ntplaquesw',.14,.66,1.96,X1-.14,3.3,ZC+2.97); N('ntplaquese',.14,.66,1.96,X1-.14,3.3,ZC-2.97); N('ntphoto',.06,.86,1.74,X0+.05,2.12,ZC-2.97); N('ntpiano',1.9,1.0,1.5,PIX+.93,.52,PIZ); N('ntink',2.2,1.0,.06,SX-.1,2.12,Z0+.05); N('ntalbum',.6,.12,.84,11.84,.48,12.77); N('ntoven',.76,1.52,.76,8.2,.8,17.6); }
 }
 // {% endraw %}

@@ -2,8 +2,8 @@
 // ---- 閩南合院 fill: 東大房、西大房 flank the 正廳 so the 正身 is one full row; 東、西過水間 flank the 南廳 between
 //      the two 進. With them the whole compound is one clean rectangle in plan. Left empty for now, with doors.
 // cut a doorway into one end wall of a cloned range; (wx,wz) is a point on that wall, in world space
-// 二進過水後半的貓房（18la-guoshui.js）：後門（宅後）、藏在和室松林圖裡的暗門、宅後從洗衣間走過去的那條地
-const CATR={door:{x0:9.3,x1:10.3,h:2.4,z:23.75}, secret:{z0:20.521,z1:21.234,h:2.05}, lane:{x0:9.0,x1:29.4,z0:24.35,z1:26.15}};
+// 二進過水後半的貓房（18la-guoshui.js）：和廁所之間的隔牆（wall，z）、後門（宅後）、藏在和室松林圖裡的暗門、宅後從洗衣間走過去的那條地
+const CATR={wall:18.65, door:{x0:9.3,x1:10.3,h:2.4,z:23.75}, secret:{z0:20.521,z1:21.234,h:2.05}, lane:{x0:9.0,x1:29.4,z0:24.35,z1:26.15}};
 function cutDoor(g,wx,wz,width=1.3,height=2.75){ g.updateMatrixWorld(true); const L=g.worldToLocal(new THREE.Vector3(wx,0,wz)), side=Math.sign(L.x), mats=[];
   const gone=[]; g.children.forEach(m=>{ const p=m.geometry&&m.geometry.parameters; if(m.isMesh&&p&&Math.abs(p.depth-8.6)<.01&&Math.abs(p.width-.3)<.01&&Math.abs(m.position.x-side*8.15)<.05) gone.push(m); });
   let brick=null, white=null; for(const m of gone){ if(m.geometry.parameters.height<1) brick=m.material; else white=m.material; g.remove(m); const i=pickables.indexOf(m); if(i>=0) pickables.splice(i,1); }

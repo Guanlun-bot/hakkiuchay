@@ -219,7 +219,7 @@ const TASKS={
   下午茶:{tea:true}, 洗澡:{bath:true},
   唸經:{spots:[P(-11.0,9.8)],act:'bai',dur:60000,face:P(-13.8,9.8)},
   清貓砂:{spots:[catJob(8.75,21.73),catJob(8.75,22.46),catJob(8.75,23.15)],act:'tie',dur:45000,face:k=>P(k.x-1,k.z),hold:'scoop'},   // 貓房（18la-guoshui.js）
-  開罐頭:{spots:[catJob(9.3,20.45),catJob(8.6,20.45)],act:'prep',dur:60000,face:k=>P(k.x,k.z-1),hold:'can'},
+  開罐頭:{spots:[catJob(9.3,19.55),catJob(8.6,19.55)],act:'prep',dur:60000,face:k=>P(k.x,k.z-1),hold:'can'},
   揀茶:{spots:[P(8.2,-3.15)],act:'prep',dur:60000,face:P(8.2,-3.8),hold:'sieve'},
   教寫字:{dine:true}, 學寫字:{dine:true,at:10},
   插花:{spots:[()=>NP.garden,P(-4.71,20.52)],act:'prune',dur:20000},
@@ -307,7 +307,7 @@ addEventListener('keydown',e=>{ if(e.repeat||e.target.tagName==='INPUT'||e.targe
   if(k==='f'){ e.preventDefault(); callKid('fu'); } else if(k==='r'){ e.preventDefault(); callKid('lai'); } });
 function teaRun(){ const n=NPC.lai; if(!n.follow) return; n.teaRun=true; say2('lai','lai.teaGo'); n.path=[]; npcGo(n,{x:10.4,z:-2.2},k=>{ npcFace(k,{x:10.4,z:-4.5}); k.act='load'; k.busyUntil=Infinity; setTimeout(()=>{ k.carry=null; k.teaBack=true; k.path=[]; },4000); }); renderKidUI(); }
 // where the followers stand: a step behind, one each side; outside the bath or the toilets; at the pictures, on the front sofa
-const inBath=()=>ME.x>41.85&&ME.x<46.6&&ME.z>15.6&&ME.z<23.6, inWC2=()=>ME.x>7.7&&ME.x<11.9&&ME.z>15.2&&ME.z<19.6, inWC=()=>ME.x>36.62&&ME.x<41.78&&ME.z>20.9&&ME.z<23.6||inWC2();
+const inBath=()=>ME.x>41.85&&ME.x<46.6&&ME.z>15.6&&ME.z<23.6, inWC2=()=>ME.x>7.7&&ME.x<11.9&&ME.z>15.2&&ME.z<CATR.wall, inWC=()=>ME.x>36.62&&ME.x<41.78&&ME.z>20.9&&ME.z<23.6||inWC2();
 ZL_ANIM.push(dt=>{ if(!window.__entered) return; const now=Date.now(); const ks=['fu','lai'].map(id=>NPC[id]).filter(n=>n.follow);
   // a lantern for 阿恩 after dark while he is with you
   const L=NPC.lai; if(L.lantern){ const want=!!L.follow&&SKY_DAY<.35; if(L.lantern.visible!==want) L.lantern.visible=want; }

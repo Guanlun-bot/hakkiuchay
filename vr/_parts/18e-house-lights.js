@@ -12,7 +12,7 @@ const ROOMS=(()=>{ const L=[], add=(id,x0,x1,z0,z1,y=2.85,dens=.9,opt={})=>L.pus
   // the 知了間's three rooms keep their own ids (NL, NM, NR in roomOf) and their quieter light: only a gentle main light
   add('H-dfE',-14.1,-7.64,.2,4.49,3.0,.65); add('H-dfB',-14.1,-9.82,-4.3,.2,3.0,.62); add('H-dfD',-9.82,-7.64,-4.3,.2,3.0,.62);   // 東大房: 書房, 臥房, 更衣間 (18j-rooms.js)
    add('H-dfW',-14.1,-7.64,15.11,23.9,3.0);
-  add('H-nt',5.8,13.8,4.68,14.92,3.3); add('H-wc2',7.64,11.96,15.11,19.55,2.9); add('H-cat',7.64,11.96,19.55,23.9,2.9); add('H-store',7.64,11.96,-4.3,4.49,3.0);
+  add('H-nt',5.8,13.8,4.68,14.92,3.3); add('H-wc2',7.64,11.96,15.11,CATR.wall-.05,2.9); add('H-cat',7.64,11.96,CATR.wall-.05,23.9,2.9); add('H-store',7.64,11.96,-4.3,4.49,3.0);
   add('H-gt',25.43,33.37,4.68,14.92,3.3,.75); add('H-kids',27.24,31.56,-4.3,.2,3.0,.6); add('H-kstore',27.24,31.56,.2,4.49,3.0,.7); add('H-laund',27.24,31.56,15.11,23.9,3.0);
   wing('W2E',19.6,-4.0,4.0); wing('W2W',19.6,15.6,23.6,['a']);              // 第二進: the east rooms, the 明間 and 教室
   add('W2Wa',12.5,16.95,15.6,23.6,2.75,0,{own:true});                       // 電影院: its own scenes (14b), no main light

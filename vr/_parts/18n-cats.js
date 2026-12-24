@@ -290,16 +290,20 @@ CAT.load('cat.bin?v=5').catch(e=>console.warn('cat',e));
   function setup(){ scan(1e9); for(const [x,z,yaw,poses,out] of FLOOR) if(asCat(()=>walkable(x,z))) SPOT.push({x,z,yaw,poses,out:!!out,h:ground(x,z),by:null});
     SEATS.forEach((q,si)=>{ const h=q.fit&&q.fit.top; if(!CHAIR.includes(q.kind)||!(h>.4)) return; const a=q.ap||seatApproach(q); if(!asCat(()=>walkable(a.x,a.z))) return; SPOT.push({x:q.x,z:q.z,yaw:Math.atan2(a.x-q.x,a.z-q.z),poses:['curl','loaf','curl'],si,ap:{x:a.x,z:a.z},h,by:null}); });
     for(const [x,z,up,ax,az,k] of PERCH){ const h=floorY(x,z)+up, b=solidAt(SOLID.body,x,z); if(!(b&1<<Math.floor((h-.04)*5))||b&1<<Math.floor((h+.25)*5)||!asCat(()=>walkable(ax,az))) continue; const near=[]; SEATS.forEach((q,i)=>{ if(Math.hypot(q.x-x,q.z-z)<(q.kind==='rmlie'?2.4:1)) near.push(i); }); SPOT.push({x,z,yaw:Math.atan2(ax-x,az-z),poses:PP[k],high:true,near,ap:{x:ax,z:az},h,by:null}); }
-    for(const q of CAT_SPOTS){ const ap=q.ap&&{x:q.ap[0],z:q.ap[1]}, at=ap||q; if(!asCat(()=>walkable(at.x,at.z))) continue; SPOT.push(Object.assign({},q,{ap,h:floorY(q.x,q.z)+q.h,via:q.via.map(([x,z,h,sky])=>({x,z,h:floorY(x,z)+h,sky})),by:null})); }   // 貓房（18la-guoshui.js）
+    const VIA=v=>v.map(([x,z,h,sky])=>({x,z,h:floorY(x,z)+h,sky}));
+    for(const q of CAT_SPOTS){ const ap=q.ap&&{x:q.ap[0],z:q.ap[1]}, at=ap||q; if(!asCat(()=>walkable(at.x,at.z))) continue; SPOT.push(Object.assign({},q,{ap,h:floorY(q.x,q.z)+q.h,via:VIA(q.via),alt:q.alt&&{ap:{x:q.alt.ap[0],z:q.alt.ap[1]},via:VIA(q.alt.via)},by:null})); }   // 貓房（18la-guoshui.js）
     const order=SPOT.filter(s=>!s.ap&&!s.sec).sort(()=>R()-.5); cats.forEach((c,i)=>{ const s=(i===0||i===5)&&SPOT.find(q=>q.nest===i+1&&!q.by)||c.chair>.5&&SPOT.find(q=>q.si!=null&&!q.by)||order.find(q=>!q.by); if(!s) return; s.by=c; c.spot=s; c.x=s.x; c.z=s.z; c.y=s.h; c.yaw=s.yaw; c.up=s.ap||null; c.via=s.via; c.pose=s.poses[Math.floor(R()*s.poses.length)]; c.B.set(CAT.POSES[c.pose]); c.root.visible=true; }); }
   let set=false, clk=0, lastGo=-9;
   const used=i=>ME.seat===i||occupied(i), taken=s=>s.si!=null&&used(s.si)||!!s.near&&s.near.some(used);   // 桌邊坐了人就不上桌
   // 去哪裡：近的先，走得到才去（關著的門過不去）
-  function go(c,opt={}){ const day=SKY_DAY>.4, wet=typeof WX!=='undefined'&&WX.rain>.15; let L=SPOT.filter(s=>!s.by&&!(s.no&&s.no[c.kind]>clk)&&!taken(s)&&!(wet&&s.out)); L=L.map(s=>({s,d:Math.hypot(s.x-c.x,s.z-c.z)*(.6+R()*.9)+(s.si!=null?(1-c.chair)*7-2:s.high?(1-c.climb)*7-3:0)+(s.out&&!day?4:0)+(s.far||0)+(s.bias?s.bias(c):0)+(s.via?(c.stay||0)*2.4-Math.min(30,(c.away||0)*1.5):0)+(c.was&&c.was.includes(s)?5:0)+(opt.away?-Math.min(8,Math.hypot(s.x-ME.x,s.z-ME.z))*2:0)})).sort((a,b)=>a.d-b.d).slice(0,4);
+  function go(c,opt={}){ const day=SKY_DAY>.4, wet=typeof WX!=='undefined'&&WX.rain>.15; let L=SPOT.filter(s=>!s.by&&!(s.no&&s.no[c.kind]>clk)&&!taken(s)&&!(wet&&s.out)); L=L.map(s=>({s,d:Math.hypot(s.x-c.x,s.z-c.z)*(.6+R()*.9)+(s.si!=null?(1-c.chair)*7-2:s.high?(1-c.climb)*7-3:0)+(s.out&&!day?4:0)+(s.far||0)+(s.bias?s.bias(c):0)+(s.sky&&held(c,s.via,s)?99:0)+(s.via?(c.stay||0)*2.4-Math.min(30,(c.away||0)*1.5):0)+(c.was&&c.was.includes(s)?5:0)+(opt.away?-Math.min(8,Math.hypot(s.x-ME.x,s.z-ME.z))*2:0)})).sort((a,b)=>a.d-b.d).slice(0,4);
     if(L.length&&clk-lastGo>.15){ lastGo=clk; const s=L[0].s; if(walk(c,s.ap||s,opt.run)){ if(c.spot) c.spot.by=null; c.spot=s; s.by=c; return true; } (s.no||(s.no={}))[c.kind]=clk+240; } return false; }   // 一次只找一條路，走不到的先記著
   // 有貓要穿過和室的暗門（dsecret）：門自己讓開一條縫
   window.__catAtDoor=D=>cats.some(c=>{ if(!c.root.visible||c.z<D.z0-.9||c.z>D.z1+.9||Math.abs(c.x-7.5)>1.3) return false; if(Math.abs(c.x-7.5)<.42) return true; const s=c.x>7.5; return c.st==='walk'&&c.path.slice(0,3).some(q=>q.x>7.5!==s&&q.z>D.z0-.6&&q.z<D.z1+.6); });
-  function walk(c,to,run){ const from=c.up?c.up:{x:c.x,z:c.z}; const r=findWay(from,to); if(!r) return false; c.path=r.map(q=>({x:q.x,z:q.z})); c.run=run?1:0; c.goal=to; c.stuck=0; if(c.up) down(c); else { c.st='walk'; c.t=0; } return true; }
+  // 空中步道上有別的貓擋著（步道只有一隻寬）；下來時兩頭（via、alt）挑沒被擋的那頭
+  function held(c,via,s){ const P=[...via,s].filter(q=>q.sky); return cats.some(o=>{ if(o===c||!o.up||o.y<1.9) return false; for(let i=1;i<P.length;i++){ const a=P[i-1], b=P[i], dx=b.x-a.x, dz=b.z-a.z, k=clamp(((o.x-a.x)*dx+(o.z-a.z)*dz)/(dx*dx+dz*dz||1),0,1); if(Math.hypot(a.x+dx*k-o.x,a.z+dz*k-o.z)<.28) return true; } return false; }); }
+  function exit(c){ const s=c.spot; if(!c.up||!s||!s.alt||c.st!=='rest') return; const E=[{ap:s.ap,via:s.via},s.alt], F=E.filter(e=>!held(c,e.via,s)), e=(F.length?F:E)[Math.floor(R()*(F.length||2))]; c.up=e.ap; c.via=e.via; }
+  function walk(c,to,run){ exit(c); const from=c.up?c.up:{x:c.x,z:c.z}; const r=findWay(from,to); if(!r) return false; c.path=r.map(q=>({x:q.x,z:q.z})); c.run=run?1:0; c.goal=to; c.stuck=0; if(c.up) down(c); else { c.st='walk'; c.t=0; } return true; }
   function jump(c,to,h,then){ c.st='jump'; c.t=0; c.j={x0:c.x,y0:c.y,z0:c.z,x1:to.x,y1:h,z1:to.z,d:.34+.16*Math.max(.38,Math.abs(h-c.y)),yaw:Math.atan2(to.x-c.x,to.z-c.z),then}; }
   // 跳臺：一階一階上去、照原路下來
   // 空中步道（sky）上的兩點之間用走的，其餘用跳的
@@ -470,7 +474,7 @@ CAT.load('cat.bin?v=5').catch(e=>console.warn('cat',e));
   function arrive(c){ const s=c.spot; c.friend=false; if(c.dg){ c.dg=0; c.run=0; rest(c,c.fol?'sit':R()<.5?'stand':'sit',c.fol?999:4+R()*14); return; } if(c.fol){ rest(c,'sit',999); return; } c.v=0; if(!s){ rest(c,'sit',15+R()*20); return; } if(s.ap){ if(taken(s)){ s.by=null; c.spot=null; if(!go(c)) rest(c,'sit',15); return; } climb(c,[...(s.via||[]),s],'rest'); } else settle(c); }
   // 走到你腳邊坐下
   function visit(c){ const a=Math.atan2(c.x-ME.x,c.z-ME.z)+(R()-.5)*.8, to={x:ME.x+Math.sin(a)*.7,z:ME.z+Math.cos(a)*.7}; if(!asCat(()=>walkable(to.x,to.z))||!walk(c,to)) return false; if(c.spot){ c.spot.by=null; c.spot=null; } c.friend=true; return true; }
-  function hop(c){ if(!c.up) return false; const s=c.spot; c.path=[{x:c.up.x,z:c.up.z}]; if(s) s.by=null; c.spot=null; down(c); return true; }
+  function hop(c){ if(!c.up) return false; exit(c); const s=c.spot; c.path=[{x:c.up.x,z:c.up.z}]; if(s) s.by=null; c.spot=null; down(c); return true; }
   ZL_ANIM.push(tick);
 })();
 // {% endraw %}

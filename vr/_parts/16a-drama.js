@@ -72,7 +72,7 @@ const GEST={
   freeze:(o,m,t,w,H)=>{ m('headX',-.05); m('lean',-.05); H(1,{p:[.15,1.17,-.27],n:[-.25,.05,-1],g:[.05,1,-.2],sh:'open',quick:true}); },
   stare:(o,m,t,w,H,y,n)=>{ m('headX',.4); m('lean',.06); handChin(n,1); } };
 // who a gesture is meant for: named, or whoever they are looking at from close by
-const YARD_ACTS=new Set(['pump','spread','pound','fold','mill']);   // both hands full (18p-yard.js)
+const YARD_ACTS=new Set(['pump','spread','setdown','rinse','pound','fold','mill']);   // both hands full (18p-yard.js)
 function gest(n,k,ms=2200,away=1,to){ if(YARD_ACTS.has(n.act)) return; n.dp={k,t0:performance.now(),ms,away,to:to||null}; }
 function gestMate(n,d){ let q=d.to||(typeof n.lookAt==='string'?n.lookAt:null); if(q==='me') return ME; let b=q&&NPC[q]; if(!b){ let r=1.15; for(const k in NPC){ const e=NPC[k], c=Math.hypot(e.x-n.x,e.z-n.z); if(e!==n&&c<r&&!e.lie){ r=c; b=e; } } } return b&&Math.hypot(b.x-n.x,b.z-n.z)<1.35?b:null; }
 const _gv=[0,1,2].map(()=>new THREE.Vector3());
@@ -109,7 +109,7 @@ const objPos=(at,v)=>typeof at==='string'?handPos(at,v):v.set(at.x,at.y,at.z);
 function objTo(k,at,ms=0){ const o=DOBJ[k]; if(typeof o.at==='string'&&NPC[o.at]) NPC[o.at].held=null; if(at==null){ o.at=null; o.g.visible=false; return; } o.mv=ms&&o.at?{from:o.at,t0:performance.now(),ms}:null; o.at=at; o.g.visible=true; if(typeof at==='string'&&NPC[at]) NPC[at].held=k; }
 function objTick(){ const now=performance.now(); for(const k in DOBJ){ const o=DOBJ[k]; if(!o.at) continue; objPos(o.at,_hv); if(o.mv){ const t=(now-o.mv.t0)/o.mv.ms; if(t>=1) o.mv=null; else { objPos(o.mv.from,_hw); const e=t*t*(3-2*t); _hv.lerpVectors(_hw,_hv,e); _hv.y+=Math.sin(e*Math.PI)*.04; } } o.g.position.copy(_hv); if(typeof o.at==='string'&&NPC[o.at]) o.g.rotation.y=NPC[o.at].vy||0; if(o.until&&now>o.until){ o.until=0; objTo(k,null); } } }
 // ================= taking people for a scene, and letting them go
-const canAct=(n,bed)=>n&&n.g.visible&&!n.scene&&(bed||!n.lie)&&!n.look&&!n.follow&&!n.gather&&!n.cineW&&!n.lead&&!n.tl&&!n.away&&!n.errand&&!n.snackJob&&!n.gmJob&&!n.butler&&!n.kPoker&&n.carry!=='cake'&&!/柑仔$|麻糬$|^磨豆漿$/.test(n.task||'');   // the yard jobs run by the clock: 18p-yard.js
+const canAct=(n,bed)=>n&&n.g.visible&&!n.scene&&(bed||!n.lie)&&!n.look&&!n.follow&&!n.gather&&!n.cineW&&!n.lead&&!n.tl&&!n.away&&!n.errand&&!n.snackJob&&!n.gmJob&&!n.butler&&!n.kPoker&&n.carry!=='cake'&&!/柑仔$|麻糬$|^磨豆漿$|^洗菜$/.test(n.task||'');   // the yard jobs run by the clock: 18p-yard.js
 function castTake(n){ leaveSpot(n); n.next=null; n.then=null; n.task=null; n.path=[]; n.carry=null; n.prop=null; n.act='idle'; n.busyUntil=Infinity; n.scene=true; n.errand=true; n.face=null; n.lookAt=null; n.pace=1.05; }
 function castFree(n){ if(!n.scene) return; n.scene=false; n.errand=false; n.face=null; n.lookAt=null; n.dp=null; if(!n.follow&&!n.lead&&!n.gather){ n.busyUntil=Date.now()+600; if(n.act!=='walk'||n.path.length===0) n.act='idle'; else { n.path=[]; n.then=null; n.act='idle'; } } }
 const castLost=id=>{ const n=NPC[id]; return !n||!n.scene||n.follow||n.gather||n.lead||n.lie||n.look; };

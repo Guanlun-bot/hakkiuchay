@@ -113,7 +113,7 @@ const BUILTIN_MUSIC=[
   {t:'春庭古韻（五聲音階）',a:'學鳩齋 · 古琴意象',synth:2},
   {t:'雨落茶室（靜心旋律）',a:'學鳩齋 · 氛圍黑膠',synth:3}
 ];
-const _serverMusic=await (async()=>{ try{ const r=await fetch('/api/music'); if(!r.ok) return []; const j=await r.json(); return Array.isArray(j)?j:[]; }catch{ return []; } })();
+const _serverMusic=await musicList.then(j=>Array.isArray(j)?j:[]);
 const _rawMusic=(Array.isArray(VRD.music)&&VRD.music.filter(m=>m&&m.file).length)?VRD.music.filter(m=>m&&m.file).map(m=>({t:String(m.title||String(m.file).split('/').pop().replace(/\.[a-z0-9]+$/i,'')),a:String(m.artist||''),f:String(m.file)})):(_serverMusic.length?_serverMusic:(Array.isArray(D.music)?D.music:[]));
 const MUSIC=_rawMusic.length?_rawMusic:BUILTIN_MUSIC;
 const synthWavCache=new Map();
@@ -211,7 +211,7 @@ function tickExtras(dt){
     doorPose(d); }
   // breeze
   { const t=performance.now()/1000, gust=.5+.5*Math.sin(t*.23)*Math.sin(t*.61);
-    if(PINE) treeStep(dt,t);
+    if(BODHI) treeStep(dt,t);
     lanternStep(dt,t);
     const wv=windAt(t,2), drift=1.5+wv*1.6;
     for(const lf of LEAVES){ lf.t+=dt*(.05+gust*.03+wv*.012); if(lf.t>1) { lf.t=0; lf.x0=-5+Math.random()*10-Math.cos(WIND.dir)*drift*.5; lf.z0=courtAxis-5+Math.random()*10-Math.sin(WIND.dir)*drift*.5; lf.dir=WIND.dir+(Math.random()-.5)*.6; }
@@ -246,8 +246,10 @@ function nameTex(name,status,color){ const w=Math.round(512), h=Math.round(150);
 
 /* ---------------- navigation ---------------- */
 const ME={x:-4.9,z:courtAxis,yaw:-Math.PI/2,pitch:-0.04,seat:-1,eye:1.6,path:[],faceTo:null,afterArrive:null,av:null};
+let CAT_WAY=false, catIn=()=>0;   // true while a cat's path is looked for: round low things too (18m)
 let MY_WAY=false;   // true while my own path is looked for: round the chairs as well (20a)
-function walkable(x,z){ 
+// where one can stand, by the plan of the house: 0 no, 1 yes, 2 yes and out on the land (no doors or furniture to mind there)
+function groundAt(x,z){ 
   const inRoom = x>-7.25*roomWidthScale && x<7.2*roomWidthScale && z>-3.25 && z<3.94;
   const axisZ=z-courtAxis;
   const inYard = Math.abs(x)<5.25 && Math.abs(axisZ)<5.25;
@@ -272,11 +274,27 @@ function walkable(x,z){
   const inLaundryBack=x>LDRY.door.x0+.08&&x<LDRY.door.x1-.08&&z>23.3&&z<26.5;
   const inDine=(x>36.85&&x<41.55&&z>-3.86&&z<-3.0)||(x>36.7&&x<41.7&&z>20.98&&z<23.42)||(x>41.95&&x<46.5&&z>15.66&&z<23.45);   /* 明間 dining strip; the toilets in the west 明間 */   /* 明間: the strip behind the dining table's back bench */
   const inLand=!!(window.__landWalk&&window.__landWalk(x,z));
-  if(!(inRoom||inYard||inDoor||inMatchingRoom||inFirst||inBackDoor||inFirstWing||inFirstDoor||inSide||inSideDoor||inGateHall||inGateDoor||inFore||inDine||inLand||inLaundryBack)) return false;
-  if(inLand&&!inFore){ if(PATH_POSTS) for(const p of PATH_POSTS) if(Math.abs(x-p[0])<.26&&Math.abs(z-p[1])<.26) return false; return true; }
-  for(const o of OBST) if(x>o.x0-0.22&&x<o.x1+0.22&&z>o.z0-0.22&&z<o.z1+0.22) return false;
+  if(!(inRoom||inYard||inDoor||inMatchingRoom||inFirst||inBackDoor||inFirstWing||inFirstDoor||inSide||inSideDoor||inGateHall||inGateDoor||inFore||inDine||inLand||inLaundryBack)) return 0;
+  if(inLand&&!inFore){ if(PATH_POSTS) for(const p of PATH_POSTS) if(Math.abs(x-p[0])<.26&&Math.abs(z-p[1])<.26) return 0; return 2; }
+  for(const o of GROUND.obst) if(x>o.x0-0.22&&x<o.x1+0.22&&z>o.z0-0.22&&z<o.z1+0.22) return 0;
+  return 1; }
+// Looking for a way asks this many thousands of times, and each time the whole plan and every piece of furniture was gone through:
+// the picture stood still for a third of a second whenever someone in the house set off. The answers are now kept for the corners of
+// a 5 cm grid, filled in as they are asked for. Where the four corners round a point agree that is the answer; at an edge it is
+// worked out exactly as before. One grid for each way the court's four doors can stand; all start over if furniture is added.
+// Things that come and go have their sizes as getters (16g) and are looked at every time.
+const GROUND={h:.05,x0:-20,z0:-12,nx:1601,nz:961,maps:new Map(),n:-1,p:-1,obst:[],moving:[]};
+function groundCode(x,z){ const S=GROUND, posts=PATH_POSTS?PATH_POSTS.length:0;
+  if(S.n!==OBST.length||S.p!==posts){ S.n=OBST.length; S.p=posts; S.maps.clear(); const m=o=>['x0','x1','z0','z1'].some(k=>Object.getOwnPropertyDescriptor(o,k)?.get); S.obst=OBST.filter(o=>!m(o)); S.moving=OBST.filter(m); }
+  const u=(x-S.x0)/S.h, v=(z-S.z0)/S.h, i=Math.floor(u), j=Math.floor(v); if(!(i>=0&&j>=0&&i<S.nx-1&&j<S.nz-1)) return groundAt(x,z);
+  let key=0; for(let k=0;k<4;k++){ const d=DOORS['WESN'[k]]; if(!d||d.open) key|=1<<k; }
+  let G=S.maps.get(key); if(!G) S.maps.set(key,G=new Int8Array(S.nx*S.nz).fill(-1));
+  const at=(a,b)=>{ const q=b*S.nx+a; let c=G[q]; if(c<0) c=G[q]=groundAt(S.x0+a*S.h,S.z0+b*S.h); return c; };
+  const c=at(i,j); return at(i+1,j)===c&&at(i,j+1)===c&&at(i+1,j+1)===c?c:groundAt(x,z); }
+function walkable(x,z){ const c=groundCode(x,z); if(c!==1) return c===2;
+  for(const o of GROUND.moving) if(x>o.x0-0.22&&x<o.x1+0.22&&z>o.z0-0.22&&z<o.z1+0.22) return false;
   if(!NPC_WALK) for(const b of DOOR_BLOCKS){ const d=DOORS[b.key]; if(d&&!d.open&&x>b.x0-.12&&x<b.x1+.12&&z>b.z0-.12&&z<b.z1+.12) return false; }
-  return !(MY_WAY&&bodyIn(x,z)); }
+  return !(MY_WAY&&bodyIn(x,z)||CAT_WAY&&catIn(x,z)); }
 const ZONE_DIR={S:[0,-1],N:[0,1],W:[-1,0],E:[1,0]};
 function zoneOf(p){ const dx=p.x, dz=p.z-courtAxis, ax=Math.abs(dx), az=Math.abs(dz);
   if(p.x>13.95||(p.x>12.2&&az>5.2)) return 'F';
@@ -286,7 +304,11 @@ function zoneOf(p){ const dx=p.x, dz=p.z-courtAxis, ax=Math.abs(dx), az=Math.abs
   return az>=ax ? (dz<0?'S':'N') : (dx<0?'W':'E'); }
 function doorPoint(zone,dist){ const [ux,uz]=ZONE_DIR[zone]; return {x:ux*dist+(zone==='N'?PX(PLAN.corridorX):0), z:courtAxis+uz*dist}; }   // 知了間: walk in along the corridor, clear of the divider wall
 // straight line if it is clear; otherwise a grid search (A*) over walkable cells, then pull the path tight
-function clearLine(a,b,lat=.07){ const L=Math.hypot(b.x-a.x,b.z-a.z), n=Math.max(1,Math.ceil(L/.05)), px=L?-(b.z-a.z)/L*lat:0, pz=L?(b.x-a.x)/L*lat:0; for(let k=1;k<=n;k++){ const x=a.x+(b.x-a.x)*k/n, z=a.z+(b.z-a.z)*k/n; if(!walkable(x,z)) return false; if(k<n&&(!walkable(x+px,z+pz)||!walkable(x-px,z-pz))) return false; } return true; }
+// (looked at in long strides first, then the points between: a blocked line is mostly found out after a handful of looks)
+function clearLine(a,b,lat=.07){ const L=Math.hypot(b.x-a.x,b.z-a.z), n=Math.max(1,Math.ceil(L/.05)), px=L?-(b.z-a.z)/L*lat:0, pz=L?(b.x-a.x)/L*lat:0;
+  for(let st=16;st;st>>=1) for(let k=st;k<=n;k+=st===16?st:2*st){ const x=a.x+(b.x-a.x)*k/n, z=a.z+(b.z-a.z)*k/n; if(!walkable(x,z)) return false; if(k<n&&(!walkable(x+px,z+pz)||!walkable(x-px,z-pz))) return false; }
+  return true; }
+const GRID_STEPS=[[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],[1,1,1.414],[1,-1,1.414],[-1,1,1.414],[-1,-1,1.414]];
 let GRID_CLR=0;   // clearance a grid cell needs on all four sides (paths first try to keep a body's width off the walls)
 function gridPath(a,b){ const h=.15, pad=8, x0=Math.min(a.x,b.x)-pad, z0=Math.min(a.z,b.z,courtAxis)-pad, nx=Math.ceil((Math.abs(a.x-b.x)+2*pad)/h)+1, nz=Math.ceil((Math.max(a.z,b.z,courtAxis)-Math.min(a.z,b.z,courtAxis)+2*pad)/h)+1;   // always spans the axis, where the halls' doors are
   const id=(i,j)=>j*nx+i, cx=i=>x0+i*h, cz=j=>z0+j*h, ok=new Int8Array(nx*nz).fill(-1);
@@ -295,10 +317,10 @@ function gridPath(a,b){ const h=.15, pad=8, x0=Math.min(a.x,b.x)-pad, z0=Math.mi
   const s0=near(a), g0=near(b); if(!s0||!g0) return null;
   const G=new Float32Array(nx*nz).fill(1e9), from=new Int32Array(nx*nz).fill(-1), done=new Uint8Array(nx*nz), open=[]; const goal=id(g0[0],g0[1]);
   const hf=(i,j)=>Math.hypot(i-g0[0],j-g0[1]); G[id(s0[0],s0[1])]=0; open.push([hf(s0[0],s0[1]),s0[0],s0[1]]);
-  const up=k=>{ while(k){ const q=(k-1)>>1; if(open[q][0]<=open[k][0]) break; [open[q],open[k]]=[open[k],open[q]]; k=q; } }, pop=()=>{ const top=open[0], last=open.pop(); if(open.length){ open[0]=last; let k=0; for(;;){ const l=2*k+1, r=l+1; let m=k; if(l<open.length&&open[l][0]<open[m][0]) m=l; if(r<open.length&&open[r][0]<open[m][0]) m=r; if(m===k) break; [open[m],open[k]]=[open[k],open[m]]; k=m; } } return top; };
+  const swap=(p,q)=>{ const t=open[p]; open[p]=open[q]; open[q]=t; }, up=k=>{ while(k){ const q=(k-1)>>1; if(open[q][0]<=open[k][0]) break; swap(q,k); k=q; } }, pop=()=>{ const top=open[0], last=open.pop(); if(open.length){ open[0]=last; let k=0; for(;;){ const l=2*k+1, r=l+1; let m=k; if(l<open.length&&open[l][0]<open[m][0]) m=l; if(r<open.length&&open[r][0]<open[m][0]) m=r; if(m===k) break; swap(m,k); k=m; } } return top; };
   let steps=0; while(open.length&&steps++<400000){ const [,i,j]=pop();
     const k=id(i,j); if(done[k]) continue; done[k]=1; if(k===goal) break;
-    for(const [di,dj,c] of [[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],[1,1,1.414],[1,-1,1.414],[-1,1,1.414],[-1,-1,1.414]]){ const ii=i+di, jj=j+dj; if(!free(ii,jj)||(di&&dj&&(!free(i+di,j)||!free(i,j+dj)))) continue;
+    for(const D of GRID_STEPS){ const di=D[0], dj=D[1], c=D[2]; const ii=i+di, jj=j+dj; if(!free(ii,jj)||(di&&dj&&(!free(i+di,j)||!free(i,j+dj)))) continue;
       const kk=id(ii,jj), g=G[k]+c; if(g<G[kk]){ G[kk]=g; from[kk]=k; open.push([g+hf(ii,jj),ii,jj]); up(open.length-1); } } }
   if(!done[goal]) return null;
   const cells=[]; for(let k=goal;k>=0;k=from[k]) cells.push({x:cx(k%nx),z:cz(Math.floor(k/nx))}); cells.reverse(); cells.push(b);
@@ -421,7 +443,7 @@ canvas.addEventListener('wheel',e=>{
     else if(e.deltaY>0&&targetFov<baseFov) targetFov=Math.min(baseFov,targetFov+step);
   }
 },{passive:false});
-const ACTION_TYPES=new Set(['kissa','phone','ledger','abacus','dbell','cooler','popcorn','lddrop','ldbundle','snackdish','blind','alarm','cinescreen','cinefridge','cineswitch','npc','seat','door','modern','gongfu','gffan','irori','tin','fire','floorlamp','vivlamp','shelf','case','post','cab','dtable','dmenu','kgas','ktap','kpantry','kfire','knood','kbasin','wcdoor','wcseat','wcspout','wcslide','wcuri','bathlatch','bathshower','bathwash','bathdoor','bathsdoor','clsboard','clslaptop','clsproj','clsscreen']);
+const ACTION_TYPES=new Set(['kissa','phone','ledger','abacus','dbell','cooler','popcorn','lddrop','ldbundle','snackdish','blind','alarm','cinescreen','cinefridge','cineswitch','npc','seat','door','modern','gongfu','gffan','irori','tin','fire','floorlamp','vivlamp','shelf','case','post','cab','dtable','dmenu','kgas','ktap','kpro','kfire','knood','kbasin','wcdoor','wcseat','wcspout','wcslide','wcuri','bathlatch','bathshower','bathwash','bathdoor','bathsdoor','clsboard','clslaptop','clsproj','clsscreen']);
 function act(h){ const u=h.object.userData; if(!ACTION_TYPES.has(u.type)&&VRT[u.type]&&String(VRT[u.type].body||'').trim()){ showText(VRT[u.type].title||'',vrParas(VRT[u.type].body)); if(window.__dThing) window.__dThing(u.type); return; } switch(u.type){
   case 'floor': break;
   case 'npc': npcTalk(u.id); break;
@@ -433,12 +455,15 @@ function act(h){ const u=h.object.userData; if(!ACTION_TYPES.has(u.type)&&VRT[u.
   case 'hou': showText(`${HOU.term}・${HOU.hou}`,`<p style="font-size:22px;letter-spacing:.2em;margin:6px 0 14px">${esc(HOU.yu)}</p><p class="meta">七十二候，五日一候。今天是${esc(HOU.term)}${esc(HOU.hou)}。書齋的時節依臺北時間更新；天色也跟著日出日落（06:00～18:00 為白天）。</p>`); break;
   case 'quote': showText(D.quote_src,`<div style="line-height:2.1;font-size:15.5px">${esc(D.quote).replace(/\n/g,'<br>')}</div>`); break;
   case 'about': showText('學鳩齋',D.intro.split('\n\n').map(p=>`<p style="line-height:2">${esc(p)}</p>`).join('')+`<p><a class="btn pri" href="https://hakkiuchay.space/" target="_blank" rel="noopener">學鳩齋網站</a><a class="btn" href="https://otterslibrary.pages.dev/" target="_blank" rel="noopener">獺祭魚書庫</a></p>`); break;
-  case 'kgas': case 'ktap': case 'kpantry': case 'kfire': case 'knood': case 'kbasin': case 'wcdoor': case 'wcseat': case 'wcspout': case 'wcslide': case 'wcuri': case 'bathlatch': case 'bathshower': case 'bathwash': case 'bathdoor': case 'bathsdoor': if(window.__kitchenAct) window.__kitchenAct(u); break;
+  case 'kgas': case 'ktap': case 'kfire': case 'knood': case 'kbasin': case 'wcdoor': case 'wcseat': case 'wcspout': case 'wcslide': case 'wcuri': case 'bathlatch': case 'bathshower': case 'bathwash': case 'bathdoor': case 'bathsdoor': if(window.__kitchenAct) window.__kitchenAct(u); break;
+  case 'kpro': window.__kproAct?.(u); break;
   case 'clsboard': case 'clslaptop': case 'clsproj': case 'clsscreen': if(window.__clsAct) window.__clsAct(u); break;
   case 'blind': window.__blindAct?.(u); break;
   case 'snackdish': window.__snackAct?.(u); break;
   case 'kissa': window.__kissaAct?.(u,h); break;
   case 'fotang': window.__fotangAct?.(u,h); break;
+  case 'cat': window.__catAct?.(u); break;
+  case 'koi': window.__koiAct?.(u,h); break;
   case 'alarm': toast(String(NT('alarm.msg')).replace('{now}',hhmm(taipeiNow().min)).replace('{wake}',hhmm(DAY.wake)),4000); break;
   case 'cinescreen': case 'cinefridge': case 'cineswitch': if(window.__cineAct) window.__cineAct(u); break;
   case 'cooler': case 'popcorn': window.__coolerAct&&window.__coolerAct(u); break;

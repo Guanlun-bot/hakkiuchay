@@ -14,7 +14,7 @@
   const lathe=(pts,m,x,y,z,tag,p=scene,seg=24)=>add(new THREE.Mesh(new THREE.LatheGeometry(pts.map(([a,b])=>new THREE.Vector2(a,b)),seg),m),x,y,z,tag,p);
   let rndS=4242; const rnd=()=>(rndS=(rndS*16807)%2147483647)/2147483647;
   const V3=(x,y,z)=>new THREE.Vector3(x,y,z);
-  const month=()=>Number(new Date().toLocaleString('en-US',{timeZone:'Asia/Taipei',month:'numeric'}));
+  const month=taipeiMonth;
   const lumpy=(g,a0,a1)=>{ const a=g.attributes.position, K=new Map(); for(let i=0;i<a.count;i++){ const key=a.getX(i).toFixed(3)+','+a.getY(i).toFixed(3)+','+a.getZ(i).toFixed(3); if(!K.has(key)) K.set(key,a0+rnd()*(a1-a0)); const k=K.get(key); a.setXYZ(i,a.getX(i)*k,a.getY(i)*k,a.getZ(i)*k); } g.computeVertexNormals(); return g; };
   const BED_Y=.17;   // soil level of the low brick beds
   const TAG={}; const tag=k=>TAG[k]||(TAG[k]={type:k});
@@ -317,10 +317,10 @@
         [20.95,12.75,[[0,0,.19,.62,3.3,.55,.3],[.24,.12,.16,.65,2.3,.6,1.4],[-.14,.26,.14,.8,1.4,.7,2.5],[.1,-.27,.13,1.4,.7,1,.6]]],  // 竹前石筍
         [22.45,11.2,[[0,0,.22,.95,1.7,.75,2.6],[.3,.1,.17,1.3,.9,.9,.8],[-.22,-.14,.12,1.4,.7,1,1.9]]]]){ for(const [a,b,r,sx,sy,sz,ry] of S) stone(X+a,r*sy*.72,Z+b,r,sx,sy,sz,ry,1); OB(X-.35,X+.35,Z-.3,Z+.3); }
       // 觀音像：掃描模型（公開授權）精簡成四萬五千面；guanyin.bin 依序是座標、貼圖座標、頂點色（把拍攝時的明暗拉勻）、面、法線；放進 ZL_DYN，免得合併網格時被併壞
-      (async()=>{ const b=await (await fetch('guanyin.bin')).arrayBuffer(), [n,m]=new Uint32Array(b,0,2); let o=8; const F=(T,k,c=n)=>{ const a=new T(b,o,c*k); o+=a.byteLength; return a; }, g=new THREE.BufferGeometry(), A=(a,k)=>new THREE.BufferAttribute(a,k,true);
+      LATE.push((async()=>{ const b=await (await fetch('guanyin.bin')).arrayBuffer(), [n,m]=new Uint32Array(b,0,2); let o=8; const F=(T,k,c=n)=>{ const a=new T(b,o,c*k); o+=a.byteLength; return a; }, g=new THREE.BufferGeometry(), A=(a,k)=>new THREE.BufferAttribute(a,k,true);
         g.setAttribute('position',A(F(Int16Array,3),3)); g.setAttribute('uv',A(F(Uint16Array,2),2)); g.setAttribute('color',A(F(Uint16Array,3),3)); g.setIndex(new THREE.BufferAttribute(F(Uint16Array,1,m),1)); g.setAttribute('normal',A(F(Int8Array,3),3));
         const tx=await new THREE.TextureLoader().loadAsync('guanyin.jpg'); tx.colorSpace=THREE.SRGBColorSpace; tx.anisotropy=8; const s=new THREE.Mesh(g,GLAMP.on(new THREE.MeshStandardMaterial({map:tx,vertexColors:true,color:new THREE.Color(12.15,11.97,11.52),roughness:.72,envMapIntensity:.6,side:THREE.DoubleSide})));
-        s.scale.setScalar(1.22); s.position.set(GYP[0],.535,GYP[1]); s.rotation.y=GYP[2]; s.castShadow=s.receiveShadow=true; ZL_DYN.push(s); scene.add(s); renderer.shadowMap.needsUpdate=true; })().catch(e=>console.warn('guanyin',e));
+        s.scale.setScalar(1.22); s.position.set(GYP[0],.535,GYP[1]); s.rotation.y=GYP[2]; s.castShadow=s.receiveShadow=true; ZL_DYN.push(s); scene.add(s); renderer.shadowMap.needsUpdate=true; })().catch(e=>console.warn('guanyin',e)));
       rndS=keepS; }
     // water lilies in the open water
     const padM=M(0x3d6b2f,.6,{side:THREE.DoubleSide}); const LILY=[[17.55,12.2,.09],[15.3,12.15,.08],[17.65,13.1,.075],[16.6,12.3,.065],[17.7,14.3,.07]];
@@ -660,7 +660,8 @@
         cg.putImageData(cd,0,0); bg.putImageData(bd,0,0); const ct=new THREE.CanvasTexture(colC), bt=new THREE.CanvasTexture(bmpC); ct.colorSpace=THREE.SRGBColorSpace; ct.anisotropy=bt.anisotropy=8;
         const slabM=new THREE.MeshStandardMaterial({map:ct,bumpMap:bt,bumpScale:1.6,roughness:1,metalness:0,envMapIntensity:.25});
         GLAMP.stone=GLAMP.on(slabM); const slab=(x,z,w,d,sq,k)=>{ // 長邊 d 對貼圖的長邊；alongX 時整塊轉 90 度
-          const long=Math.max(w,d), short=Math.min(w,d), nx=Math.round(short/.035), nz=Math.round(long/.035), P=[], U=[], I=[], c=cells[sq?4+k%2:k%4], fu=(k>>2)&1, fv=(k>>3)&1, rot=w>d, top=.043+(rnd()-.5)*.012, tx=(rnd()-.5)*.012, tz=(rnd()-.5)*.012, o=rnd()*200, cut=[0,1,2,3].map(()=>.012+rnd()*rnd()*.05), row=nx+3;
+          const long=Math.max(w,d), short=Math.min(w,d), nx=Math.round(short/.035), nz=Math.round(long/.035), P=[], U=[], I=[], c=cells[sq?4+k%2:k%4], fu=(k>>2)&1, fv=(k>>3)&1, rot=w>d, top=.043+(rnd()-.5)*.012, tx=(rnd()-.5)*.012, tz=(rnd()-.5)*.012, o=rnd()*200, cut=[0,1,2,3].map(()=>.012+rnd()*rnd()*.05), row=nx+3; (window.__SLABS||=[]).push([x,z,w/2,d/2,top]);   // 貓踩得到石板面（18m）
+         
           for(let j=-1;j<=nz+1;j++) for(let i=-1;i<=nx+1;i++){ const sk=i<0||j<0||i>nx||j>nz, u=Math.min(1,Math.max(0,i/nx)), v=Math.min(1,Math.max(0,j/nz)); let a=(u-.5)*short, b=(v-.5)*long; const ex=short/2-Math.abs(a), ez=long/2-Math.abs(b), q=cut[(a>0?1:0)+(b>0?2:0)], cs=Math.max(0,q-(ex+ez)); // 缺角
               const wob=.011; if(ex<.02) a-=Math.sign(a)*(wob*vn(o+b*13,3+(a>0?9:0))+.004*vn(o+b*55,5)); if(ez<.02) b-=Math.sign(b)*(wob*vn(o+a*13,23+(b>0?9:0))+.004*vn(o+a*55,8)); a-=Math.sign(a)*cs*.5; b-=Math.sign(b)*cs*.5;
               const em=Math.min(ex,ez), y=sk?-.03:top+a*tx/short*2+b*tz/long*2+(vn(o+a*9,o+b*9)-.5)*.011+(vn(o+a*28,b*28)-.5)*.004-(em<.012?.011+.006*vn(o+a*30,b*30):em<.05?.003:0); P.push(rot?b:a,y,rot?-a:b); U.push((c[0]+3+(fu?1-u:u)*(c[2]-6))/S,1-(c[1]+3+(fv?1-v:v)*(c[3]-6))/S); }

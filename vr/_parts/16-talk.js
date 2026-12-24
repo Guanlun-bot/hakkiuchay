@@ -92,7 +92,7 @@ function mealTick(dt){ if(!window.__entered) return; const now=performance.now()
   if(NOODLE_STEAM.at) NOODLE_STEAM.s.forEach((s,i)=>{ const ph=(w*.45+i/10)%1, A=NOODLE_STEAM.at; s.position.set(A.x+(i%2?-.1:.1)+Math.sin(i*2+w)*.04,A.y+ph*.8,A.z+((i%3)-1)*.43+Math.cos(i*3)*.04); s.material.opacity=noodle?(1-ph)*.45:0; s.scale.setScalar(.22+ph*.5); });
   DINE.smoke.forEach((s,i)=>{ const ph=(w*.18+i/8)%1; s.position.set(46.25+Math.sin(i*2.3+w*.3)*.2+ph*.5*WIND.speed*.08,6.85+ph*2.2,-3.79-ph*.4); s.material.opacity=fire?(1-ph)*.32:0; s.scale.setScalar(.35+ph*1.2); });
   calPage();
-  // gas flames flicker, the tap runs, the pantry door swings; 鴻師 lights a ring when he stirs and runs the tap when he washes
+  // gas flames flicker, the taps run; 鴻師 lights a ring when he stirs and runs the tap when he washes
   const hu=NPC.huo, autoGas=hu.act==='stir'||hu.act==='wok', autoTap=hu.act==='wash';
   // the stove fire: lit by hand, for the cake, or when 鴻師 cooks at it
   { const on=KFIRE.on||fire||hu.act==='pot'||hu.act==='basket'||(Math.hypot(hu.x-NP.stove.x,hu.z-NP.stove.z)<.5&&['cook','steam','fire'].includes(hu.act)&&cooking);
@@ -103,10 +103,9 @@ function mealTick(dt){ if(!window.__entered) return; const now=performance.now()
   { const on=KNOOD.on||noodle||hu.act==='noodle'; KNOOD.cur=on; for(const B0 of KNOOD.bub){ B0.b.visible=on; if(on){ const ph=(w*1.6+B0.ph)%1; B0.b.scale.setScalar(.3+ph*1.1); B0.b.material.opacity=.8*(1-ph); } } }
   // the wash basin
   { const on=KBASIN.on; KBASIN.st.visible=KBASIN.pool.visible=KBASIN.spl.visible=on; if(on){ KBASIN.spl.children.forEach((d,k)=>{ const ph=(w*3+k/8)%1, a=k*.8; d.position.set(Math.cos(a)*.05*ph,Math.sin(ph*Math.PI)*.04,Math.sin(a)*.05*ph); }); } }
-  KTAP.splash.children.forEach((d,k)=>{ if(k===0) return; const ph=(w*3+k/8)%1, a=k*.8; d.position.set(Math.cos(a)*.05*ph,Math.sin(ph*Math.PI)*.04,Math.sin(a)*.05*ph); });
   KGAS.forEach((G,i)=>{ const on=G.on||(autoGas&&i===0); G.fl.visible=on; G.fl.userData.light.intensity=on?.5:0; if(on) G.fl.children.forEach((c,k)=>{ if(c.isMesh) c.scale.y=.8+Math.sin(w*23+k*1.7)*.3; }); });
-  { const on=KTAP.on||autoTap; KTAP.stream.visible=KTAP.splash.visible=on; if(on){ KTAP.splash.children[0].scale.setScalar(.8+Math.sin(w*30)*.2); KTAP.stream.scale.x=KTAP.stream.scale.z=.9+Math.sin(w*40)*.1; } }
-  if(KPANTRY.pv){ const want=KPANTRY.open?1.75:0; KPANTRY.pv.rotation.y+=(want-KPANTRY.pv.rotation.y)*Math.min(1,dt*6); }
+  KTAP.taps.forEach((t,i)=>{ const on=t.on||(autoTap&&i===0); t.stream.visible=t.splash.visible=on; if(!on) return; t.stream.scale.x=t.stream.scale.z=.9+Math.sin(w*40)*.1;
+    t.splash.children.forEach((d,k)=>{ if(k===0){ d.scale.setScalar(.8+Math.sin(w*30)*.2); return; } const ph=(w*3+k/8)%1, a=k*.8; d.position.set(Math.cos(a)*.05*ph,Math.sin(ph*Math.PI)*.04,Math.sin(a)*.05*ph); }); });
   MEALRUN.t+=dt; if(MEALRUN.t<.5) return; MEALRUN.t=0;
   const S=mealState(); MEALRUN.M=S;
   // the table: dishes come in during the last ten minutes, stay through the meal; then the cover and the teapot
@@ -228,8 +227,7 @@ ZL_ANIM.push(dt=>{ dt=dt||.016; const w=performance.now()/1000, k=Math.min(1,dt*
     const sp=WC.spout; if(sp.st){ sp.st.visible=sp.on; sp.rip.forEach((r,i)=>{ const ph=(w*.8+i/3)%1; r.scale.setScalar(1+ph*4); r.material.opacity=sp.on?(1-ph)*.6:0; }); }
     for(const P of smk){ const ph=(w*.25+P.ph)%1; P.s.position.set(P.I.x+Math.sin(w*1.3+P.ph*6)*.02*ph,P.I.y+ph*.45,P.I.z+Math.cos(w+P.ph*5)*.02*ph); P.s.material.opacity=(1-ph)*.25*Math.min(1,ph*4); P.s.scale.setScalar(.03+ph*.12); } }); }
 window.__kitchenAct=u=>{ if(u.type==='kgas'){ const G=KGAS[u.i||0]; G.on=!G.on; toast(NT('act.gas',G.on?0:1)); return true; }
-  if(u.type==='ktap'){ KTAP.on=!KTAP.on; toast(NT('act.tap',KTAP.on?0:1)); return true; }
-  if(u.type==='kpantry'){ KPANTRY.open=!KPANTRY.open; return true; }
+  if(u.type==='ktap'){ const t=KTAP.taps[u.i||0]; t.on=!t.on; toast(NT('act.tap',t.on?0:1)); return true; }
   if(u.type==='kfire'){ KFIRE.on=!KFIRE.on; toast(NT('act.fire',KFIRE.on?0:1)); return true; }
   if(u.type==='knood'){ KNOOD.on=!KNOOD.on; toast(NT('act.noodle',KNOOD.on?0:1)); return true; }
   if(u.type==='kbasin'){ KBASIN.on=!KBASIN.on; toast(NT('act.basin',KBASIN.on?0:1)); return true; }

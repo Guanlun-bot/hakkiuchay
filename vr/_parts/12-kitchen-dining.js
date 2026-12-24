@@ -386,7 +386,7 @@ for(const sp of (NPCP.steam||[])) sp.material.map=SOFT_TEX;
     // every bench's three seats are clickable on its own third
     for(const s of DINE.seats){ const S=SEATS[s.si]; const hit=new THREE.Mesh(new THREE.BoxGeometry(.48,.06,.48),new THREE.MeshBasicMaterial({visible:false})); hit.position.set(S.x,DINE.bh+.02,S.z); hit.userData={type:'seat',si:s.si}; scene.add(hit); pickables.push(hit); MEAL_DYN.push(hit); }
     // the bamboo lamp over the table
-    C(.006,.006,2.2,mat(0x222222,.6),T0.x,3.75,T0.z,scene,6);
+    C(.006,.006,2.05,mat(0x222222,.6),T0.x,3.675,T0.z,scene,6);
     const shade=L([[.05,.42],[.12,.4],[.26,.2],[.34,0]],mat(0xd9bf87,.8,{side:THREE.DoubleSide,emissive:0xffcf8a,emissiveIntensity:0}),T0.x,2.25,T0.z); DINE.shade=shade; MEAL_DYN.push(shade);
     const bulb=new THREE.Mesh(new THREE.SphereGeometry(.06,12,8),mat(0xfff3d8,.3,{emissive:0xffe2b0,emissiveIntensity:0})); bulb.position.set(T0.x,2.32,T0.z); scene.add(bulb); DINE.bulb=bulb; MEAL_DYN.push(bulb);
     const lamp=new THREE.PointLight(0xffd8a0,0,6,2); lamp.position.set(T0.x,2.15,T0.z); scene.add(lamp); DINE.lamp=lamp; }

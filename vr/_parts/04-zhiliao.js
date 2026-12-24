@@ -238,8 +238,9 @@ function ruochen(parent,x,y,z){ const g=new THREE.Group(); g.position.set(x,y,z)
 
 /* ================= 知了間 v19：和室（土間→式台→縁側→障子→疊）、明間（條案觀音、太師椅）、茶室 ================= */
 const ZL_ANIM=[];   // per-frame updates of small living things (frogs in the tank)
-// the roof underside of the hall, so partitions close against it
-const roofUnder=zl=>3.70+RISE*Math.pow(1-Math.min(1,Math.abs(zl)/5.62),1.26)-.16;
+// where a wall or a lamp rod meets the hall's roof: inside its thickness, 8 cm under the tiles (3.50+…) and 3 cm above the
+// boards (3.39+…). Any higher and the wall heads show on the roof outside as pale lines.
+const roofUnder=zl=>3.42+RISE*Math.pow(1-Math.min(1,Math.abs(zl)/5.62),1.26);
 const ZR={ wallX:2.65, wallT:.14, brickH:.9, door:{z0:19.1,z1:20.7,h:2.5}, win:{z:21.95,y:1.55,r:.5} };
 // PP: the parent to build into (a wing group for the other halls); PB: records a wall as an obstacle
 let PP=scene, PB=(x0,x1,z0,z1)=>OB(x0,x1,z0,z1);

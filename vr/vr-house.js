@@ -4,6 +4,7 @@
 ---
 {% include_relative _parts/01-core.js %}
 {% include_relative _parts/02-compound-lights.js %}
+{% include_relative _parts/02a-bodhi-tree.js %}
 {% include_relative _parts/03-xuejiu-furniture.js %}
 {% include_relative _parts/03z-teaware.js %}
 {% include_relative _parts/04-zhiliao.js %}

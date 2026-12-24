@@ -60,7 +60,7 @@ const GATE_LAMP_BASE=new THREE.MeshStandardMaterial({color:0x252724,metalness:.6
   box(.42,.12,2*gw+.1,stone,x1-.15,.06,courtAxis);   // a granite threshold across the gate
   EARLY_OBST.push({x0:x1-.5,x1:x1+.2,z0:courtAxis-gw-.65,z1:courtAxis-gw+.05},{x0:x1-.5,x1:x1+.2,z0:courtAxis+gw-.05,z1:courtAxis+gw+.65}); }
 
-const TREE={x:3.0,z:12.6};   // the court's south-west corner, by 知了間 and the 南廳, as close as the eaves allow
+const TREE={x:3.0,z:12.6};   // the 菩提樹 (02a-bodhi-tree.js): the court's south-west corner, by 知了間 and the 南廳, as close as the eaves allow
 {
   const size=1.65, edge=.10;
   const {x,z}=TREE;
@@ -76,93 +76,6 @@ const TREE={x:3.0,z:12.6};   // the court's south-west corner, by 知了間 and 
   }
 }
 
-{
-  const pine=new THREE.Group(); PINE=pine;
-  pine.position.set(TREE.x,.02,TREE.z);
-  scene.add(pine);
-  const vector=point=>new THREE.Vector3(...point);
-  function limb(points,radii){
-    for(let i=1;i<points.length;i++){
-      const start=vector(points[i-1]),end=vector(points[i]);
-      const direction=end.clone().sub(start);
-      const wood=new THREE.Mesh(new THREE.CylinderGeometry(radii[i],radii[i-1],direction.length()+.08,9),M.bark);
-      wood.position.copy(start).lerp(end,.5);
-      wood.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),direction.normalize());
-      pine.add(wood);
-    }
-  }
-  limb([[0,0,0],[.12,1.4,.03],[-.17,2.75,.18],[-.37,3.9,.10],[-.23,4.95,.02]],[.29,.22,.16,.10,.025]);
-  const branches=[
-    [[.09,1.4,.04],[.56,2.02,.14],[1.63,2.35,.24],[2.24,2.65,.38]],
-    [[-.09,2.45,.15],[-.79,2.76,.46],[-1.67,2.95,.80],[-2.25,3.14,.96]],
-    [[-.17,2.73,.18],[.04,3.17,-.64],[.62,3.44,-1.18],[1.12,3.61,-1.42]],
-    [[-.34,3.66,.1],[-.73,3.87,-.22],[-1.35,4.10,-.37],[-1.74,4.25,-.30]],
-    [[-.37,3.92,.10],[-.26,4.39,.29],[.22,4.68,.55],[.57,4.88,.64]]
-  ];
-  const random=rnd(73);
-  const geometry=new THREE.IcosahedronGeometry(1,2);
-  const foliage=new THREE.InstancedMesh(geometry,new THREE.MeshStandardMaterial({roughness:1,flatShading:true}),132);
-  const pose=new THREE.Object3D();
-  const colors=[0x263f26,0x365332,0x425f36,0x537144,0x64804a].map(c=>new THREE.Color(c));
-  const crowns=[];
-  for(const branch of branches){
-    limb(branch,[.13,.095,.052,.014]);
-    crowns.push({point:branch[3],size:.97},{point:branch[2],size:.65});
-  }
-  crowns.push({point:[-.23,5.03,.02],size:.72});
-  crowns.forEach(({point:[x,y,z],size},crown)=>{
-    for(let i=0;i<12;i++){
-      const angle=random()*Math.PI*2, radius=Math.sqrt(random())*size;
-      const scale=.24+random()*.33;
-      pose.position.set(x+Math.cos(angle)*radius,y+(1-radius/size)*.28+random()*.13,z+Math.sin(angle)*radius*.71);
-      pose.rotation.set(0,angle,0);
-      pose.scale.set(scale*1.28,scale*.62,scale);
-      pose.updateMatrix();
-      const index=crown*12+i;
-      foliage.setMatrixAt(index,pose.matrix);
-      foliage.setColorAt(index,colors[Math.floor(random()*colors.length)]);
-    }
-  });
-  pine.add(foliage); pine.userData.foliage=foliage;
-  // crown: everything above the first fork hangs from a pivot there, so it can sway on its own
-  { const crown=new THREE.Group(); crown.position.set(.12,1.4,.03); pine.add(crown);
-    for(const c of [...pine.children]) if(c!==crown&&(c===foliage||c.position.y>1.55)){ pine.remove(c); c.position.sub(crown.position); crown.add(c); }
-    foliage.position.sub(new THREE.Vector3()); pine.userData.crown=crown; }
-  // 3D physics collision-resolution solver for courtyard pine against veranda eaves, beams, and stone bench
-  { const eaveBoxes=[
-      {x0:3.7,x1:9,y0:3.25,y1:6,z0:4,z1:15.6},{x0:-9,x1:-3.7,y0:3.25,y1:6,z0:4,z1:15.6},
-      {x0:-9,x1:9,y0:3.25,y1:6,z0:13.45,z1:16},{x0:-9,x1:9,y0:3.25,y1:6,z0:3.5,z1:6.15},
-      {x0:TREE.x-.9,x1:TREE.x+.9,y0:0,y1:.6,z0:TREE.z-1.3-.35,z1:TREE.z-1.3+.35}
-    ];
-    for(let it=0;it<6;it++){
-      if(pine.position.x>3.0) pine.position.x-=(pine.position.x-3.0)*.6;
-      if(pine.position.z>12.6) pine.position.z-=(pine.position.z-12.6)*.6;
-    }
-    const m4=new THREE.Matrix4(), pos=new THREE.Vector3(), quat=new THREE.Quaternion(), scl=new THREE.Vector3();
-    for(let i=0;i<132;i++){ foliage.getMatrixAt(i,m4); m4.decompose(pos,quat,scl); const r=Math.max(scl.x,scl.y,scl.z)*.9;
-      let wx=pine.position.x+pos.x, wy=pine.position.y+pos.y, wz=pine.position.z+pos.z;
-      for(const b of eaveBoxes){ if(wx+r>b.x0&&wx-r<b.x1&&wy+r>b.y0&&wy-r<b.y1&&wz+r>b.z0&&wz-r<b.z1){
-        const px0=(wx+r)-b.x0, px1=b.x1-(wx-r), pz0=(wz+r)-b.z0, pz1=b.z1-(wz-r), py0=(wy+r)-b.y0;
-        const m=Math.min(px0,px1,pz0,pz1,py0);
-        if(m===px0) wx-=px0; else if(m===px1) wx+=px1; else if(m===pz0) wz-=pz0; else if(m===pz1) wz+=pz1; else wy-=py0;
-      } }
-      pos.set(wx-pine.position.x,wy-pine.position.y,wz-pine.position.z); m4.compose(pos,quat,scl); foliage.setMatrixAt(i,m4);
-    }
-    foliage.instanceMatrix.needsUpdate=true;
-    TREE.x=pine.position.x; TREE.z=pine.position.z;
-  }
-  const shadeTexture=ctex(128,128,(g,w,h)=>{
-    const radial=g.createRadialGradient(w/2,h/2,1,w/2,h/2,w/2);
-    radial.addColorStop(0,'rgba(19,30,13,.48)'); radial.addColorStop(1,'rgba(19,30,13,0)');
-    g.fillStyle=radial; g.fillRect(0,0,w,h);
-  });
-  const shadow=new THREE.Mesh(new THREE.PlaneGeometry(5,3.35),new THREE.MeshBasicMaterial({
-    map:shadeTexture,transparent:true,depthWrite:false,opacity:NIGHT?.35:.84,polygonOffset:true,polygonOffsetFactor:-1
-  }));
-  shadow.rotation.x=-Math.PI/2;
-  shadow.position.set(.65,.013,-.49);
-  pine.add(shadow);
-}
 const skyTop=new THREE.Color(), skyHorizon=new THREE.Color();
 const sky=new THREE.Mesh(new THREE.SphereGeometry(110,32,20),new THREE.ShaderMaterial({
   side:THREE.BackSide, depthWrite:false, fog:false,
@@ -239,7 +152,7 @@ function applyWind(){ const p=WIND.force&&WIND_PRESET[WIND.force]; WIND.speed=p?
 // gusty wind force at a point and time: a steady part, slow surges and quick flutter, up to the gust speed
 function windAt(t,ph=0){ const s=WIND.speed, g=Math.max(s,WIND.gust), surge=.5+.5*Math.sin(t*.37+ph)*Math.sin(t*.13+ph*1.7), flick=Math.sin(t*2.3+ph*3)*.5+Math.sin(t*3.7+ph)*.3;
   const v=s+(g-s)*surge*surge+flick*Math.min(1.5,g*.08); return Math.max(0,v); }
-// the pine: two damped springs (the trunk from the root, the crown from the fork), each pushed by the wind's pressure (∝ v²)
+// the 菩提樹: two damped springs (the trunk from the root, the crown from the fork), each pushed by the wind's pressure (∝ v²)
 const TREE_SPR={a:{x:0,z:0,vx:0,vz:0,k:22,c:2.2,f:.00055},b:{x:0,z:0,vx:0,vz:0,k:9,c:1.1,f:.0016}};
 function treeStep(dt,t){ const dx=Math.cos(WIND.dir), dz=Math.sin(WIND.dir);
   for(const [key,sp,ph] of [['a',TREE_SPR.a,0],['b',TREE_SPR.b,1.3]]){ const v=windAt(t,ph), F=v*v*sp.f*(1+.15*Math.sin(t*1.9+ph));
@@ -247,8 +160,9 @@ function treeStep(dt,t){ const dx=Math.cos(WIND.dir), dz=Math.sin(WIND.dir);
     const tx=dz*F, tz=-dx*F;
     for(let i=0;i<3;i++){ const h=dt/3; sp.vx+=(-sp.k*sp.x-sp.c*sp.vx+sp.k*tx)*h; sp.vz+=(-sp.k*sp.z-sp.c*sp.vz+sp.k*tz)*h; sp.x+=sp.vx*h; sp.z+=sp.vz*h; } }
   const cap=v=>Math.max(-.12,Math.min(.12,v));
-  PINE.rotation.x=cap(TREE_SPR.a.x); PINE.rotation.z=cap(TREE_SPR.a.z);
-  const cr=PINE.userData.crown; if(cr){ cr.rotation.x=cap(TREE_SPR.b.x*1.4); cr.rotation.z=cap(TREE_SPR.b.z*1.4); } }
+  BODHI.rotation.x=cap(TREE_SPR.a.x); BODHI.rotation.z=cap(TREE_SPR.a.z);
+  const cr=BODHI.userData.crown; if(cr){ cr.rotation.x=cap(TREE_SPR.b.x*1.4); cr.rotation.z=cap(TREE_SPR.b.z*1.4); }
+  BODHI.userData.tick(t); }
 function updateSky(){
   const [hour,minute]=taipeiClock.format(new Date()).split(':').map(Number);
   const time=(typeof SKY_FORCE!=='undefined'&&SKY_FORCE)?(SKY_FORCE==='night'?0:12):location.hash==='#night'?0:location.hash==='#day'?12:hour+minute/60;

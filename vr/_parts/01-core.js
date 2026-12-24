@@ -388,7 +388,7 @@ for(const side of [-1,1]){
   axialHalls.push({hall,name:side===-1?'前大廳':'後大廳'});
 }
 const gateHall=matchingRange(2*FIRST.cx-hallOffset,courtAxis,-Math.PI/2); gateHall.scale.x=SIDE_SCALE; gateHall.userData.side=true;
-var PINE=null, LANTERNS=[], EARLY_OBST=[];
+var BODHI=null, LANTERNS=[], EARLY_OBST=[];
 // Outer windows, built per building so each one meets its corner:
 // the long halls are only visible up to where the side halls start; the side halls show their whole front.
 function outerWindows(g,c0,c1,walled=0){ for(const side of [-1,1]){ const [L,R]=side<0?[-8.3,-bayEdge]:[bayEdge,8.3];

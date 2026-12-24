@@ -115,10 +115,12 @@ function mealTick(dt){ if(!window.__entered) return; const now=performance.now()
   const on=!!showK||SKY_DAY<.35; DINE.shade.material.emissiveIntensity=on?.55:0; DINE.bulb.material.emissiveIntensity=on?1.4:0; DINE.lamp.intensity=on?1.6:0;
   if(KITCHEN_STRIP) KITCHEN_STRIP.emissiveIntensity=(S.phase||SKY_DAY<.35)?1.1:0;
   // the menu board for today
-  { const m=DINE.menu, T=S.T; if(m.day!==T.day+NT('meal.b')){ m.day=T.day+NT('meal.b'); const g=m.c.getContext('2d'); g.fillStyle='#2f3a33'; g.fillRect(0,0,240,360); g.strokeStyle='#c9b48a'; g.lineWidth=6; g.strokeRect(6,6,228,348);
+  { const m=DINE.menu, T=S.T; if(m.day!==T.day+NT('meal.b')){ m.day=T.day+NT('meal.b'); const g=m.c.getContext('2d'); g.setTransform(2,0,0,2,0,0); g.fillStyle='#2f3a33'; g.fillRect(0,0,240,360); g.strokeStyle='#c9b48a'; g.lineWidth=6; g.strokeRect(6,6,228,348);
       g.fillStyle='#efe6cf'; g.font='700 30px "Noto Serif TC",serif'; g.textAlign='center'; g.fillText(NT('dine.today'),120,46);
-      let y=82; for(const k of ['b','l','d']){ g.font='700 20px "Noto Serif TC",serif'; g.textAlign='left'; g.fillStyle='#e3c58c'; g.fillText(NT('meal.'+k),18,y); y+=26; g.fillStyle='#efe6cf'; g.font='16px "Noto Serif TC",serif';
-        let line=''; for(const ch of menuOf(T.dow,k)){ if(g.measureText(line+ch).width>200){ g.fillText(line,18,y); y+=21; line=''; } line+=ch; } if(line){ g.fillText(line,18,y); y+=21; } y+=10; }
+      // the size of the writing is what fits; a line breaks between two dishes
+      const K=['b','l','d'], lines=(k,px)=>{ g.font=px+'px "Noto Serif TC",serif'; const L=['']; for(const w of menuOf(T.dow,k).split(/[、，,\n]+/).filter(Boolean)){ const l=L[L.length-1], q=l?l+'、'+w:w; if(l&&g.measureText(q).width>206) L.push(w); else L[L.length-1]=q; } return L; };
+      let px=16; while(px>9&&K.reduce((s,k)=>s+lines(k,px).length*px*1.3+30,0)>280) px-=.5;
+      let y=76; g.textAlign='left'; for(const k of K){ g.font='700 17px "Noto Serif TC",serif'; g.fillStyle='#e3c58c'; g.fillText(NT('meal.'+k),18,y); y+=px+5; const L=lines(k,px); g.fillStyle='#efe6cf'; for(const l of L){ g.fillText(l,18,y); y+=px*1.3; } y+=25-px; }
       m.t.needsUpdate=true; } }
   // call to the table, once a meal, if the guest is about
   if(S.phase==='eat'&&MEALRUN.called!==S.id){ MEALRUN.called=S.id; if(Math.hypot(ME.x-DINE.x,ME.z-DINE.z)<14) npcSay('huo',npcLine('huo.call')); }

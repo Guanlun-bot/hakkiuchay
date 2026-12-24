@@ -192,6 +192,8 @@ const TASKS={
   掃三進:{spots:[P(0,5.6),P(3,1),P(-5.5,2.5),P(5.5,2.5)],act:'sweep',dur:40000},
   浴室:{spots:[P(42.9,22.4),P(44.8,19.6),P(43.2,18.2)],act:'sweep',dur:45000},
   幫廚:{spots:[()=>NP.sink],act:'wash',dur:60000,face:P(47,-.05)},
+  // a Vietnamese meal: across the work table from 鴻師 (rolling, picking herbs), the washing of the leaves, back again
+  越南菜:{spots:[P(43.58,-1.14),()=>NP.sink],act:'prep',dur:45000,face:()=>NPC.he&&NPC.he.x>45?P(47,-.05):P(44.24,-.85)},
   乘涼:{spots:[P(39.2,13.9)],act:'idle',dur:60000,face:P(39.2,9.8),hum:true},
   磨墨:{spots:[P(3,1)],act:'write',dur:60000,face:P(3,-1)},
   撣塵:{spots:[P(5.5,2.5),P(-5.5,2.5),P(6.5,-1),P(-6.5,-1)],act:'sweep',dur:35000},
@@ -266,6 +268,7 @@ function errand(n){ const xu=NPC.xu, to=[NP.gate,NP.store,NP.kitchenIn,NP.tea][M
 window.__dayPlan=(n,m)=>{ const M=mealState(); if(M.phase==='eat'){ leaveSpot(n); n.task=null; return false; }
   if(n.seated&&typeof mealStand==='function') mealStand(n);
   let key=planNow(n.id,m); if(key==='早課'&&n.id==='he'&&!heZK()) key='掃地';
+  if(n.id==='he'&&(M.phase==='cook'||M.phase==='serve')&&(M.k==='l'||M.k==='d')&&isViet(menuOf(M.dow,M.k))) key='越南菜';
   return runTask(n,key,m); };
 // 阿玲 comes to 早課 some days (about every other day, the same all day for everyone)
 function heZK(){ const d=taipeiNow().day; let h=7; for(const c of d) h=(h*31+c.charCodeAt(0))%1000; return h%2===0; }

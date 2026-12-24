@@ -4,7 +4,7 @@
    in at the gate, to the medicine chest in the 南廳 to make up everyone's packets, for the last quarter of an hour to the
    灶腳 with the herbs for the soups. If a meal falls within her hours (doc.times) she brings the herbs twenty minutes before it
    and stays to eat, on the one free place at the round table; if a visitor has it, she has her soup in the kitchen. Then out again. All of it follows the clock, so every visitor sees the same.
-   Words: wu.*, herb.<day of the week>, s.wu.*, p.wu_*. To see her at once: &doctor=1 in the address;
+   Words: wu.*, herb.w<week of the menu>.<day of the week>, s.wu.*, p.wu_*. To see her at once: &doctor=1 in the address;
    at the table: &doctor=1&meal=17:59. */
 { const n=NPC.wu;
   // where she stands: between the chest and the counter, at the worktable in the kitchen. The 南廳 part gives the first (HERB,
@@ -55,7 +55,7 @@
   /* ---- talking to her ---- */
   const talk0=window.__npcTalk2;
   window.__npcTalk2=id=>{ if(id!=='wu') return talk0?talk0(id):false; const f=phase(), T=taipeiNow(), L=String(NT('ui.wu')).split(/[,，]/), menu=()=>npcChoices('wu',opts);
-    const opts=[()=>npcSay('wu',NT('wu.rx.'+(1+Math.floor(dayNo(T.day)/EVERY)%5))),()=>npcSay('wu',NT('herb.'+T.dow)),counter()?()=>tellStory('wu'):null,()=>sayK('wu','wu.ask')].map((g,i)=>[g?L[i]||'':'',()=>{ g(); n.talk=performance.now()+9000; menu(); }]).filter(o=>o[0]);
+    const opts=[()=>npcSay('wu',NT('wu.rx.'+(1+Math.floor(dayNo(T.day)/EVERY)%5))),()=>npcSay('wu',NT('herb.w'+menuWeek()+'.'+T.dow)),counter()?()=>tellStory('wu'):null,()=>sayK('wu','wu.ask')].map((g,i)=>[g?L[i]||'':'',()=>{ g(); n.talk=performance.now()+9000; menu(); }]).filter(o=>o[0]);
     if(f==='gate'&&!counter()) npcSay('wu',String(NT('wu.gate',1)).replace(/\{稱呼\}/g,titleFill().稱呼)); else sayK('wu','wu.'+(f==='off'?'leave':f==='meal'&&DINE_SEAT.wu==null?'full':f)); menu(); return true; };
   for(const b of ['yu','huo','xu']) PAIRS.push({a:'wu',b,next:0,i:0});
   window.__doctor={n,DOC,phase,left}; }

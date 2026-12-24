@@ -4,7 +4,7 @@
    made one dish after the other (each has its share of the time), and how it is made comes from DISH_BOOK (12a-dishes.js):
      wok     cut → fry over a high flame → garnish        pot     cut → stir, lift the ladle, taste → garnish
      steam   shape → lift the lid of the steamer          noodle  cut → cook in the baskets, shake them dry
-     cold    cut → garnish
+     cold    cut → garnish                                fry     cut → in the fryer → garnish
    The finished dish stands on the work table until he carries it, on his tray, to the round table. Between meals he goes
    from one of these to the next (IDLE). Each kind of work is a loop of some seconds, timed by Date.now().
    Where he stands is worked out from the thing he works at (COOK.at), never written down twice: move the wok (KWOK.g, or
@@ -48,8 +48,8 @@ const COOK=(()=>{
   function wok(){ const K=typeof KWOK!=='undefined'&&KWOK&&KWOK.g?KWOK:null, g=K?K.g:own; if(WK.g===g) return WK; own.visible=!K; if(!K){ const f=KGAS[0].fl.position; own.position.set(f.x,.972,f.z); own.rotation.y=-Math.PI/2; }
     WK.g=g; g.updateWorldMatrix(true,false); g.getWorldPosition(WK.p); WK.q.copy(g.quaternion); WK.lp=g.position.clone(); WK.r=(K&&K.r?K.r:.207)*.96; WK.h=K&&K.h?K.h:.1; return WK; }
   const BOARD={x:TX+.2,z:-1.0}, POT={x:NP.stove.x+.5,y:1.05,z:-3.72}, STEAMER={x:NP.stove.x-.45,y:1.37,z:-3.72}, WELL={x:NP.noodle.x+.61,y:.93,z:NP.noodle.z};
-  // finished dishes on the work table: two abreast, between the ingredients and the noodle machine
-  const slot=j=>({x:TX+(j%2?.17:-.17),z:-.17+Math.floor(j/2)*.3});
+  // finished dishes on the work table: two abreast, between the ingredients and the noodle machine; closer together when there are many
+  const slot=j=>({x:TX+(j%2?.17:-.17),z:-.17+Math.floor(j/2)*(C.L&&C.L.length>8?.25:.3)});
   // where he stands for each kind of work, and what he looks at
   function at(k){ if(k==='wok'){ const w=wok().p; return {x:w.x-.6,z:w.z,f:{x:w.x,z:w.z}}; } if(k==='cut') return {x:BOARD.x+.5,z:BOARD.z,f:BOARD}; if(k==='pot') return {x:POT.x,z:POT.z+.76,f:POT}; if(k==='fry'){ const F=KGEAR.fryer; return {x:F.fx-.6,z:F.fz,f:{x:F.fx,z:F.fz}}; } if(k==='basket') return {x:STEAMER.x,z:STEAMER.z+.74,f:STEAMER}; if(k==='noodle') return {x:NP.noodle.x+.02,z:WELL.z,f:WELL};
     const s=slot(C.j||0); return {x:TX-.62,z:s.z,f:{x:TX,z:s.z}}; }
@@ -172,14 +172,14 @@ const COOK=(()=>{
   function dishes(dt){ lastD+=dt; if(lastD<.12) return; lastD=0; const M=MEALRUN.M; if(!M) return; const guest=!M.phase&&window.__guestMealOn&&window.__guestMealOn(); const T1=TABLEFUL.set(guest?NT('gm.menu'):M.k?menuOf(M.dow,M.k):menuOf(M.T.dow,nextMeal().k)), L=T1.L, N=L.length; C.L=L;
     if(M.k&&C.id!==M.id){ C.id=M.id; C.took=servedBy(M.r,N); if(M.phase!=='serve') C.took=0; } const f=M.phase==='cook'?(M.r+40)/30*N:M.phase?N:0, done=Math.floor(f+1e-6); C.done=done;
     const srv=guest?N:M.phase==='eat'?N:M.phase==='serve'?(M.r>=-.6?N:Math.max(servedBy(M.r,N)-2,Math.min(C.took,N)-(huo.carry==='dish'?1:0),0)):0;
-    L.forEach((e,j)=>{ e.m.visible=j<srv; const p=parkM(j), s=slot(j), made=M.phase==='cook'?(j<done||(j===done&&f%1>.86)):M.phase==='serve'&&j>=srv&&!(huo.carry==='dish'&&j===C.took-1); p.visible=made; if(made&&p.geometry!==e.d.geo) p.geometry=e.d.geo; if(made){ p.position.set(s.x,TT,s.z); p.rotation.y=j*.9; p.scale.setScalar(e.d.r>.135?.92:1); } }); for(let j=N;j<PARK.length;j++) PARK[j].visible=false;
+    L.forEach((e,j)=>{ e.m.visible=j<srv; const p=parkM(j), s=slot(j), made=M.phase==='cook'?(j<done||(j===done&&f%1>.86)):M.phase==='serve'&&j>=srv&&!(huo.carry==='dish'&&j===C.took-1); p.visible=made; if(made&&p.geometry!==e.d.geo) p.geometry=e.d.geo; if(made){ p.position.set(s.x,TT,s.z); p.rotation.y=j*.9; p.scale.setScalar(N>8?(e.d.r>.135?.82:.92):e.d.r>.135?.92:1); } }); for(let j=N;j<PARK.length;j++) PARK[j].visible=false;
     // steam over what is hot
     if(M.phase==='serve'||M.phase==='eat'&&M.r<9||guest||M.phase==='cook') for(const e of L){ if(!e.d.hot||Math.random()>.12*(e.d.r>.13?2:1)) continue; if(e.m.visible&&Math.hypot(ME.x-DINE.x,ME.z-DINE.z)<7) steam(e.x,DINE.top+e.d.top+.02,e.z,.55,{a:.13,vy:R(.14,.26)}); else { const j=L.indexOf(e), p=PARK[j]; if(p&&p.visible) steam(p.position.x,TT+e.d.top+.02,p.position.z,.5,{a:.12,vy:R(.14,.26)}); } }
     const ty=huo.carry==='dish'&&C.took>0?L[C.took-1]:null; onTray.visible=!!ty; if(ty&&onTray.geometry!==ty.d.geo) onTray.geometry=ty.d.geo; }
 
   // ------------------------------------------------------------ what he does next (asked by npcPlan and __mealPlan)
   function go(n,act,ms=2500){ const s=at(act); if(n.act===act&&Math.hypot(n.x-s.x,n.z-s.z)<.2){ n.busyUntil=Date.now()+ms; return true; } n.carry=null; npcGo(n,{x:s.x,z:s.z},m=>{ const q=at(act); npcPlace(m,{x:q.x,z:q.z}); npcFace(m,q.f); m.act=act; m.busyUntil=Date.now()+ms; }); return true; }
-  const STAGE={wok:[['cut',.24],['wok',.86],['plate',1]],pot:[['cut',.24],['pot',.86],['plate',1]],steam:[['plate',.22],['basket',.86],['plate',1]],noodle:[['cut',.2],['noodle',.86],['plate',1]],cold:[['cut',.7],['plate',1]]};
+  const STAGE={wok:[['cut',.24],['wok',.86],['plate',1]],pot:[['cut',.24],['pot',.86],['plate',1]],steam:[['plate',.22],['basket',.86],['plate',1]],noodle:[['cut',.2],['noodle',.86],['plate',1]],fry:[['cut',.24],['fry',.86],['plate',1]],cold:[['cut',.7],['plate',1]]};
   window.__cookPlan=(n,M)=>{ const L=TABLEFUL.set(menuOf(M.dow,M.k)).L, N=L.length; if(!N) return go(n,'pot');
     if(M.phase==='cook'){ const f=Math.min(N-.001,(M.r+40)/30*N), j=Math.floor(f), u=f-j; C.j=j; C.d=L[j].d; return go(n,STAGE[C.d.how].find(s=>u<s[1])[0]); }
     if(C.id!==M.id||C.took==null){ C.id=M.id; C.took=Math.max(0,servedBy(M.r,N)-1); }

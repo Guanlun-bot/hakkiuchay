@@ -80,14 +80,6 @@ for(const [key,title,body] of [
 const MEAL_TXT={
   'meal.times':['07:00,12:00,18:00,22:00','三餐與宵夜的開飯時間（臺北時間，逗號分開）'],
   'meal.b':['早餐',''],'meal.l':['午餐',''],'meal.d':['晚餐',''],'meal.n':['宵夜',''],
-  'menu.1.b':['枸杞地瓜粥、荷包蛋、醬瓜、豆腐乳、油條、燙菠菜',''],'menu.1.l':['麻醬麵、燙青菜、滷蛋豆干、紅油抄手、黃耆香菇湯',''],'menu.1.d':['白飯、香菇素滷、炒高麗菜、菜脯蛋、枸杞炒山藥、涼拌木耳、玉竹蘿蔔湯',''],
-  'menu.2.b':['饅頭與花捲、紅棗豆漿、菜脯蛋、涼拌小黃瓜、麵筋、醃紅蘿蔔',''],'menu.2.l':['切仔麵、燙地瓜葉、滷海帶、炸豆包、蛋花湯',''],'menu.2.d':['白飯、三杯杏鮑菇、番茄炒蛋、炒地瓜葉、白菜滷、涼拌豆皮、八珍菇菇湯',''],
-  'menu.3.b':['山藥薏仁粥、花瓜、鹹鴨蛋、素鬆、炒青江菜、豆腐乳',''],'menu.3.l':['番茄蛋麵、燙青菜、滷豆干、涼拌干絲、小菜三碟',''],'menu.3.d':['白飯、紅燒豆腐、枸杞蒸蛋、炒空心菜、彩椒炒玉米筍、滷香菇、冬瓜薏仁湯',''],
-  'menu.4.b':['菜包與芋頭包、鮮奶、茶葉蛋、醬菜、蘿蔔乾',''],'menu.4.l':['當歸麵線、香菇羹、燙青菜、滷蛋、醬瓜',''],'menu.4.d':['白飯、素瓜仔肉、炒小白菜、紅棗南瓜燒、滷豆干海帶、涼拌番茄、竹筍湯',''],
-  'menu.5.b':['蓮子小米粥、土豆麵筋、醃蘿蔔、炒蛋、燙秋葵、豆腐乳',''],'menu.5.l':['番茄紅燒素麵、燙青菜、滷味拼盤、泡菜',''],'menu.5.d':['白飯、麻婆豆腐、炒豆芽、九層塔煎蛋、乾煸四季豆、紅燒烤麩、紅棗黃耆金針湯',''],
-  'menu.6.b':['蛋餅、蘿蔔糕、豆漿、米漿、涼拌海帶絲、水果',''],'menu.6.l':['素炸醬麵、素餡餛飩湯、燙青菜、滷蛋、黃瓜絲',''],'menu.6.d':['白飯、藥燉猴頭菇、炒龍鬚菜、金沙豆腐、涼拌白玉苦瓜、滷香菇麵筋、四神湯',''],
-  'menu.7.b':['素蒸餃與燒賣、蘿蔔糕、菊花枸杞茶、皮蛋豆腐、炒青菜、水果',''],'menu.7.l':['米苔目、素黑白切、燙青菜、滷蛋、醃黃瓜',''],'menu.7.d':['白飯、梅干扣素肉、枸杞絲瓜、番茄燴豆腐、蛋黃南瓜、炒什錦菇、紅燒素魚、蓮藕紅棗湯',''],
-  'menu.n':['素陽春麵加蛋，配兩碟小菜','麵線，配兩碟小菜'],
   'wc.f':['女',''],'wc.m':['男',''],
   'act.fire':['生火','熄火'],'act.gas':['點火','關火'],'act.tap':['開水','關水'],'act.noodle':['煮麵爐加熱','煮麵爐關掉'],'act.basin':['開水','關水'],
   'act.door':['門開了','門關上（有人）'],'act.seat':['馬桶蓋掀起：沖洗、烘乾','沖水，蓋子闔上'],'act.spout':['竹筒出水','水停了'],'act.slide':['拉門拉開','拉門關上'],'act.flush':['沖水',''],'act.urinal':['感應沖水',''],'wc.seat':['馬桶',''],'bath.seat':['浴缸',''],'bath.full':['浴缸四個位子都有人了，等一下再來。',''],'wash.seat':['洗身處',''],'wash.hello':['坐下洗身。',''],'sauna.seat':['烤箱',''],'bath.hello':['泡進檜木浴缸。',''],'sauna.hello':['在烤箱坐下，沙漏開始走。',''],'bath.status':['在浴室',''],'act.shower':['淋浴出水','淋浴關水'],'act.wash':['水龍頭打開','水龍頭關上'],'act.bdoor':['玻璃門拉開','玻璃門關上'],'act.sdoor':['烤箱門打開','烤箱門關上'],'wc.hello':['坐下了，門已關上。',''],'wc.status':['在廁所',''],
@@ -125,7 +117,12 @@ const bathSlot=m=>m>=DAY.wf-15&&m<DAY.wm?'f':m>=DAY.wm&&(DAY.sleep>=1440?m<1440:
 function mealState(){ const T=taipeiNow(); for(const M of MEALS){ const r=T.min-M.at;
     if(r>=-40&&r<M.eat+10){ const phase=r<-10?'cook':r<0?'serve':r<M.eat?'eat':'clear'; return {k:M.k,phase,r,id:T.day+M.k,dow:T.dow,endMs:Date.now()+(M.eat-r)*60000,T}; } }
   return {k:null,phase:null,T}; }
-function menuOf(dow,k){ return k==='n'?NT('menu.n',dow%2):NT('menu.'+dow+'.'+k); }
+// the menu goes round every four weeks, each week with its own vegetables and herbs: menu.w<1-4>.<day of the week>.<b/l/d>, menu.w<1-4>.n
+// (back office). Week one began on Monday 2026-12-21. dow is today or a day next to it, so Sunday night can ask for Monday
+const menuWeek=(dow)=>{ const T=taipeiNow(), d=Date.parse(T.day+'T00:00:00Z')/864e5+((dow??T.dow)-T.dow+10)%7-3; return ((Math.floor((d-Date.parse('2026-12-21T00:00:00Z')/864e5)/7)%4)+4)%4+1; };
+function menuOf(dow,k){ const w=menuWeek(dow); return k==='n'?NT('menu.w'+w+'.n',dow%2):NT('menu.w'+w+'.'+dow+'.'+k); }
+// a Vietnamese meal: 阿玲 cooks along with 鴻師 (15-staff-pages.js)
+const isViet=menu=>/香茅|越式|越南|順化|廣南|河粉|米線|粿條|春捲|粉捲|椰汁/.test(menu||'');
 function nextMeal(){ const T=taipeiNow(); for(const M of MEALS) if(M.at+M.eat>T.min) return M; return MEALS[0]; }
 const hhmm=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(Math.round(m%60)).padStart(2,'0');
 
@@ -385,7 +382,7 @@ for(const sp of (NPCP.steam||[])) sp.material.map=SOFT_TEX;
     B(.2,.025,.36,woodDk,xw-.1,1.12,2.52,scene,tag); for(let i=0;i<5;i++){ B(.16,.022,.26,mat(0xf4f1ea,.95),xw-.1,1.145+i*.024,2.52,scene,tag); B(.161,.004,.262,mat(0x3b5b8a,.9),xw-.1,1.145+i*.024+.008,2.52); }
     OB(xw-d,xw,z-.31,z+.31); OB(xw-.32,xw,2.32,2.68); }
   // the menu board by the kitchen door (today's three meals), the day calendar on the other partition
-  { const tag={type:'dmenu'}; const c=document.createElement('canvas'); c.width=240; c.height=360; const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace;
+  { const tag={type:'dmenu'}; const c=document.createElement('canvas'); c.width=480; c.height=720; const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace;
     B(.03,.64,.44,woodDk,41.765,1.66,.84,scene,tag); plane(.4,.6,mat(0xffffff,.9,{map:t}),41.748,1.66,.84,-Math.PI/2,scene,tag); DINE.menu={c,t,day:''};
     // a tear-off day calendar on the other partition: a red board on top, today's page below (Taipei date, lunar date)
     // (a big one, about 0.6 m wide, so it reads from the table)

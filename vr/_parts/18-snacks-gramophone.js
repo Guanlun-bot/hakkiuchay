@@ -192,7 +192,7 @@ setInterval(()=>{ const G=HOUSE.gmeal, now=Date.now(); if(!window.__entered) ret
   if(now>=T.end){ if(hRank()===0) hAct({gmeal:null}); return; }
   const job=(id,steps,done)=>{ const n=NPC[id]; if(n.lie||n.look||n.gather||n.cineW||n.lead) return; leaveSpot(n); n.gmJob=true; doErrand(n,steps,m=>{ m.gmJob=false; if(done) done(m); }); };
   if(GM.st<1&&now>=T.cook&&now<T.lay){ GM.st=1; const left=Math.max(10000,T.lay-now-20000);
-    job('huo',[{to:()=>COOK.at('pot'),face:()=>COOK.at('pot').f,act:'pot',dur:left*.5},{to:KST.pan.at,face:KST.pan.face,act:'cook',dur:left*.5}]);
+    job('huo',[{to:()=>COOK.at('pot'),face:()=>COOK.at('pot').f,act:'pot',dur:left*.5},{to:KST.pan.at,face:KST.pan.face,act:KST.pan.act,dur:left*.5}]);
     job('he',[{to:()=>NP.sink,face:P(47,-.05),act:'wash',dur:left}]);
     job('chun',[{to:KST.table.at,face:KST.table.face,act:'prep',dur:left}]); }
   if(GM.st<2&&now>=T.lay-20000&&now<T.end){ GM.st=2;

@@ -31,7 +31,7 @@
 | `16e-doctor.js` | 中醫師吳玉蘭：隔天來南廳抓藥、送藥材到灶腳、對話 |
 | `16f-drama-hearth.js` | 〈灶前〉〈溫室〉〈金順發號〉三條線的九場戲（knife、dry、stove；hum、oil、back；sea、boys、boat）、宅後來哥的小溫室、大門外騎機車的少年 |
 | `16g-drama-hall.js` | 〈正廳那一晚〉：前面的線收在一起的四場戲（paper、light、hall、morn）、油燈桌、走進大門的阿福 |
-| `16h-drama-night.js` | 〈客房的燈〉（door）：小穎和許總管夜裡去客房、客房的門簾和燈、隔天早上枕頭邊的手錶 |
+| `16h-drama-night.js` | 〈客房的燈〉（door）：小穎和許總管夜裡去客房、客房的門和燈、隔天早上枕頭邊的手錶 |
 | `17-steward.js` | 許總管面板 |
 | `18-snacks-gramophone.js` | 茶點與客飯、過廳的留聲機 |
 | `18a-guoting-hall.js` | 過廳：大正喫茶室的擺設（L 型吧檯與後架、咖啡機、甜點櫃、壁爐、躺椅、棋桌、沙發、圓形花磚、吊燈） |

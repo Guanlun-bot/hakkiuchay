@@ -2,20 +2,20 @@
 /* ================= 客房的燈：小穎和許總管 =================
    The two of them have been together for two years and nobody is meant to know. Built on 16a–16d and written the same way.
    door  〈客房的燈〉  the guest room (第二進東廂北間) late in the evening: a few words outside it, they go in, the door is
-                      shut, the curtain drawn, the lamp put out. 貞姨 walks past with her keys and leaves that door alone
+                      shut, the lamp put out. 貞姨 walks past with her keys and leaves that door alone
    From the next night on, some nights (nightOf) both beds are empty and the guest room is locked from inside: he goes at
    00:30 and she ten minutes later, she comes back first and he ten minutes after her, before the house gets up. In the
    morning a watch and a hairpin are still lying there. What happens inside is never shown and never heard: while they are
-   in there they are not drawn at all, and the glass is covered. Words: the back office (npc; texts: rmwatch). */
+   in there they are not drawn at all, and through the glass there is only the dark (no curtain or blind is needed). Words: the back office (npc; texts: rmwatch). */
 const GR={x0:12.24,x1:16.88,z0:-4,z1:4,out:P2(17.75,-.2),inn:P2(15.1,-.2)}, GNI={s:null,shut:false,dim:0,k:0,glow:0,said:0};
 const inGR=p=>p.x>GR.x0&&p.x<GR.x1&&p.z>GR.z0&&p.z<GR.z1;
 // his watch comes off
 GEST.unstrap=(o,m,t,w,H)=>{ m('headX',.42); H(0,{p:[.03,1.06,-.33],n:[0,1,0],g:[1,.05,-.2],sh:'flat'}); H(1,{p:[.09+.01*Math.sin(w*7),1.1,-.33],n:[0,-1,0],g:[-.8,-.3,-.4],sh:'pinch'}); };
-// ================= the curtain inside the glazed door and the court window, and what is left by the pillow
-{ const cloth=new THREE.MeshStandardMaterial({color:0xcfc3a6,roughness:.95,side:THREE.DoubleSide,emissive:0xffa552,emissiveIntensity:0}), L=[];
-  const half=(w,h,x,y,z,ry,s)=>{ const g=new THREE.PlaneGeometry(w,h,28,1), p=g.attributes.position; g.translate(-s*w/2,0,0); for(let i=0;i<p.count;i++) p.setZ(i,.022*Math.sin(p.getX(i)/w*Math.PI*11)); g.computeVertexNormals(); const o=new THREE.Mesh(g,cloth); o.position.set(x,y,z); o.rotation.y=ry; o.raycast=()=>{}; o.visible=false; scene.add(o); L.push(o); };
+// ================= the dark behind the glazed door and the windows, and what is left by the pillow
+{ const pane=new THREE.MeshStandardMaterial({color:0x0d0a08,roughness:1,side:THREE.DoubleSide,transparent:true,opacity:0,depthWrite:false,emissive:0xffa552,emissiveIntensity:0}), L=[];
+  const half=(w,h,x,y,z,ry,s)=>{ const g=new THREE.PlaneGeometry(w,h); g.translate(-s*w/2,0,0); const o=new THREE.Mesh(g,pane); o.position.set(x,y,z); o.rotation.y=ry; o.raycast=()=>{}; o.visible=false; scene.add(o); L.push(o); };
   for(const s of [-1,1]){ half(.88,2.36,GR.x1-.14,1.2,-.3-s*.86,Math.PI/2,s); half(.85,1.78,14.34+s*.83,1.7,GR.z1-.12,0,s); for(const z of [-2.35,1.75]) half(.62,1.24,GR.x1-.05,1.55,z-s*.6,Math.PI/2,s); }
-  GNI.cloth=cloth; GNI.L=L;
+  GNI.pane=pane; GNI.L=L;
   const M=(c,r=.5,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:r,...o}), g=new THREE.Group(), add=(geo,mt,x,y,z)=>{ const o=new THREE.Mesh(geo,mt); o.position.set(x,y,z); o.raycast=()=>{}; g.add(o); return o; };
   add(new THREE.CylinderGeometry(.019,.019,.008,28),M(0x1a1c20,.35,{metalness:.5}),0,.006,0); add(new THREE.CylinderGeometry(.0165,.0165,.001,28),M(0xf1ede0,.5),0,.0106,0); for(const [a,l] of [[.5,.009],[2.3,.013]]){ const h=add(new THREE.BoxGeometry(.0014,.0008,l),M(0x8a2f26),Math.sin(a)*l/2,.0116,Math.cos(a)*l/2); h.rotation.y=a; }
   for(const s of [-1,1]) add(new THREE.BoxGeometry(.017,.003,.075),M(0x101216,.7),0,.003,s*.055); const pin=add(new THREE.CapsuleGeometry(.0045,.075,4,10),M(0x7a2e2a,.35),.075,.006,.01); pin.rotation.set(Math.PI/2,0,.35);
@@ -36,8 +36,8 @@ window.__nightPlan=(n,m)=>{ if(n.id!=='xu'&&n.id!=='chun') return false; if(n.gu
 function guestLamps(d){ if(d===GNI.dim) return; GNI.dim=d; if(!GNI.fx) GNI.fx=fixtures.filter(f=>inGR(f.light.position)).map(f=>({f,on:f.on,small:f.power<2&&f.light.position.z<-3})); for(const q of GNI.fx) q.f.on=d===0?q.on:d===1&&q.small; if(d===0) GNI.fx=null; applyLighting(); }
 let nightT=0;
 ZL_ANIM.push(()=>{ const t=performance.now(), dt=Math.min(.1,(t-nightT)/1000); nightT=t; const A=NPC.xu, B=NPC.chun, D=DOORS.dguest; if(!A||!B||!D) return; if(!D.room){ D.room=[GR.x0,GR.x1,GR.z0,GR.z1]; GNI.glass=GDOOR.glass.clone(); for(const o of pickables) if(o.userData.key==='dguest'&&o.material===GDOOR.glass) o.material=GNI.glass; }
-  const on=GNI.shut||A.guest===2||B.guest===2; D.hush=on&&!inGR(ME)&&A.guest!==1&&B.guest!==1; GNI.k=Math.max(0,Math.min(1,GNI.k+(on?dt:-dt)*.9)); const k=GNI.k*GNI.k*(3-2*GNI.k); for(const o of GNI.L){ o.visible=k>0; o.scale.x=.12+.88*k; }
-  const lit=GNI.lamp?1:0; GNI.glow+=(lit-GNI.glow)*Math.min(1,dt*(lit?6:3)); GNI.cloth.emissiveIntensity=.55*GNI.glow*k;
+  const on=GNI.shut||A.guest===2||B.guest===2; D.hush=on&&!inGR(ME)&&A.guest!==1&&B.guest!==1; GNI.k=Math.max(0,Math.min(1,GNI.k+(on?dt:-dt)*.9)); const k=GNI.k*GNI.k*(3-2*GNI.k); for(const o of GNI.L) o.visible=k>0; GNI.pane.opacity=.96*k;
+  const lit=GNI.lamp?1:0; GNI.glow+=(lit-GNI.glow)*Math.min(1,dt*(lit?6:3)); GNI.pane.emissiveIntensity=.55*GNI.glow*k;
   { const d=on||lit?1-GNI.glow:0, g=GNI.glass; GNI.gk=(GNI.gk||0)+(d-(GNI.gk||0))*Math.min(1,dt*6); g.color.setScalar(1-.74*GNI.gk); g.emissiveIntensity=.35*(1-GNI.gk)+1.5*GNI.glow; }   // the panes of this door: lit from inside, then dark if(ST&&ST.k==='door') guestLamps(GNI.lamp?1:2); else { GNI.lamp=0; GNI.shut=false; guestLamps(on?2:0); }
   if(t<GNI.said) return; GNI.said=t+3000; const m=taipeiNow().min, day=dayKey(Date.now()), after=isBoss()&&!on&&(DR.pick.doorDay===day||nightOf(day))&&m>=DAY.wake-25&&m<720; GNI.left.position.y=after&&DR.pick.watch!==day?.451:-60;
   if(after&&m>=DAY.wake+20&&!DR.pick.guest){ DR.pick.guest=1; phoneEvent('door'); } });

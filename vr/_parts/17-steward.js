@@ -100,7 +100,7 @@ let BNAV=[['home']]; const BOSS_PG=new Set(['light','room','lamps','ltdef','door
 .bp .sg{display:flex;border:1px solid var(--rule);border-radius:4px;overflow:hidden;margin-left:auto}.bp .sg button{padding:5px 14px;border:0;border-left:1px solid var(--rule);background:var(--card);font-size:14px}.bp .sg button:first-child{border-left:0}.bp .sg button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 .bp .sw{appearance:none;flex:none;width:42px;height:24px;margin:0 0 0 14px;border-radius:12px;background:var(--rule);position:relative;cursor:pointer;transition:background .15s}.bp .sw::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fffdf8;transition:left .15s}.bp .sw:checked{background:var(--seal)}.bp .sw:checked::after{left:21px}
 .bp .nv.long .go b{flex:1;font-weight:400;line-height:1.5}.bp .nv.long .v{display:none}
-.bp .st{flex:none;width:34px;height:34px;border-radius:50%;background:var(--c);color:#fffdf8;font-size:17px;line-height:33px;text-align:center}
+.bp .st{position:relative;overflow:hidden;flex:none;width:40px;height:40px;border-radius:50%;background:var(--c);color:#fffdf8;font-size:18px;line-height:39px;text-align:center}.bp .st img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.bp .st.big{width:84px;height:84px;font-size:34px;line-height:82px}.bp .nv:has(.st) .go{padding:8px 0}
 .bp .pl{columns:2;column-gap:12px;font-size:14.5px}.bp .pl>span{display:block;break-inside:avoid;font-variant-numeric:tabular-nums}
 .bp .ml{background:var(--card);border:1px solid var(--rule);border-radius:3px;padding:10px 12px 12px;min-width:0}
 .bp .ml ul{list-style:none;margin:0;padding:0 0 2px;height:6.9em;writing-mode:vertical-rl;overflow-x:auto;overflow-y:hidden;font-size:14.5px;line-height:1.62;letter-spacing:.06em}
@@ -195,9 +195,9 @@ function callOne(id){ const k=NPC[id]; if(!k) return; if(id==='fu'||id==='lai'){
   if(k.look||k.pose==='ssit'){ npcSay('xu',HF('h.call.bath',{名:npcName(id)})); return; }
   npcSay('xu',HF('h.call.go',{名:npcName(id)}));
   setTimeout(()=>doErrand(k,[{to:()=>nearMe(1.2),face:()=>ME,dur:45000,on:m=>{ sayK(m.id,'ui.o.come'); }}]),1200); }
-// everyone's round stamp: a character of the name on a colour of their own (traditional ones: 梅鼠, 藍鐵, 薄紅梅 …)
+// everyone's portrait (vr/face-<id>.jpg, 192 px, taken of the figure itself); for whom there is none, a round stamp: a character of the name on a colour of their own
 const STAMP={yu:'#7d5a6d',xu:'#33454f',chun:'#b0626d',shui:'#5b7048',huo:'#a4553a',cai:'#3f6a8a',li:'#927137',he:'#3f7d74',fu:'#5d5a88',lai:'#8a6a52',wu:'#6b6e5e'};
-const stampOf=id=>{ const nm=npcName(id); return `<span class="st" style="--c:${STAMP[id]||'#6e6866'}" aria-hidden="true">${esc([...nm.replace(/^[阿小老]/,'')][0]||'')}</span>`; };
+const stampOf=id=>{ const nm=npcName(id); return `<span class="st" style="--c:${STAMP[id]||'#6e6866'}" aria-hidden="true">${esc([...nm.replace(/^[阿小老]/,'')][0]||'')}<img src="face-${id}.jpg" alt="" onerror="this.remove()"></span>`; };
 PANES.staff=(pane,boss)=>{ const G=HOUSE.gather;
   blk(pane,'',[[HT2('h.g.btn',G?1:0),()=>{ G?(hAct({gather:null}),bRender()):gatherStart(); }],
     [HT2('h.call.back'),()=>{ for(const x of NPCS){ const k=NPC[x.id]; if(x.id!=='xu'&&k.errand&&!k.lead&&!k.gather){ k.errand=false; k.busyUntil=0; k.prop=null; } if(k.follow&&(x.id==='fu'||x.id==='lai')) callKid(x.id); } npcSay('xu',HF('h.call.done')); bRender(); }]],G?HF('h.g.now',{人:G.by||''},0):'');
@@ -206,7 +206,7 @@ PANES.staff=(pane,boss)=>{ const G=HOUSE.gather;
 // one of them: call, the day's work, a word of praise
 PNAME.who=id=>npcName(id);
 PANES.who=(pane,boss,id)=>{ const x=NPCS.find(n=>n.id===id), q=RW[id]||{p:0,r:0}, plan=x.ext?[]:String(NT('plan.'+id)||HT2('h.d.usual')).split(/[、\n]+/).map(l=>/^(\d[\d:]*[-–]\d[\d:]*)\s*(.+)$/.exec(l.trim())||[0,'',l.trim()]).filter(m=>m[2]);
-  const d=para(pane,`<div style="display:flex;align-items:center;gap:12px">${stampOf(id)}<span data-st="${id}">${esc(nState(NPC[id]))}</span></div>`);
+  const d=para(pane,`<div style="display:flex;align-items:center;gap:16px;margin-bottom:14px">${stampOf(id).replace('"st"','"st big"')}<span data-st="${id}">${esc(nState(NPC[id]))}</span></div>`);
   if(id!=='xu'&&!x.ext) blk(pane,'',[[HT2('h.call.btn'),()=>{ callOne(id); bRender(); }]]);
   blk(pane,'',[[HT2('h.rw.p'),()=>{ reward(id,'p'); bRender(); }],[HT2('h.rw.r'),()=>{ reward(id,'r'); bRender(); }]],q.p||q.r?HF('h.rw.count',{表揚:q.p,紅包:q.r},0):'');
   if(plan.length) para(grp(pane,HT2('h.who.plan')),`<table style="margin:8px 0">${plan.map(p=>p[1]?`<tr><td class="meta">${esc(p[1])}</td><td>${esc(p[2])}</td></tr>`:`<tr><td colspan="2">${esc(p[2])}</td></tr>`).join('')}</table>`); };

@@ -1,0 +1,141 @@
+// {% raw %}
+/* ================= 南廳的音樂：竹石南管班、小穎的鋼琴 =================
+   南管: the steward's panel (今天) sends for the society. The five of them come up the road, are at the gate a minute later, walk
+   to the little stage in the 南廳, take up the instruments and play the list in the back office (nanguan), then go home.
+   鋼琴: 小穎 plays at the hours in piano.times (甲 = from-to, several with 、; 乙 = every how many days), or when the steward asks her
+   (list: piano). Whoever has nothing better to do comes and listens; meals come first.
+   What is going on is HOUSE.mus = {k:'nan'|'pno'|'off', t0, end}; the hours of 小穎 follow the clock, so every visitor sees the
+   same. A list without sound files is played in silence for music.len minutes (甲 = 南管, 乙 = 鋼琴).
+   To see it at once, in a TEST- room: &nanguan=1 or &piano=1. */
+{ const GATE_S=60, WALK=1.05, ROAD=P(67,3.8), GATE=P(52.6,9.8), OUT=P(108,3.8), HALL=P(14.9,9.8), HX=[5.8,13.8], HZ=[4.68,14.92];
+  const LEAD={nan:150,pno:75}, SRC={nan:{x:7.2,z:12.77},pno:{x:11.6,z:5.95}}, GAP=6;   // seconds from the call to the first note; where the sound comes from; seconds between two pieces
+  const COME=GATE_S-Math.hypot(ROAD.x-GATE.x,ROAD.z-GATE.z)/WALK-7;                    // when they come into sight on the road
+  const TR=NPCS.filter(d=>d.troupe).map(d=>NPC[d.id]), CH=NPC.chun;
+  // where each stands on the boards before sitting down
+  const DECK={pai:P(7.1,12.77),pipa:P(7.3,13.18),xiao:P(7.3,12.36),sanxian:P(7.74,13.14),erxian:P(7.74,12.4)};
+  const list=k=>{ const L=k==='nan'?VRD.nanguan:VRD.piano; return Array.isArray(L)?L.filter(c=>c&&c.file):[]; };
+  const urlOf=f=>f.startsWith('/')||/^https?:/.test(f)?encodeURI(decodeURI(f)):'music/'+encodeURIComponent(f);
+  // how long each piece is: null while the file is still being asked, 0 if it cannot be played
+  const LEN={}; const lenOf=f=>{ if(!(f in LEN)){ LEN[f]=null; const a=new Audio(); a.preload='metadata'; a.onloadedmetadata=()=>{ LEN[f]=isFinite(a.duration)?a.duration:240; }; a.onerror=()=>{ LEN[f]=0; }; a.src=urlOf(f); } return LEN[f]; };
+  const dayNo=()=>Math.floor(Date.parse(taipeiNow().day+'T00:00:00Z')/864e5);
+
+  /* ---- what is on ---- */
+  const HOURS=String(NT('piano.times',0)).split(/[、,，\n]+/).map(s=>/(\d{1,2})[:：](\d{2})\s*[-–~～至]\s*(\d{1,2})[:：](\d{2})/.exec(s)).filter(Boolean).map(m=>[+m[1]*60+ +m[2],+m[3]*60+ +m[4]]), EVERY=Math.max(1,parseInt(NT('piano.times',1),10)||1);
+  const auto=()=>{ if(dayNo()%EVERY) return null; const m=taipeiNow().min, w=HOURS.find(([a,b])=>m>=a&&m<b); return w?{k:'pno',t0:Date.now()-(m-w[0])*60000,cap:(w[1]-w[0])*60,auto:true}:null; };
+  const cur=()=>{ const m=HOUSE.mus; if(!m) return auto(); if(m.k!=='off') return m; return Date.now()-m.t0<40*60000?null:auto(); };
+  // the programme: [file, seconds, starts at], from the first note. 小穎 begins further down her list each day and stops in time
+  const programme=m=>{ let L=list(m.k); if(m.k==='pno'&&L.length>1){ const r=dayNo()%L.length; L=L.slice(r).concat(L.slice(0,r)); }
+    const cap=m.k==='pno'?(m.cap||20*60)-LEAD.pno:Infinity, out=[]; let t=0; for(const c of L){ const d=lenOf(c.file)??240; if(!d) continue; if(out.length&&t+d>cap) break; out.push([c.file,d,t]); t+=d+GAP; }
+    if(!out.length) t=Math.min(cap,Math.max(1,parseFloat(NT('music.len',m.k==='nan'?0:1))||5)*60); return {out,total:t}; };
+  const state=()=>{ const m=cur(); if(!m) return null; const pr=programme(m), s=m.t0+LEAD[m.k]*1000, end=m.end||s+pr.total*1000, now=Date.now(), at=(now-s)/1000, el=(now-m.t0)/1000;
+    const ph=now>=end?'leave':at>=0?'play':m.k==='nan'&&el<COME?'call':'come', song=ph==='play'?pr.out.find(p=>at>=p[2]&&at<p[2]+p[1]):null;
+    return {m,k:m.k,ph,el,at,end,song,sound:ph==='play'&&(!!song||!pr.out.length)}; };
+  let S=null;
+
+  /* ---- the five of 遏雲軒 ---- */
+  const hide=n=>{ n.away=true; n.g.visible=false; n.act='away'; n.path=[]; n.busyUntil=Date.now()+1500; };
+  const show=(n,p)=>{ n.away=false; n.g.visible=true; n.act='idle'; npcPlace(n,p); };
+  const sit=n=>{ const q=NANGUAN[n.troupe]; n.path=[]; n.then=null; npcPlace(n,q.at,q.yaw); n.myaw=q.yaw; n.pose='nanguan'; n.act='staff'; n.busyUntil=Date.now()+1000; };
+  const via=(n,pts,then)=>npcGo(n,pts[0],m=>pts.length>1?via(m,pts.slice(1),then):then(m));
+  const say=(n,key)=>{ if(near(n,14)) sayK(n.id,key); };
+  TR.forEach((n,i)=>{ n.i=i; hide(n); });
+  function troupe(n){ const now=Date.now(), nan=S&&S.k==='nan', ph=nan?S.ph:'off';
+    if(ph==='come'||ph==='play'){
+      if(n.pose==='nanguan'){ n.busyUntil=now+1000; return; }
+      if(n.away){ if(ph==='play') { show(n,DECK[n.troupe]); sit(n); return; }
+        if(S.el<COME+25){ show(n,{x:ROAD.x+n.i*1.15,z:ROAD.z}); return via(n,[{x:50.4+n.i*.25,z:9.8},DECK[n.troupe]],sit); }     // in at the gate, one behind the other
+        show(n,{x:HALL.x+n.i*.7,z:HALL.z}); }
+      npcGo(n,DECK[n.troupe],sit); return; }
+    if(n.away){ n.busyUntil=now+1000; return; }
+    // home again, the ones at the front of the stage first
+    if(n.pose){ const wait=(4-n.i)*1700; if(nan&&now<S.end+wait+(n.i?0:1500)){ n.busyUntil=now+300; return; } n.pose=null; npcPlace(n,DECK[n.troupe]); }
+    via(n,[ROAD,OUT],hide); }
+  const ext0=window.__extPlan; window.__extPlan=n=>{ if(!n.troupe) return ext0?ext0(n):false; troupe(n); return true; };
+
+  /* ---- 小穎 at the piano, and those who listen ---- */
+  const BENCH=SEATS.findIndex(s=>s.kind==='ntbench'), sofa=(x,z)=>SEATS.findIndex(s=>s.kind==='ntsofa'&&Math.hypot(s.x-x,s.z-z)<.1);
+  // the middle of the settee and one pair of armchairs stay free for whoever visits
+  const PLACES={pno:[{kid:1,p:P(11.75,7.35)},{kid:1,p:P(12.65,7.35)},{si:sofa(12.07,13.99)},{si:sofa(13.36,12.17)},{si:sofa(13.36,13.37)},{p:P(9.5,7.5)},{p:P(10.5,8.1)}],
+    nan:[{kid:1,p:P(9.5,12.0)},{kid:1,p:P(9.6,13.6)},{si:sofa(13.36,12.17)},{si:sofa(13.36,13.37)},{si:sofa(12.07,13.99)},{si:sofa(12.07,11.55)},{p:P(10.0,11.0)},{p:P(10.0,14.2)}]};
+  const ORDER=['lai','fu','li','he','shui','cai','huo','chun','yu'];
+  const mealNow=()=>{ const p=mealState().phase; return p==='serve'||p==='eat'; };
+  const free=n=>canAct(n)&&!n.mus&&!n.seated&&(!n.pose||n.pose==='dsit'||n.pose==='tea')&&!(n.musNo>Date.now())&&!(n.id==='huo'&&mealState().phase);
+  const seatFree=si=>si>=0&&ME.seat!==si&&!occupied(si);
+  // taken by an errand, a scene or a roll call: whoever it is gets up, and the music has no more claim on them
+  const leave0=leaveSpot; leaveSpot=function(n){ if(n.mus){ n.mus=null; n.myaw=null; n.musNo=Date.now()+60000; } return leave0(n); };
+  const take=(n,as)=>{ leaveSpot(n); n.mus=as; n.errand=true; n.task=null; n.next=null; n.then=null; n.carry=null; n.prop=null; n.path=[]; n.act='idle'; n.busyUntil=Infinity; };
+  const release=n=>{ if(!n.mus) return; leaveSpot(n); n.musNo=0; n.errand=false; n.path=[]; n.then=null; n.act='idle'; n.busyUntil=Date.now()+300+Math.random()*2500; };
+  const chair=(n,si,pose,x)=>{ const s=SEATS[si]; n.sSi=si; npcGo(n,s.ap,m=>{ if(!m.mus) return; npcPlace(m,{x:x??s.x,z:s.z},s.yaw); m.myaw=s.yaw; m.sSi=si; m.pose=pose; m.act='staff'; m.busyUntil=Infinity; }); };
+  const spots={}; let hear=0;
+  function people(){ const now=Date.now(), on=S&&S.ph!=='leave'&&S.ph!=='call'&&!mealNow();
+    for(const id in NPC){ const n=NPC[id]; if(n.mus&&!n.errand){ n.mus=null; n.myaw=null; n.musNo=now+10*60000; } if(n.mus&&n.musK!==(S&&S.k)) release(n); }     // sent back to work by the steward; or the music has changed
+    if(!on){ for(const id in NPC) release(NPC[id]); return; }
+    if(S.k==='pno'&&!CH.mus&&free(CH)&&seatFree(BENCH)){ take(CH,'play'); CH.musK='pno'; chair(CH,BENCH,'piano',SEATS[BENCH].x+.07); }
+    // the others hear it and come, one after the other
+    if(S.k==='pno'?CH.pose!=='piano':S.at<-25) return; if(now<hear) return; hear=now+3500;
+    const L=PLACES[S.k]; for(const q of L) if(spots[q.p?q.p.x+','+q.p.z:q.si]&&!Object.values(NPC).some(n=>n.mus==='hear'&&n.spot===q)) spots[q.p?q.p.x+','+q.p.z:q.si]=0;
+    for(const id of ORDER){ const n=NPC[id]; if(!free(n)) continue; const q=L.find(q=>!!q.kid===!!n.kid&&!spots[q.p?q.p.x+','+q.p.z:q.si]&&(q.p||seatFree(q.si))); if(!q) continue;
+      take(n,'hear'); n.musK=S.k; n.spot=q; spots[q.p?q.p.x+','+q.p.z:q.si]=1; if(q.p) npcGo(n,q.p,m=>{ if(!m.mus) return; npcFace(m,SRC[m.musK]); m.myaw=m.yaw; m.act='idle'; m.busyUntil=Infinity; }); else chair(n,q.si,'dsit'); return; } }
+
+  /* ---- the instruments: in the hands while they sit there, back on the chairs when they get up ----
+     o: where the foot of the instrument is in the frame of the trunk (x to the right, y from the floor when standing, −z to the front), y: which way its neck goes, z: which way its face looks */
+  const HOLD={pipa:{o:[.2,1.05,-.235],y:[-.96,.27,-.03],z:[-.02,.2,-.98]},sanxian:{o:[.14,1.0,-.235],y:[-.84,.54,-.05],z:[-.04,.12,-.99]},erxian:{o:[-.1,.975,-.2],y:[0,1,-.06],z:[0,-.06,-1]},xiao:{},pai:{o:[0,1.17,-.36],y:[1,0,0],z:[0,.94,-.34]}};
+  const V=a=>new THREE.Vector3(...a).normalize(), M4=new THREE.Matrix4();
+  for(const k in HOLD){ const h=HOLD[k]; if(!h.y) continue; const y=V(h.y), z=V(h.z); z.addScaledVector(y,-z.dot(y)).normalize(); h.q=new THREE.Quaternion().setFromRotationMatrix(M4.makeBasis(new THREE.Vector3().crossVectors(y,z),y,z)); }
+  const rest=o=>({p:o.position.clone(),q:o.quaternion.clone()}), back=(o,r)=>{ o.position.copy(r.p); o.quaternion.copy(r.q); };
+  const F0=rest(NANGUAN.xiao.f), P0=NANGUAN.pai.slips.map(rest), XQ=new THREE.Quaternion().setFromRotationMatrix(M4.makeBasis(V([0,.86,.5]),V([0,.5,-.86]),V([-1,0,0])));
+  function hold(n,k){ const q=NANGUAN[k], U=n.g.userData.parts.U; if(q.with===n) return; q.with=n; U.add(q.I);
+    if(HOLD[k].o){ q.I.position.set(...HOLD[k].o); q.I.quaternion.copy(HOLD[k].q); } else { q.I.position.set(0,1.235,-.29); q.I.quaternion.copy(XQ); q.f.position.set(0,0,0); q.f.quaternion.identity(); } }
+  function putBack(k){ const q=NANGUAN[k]; if(!q.with) return; q.with=null; q.home.add(q.I); q.I.position.set(0,0,0); q.I.quaternion.identity(); if(q.f) back(q.f,F0); if(q.slips) q.slips.forEach((o,i)=>back(o,P0[i])); if(q.bow) q.bow.position.x=0; }
+  const live=()=>!!(S&&S.sound);
+  // the clappers mark the beat: open on the way, shut on it
+  const beat=w=>{ const f=(w*.42)%1; return live()?(f<.72?Math.sin(f/.72*Math.PI/2):Math.max(0,1-(f-.72)/.1)):.12; };
+  const PLAY={
+    pipa:(n,w)=>{ const a=live()?w:0, u=Math.sin(a*5.1)*(.5+.5*Math.sin(a*.8)); handTo(n,1,{p:[.03,1.135+.018*u,-.355],n:[.12,-.1,1],g:[-.75,-.6,0],sh:'soft',pole:[1,-.35,.2],quick:live()}); handTo(n,0,{p:[.335+.05*Math.sin(a*.7),1.16-.01*Math.sin(a*.7),-.245],n:[0,.35,-1],g:[-.1,1,.3],sh:'cup',grip:true,pole:[.7,-1,.2]}); },
+    sanxian:(n,w)=>{ const a=live()?w+.35:0, u=Math.sin(a*4.6)*(.5+.5*Math.sin(a*.7)); handTo(n,1,{p:[.04,1.09+.016*u,-.355],n:[.1,-.1,1],g:[-.8,-.5,0],sh:'soft',pole:[1,-.3,.2],quick:live()}); handTo(n,0,{p:[.33+.05*Math.sin(a*.6),1.285+.032*Math.sin(a*.6),-.265],n:[0,.3,-1],g:[-.45,1,.3],sh:'cup',grip:true,pole:[.8,-1,.2]}); },
+    erxian:(n,w)=>{ const q=live()?Math.sin(w*1.5)*.085:0, b=NANGUAN.erxian.bow; if(b) b.position.x=-q; handTo(n,1,{p:[.175+q,1.12,-.305],n:[-.35,.85,.1],g:[-.8,-.1,-.55],sh:'pinch',pole:[1,-.5,.2]}); handTo(n,0,{p:[.085,1.36+.02*Math.sin(live()?w*.9:0),-.3],n:[-.95,.05,-.2],g:[-.2,.35,-.9],sh:'cup',pole:[.9,-1,.1]}); },
+    xiao:(n,w)=>{ const u=live()?Math.sin(w*3.1)*.004:0; handTo(n,0,{p:[.012,1.27,-.32+u],n:[-.8,.05,.55],g:[-.75,.25,-.6],sh:'soft',pole:[1,-.7,.1]}); handTo(n,1,{p:[.012,1.13,-.385-u],n:[-.8,.05,.55],g:[-.75,.2,-.6],sh:'soft',pole:[1,-.7,.1]}); },
+    pai:(n,w)=>{ const o=.02+.055*beat(w); NANGUAN.pai.slips.forEach((s,i)=>{ const L=i<2; s.quaternion.identity(); s.position.set(0,(L?-o:o)+(L?-.012+i*.011:(i-2)*.011),0); }); for(const i of [0,1]) handTo(n,i,{p:[.032+o,1.13,-.35],n:[-1,0,0],g:[-.12,.45,-.9],sh:'flat',quick:true,pole:[1,-.9,.2]}); } };
+  NHAND_POSE.nanguan=(n,w)=>PLAY[n.troupe](n,w);
+  // two hands on the keys: they wander apart and together, and come down in turn
+  NHAND_POSE.piano=(n,w)=>{ const on=live(), a=on?w:0; for(const i of [0,1]){ const s=i?1:-1, x=.19+.07*Math.sin(a*(i?.63:.41)+i*2)+.05*Math.sin(a*(i?1.9:1.3)), d=on?Math.max(0,Math.sin(a*(i?7.4:3.7)+i)):0; handTo(n,i,{p:[Math.max(.07,x),1.115+.016*d,-.47],n:[0,-1,.05],g:[-.12,-.18,-1],sh:d>.5?'lap':'soft',pole:[.6,-1,.3],quick:on}); } };
+  const pose0=window.__staffPose; window.__staffPose=(n,P,dt,w)=>{ pose0(n,P,dt,w);
+    if(n.pose==='nanguan'||n.pose==='piano'){ P.F.position.y=-.33; P.legs[0].rotation.x=P.legs[1].rotation.x=1.5; n._hy=n._turn=0; const a=live()?w:0;
+      if(n.pose==='piano'){ n._lean=.06+.025*Math.sin(a*.5); n._turn=.03*Math.sin(a*.37); P.head.rotation.x=.24+.05*Math.sin(a*.9); }
+      else { n._lean=.02; P.head.rotation.x=n.troupe==='xiao'?.02:n.troupe==='pai'?-.02:.12+.03*Math.sin(a*.8+n.i); n._hy=n.troupe==='pipa'?-.18:0; if(n.troupe==='pai'&&live()&&Math.sin(w*.55)>-.45) n.mouth=performance.now()+220; } }
+    else if(n.mus==='hear'&&n.myaw!=null&&n.act!=='walk'){ const s=SRC[n.musK]; let q=Math.atan2(-(s.x-n.x),-(s.z-n.z))-n.myaw; q=Math.atan2(Math.sin(q),Math.cos(q)); n._hy=Math.max(-1.05,Math.min(1.05,q)); P.head.rotation.x=.02; } };
+
+  /* ---- the sound: loud in the hall, fainter through the courts ---- */
+  const AUD={a:null,f:null};
+  function sound(){ const s=S&&S.song&&(S.k==='nan'||CH.pose==='piano')?S.song:null, f=s?s[0]:null;
+    if(f!==AUD.f){ if(AUD.a) AUD.a.pause(); AUD.f=f; AUD.a=f?new Audio(urlOf(f)):null; }
+    const a=AUD.a; if(!a) return; const at=S.at-s[2], q=SRC[S.k], d=Math.hypot(ME.x-q.x,ME.z-q.z), inside=ME.x>HX[0]&&ME.x<HX[1]&&ME.z>HZ[0]&&ME.z<HZ[1];
+    a.volume=(inside?Math.max(.5,Math.min(1,1.12-d*.07)):Math.max(0,Math.min(.4,.5-(d-4)*.021)))*(window.__cine&&window.__cine.L.inRoom&&window.__cine.S.p?0:1);
+    if(a.readyState>=1&&Math.abs(a.currentTime-at)>1.5&&at<a.duration) a.currentTime=Math.max(0,at); if(a.paused&&!a.ended) a.play().catch(()=>{}); }
+
+  let t1=0, said=0, bye=0, asked=false;
+  ZL_ANIM.push(()=>{ if(!window.__entered) return; const t=performance.now();
+    for(const n of TR){ if(n.pose==='nanguan'&&!n.away) hold(n,n.troupe); else putBack(n.troupe); if(n.pose&&n.myaw!=null) n.yaw=n.myaw; }
+    for(const id in NPC){ const n=NPC[id]; if(n.mus&&n.myaw!=null&&n.act!=='walk') n.yaw=n.myaw; }
+    if(t<t1) return; t1=t+400; S=state(); people(); sound();
+    if(!asked){ asked=true; const q=/[?&](nanguan|piano)=1/.exec(location.search); if(q&&/^TEST/.test(playRoom)) hAct({mus:{k:q[1]==='piano'?'pno':'nan',t0:Date.now()}}); }
+    if(S&&S.k==='nan'){ const L=TR[0], id=S.m.t0;
+      if(S.ph==='play'&&S.at>25) for(const n of TR) if(!n.pose&&!near(n,9)){ n.away=false; n.g.visible=true; sit(n); }     // held up on the way, and nobody there to see
+      if(said!==id&&S.ph==='come'&&!L.away&&L.x<53){ said=id; say(L,'music.come'); }
+      if(bye!==id&&S.ph==='leave'&&Date.now()-S.end<8000&&L.pose){ bye=id; say(L,'music.bye'); } }
+    // the one who keeps the shared state clears it when they are well down the road
+    const m=HOUSE.mus; if(m&&hRank()===0&&(m.k==='off'?Date.now()-m.t0>40*60000:S&&S.ph==='leave'&&Date.now()-S.end>(m.k==='nan'?100000:3000))) hAct({mus:null}); });
+
+  /* ---- talking: not while they play ---- */
+  const talkD=window.__dTalk; window.__dTalk=id=>{ const n=NPC[id]; if(n.pose==='nanguan'||n.pose==='piano'){ toast(NT('music.hush',0),2600); return true; } if(n.mus==='hear'&&n.act!=='walk'){ npcSay(id,NT('music.hush',1)); return true; } return talkD?talkD(id):false; };
+  const talk0=window.__npcTalk2; window.__npcTalk2=id=>{ if(!NPC[id].troupe) return talk0?talk0(id):false; sayK(id,'mt.'+id); return true; };
+
+  /* ---- the steward's buttons ---- */
+  const lab=(k,i)=>HT2(k,i).replace('{社}',NT('nt.soc',0)), done=(key,mus)=>()=>{ hAct({mus}); if(key) npcSay('xu',HF(key).replace('{社}',NT('nt.soc',0)).replace('{地}',NT('nt.soc',1))); closePanel(); };
+  function buttons(){ const s=state(), now=Date.now(), on=s&&s.ph!=='leave'?s.k:null, out=[];
+    out.push(on==='nan'?[lab('music.nan',1),done('music.stop',s.ph==='call'?null:{...s.m,end:now})]:[lab('music.nan',0),done('music.call',{k:'nan',t0:now})]);
+    if(on==='pno') out.push([lab('music.pno',1),done('',s.m.auto?{k:'off',t0:now}:{...s.m,end:now})]);
+    else if(on!=='nan') out.push([lab('music.pno',0),()=>{ if(!free(CH)||mealNow()){ npcSay('xu',HF('music.no')); return; } done('music.ask',{k:'pno',t0:now})(); }]);
+    return out; }
+  window.__music={state:()=>S,buttons,TR,DECK,HOLD,PLACES,HOURS}; }
+// {% endraw %}

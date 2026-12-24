@@ -27,34 +27,12 @@ function tickZhiliao(dt){ const now=Date.now(), tt=performance.now()/1000;
   if(fireplace.light){ const f=fireplace.on?1:0; fireplace.light.intensity=f*3.2*(.8+.12*Math.sin(tt*11)+.08*Math.sin(tt*23.7)); fireplace.glow.material.opacity=f*(.7+.2*Math.sin(tt*7));
     for(const F of fireplace.flames){ const k=(.7+.3*Math.sin(tt*F.sp+F.ph))*(.85+.15*Math.sin(tt*F.sp*2.3+F.ph)); F.s.visible=f>0; const h=F.h*k+.05; F.s.scale.set(.15*(.8+.2*Math.sin(tt*3+F.ph)),h,1); F.s.position.y=.15+h/2; F.s.position.x=F.bx+Math.sin(tt*2.1+F.ph)*.012; F.s.material.opacity=.5+.45*k; } }
   for(const f of ZL_ANIM) f(dt);
-  // gongfu
-  const GF=sharedLatest('gf',myGF), gel=GF?(now-GF.at)/1000:1e9;
-  const glow=Math.min(1.6,(gel<0?0:gel<5?gel/5:gel<TEA_LAST?1:Math.max(0,1-(gel-TEA_LAST)/600))+(typeof FAN!=='undefined'?FAN.boost*.9:0));
-  emberGF.emissiveIntensity=glow*(1.4+.4*Math.sin(tt*7)+.2*Math.sin(tt*13)); brazier.light.intensity=glow*1.4*(.9+.1*Math.sin(tt*11));
-  const boilK=gel>6&&gel<TEA_LAST?Math.min(1,(gel-6)/6):0;
-  for(const s of brazier.steam){ s.t=(s.t+dt*.5)%1; s.sp.position.set(brazier.spout.x+s.t*.05+Math.sin(s.t*8)*.01,brazier.spout.y+s.t*.3,Math.sin(s.t*6+s.sp.id)*.015); s.sp.material.opacity=.35*boilK*Math.sin(s.t*Math.PI); s.sp.scale.setScalar(.03+s.t*.1); }
-  const served=gel>=22&&gel<TEA_LAST; const col=GF?TEAS[GF.t][2]:0;
-  for(const c of GF_CUPS){ c.visible=served; c.userData.tea.visible=served; if(served) c.userData.tea.material.color.setHex(col); }
-  for(const c of PINZI){ c.visible=!served; }
-  if(GF&&gel<40&&(GF.mine||GF_SEATS.includes(ME.seat))){ const idx=GF_STEPS.filter(([t])=>gel>=t).length-1; const sk=GF.at+':'+idx;
-    if(idx>=0&&sk!==gfStepSeen){ gfStepSeen=sk; toast(GF_STEPS[idx][1](TEAS[GF.t][0]),6000); if(idx===0) crackle(4); if(idx===1) boil(6.5,0,.6); if(idx===2) boil(3,0,1); if(idx===4) pour(1.6); if(idx===5) pour(1.2); } }
-  // irori
-  const IR=sharedLatest('ir',myIR), iel=IR?(now-IR.at)/1000:1e9;
-  const want=irMode==='on'||(irMode==='auto'&&irSeason())||(iel<TEA_LAST&&irMode!=='off')?1:0;
-  irori.fire+=(want-irori.fire)*Math.min(1,dt*.6);
-  const fl=irori.fire*(.85+.1*Math.sin(tt*9)+.05*Math.sin(tt*23));
-  ember.emissiveIntensity=1.6*fl; irori.light.intensity=3.2*fl;
-  for(const s of irori.steam){ s.t=(s.t+dt*.4)%1; s.sp.position.set(irori.spout.x+s.t*.06,irori.spout.y+s.t*.35,Math.sin(s.t*6+s.sp.id)*.02); s.sp.material.opacity=.3*Math.max(0,irori.fire-.3)*Math.sin(s.t*Math.PI); s.sp.scale.setScalar(.04+s.t*.12); }
-  const iserv=iel>=12&&iel<TEA_LAST;
-  IRORI_CUPS.forEach(c=>{ c.visible=iserv; c.userData.tea.visible=iserv; if(iserv) c.userData.tea.material.color.setHex(TEAS[IR.t][2]); });
-  if(IR&&iel<30&&(IR.mine||IRORI_SEATS.includes(ME.seat))){ const idx=IR_STEPS.filter(([t])=>iel>=t).length-1; const sk=IR.at+':'+idx;
-    if(idx>=0&&sk!==irStepSeen){ irStepSeen=sk; toast(IR_STEPS[idx][1](TEAS[IR.t][0]),5000); if(idx===0){ boil(2.8,0,.9); pour(1.4,1.6); } if(idx===2) pour(1.4); if(idx===3) pour(1.0); } }
   // my snack in front of me
   const st=ME.seat>=0?SEATS[ME.seat]:null, sp=st&&SEAT_SPOT[st.kind];
   mySnackMesh.visible=mySnack>=0&&!!sp&&sp[0]>0&&!(FOOD.bi&&FOOD.bi[3]==='s'&&now-FOOD.bi[2]<2000);   // in the hand while it is being eaten
   if(mySnackMesh.visible){ const [fx,fz]=lookY(st.yaw); mySnackMesh.position.set(st.x+fx*(sp[0]+.08)+fz*.2,sp[1]-.04,st.z+fz*(sp[0]+.08)-fx*.2); mySnackMesh.rotation.y=st.yaw; }
 }
-function teaStatus(kind){ const f=kind==='gongfu'?['gf',myGF,22]:kind==='modern'?['md',myMD,MD_SERVE]:['ir',myIR,12]; const s=sharedLatest(f[0],f[1]); if(!s) return ''; const el=(Date.now()-s.at)/1000; return el>=f[2]&&el<TEA_LAST?'・'+TEAS[s.t][0]:el>=0&&el<f[2]?'・泡茶中':''; }
+function teaStatus(kind){ const f=kind==='gongfu'?['gf',myGF,GF_SERVE]:kind==='modern'?['md',myMD,MD_SERVE]:['ir',myIR,IR_SERVE]; const s=sharedLatest(f[0],f[1]); if(!s) return ''; const el=(Date.now()-s.at)/1000; return el>=f[2]&&el<TEA_LAST?'・'+TEAS[s.t][0]:el>=0&&el<f[2]?'・泡茶中':''; }
 
 /* ---------- two preset views: the plan, seen from above with the roof cut away, and the courtyard entrance at eye height ---------- */
 const VIEW={mode:'walk',thirdPerson:false,theta:Math.PI,phi:.001,r:15.5,target:new THREE.Vector3(0,0,(ZP.front+ZP.back)/2)};
@@ -101,7 +79,8 @@ function applyCamera(){
     camera.position.set(0,ME.eye+(camY-ME.eye)*ME.camK,ME.camD);
     camera.rotation.set(p*0.65-0.12,0,0);
   } else {
-    camera.position.set(0,ME.eye+bob,0); camera.rotation.set(ME.pitch,0,0);
+    const L=window.__teaLean&&window.__teaLean();   // leaning over the tea table (04b)
+    camera.position.set(0,ME.eye+bob-(L?L[1]:0),L?-L[0]:0); camera.rotation.set(ME.pitch,0,0);
   }
 }
 function planDrag(dx,dy){ const k=.0042; VIEW.theta-=dx*k; VIEW.phi=Math.max(.001,Math.min(1.3,VIEW.phi+dy*k)); }

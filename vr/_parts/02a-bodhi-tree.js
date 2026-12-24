@@ -9,7 +9,7 @@
   const tree=new THREE.Group(); BODHI=tree; tree.position.set(TREE.x,.02,TREE.z); scene.add(tree);
   const R=rnd(73), V=(x,y,z)=>new THREE.Vector3(x,y,z), FORK=V(0,2,0), smooth=THREE.MathUtils.smoothstep;
   // the masses the crown fills, from the foot of the tree: [x,y,z, radius across, half its height]. They overlap and differ in size, so the outline is neither a ball nor a stack of plates
-  const LOBE=[[-4.1,4.7,-1.5,1.35,.7],[-1.6,4.9,-4.6,1.4,.75],[2.2,6.0,-1.7,1.45,.8],[-1.6,6.2,1.7,1.45,.8],[-3.9,6.0,-3.7,1.4,.8],[-3.7,7.0,-.3,1.45,.8],[.4,7.0,-3.4,1.55,.85],[-1.5,7.8,-1.3,1.8,.95],[1.2,7.5,.5,1.25,.75],[-1.7,6.1,-2.0,1.5,.7]];
+  const LOBE=[[-4.1,4.7,-1.5,1.35,.7],[-1.6,4.9,-4.6,1.4,.75],[2.2,6.0,-1.7,1.45,.8],[-1.6,6.2,1.7,1.45,.8],[-3.9,6.0,-3.7,1.4,.8],[-3.7,7.0,-.3,1.45,.8],[.4,7.0,-3.4,1.55,.85],[-1.5,7.8,-1.3,1.8,.95],[1.2,7.5,.5,1.25,.75],[-1.7,6.1,-2.0,1.5,.7],[-.6,6.7,-.3,1.3,.6]];
   // the five great limbs, each a line of points from where it leaves the trunk
   const LIMB=[[[-.55,2.55,-.2],[-1.15,3.0,-.2],[-1.75,3.65,-.75],[-2.4,4.0,-.95]],[[-.12,2.6,-.5],[-.42,3.1,-1.15],[-.35,3.75,-1.85],[-.75,4.2,-2.6]],[[-.38,2.75,-.32],[-.62,3.55,-.62],[-1.2,4.35,-.85],[-1.35,5.3,-1.45]],[[.16,2.75,-.24],[.1,3.5,-.52],[.32,4.3,-.62],[.3,5.2,-1.05]],[[-.16,2.8,.16],[-.42,3.6,.2],[-.4,4.45,.3],[-.75,5.25,.55]]];
   // where wood and leaves may be (a ball of radius m round p, from the foot of the tree): the open court, and above the tiles
@@ -20,9 +20,9 @@
   const stems=LIMB.map(L=>{ const b=Math.atan2(L[0][2],L[0][0]), foot=[[-.08,.52],[.05,.4],[.28,.28],[.75,.205],[1.4,.18],[1.95,.18]].map(([y,q])=>V(Math.cos(b+.3*(1.95-y))*q,y,Math.sin(b+.3*(1.95-y))*q)), cv=new THREE.CatmullRomCurve3([...foot,...L.map(p=>V(...p))],false,'centripetal'), K=Math.round(cv.getLength()/.11), low=[]; let up=null;
     for(const p of cv.getSpacedPoints(K)){ if(p.y<FORK.y) low.push(p); else if(!up||p.distanceTo(up.p)>.19) up=add(p,up); } return low; });
   const roots=nodes.filter(o=>!o.up), fixed=nodes.length;
-  { let want=[]; for(const [x,y,z,r,h] of LOBE) for(let i=0,k=0;i<Math.round(r*r*h*66)&&k<4000;k++){ const a=R()*6.283, c=R()*2-1, q=Math.pow(R(),.42), s=Math.sqrt(1-c*c)*q, p=V(x+Math.cos(a)*s*r,y+c*q*h,z+Math.sin(a)*s*r); if(clear(p,.3)){ want.push({p,o:null,l:1e9}); i++; } }
+  { let want=[]; for(const [x,y,z,r,h] of LOBE) for(let i=0,k=0;i<Math.round(r*r*h*120)&&k<4000;k++){ const a=R()*6.283, c=R()*2-1, q=Math.pow(R(),.42), s=Math.sqrt(1-c*c)*q, p=V(x+Math.cos(a)*s*r,y+c*q*h,z+Math.sin(a)*s*r); if(clear(p,.3)){ want.push({p,o:null,l:1e9}); i++; } }
     let from=0; for(let it=0;it<90&&want.length;it++){ for(const w of want) for(let i=from;i<nodes.length;i++){ const l=w.p.distanceToSquared(nodes[i].p); if(l<w.l){ w.l=l; w.o=nodes[i]; } }
-      want=want.filter(w=>w.l>.13); from=nodes.length; const pull=new Map(); for(const w of want){ const v=pull.get(w.o)||pull.set(w.o,V(0,0,0)).get(w.o); v.add(w.p.clone().sub(w.o.p).normalize()); }
+      want=want.filter(w=>w.l>.09); from=nodes.length; const pull=new Map(); for(const w of want){ const v=pull.get(w.o)||pull.set(w.o,V(0,0,0)).get(w.o); v.add(w.p.clone().sub(w.o.p).normalize()); }
       for(const [o,v] of pull){ if(o.kids.length>2) continue; const d=v.normalize().addScaledVector(o.d,.7).add(V((R()-.5)*.5,(R()-.5)*.4+.06,(R()-.5)*.5)).normalize(), p=o.p.clone().addScaledVector(d,.2); if(!clear(p,.1)){ p.copy(o.p).add(V(d.x*.06,.19,d.z*.06)); if(!clear(p,.1)) continue; } if(!o.kids.some(c=>c.p.distanceTo(p)<.1)) add(p,o); }
       if(nodes.length===from) break; } }
   for(let i=nodes.length-1;i>=0;i--){ const o=nodes[i]; if(!o.kids.length) o.n=1; o.kids.sort((a,b)=>b.n-a.n); if(o.up) o.up.n+=o.n; }
@@ -66,19 +66,19 @@
       g.lineWidth=2.4; g.beginPath(); g.moveTo(0,4); g.lineTo(0,128); g.stroke(); g.restore(); };
     const tone=[['#3f6d2c','#4f8036'],['#4a7a32','#5d8f3e'],['#335f29','#43722f'],['#5f8f3c','#74a349']];
     for(const o of [0,512]){ const X=o+256, tw=[]; for(let i=0;i<=8;i++) tw.push([X+Math.sin(i*.55+o)*22,6+i*36]); g.strokeStyle='#7d7458'; g.lineWidth=5; g.beginPath(); g.moveTo(...tw[0]); for(const p of tw) g.lineTo(...p); g.stroke();
-      for(let i=0;i<12;i++){ const [x,y]=tw[Math.min(8,1+Math.floor(i*.66))], k=i%2?1:-1, out=i===11?6:58+q()*92; leaf(x,y,x+k*out,y+14+q()*34,.94+q()*.3,-k*(.12+q()*.55)*(i===11?.2:1),tone[Math.floor(q()*4)]); } } });
+      for(let i=0;i<19;i++){ const [x,y]=tw[Math.min(8,Math.floor(i*.46))], k=i%2?1:-1, out=i===18?6:40+q()*125; leaf(x,y,x+k*out,y+10+q()*36,.88+q()*.32,-k*(.12+q()*.55)*(i===18?.2:1),tone[Math.floor(q()*4)]); } } });
   leafT.wrapS=leafT.wrapT=THREE.ClampToEdgeWrapping;
   const uT={value:0}, uW={value:0}, leafM=new THREE.MeshStandardMaterial({map:leafT,emissive:0xffffff,emissiveMap:leafT,emissiveIntensity:0,alphaTest:.4,side:THREE.DoubleSide,roughness:.9,envMapIntensity:.35,vertexColors:true});
   // each leaf trembles by itself, most at the tip
   leafM.onBeforeCompile=sh=>{ sh.uniforms.uT=uT; sh.uniforms.uW=uW; sh.vertexShader='uniform float uT, uW;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
     { float k=1.-uv.y, f=dot(position,vec3(7.3,5.1,6.7)); transformed+=vec3(sin(uT*5.3+f),.5*sin(uT*6.1+f*1.7),cos(uT*4.7+f*1.3))*k*uW; }`); };
   { const at=[], C=.45, box=new Map(), key=(x,y,z)=>(x+40)*10000+(y+40)*100+(z+40), cell=p=>[Math.floor(p.x/C),Math.floor(p.y/C),Math.floor(p.z/C)], many=(x,y,z)=>box.get(key(x,y,z))||0;
-    for(let i=fixed;i<nodes.length;i++){ const o=nodes[i]; if(o.n>2) continue; for(let k=o.kids.length?3:6;k--;){ const p=o.p.clone().add(V((R()-.5)*.42,(R()-.35)*.2,(R()-.5)*.42)), s=.34+R()*.17; if(!clear(p.clone().add(V(0,-s*.45,0)),s*.6)) continue; at.push({p,s,d:o.d}); const c=key(...cell(p)); box.set(c,(box.get(c)||0)+1); } }
+    for(let i=fixed;i<nodes.length;i++){ const o=nodes[i]; if(o.n>3) continue; for(let k=o.kids.length?3:6;k--;){ const p=o.p.clone().add(V((R()-.5)*.42,(R()-.35)*.2,(R()-.5)*.42)), s=.4+R()*.18; if(!clear(p.clone().add(V(0,-s*.45,0)),s*.6)) continue; at.push({p,s,d:o.d}); const c=key(...cell(p)); box.set(c,(box.get(c)||0)+1); } }
     const P=[],N=[],U=[],K=[],I=[], S=2, q=new THREE.Quaternion(), e=new THREE.Euler(), v=V(), nn=V(), col=new THREE.Color();
     for(const {p,s,d} of at){ const [x,y,z]=cell(p); nn.set(0,0,0); let over=0;
       // a leaf faces away from where the leaves are thickest, and is darker the more of them hang above it: that is what rounds out each mass and sets it off from the next
       for(let i=-1;i<2;i++) for(let j=-1;j<2;j++) for(let k=-1;k<2;k++){ const c=many(x+i,y+j,z+k); nn.x-=i*c; nn.y-=j*c; nn.z-=k*c; } for(let j=1;j<5;j++) over+=many(x,y+j,z)+.5*(many(x+1,y+j,z)+many(x-1,y+j,z)+many(x,y+j,z+1)+many(x,y+j,z-1));
-      nn.normalize().add(V(0,.5,0)).normalize(); const lit=Math.exp(-over*.03), young=R()<.04*lit; col.setHSL(young?.13:.235-.045*lit-.03*R(),.14+.16*R(),.2+.68*lit+.1*R());
+      nn.normalize().add(V(0,.5,0)).normalize(); const lit=Math.exp(-over*.024), young=R()<.04*lit; col.setHSL(young?.13:.235-.045*lit-.03*R(),.14+.16*R(),.2+.68*lit+.1*R());
       const yaw=R()<.6?Math.atan2(d.x,d.z)+(R()-.5)*1.6:R()*6.283; q.setFromEuler(e.set(R()<.6?-1.0+R()*.6:-.35+R()*.6,yaw,(R()-.5)*.7,'YXZ')); const b=P.length/3, half=R()<.5?0:.5, flip=R()<.5;
       for(let j=0;j<=S;j++) for(let i=0;i<=S;i++){ const u=i/S, w=j/S; v.set((u-.5)*s,-w*s,-.22*s*(2*u-1)**2-.16*s*w*w).applyQuaternion(q).add(p); P.push(v.x-FORK.x,v.y-FORK.y,v.z-FORK.z); N.push(nn.x,nn.y,nn.z); U.push(half+(flip?1-u:u)*.5,1-w); K.push(col.r,col.g,col.b); }
       for(let j=0;j<S;j++) for(let i=0;i<S;i++){ const a=b+j*(S+1)+i; I.push(a,a+S+1,a+1,a+1,a+S+1,a+S+2); } }

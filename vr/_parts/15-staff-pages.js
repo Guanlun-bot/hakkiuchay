@@ -149,7 +149,7 @@ ZL_ANIM.push(dt=>{ if(!window.__entered) return; dt=dt||.016; const w=performanc
   // the quilt spread over a sleeper, folded at the foot otherwise
   const sleeper=bi=>{ for(const id in NPC){ const n=NPC[id]; if(STAFF.bed[id]===bi) return n; } return null; };
   BEDS.forEach((b,bi)=>{ const n=sleeper(bi), on=!!(n&&n.lie&&!n.away); if(b.sq.visible!==on){ b.sq.visible=on; b.fq.visible=!on; } });
-  const quietA=asleepAt(m)&&minsSince(m,DAY.sleep%1440)>=30&&minsSince(DAY.wake,m)>12, quietK=kidAsleep(m)&&minsSince(m,KIDS.sleep)>=30&&minsSince(KIDS.wake,m)>12;
+  const quietA=asleepAt(m), quietK=kidAsleep(m);   // the bedside lamps go out with all the others, at lights-out
   for(const L of BEDSIDE.lamps){ const n=sleeper(L.bi), on=!!(n&&n.atBed&&!n.follow)&&!(n&&n.kid?quietK:quietA)&&!(n&&n.task==='nap'); L.k+=((on?1:0)-L.k)*Math.min(1,dt*3); L.shM.emissiveIntensity=L.k*1.4; L.gl.material.opacity=L.k*.42; L.pool.material.opacity=L.k*.5; }
   staffT+=dt; const tick=staffT>.5; if(tick) staffT=0;
   for(const C of BEDSIDE.clocks){ if(tick){ const hm=m%720; C.hh.rotation.z=-(hm/720)*Math.PI*2; C.mh.rotation.z=-((m%60)/60)*Math.PI*2; }

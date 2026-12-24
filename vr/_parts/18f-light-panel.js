@@ -48,8 +48,10 @@ function ltChanged(){ LSET.ver++; try{ LS.set('hk-lset',JSON.stringify(lsetPlain
 const slider=(lab,id,min,max,step,val,unit)=>`<p class="lt-row"><span>${esc(lab)}</span><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${val}"><input type="number" id="${id}n" min="${min}" max="${max}" step="${step}" value="${val}"><span>${esc(unit)}</span></p>`;
 function ltWire(d,id,get,set){ const r=d.querySelector('#'+id), n=d.querySelector('#'+id+'n'); const go=v=>{ v=Math.max(+r.min,Math.min(+r.max,+v)); if(!isFinite(v)) return; r.value=v; n.value=v; set(v); ltChanged(); };
   r.oninput=()=>go(r.value); n.onchange=()=>go(n.value); }
-PANES.light=(pane)=>{ if(!document.getElementById('ltcss')){ const st=document.createElement('style'); st.id='ltcss'; st.textContent='.lt-row{display:flex;align-items:center;gap:.5em;margin:.3em 0}.lt-row>span:first-child{width:4.5em;flex:none}.lt-row input[type=range]{flex:1}.lt-row input[type=number]{width:4.2em}.lt-lamp{border-top:1px solid var(--rule,#ccc);margin-top:.6em;padding-top:.3em}'; document.head.append(st); }
+PANES.light=(top)=>{ let pane=top; if(!document.getElementById('ltcss')){ const st=document.createElement('style'); st.id='ltcss'; st.textContent='.lt-row{display:flex;align-items:center;gap:.5em;margin:.3em 0}.lt-row>span:first-child{width:4.5em;flex:none}.lt-row input[type=range]{flex:1}.lt-row input[type=number]{width:4.2em}.lt-lamp{border-top:1px solid var(--rule,#ccc);margin-top:.6em;padding-top:.3em}'; document.head.append(st); }
   blk(pane,'',[[NT('ui.back'),()=>{ bTab=TABS.indexOf('house'); bRender(); }]],'',4);
+  if(window.__lightRooms) window.__lightRooms(top);   // every room's switch (20b)
+  fold(top,'ltfine',HT2('lt.fine'),d=>{ pane=d; });   // below: one room's brightness, colour and lamps
   const rooms=lightRooms(); if(!rooms.length){ para(pane,'<p class="meta">…</p>'); return; }
   const here=roomOf({x:ME.x,z:ME.z}); if(!ltRoom||!rooms.find(r=>r.id===ltRoom)) ltRoom=(rooms.find(r=>r.id===here)||rooms[0]).id;
   const R0=rooms.find(r=>r.id===ltRoom), R=LSET.r[ltRoom]||{}, lamps=R0.ls.slice().sort((a,b)=>b.userData.wp.y-a.userData.wp.y||a.userData.wp.x-b.userData.wp.x);

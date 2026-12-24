@@ -443,7 +443,7 @@ canvas.addEventListener('wheel',e=>{
     else if(e.deltaY>0&&targetFov<baseFov) targetFov=Math.min(baseFov,targetFov+step);
   }
 },{passive:false});
-const ACTION_TYPES=new Set(['kissa','phone','ledger','abacus','dbell','cooler','popcorn','lddrop','ldbundle','snackdish','blind','alarm','cinescreen','cinefridge','cineswitch','npc','seat','door','modern','gongfu','gffan','irori','tin','fire','floorlamp','vivlamp','shelf','case','post','cab','dtable','dmenu','kgas','ktap','kpro','kfire','knood','kbasin','wcdoor','wcseat','wcspout','wcslide','wcuri','bathlatch','bathshower','bathwash','bathdoor','bathsdoor','clsboard','clslaptop','clsproj','clsscreen']);
+const ACTION_TYPES=new Set(['kissa','phone','ledger','abacus','dbell','cooler','popcorn','lddrop','ldbundle','snackdish','blind','alarm','cinescreen','cinefridge','cineswitch','npc','seat','door','modern','gongfu','gffan','irori','tin','fire','floorlamp','roomsw','vivlamp','shelf','case','post','cab','dtable','dmenu','kgas','ktap','kpro','kfire','knood','kbasin','wcdoor','wcseat','wcspout','wcslide','wcuri','bathlatch','bathshower','bathwash','bathdoor','bathsdoor','clsboard','clslaptop','clsproj','clsscreen']);
 function act(h){ const u=h.object.userData; if(!ACTION_TYPES.has(u.type)&&VRT[u.type]&&String(VRT[u.type].body||'').trim()){ showText(VRT[u.type].title||'',vrParas(VRT[u.type].body)); if(window.__dThing) window.__dThing(u.type); return; } switch(u.type){
   case 'floor': break;
   case 'npc': npcTalk(u.id); break;
@@ -522,7 +522,8 @@ function act(h){ const u=h.object.userData; if(!ACTION_TYPES.has(u.type)&&VRT[u.
   case 'altar': showText('插花','<p style="line-height:2">掛軸右下一瓶梅。</p><p class="meta">中軸留空，從大門一路看得到掛軸。</p>'); break;
   case 'otter': showText('水獺圖','<p style="line-height:2">三隻水獺在水中嬉游，絹本設色，裱成掛軸，掛在咖啡機上方。</p><p class="meta">獺祭魚：水獺把捕到的魚排在岸邊，像在祭祀。</p>'); break;
   case 'clock': { const [h,m]=taipeiClock.format(new Date()).split(':'); showText('布穀鳥鐘',`<p style="line-height:2">現在臺北時間 ${h}:${m}。整點時布穀鳥會出來報時。</p>`); break; }
-  case 'lamp': { const l=LAMPS[u.li]; l.f.on=!l.f.on; applyLighting(); break; }
+  case 'lamp': { const l=LAMPS[u.li]; if(window.__lampTap) window.__lampTap(l); break; }
+  case 'roomsw': if(window.__roomSw) window.__roomSw(u); break;
   case 'zendo': showText('禪堂','<p style="line-height:2">後大廳是禪堂。坐上蒲團，按「靜坐 30 分」開始一炷香，結束時會響磬。</p><p class="meta">在齋的人會看到你在靜坐。</p>'); break;
 } }
 

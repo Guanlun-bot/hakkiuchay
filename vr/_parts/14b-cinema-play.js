@@ -73,7 +73,7 @@
     // curtains: open while a film is loaded
     R.curtK+=((S.u?1:0)-R.curtK)*Math.min(1,dt*.9); const half=(R.x1-R.x0)/2, w=half-(half-.3)*R.curtK; R.curt[0].scale.x=w; R.curt[1].scale.x=-w;
     // lights: ease toward the scene, scaled by the level
-    const lk=LOOK[S.lt]||LOOK.welcome, f=Math.min(1,dt*1.6), lv=S.lv;
+    const lk=LOOK[S.lt]||LOOK.welcome, f=Math.min(1,dt*1.6), lv=S.lv*(window.__planK?window.__planK('W2Wa'):1);   // dark at lights-out when nothing is on, or by the switch (20b)
     cur.cove.lerp(tmpC.setHex(lk.cove),f); for(const k of ['ci','sc','pt','st']) cur[k]+=(lk[k]*(k==='st'?1:lv)-cur[k])*f;
     R.cove.color.copy(cur.cove).multiplyScalar(Math.max(.03,cur.ci)); R.glowM.color.copy(cur.cove).multiplyScalar(cur.ci*.9);
     R.scM.color.setHex(0xffd2a0).multiplyScalar(cur.sc); R.pinM.color.setHex(0xffd9a8).multiplyScalar(.025+.6*cur.sc);

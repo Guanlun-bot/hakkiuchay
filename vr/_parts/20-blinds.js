@@ -151,17 +151,18 @@ function poolLights(){
   for(const l of VLIGHTS){ l.userData.wp=new THREE.Vector3().setFromMatrixPosition(l.matrixWorld); l.userData.zone=zoneOf({x:l.userData.wp.x,z:l.userData.wp.z}); l.userData.room=roomOf({x:l.userData.wp.x,z:l.userData.wp.z}); l.visible=false; }
   if(!LIGHT_POOL.length) for(let i=0;i<7;i++){ const l=new THREE.PointLight(0xffffff,0,5,2); scene.add(l); LIGHT_POOL.push(l); }
 }
+const lampNow=l=>window.__planLight?window.__planLight(l):l.intensity;   // the house's lighting hours (20b) have the last word on a lamp
 let lightPick=[], lightT=1;
 function tickLights(dt){ if(!LIGHT_POOL.length) return; lightT+=dt;
   if(lightT>.25){ lightT=0; const anc=VIEW.mode==='plan'?VIEW.target:ME, zone=zoneOf(anc), here=new THREE.Vector3(anc.x,1.5,anc.z);
-    const room=roomOf(anc); let cand=VLIGHTS.filter(l=>l.intensity>.001); if(room.length>1){ const inRoom=cand.filter(l=>l.userData.room===room); if(inRoom.length) cand=inRoom; }
+    const room=roomOf(anc); let cand=VLIGHTS.filter(l=>lampNow(l)>.001); if(room.length>1){ const inRoom=cand.filter(l=>l.userData.room===room); if(inRoom.length) cand=inRoom; }
     lightPick=cand.map(l=>({l,s:l.userData.wp.distanceTo(here)/Math.max(1,l.distance*.35)+(l.userData.zone===zone?0:(zone==='C'||l.userData.zone==='C'?3:12))})).sort((a,b)=>a.s-b.s).slice(0,LIGHT_POOL.length).map(o=>o.l); }
   // slots fade: a light leaving the nearest set dims out before its slot takes the next one, which then fades in
   const want=new Set(lightPick), held=new Set(LIGHT_POOL.map(p=>p.userData.src).filter(Boolean)), queue=lightPick.filter(l=>!held.has(l));
   LIGHT_POOL.forEach(p=>{ const u=p.userData; if(u.k===undefined){ u.k=0; u.src=null; }
     if(u.src&&!want.has(u.src)){ u.k=Math.max(0,u.k-dt*3); if(u.k===0) u.src=null; } else if(u.src) u.k=Math.min(1,u.k+dt*3);
     if(!u.src&&queue.length){ u.src=queue.shift(); u.k=0; }
-    const v=u.src; if(!v){ p.intensity=0; return; } const A=window.__lightAdj?window.__lightAdj(v):null; p.position.copy(v.userData.wp); if(A){ p.position.add(A.off); p.color.copy(A.col||v.color); } else p.color.copy(v.color); p.intensity=v.intensity*u.k*(A?A.m:1); p.distance=v.distance; p.decay=v.decay; }); }
+    const v=u.src; if(!v){ p.intensity=0; return; } const A=window.__lightAdj?window.__lightAdj(v):null; p.position.copy(v.userData.wp); if(A){ p.position.add(A.off); } const c=A&&A.col||v.color; p.intensity=lampNow(v)*u.k*(A?A.m:1); p.color.copy(window.__planTint?window.__planTint(v,c):c); p.distance=v.distance; p.decay=v.decay; }); }
 poolLights();
 if(VRT.gate&&String(VRT.gate.body||'').trim()){ const s=document.getElementById('gsub'); if(s) s.textContent=String(VRT.gate.body).trim(); }
 addEventListener('resize',()=>{ camera.aspect=innerWidth/innerHeight; baseFov=fovFor(camera.aspect); if(!isRightMouseDown) targetFov=baseFov; camera.fov=targetFov; camera.updateProjectionMatrix(); renderer.setSize(innerWidth,innerHeight); });

@@ -1,6 +1,6 @@
-// 貓的身體：用一組圓滑相接的形體（signed distance）算出一張網格，連同骨頭權重、毛的長度與走向，寫成 vr/cat.bin（六隻貓共用，花色在 18m-cats.js 的著色器裡）
+// 貓的身體：用一組圓滑相接的形體（signed distance）算出一張網格，連同骨頭權重、毛的長度與走向，寫成 vr/cat.bin（六隻貓共用，花色在 18n-cats.js 的著色器裡）
 // 用法：npm i --no-save meshoptimizer；node vr/_parts/tools/make-cat.mjs [輸出檔]
-// 座標：公尺，站姿，臉朝 +z，上方 +y，左右對稱。骨頭的起迄（BONES）要和 18m-cats.js 的 REST 一致，所以一起寫進檔案。
+// 座標：公尺，站姿，臉朝 +z，上方 +y，左右對稱。骨頭的起迄（BONES）要和 18n-cats.js 的 REST 一致，所以一起寫進檔案。
 import fs from 'fs'; import path from 'path'; import { createRequire } from 'module';
 const here=path.dirname(new URL(import.meta.url).pathname), req=createRequire(process.cwd()+'/x.js');
 const { MeshoptSimplifier:MS }=await import(req.resolve('meshoptimizer')); await MS.ready;

@@ -26,6 +26,7 @@ const NANGUAN={};
     'nt.plaque.e':['世濟其美','許海潮先生當選鄉長誌慶｜竹石市市長　黃正元　敬題｜中華民國五十三年吉旦'],
     'nt.plaque.sw':['斯文在茲','許俊雄先生當選鄉長誌慶｜竹石縣縣長　蔡明德　敬題｜中華民國七十九年吉旦'],
     'nt.plaque.se':['德重鄉邦','許俊雄先生當選立法委員誌慶｜行政院院長　蕭萬長　敬題｜中華民國八十七年十二月吉旦'],
+    'nt.family':['許宅落成全家合影','民國四十四年'],
     'nt.photo':['第四屆立法委員就職合影','中華民國八十八年二月一日'],
     'nt.map':['大陂溪 渡頭 許合發渡 水仙宮 卡拉洛安 鐵橋 斗安渡頭圖',''],
     'nt.banner':['御前清客',''],
@@ -165,8 +166,26 @@ const NANGUAN={};
     OB(X0,6.3,CZ+.92,CZ+1.32); OB(X0,6.35,CZ-1.36,CZ-.92); }
 
   /* ---- the grand piano: 1.86 m, satin black. Local +z runs from the keyboard to the tail, local −x is the player's right (treble) */
-  const PIX=12.1, PIZ=6.95;                                          // the middle of its keyboard end: the tail to the east wall, under the river; whoever plays faces that wall
-  { const g=grp(PIX,PIZ,Math.PI), blk=m(0x231d19,.2), blkS=m(0x2a2320,.38), gold=m(0xb08d4a,.35,{metalness:.8}), ivory=m(0xf2ecdc,.3), ebony=m(0x100e0d,.35), felt=m(0x6a2420,.95), W=1.48, LEN=1.86, Y=.64, H=.3;
+  const PIX=12.1, PIZ=6.95;                                          // the middle of its keyboard end: the tail to the east wall, under the group picture; whoever plays faces that wall
+  /* its stage, after the western manner: one low platform in the corner, its free corner rounded, a tread running round it; ivory panels with a gilt line, a walnut edge, herringbone oak on top */
+  const PH=.24;                                                      // the height of its floor
+  { const ax=10.95, bz=8.15, rr=1.15, TR=.27, wal=m(0x4a2c1c,.45), gilt=m(0xb08d4a,.4,{metalness:.7});
+    // the free edge, o metres outside the platform's own: along the hall, round the corner, along the axis to the garden wall
+    const edge=o=>{ const P=[[ax-o,Z0+.012]], cx=ax+rr, cz=bz-rr, r=rr+o; for(let i=0;i<=28;i++){ const a=Math.PI-i/28*Math.PI/2; P.push([cx+Math.cos(a)*r,cz+Math.sin(a)*r]); } P.push([X1-.012,bz+o]); return P; };
+    const plate=(o,y,t,mt)=>{ const S=new THREE.Shape(), P=edge(o); S.moveTo(X1-.012,Z0+.012); for(const p of P) S.lineTo(p[0],p[1]); S.closePath(); const q=new THREE.ExtrudeGeometry(S,{depth:t,bevelEnabled:false}); q.rotateX(Math.PI/2); const e=new THREE.Mesh(q,mt); e.position.y=y; scene.add(e); return sh(e); };   // its top at y
+    const oak=ctex(1000,1000,(q,w,h)=>{ const R=rnd(88), n=5, u=100, col=['#9a6c3f','#a67747','#8f6238','#ad7f4e','#96693c'], pl=(x,y,a,b,c,sd)=>{ for(const X of [x,x-w]) for(const Y of [y,y-h]){ q.fillStyle=c; q.fillRect(X,Y,a,b); const G=rnd(sd); q.strokeStyle='rgba(66,38,16,.2)'; q.lineWidth=1.5; for(let i=0;i<7;i++){ const t=G()*u; q.beginPath(); if(a>b){ q.moveTo(X,Y+t); q.lineTo(X+a,Y+t+G()*8-4); } else { q.moveTo(X+t,Y); q.lineTo(X+t+G()*8-4,Y+b); } q.stroke(); } q.strokeStyle='rgba(40,22,10,.6)'; q.lineWidth=2.5; q.strokeRect(X,Y,a,b); } };
+      for(let y=0;y<2*n;y++){ pl(y*u,y*u,n*u,u,col[Math.floor(R()*5)],y+1); pl(y*u,((y+1)%(2*n))*u,u,n*u,col[Math.floor(R()*5)],y+31); } });
+    oak.wrapS=oak.wrapT=THREE.RepeatWrapping; oak.repeat.set(1/.9,1/.9); oak.anisotropy=8;
+    // a riser: the panels follow the bend, k of them to its length
+    const riser=(o,y0,y1,pw)=>{ const P=edge(o), H=y1-y0, D=[0]; for(let i=1;i<P.length;i++) D.push(D[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1])); const k=Math.round(D[D.length-1]/pw)/D[D.length-1], pos=[], uv=[], ix=[];
+      P.forEach((p,i)=>{ pos.push(p[0],y0,p[1],p[0],y1,p[1]); uv.push(D[i]*k,0,D[i]*k,1); if(i) ix.push(2*i-2,2*i,2*i-1,2*i-1,2*i,2*i+1); }); const q=new THREE.BufferGeometry(); q.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); q.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); q.setIndex(ix); q.computeVertexNormals();
+      const px=1200, t=ctex(Math.round(pw*px),Math.round(H*px),(c,w,h)=>{ c.fillStyle='#d8ccb0'; c.fillRect(0,0,w,h); const a=h*.2, b=h*.22; c.fillStyle='#cfc2a3'; c.fillRect(a,b,w-2*a,h-2*b); c.lineWidth=5; c.strokeStyle='#a3967a'; c.beginPath(); c.moveTo(a,h-b); c.lineTo(a,b); c.lineTo(w-a,b); c.stroke(); c.strokeStyle='#f0e7d0'; c.beginPath(); c.moveTo(a,h-b); c.lineTo(w-a,h-b); c.lineTo(w-a,b); c.stroke(); c.strokeStyle='#b28d47'; c.lineWidth=4; c.strokeRect(a+13,b+13,w-2*a-26,h-2*b-26); });
+      t.wrapS=THREE.RepeatWrapping; t.anisotropy=8; const e=new THREE.Mesh(q,new THREE.MeshStandardMaterial({map:t,roughness:.6,side:THREE.DoubleSide})); e.receiveShadow=true; scene.add(e); };
+    riser(TR-.025,0,PH/2-.028,.62); plate(TR,PH/2,.028,wal); riser(-.025,PH/2,PH-.028,.62); plate(-.018,PH-.028,.008,gilt); plate(0,PH-.002,.028,wal);
+    plate(-.14,PH,.004,new THREE.MeshStandardMaterial({map:oak,roughness:.42}));      // the walnut shows as a border round the oak
+    // where one is lifted: the platform first, then the tread; the round corner in strips
+    for(const [o,h] of [[0,PH],[TR,PH/2]]){ const r=rr+o, cx=ax+rr, cz=bz-rr, n=8; DAIS.push({x0:ax-o,x1:X1,z0:Z0,z1:cz,h}); for(let i=0;i<n;i++){ const a=i*r/n, b=a+r/n, f=(a+b)/2; DAIS.push({x0:cx-Math.sqrt(r*r-f*f),x1:X1,z0:cz+a-1e-4,z1:cz+b,h}); } } }
+  { const g=grp(PIX,PIZ,Math.PI,PH), blk=m(0x231d19,.2), blkS=m(0x2a2320,.38), gold=m(0xb08d4a,.35,{metalness:.8}), ivory=m(0xf2ecdc,.3), ebony=m(0x100e0d,.35), felt=m(0x6a2420,.95), W=1.48, LEN=1.86, Y=.64, H=.3;
     // the case seen from above: straight on the bass side (+x), the bent side on the treble (−x). Drawn in (x, z)
     const outline=(o=0,z0=0)=>{ const s=new THREE.Shape(), a=W/2-o, e=LEN-o; s.moveTo(a,z0); s.lineTo(a,e-.16); s.quadraticCurveTo(a,e,a-.18,e); s.bezierCurveTo(a-.62,e+.01,a-.62,e-.42,a-.86,e-.78); s.bezierCurveTo(-a+.2,.86,-a,.8,-a,.52); s.lineTo(-a,z0); s.closePath(); return s; };
     const slab=(shape,h,mt,y,p=g)=>{ const q=new THREE.ExtrudeGeometry(shape,{depth:h,bevelEnabled:false,curveSegments:22}); q.rotateX(Math.PI/2); const o=new THREE.Mesh(q,mt); o.position.y=y+h; p.add(o); return sh(o); };   // (x, y of the shape) → (x, z)
@@ -206,8 +225,11 @@ const NANGUAN={};
 
   /* ---- the forebears on the two side walls: the men 東 (龍邊), the women 西 (虎邊), the eldest nearest the 佛堂; one size, in the manner of the
      old charcoal portraits (炭精畫), leaning out a little from the top. Stand-ins until the family's own pictures come */
-  function forebear(o){ return textCanvas(480,608,(q,w,h)=>{ const R=rnd(o.seed), bg=q.createRadialGradient(w/2,h*.4,40,w/2,h*.45,h*.72); bg.addColorStop(0,'#d9d0bd'); bg.addColorStop(.6,'#bdb29c'); bg.addColorStop(1,'#887d69'); q.fillStyle=bg; q.fillRect(0,0,w,h);
-      const X=w/2, blur=(b,f)=>{ q.save(); q.filter=`blur(${b}px)`; f(); q.restore(); }, el=(x,y,a,b,c,r=0)=>{ q.fillStyle=c; q.beginPath(); q.ellipse(x,y,a,b,r,0,7); q.fill(); };
+  function forebear(o){ return textCanvas(480,608,(q,w,h)=>{ const bg=q.createRadialGradient(w/2,h*.4,40,w/2,h*.45,h*.72); bg.addColorStop(0,'#d9d0bd'); bg.addColorStop(.6,'#bdb29c'); bg.addColorStop(1,'#887d69'); q.fillStyle=bg; q.fillRect(0,0,w,h);
+      bust(q,o); speck(q,w,h,9000,['#3d3428','#f4ecda'],.13); old(q,w,h,o.seed+3); }); }                 // the tooth of the paper, a little foxing
+  // the half figure, on a sheet 480 by 608; K: the scale it is drawn at (a blur is counted in the picture's own dots)
+  function bust(q,o,K=1){ const w=480, h=608, R=rnd(o.seed);
+      const X=w/2, blur=(b,f)=>{ q.save(); q.filter=`blur(${b*K}px)`; f(); q.restore(); }, el=(x,y,a,b,c,r=0)=>{ q.fillStyle=c; q.beginPath(); q.ellipse(x,y,a,b,r,0,7); q.fill(); };
       // shoulders and the side-fastened 大襟衫 (or the plain collar)
       const coat=()=>{ q.beginPath(); q.moveTo(X-44,352); q.quadraticCurveTo(X-74,392,X-150,414); q.quadraticCurveTo(X-206,440,X-218,h); q.lineTo(X+218,h); q.quadraticCurveTo(X+206,440,X+150,414); q.quadraticCurveTo(X+74,392,X+44,352); q.closePath(); };
       const cg=q.createLinearGradient(0,360,0,h); cg.addColorStop(0,o.coat[0]); cg.addColorStop(1,o.coat[1]); blur(1.5,()=>{ q.fillStyle=cg; coat(); q.fill(); }); q.save(); coat(); q.clip(); blur(16,()=>{ q.fillStyle='rgba(0,0,0,.35)'; q.fillRect(X-230,430,60,200); q.fillRect(X+170,430,60,200); q.fillStyle='rgba(255,250,235,.1)'; q.fillRect(X-90,420,60,190); }); q.restore();
@@ -241,8 +263,7 @@ const NANGUAN={};
         blur(.9,()=>{ for(let i=0;i<620;i++){ const u=(R()-.5)*2, l=1-Math.abs(u)*.5, y0=fy+96-Math.abs(u)*10+R()*34, x2=X-8+u*(12+R()*16); hair(X+u*43,y0,X+u*47,y0+62*l,x2,fy+138+(82+R()*46)*l,.42,1.5); }
           for(let i=0;i<60;i++){ const u=(R()-.5)*2; hair(X+u*12,fy+80,X+u*11,fy+90,X+u*7,fy+102+R()*8,.7,1.5); }
           q.strokeStyle='rgba(58,48,38,.5)'; for(const e of [-1,1]) for(let i=0;i<150;i++){ const t=R(); hair(X+e*(2+t*18),fy+53+t*3+R()*5,X+e*(26+t*12),fy+56+R()*8,X+e*(38+t*14),fy+84+t*30+R()*14,.5,1.5); } }); }
-      // the tooth of the paper, a little foxing
-      speck(q,w,h,9000,['#3d3428','#f4ecda'],.13); old(q,w,h,o.seed+3); }); }
+  }
   { const A=[ {seed:11,age:.95,hair:'#776d60',coat:['#4e463c','#2f2924'],beard:1,fw:80}, {seed:12,age:.7,hair:'#40382f',coat:['#5a5145','#383129'],fw:86}, {seed:13,age:.75,hair:'#61584d',coat:['#3e3832','#27221e'],suit:1,fw:88} ],
           Bw=[ {seed:21,f:1,age:.9,hair:'#8f8576',coat:['#5b5348','#3a332b'],fw:76,fh:106}, {seed:22,f:1,age:.7,hair:'#4b433a',coat:['#6d6455','#474034'],fw:78,fh:108}, {seed:23,f:1,age:.75,hair:'#7d7365',coat:['#7a7060','#544b3e'],fw:80,fh:106} ];
     [[-1,A],[1,Bw]].forEach(([s,L3])=>L3.forEach((o,i)=>{ const x=6.31+i*.86, g=grp(x,s<0?Z0+.012:Z1-.012,s<0?0:Math.PI,2.2), t=grp(0,.02,0,0,g); t.rotation.x=.11;                       // hung from the top, the foot against the wall
@@ -375,15 +396,6 @@ const NANGUAN={};
     { const bm=m(0xb28a50,.75), k=grp(.02,.1,0,yb+h,q); L([[0,.004],[.2,.004],[.215,.04],[.222,.04],[.208,0],[0,0]],bm,0,0,0,k,36); C(.18,.19,.012,tea,0,.011,0,k,28); }
     OB(RX-.05,RX+d+.07,RZ-w/2,RZ+w/2); }
 
-  /* ---- 東牆, by the garden: the river in ink, over the piano */
-  { const g=wall(-1,SX), ink=textCanvas(1800,760,(q,w,h)=>{ q.fillStyle='#e8ddc3'; q.fillRect(0,0,w,h); old(q,w,h,91); const R=rnd(23);
-      const ridge=(b,a,al,sd)=>{ const s=q.createLinearGradient(0,b-a*1.3,0,b+40); s.addColorStop(0,`rgba(52,58,56,${al})`); s.addColorStop(1,'rgba(52,58,56,0)'); q.fillStyle=s; q.beginPath(); q.moveTo(0,b+40); for(let x=0;x<=w;x+=10) q.lineTo(x,b-a*Math.max(.05,.5+.34*Math.sin(x*.0042+sd)+.2*Math.sin(x*.011+sd*2)+.05*Math.sin(x*.05+sd))); q.lineTo(w,b+40); q.fill(); };
-      ridge(330,230,.3,1.1); ridge(380,170,.45,3.4); ridge(420,90,.6,5.2); for(let i=0;i<46;i++){ q.strokeStyle=`rgba(70,80,78,${.06+R()*.14})`; q.lineWidth=1.5+R()*2; const x=R()*w, Y=450+R()*230, l=80+R()*260; q.beginPath(); q.moveTo(x,Y); q.quadraticCurveTo(x+l/2,Y+5-R()*10,x+l,Y); q.stroke(); }
-      q.fillStyle='rgba(44,48,42,.72)'; q.beginPath(); q.moveTo(0,h); q.lineTo(0,560); q.quadraticCurveTo(200,520,400,620); q.quadraticCurveTo(520,690,640,h); q.fill();
-      for(const [X,H2] of [[130,330],[215,270],[300,220]]){ q.strokeStyle='rgba(38,38,32,.85)'; q.lineWidth=9; q.beginPath(); q.moveTo(X,600); q.quadraticCurveTo(X+24,600-H2*.5,X-6,600-H2); q.stroke(); for(let k=0;k<170;k++){ const a=R()*6.28, r=Math.sqrt(R())*90; q.fillStyle=`rgba(${40+R()*26},${50+R()*24},${40+R()*16},${.2+R()*.4})`; q.beginPath(); q.ellipse(X-6+Math.cos(a)*r*1.1,600-H2+Math.sin(a)*r*.62,9,4.5,R()*3,0,7); q.fill(); } }
-      q.strokeStyle='rgba(30,30,26,.9)'; q.lineWidth=8; q.beginPath(); q.moveTo(1040,560); q.lineTo(1230,560); q.quadraticCurveTo(1270,556,1292,536); q.stroke(); q.lineWidth=3; q.beginPath(); q.moveTo(1050,640); q.lineTo(1118,430); q.stroke(); q.fillStyle='rgba(30,30,26,.9)'; q.beginPath(); q.moveTo(1072,494); q.lineTo(1094,476); q.lineTo(1116,494); q.fill(); q.fillRect(1086,494,17,62); q.fillStyle='#9a3a2c'; q.fillRect(1700,640,38,38); });
-    frame(g,2.1,.89,-.1,2.12,ink); }
-
   /* ---- 許合發, an old shop board over the door to the 第三進, leaning out a little */
   { const tx=textCanvas(1024,320,()=>{}), q=tx.image.getContext('2d'), draw=()=>{ q.fillStyle='#2b211a'; q.fillRect(0,0,1024,320); const R=rnd(77); for(let i=0;i<150;i++){ q.strokeStyle=`rgba(${R()<.5?'14,9,6':'104,74,48'},${.12+R()*.22})`; q.lineWidth=1+R()*2.4; const Y=R()*320; q.beginPath(); q.moveTo(0,Y); q.bezierCurveTo(340,Y+R()*8,680,Y-R()*8,1024,Y); q.stroke(); }
       q.strokeStyle='#8a6a38'; q.lineWidth=5; q.strokeRect(24,24,976,272); q.textAlign='center'; q.textBaseline='middle'; q.font='214px '+LI; [...NT('nt.board',0)].slice(0,3).reverse().forEach((ch,i)=>{ q.fillStyle='rgba(0,0,0,.6)'; q.fillText(ch,232+i*280+4,166+5); const s=q.createLinearGradient(0,60,0,270); s.addColorStop(0,'#d9b768'); s.addColorStop(1,'#a67f3c'); q.fillStyle=s; q.fillText(ch,232+i*280,166); }); speck(q,1024,320,1600,['#1a120c','#6a5030'],.35); tx.needsUpdate=true; };
@@ -405,7 +417,39 @@ const NANGUAN={};
     const g=grp(n?X0+.13:X1-.13,z,n?Math.PI/2:-Math.PI/2,3.3); g.rotation.order='YXZ'; g.rotation.x=.12; B(1.94,.64,.045,dark,0,0,0,g); const o=new THREE.Mesh(new THREE.PlaneGeometry(1.84,.589),new THREE.MeshStandardMaterial({map:tx,roughness:.5})); o.position.z=.0235; g.add(o);
     for(const e of [-1,1]){ B(.05,.68,.06,ky,e*.965,0,.004,g); B(1.98,.045,.06,ky,0,e*.32,.004,g); } }
 
-  /* ---- under 世濟其美, between the two windows beside the medicine chest: the long group picture of the 第四屆立法委員 on the day they took office, 許俊雄 among them.
+  /* ---- under 世濟其美, between the two windows beside the medicine chest: the family before the new house in 1955 (民國四十四年). Drawn in the manner of the portraits, with the same faces twelve to thirty years younger.
+     Seated: 林氏, 許海順, 許海潮, 劉春妹, 許罔市; standing: 許春生 the herb doctor, 許清輝 and his wife, 許俊雄 at fourteen, 許水木, 許玉蓮; the children 許秀鳳, 許文欽, 許俊彥, 許淑卿 */
+  const FP=textCanvas(2400,1360,(q,w,h)=>{ const R=rnd(1955), G=(a,b,y0,y1)=>{ const g=q.createLinearGradient(0,y0,0,y1); g.addColorStop(0,a); g.addColorStop(1,b); return g; };
+      // the front of the house: eaves, brick, the stone-framed door standing open, two barred windows; the swept court
+      q.save(); q.fillStyle='#cfc6b2'; q.fillRect(0,0,w,h); q.fillStyle='#9d927d'; q.fillRect(0,150,w,860); for(let y=158,k=0;y<1010;y+=26,k++){ q.fillStyle='rgba(222,212,192,.42)'; q.fillRect(0,y,w,3); for(let x=(k%2)*36;x<w;x+=72) q.fillRect(x,y,3,26); if(R()<.8) for(let n=0;n<12;n++){ q.fillStyle=`rgba(60,50,38,${.05+R()*.12})`; q.fillRect(Math.floor(R()*34)*72+(k%2)*36,y+3,69,23); } }
+      q.fillStyle='#8c8371'; q.fillRect(0,800,w,210); for(let x=0;x<w;x+=150) { q.fillStyle='rgba(60,52,40,.4)'; q.fillRect(x,800,3,210); } q.fillRect(0,902,w,3);
+      q.fillStyle='#4b4335'; q.fillRect(0,0,w,120); for(let x=10;x<w;x+=46){ q.fillStyle='#6e6453'; q.fillRect(x,0,26,112); q.fillStyle='#a79c87'; q.beginPath(); q.arc(x+13,114,14,0,7); q.fill(); } q.fillStyle='rgba(30,24,16,.5)'; q.fillRect(0,124,w,46);
+      q.fillStyle='#c4bba7'; q.fillRect(w/2-330,176,660,840); q.fillStyle='#221d16'; q.fillRect(w/2-270,236,540,780); for(const e of [-1,1]){ q.fillStyle='#40372b'; q.fillRect(w/2+e*225-45,236,90,780); q.fillStyle='#8d8068'; q.fillRect(w/2+e*300-22,280,44,520); }
+      for(const e of [-1,1]){ const x=w/2+e*790; q.fillStyle='#bfb6a2'; q.fillRect(x-170,250,340,420); q.fillStyle='#2a241b'; q.fillRect(x-138,282,276,356); q.fillStyle='#8a7f6b'; for(let k=0;k<7;k++) q.fillRect(x-128+k*40,282,17,356); }
+      q.fillStyle=G('#b9af9a','#a2977f',1000,h); q.fillRect(0,1006,w,h-1006); for(let y=1040;y<h;y+=62){ q.fillStyle='rgba(80,70,54,.22)'; q.fillRect(0,y,w,3); } q.filter='blur(2.5px)'; q.drawImage(q.canvas,0,0); q.restore();
+      // one of the family: feet at y, k the scale, L the height in the measure of the half figure; sit: on a chair
+      const one=(o,x,y,k,L,sit)=>{ q.save(); q.translate(x,y); q.scale(k,k); const top=-L, X=0, c=o.coat, skin='#b9ad97', el=(a,b,r1,r2,f,t=0)=>{ q.fillStyle=f; q.beginPath(); q.ellipse(a,b,r1,r2,t,0,7); q.fill(); };   // the half figure's head is at top+104
+        q.filter=`blur(${7*k}px)`; el(sit?0:14,-6,sit?230:190,26,'rgba(40,32,22,.45)'); q.filter='none'; const y6=top+560, shoe=(a)=>{ el(a,-16,48,24,'#1d1813'); }, join=()=>{ q.fillStyle=G('rgba(255,246,226,.17)','rgba(255,246,226,0)',y6,y6+240); q.fillRect(-196,y6,392,240); };   // the light on the breast runs on down the coat
+        if(sit){ const lap=-560; q.fillStyle='#352c21'; for(const e of [-1,1]){ q.fillRect(e*222-15,lap-60,30,-lap+50); } q.fillRect(-222,lap+90,444,26);
+          for(const e of [-1,1]){ q.fillStyle=o.f?skin:o.leg||c[1]; q.beginPath(); q.moveTo(e*30,lap+120); q.lineTo(e*170,lap+120); q.lineTo(e*138,-34); q.lineTo(e*62,-34); q.closePath(); q.fill(); q.fillStyle='rgba(0,0,0,.22)'; q.fillRect(e*72-14,lap+150,28,-lap-190); shoe(e*100); }
+          q.fillStyle=c[1]; q.fillRect(-212,y6,424,lap+40-y6); join(); q.fillStyle=o.f?c[1]:o.leg||c[1]; q.beginPath(); q.moveTo(-216,lap+10); q.quadraticCurveTo(0,lap-40,216,lap+10); q.lineTo(o.f?190:200,lap+(o.f?320:180)); q.quadraticCurveTo(0,lap+(o.f?350:120),o.f?-190:-200,lap+(o.f?320:180)); q.closePath(); q.fill(); q.save(); q.clip(); q.fillStyle=G('rgba(255,244,220,.16)','rgba(0,0,0,.26)',lap-10,lap+(o.f?330:170)); q.fillRect(-220,lap-40,440,400); q.restore();
+          for(const e of [-1,1]){ q.strokeStyle='rgba(0,0,0,.35)'; q.lineWidth=7; q.beginPath(); q.moveTo(e*150,y6-40); q.quadraticCurveTo(e*168,lap-60,e*120,lap+10); q.stroke(); el(e*(o.f?46:104),lap+36,42,25,skin,e*.35); } }
+        else { const hem=o.f?-L*.24:o.gown?-L*.1:-L*.46; for(const e of [-1,1]){ q.fillStyle=o.f||o.short?skin:o.leg||c[1]; q.beginPath(); q.moveTo(e*8,hem-20); q.lineTo(e*(o.f?90:150),hem-20); q.lineTo(e*(o.f?74:112),-30); q.lineTo(e*24,-30); q.closePath(); q.fill(); shoe(e*66); } if(o.short){ q.fillStyle=o.leg||c[1]; q.fillRect(-158,hem-30,316,L*.17); }
+          q.fillStyle=c[1]; q.beginPath(); q.moveTo(-216,y6); q.lineTo(-(o.f||o.gown?190:178),hem); q.quadraticCurveTo(0,hem+16,o.f||o.gown?190:178,hem); q.lineTo(216,y6); q.closePath(); q.fill();
+          q.save(); q.clip(); q.lineWidth=12; for(const a of [-110,-40,45,112]){ q.strokeStyle='rgba(0,0,0,.13)'; q.beginPath(); q.moveTo(a*.8,y6+30); q.quadraticCurveTo(a*1.1,(y6+hem)/2,a,hem); q.stroke(); } q.fillStyle=G('rgba(0,0,0,0)','rgba(0,0,0,.2)',y6,hem); q.fillRect(-220,y6,440,hem-y6+20); q.restore(); join();
+          const hy=top+560+(L-560)*.3; for(const e of [-1,1]){ q.strokeStyle='rgba(0,0,0,.38)'; q.lineWidth=8; q.beginPath(); q.moveTo(e*146,y6-50); q.lineTo(e*138,hy); q.stroke(); el(e*176,hy+22,30,44,skin); } }
+        q.filter='none'; q.save(); q.beginPath(); q.rect(-240,top,480,600); q.clip(); q.translate(-240,top); bust(q,o,k); q.restore(); q.restore(); };
+      const dk=['#4a4238','#2c2620'], md=['#7b7061','#564c3f'], lt=['#c9bea8','#a2967f'], wh=['#ded5c2','#bcb19b'], blk='#2c251d', D=278;
+      const back=[ [{seed:41,age:.45,hair:'#3a3229',coat:dk,gown:1,fw:82},1660,.485], [{seed:42,age:.1,hair:'#2a231b',coat:wh,leg:'#5b5143',fw:80,fh:108},1700,.485], [{seed:43,f:1,age:.05,hair:'#29221a',coat:md,fw:76,fh:104},1570,.475], [{seed:44,age:0,hair:'#241d16',coat:wh,leg:blk,fw:82,fh:102},1560,.47], [{seed:45,age:0,hair:'#2a231b',coat:lt,leg:'#4a4034',fw:88,fh:108},1690,.485], [{seed:46,f:1,age:.3,hair:'#3a3128',coat:dk,fw:80,fh:104},1580,.475] ];
+      back.forEach(([o,L,k],i)=>one(o,w/2+(i-2.5)*D,1138,k,L,0));
+      [ {seed:51,f:1,age:.6,hair:'#4b4238',coat:dk,fw:78,fh:106}, {seed:52,age:.7,hair:'#5a5044',coat:md,leg:blk,fw:86}, {seed:13,age:.3,hair:'#2e271f',coat:['#3e3832','#27221e'],suit:1,fw:88}, {seed:23,f:1,age:.15,hair:'#2f281f',coat:lt,fw:80,fh:106}, {seed:53,f:1,age:.6,hair:'#4a4137',coat:md,fw:80,fh:106} ].forEach((o,i)=>one(o,w/2+(i-2)*D,1196,.5,1440,1));
+      [ [{seed:61,f:1,age:0,hair:'#2a231b',coat:wh,fw:86,fh:92},-1.5,.4,940], [{seed:62,age:0,hair:'#241d16',coat:wh,leg:'#5b5143',short:1,fw:88,fh:94},-.5,.4,1080], [{seed:63,age:0,hair:'#241d16',coat:wh,leg:'#4a4034',short:1,fw:88,fh:94},.5,.4,1040], [{seed:64,f:1,age:0,hair:'#29221a',coat:md,fw:84,fh:96},1.5,.42,1210] ].forEach(([o,u,k,L])=>one(o,w/2+u*D,1250,k,L,0));
+      // sixty-odd years in a frame: paled at the edges, a little foxed, the writing in white along the foot
+      { const v=q.createRadialGradient(w/2,h*.5,h*.45,w/2,h*.5,w*.62); v.addColorStop(0,'rgba(236,222,190,.05)'); v.addColorStop(1,'rgba(232,214,176,.42)'); q.fillStyle=v; q.fillRect(0,0,w,h); } speck(q,w,h,9000,['#3d3428','#f4ecda'],.1); old(q,w,h,57);
+      q.fillStyle='rgba(248,242,226,.95)'; q.shadowColor='rgba(40,30,18,.6)'; q.shadowBlur=8; q.textBaseline='middle'; q.font='600 52px '+SERIF; q.textAlign='left'; q.fillText(NT('nt.family',0),90,h-52); q.textAlign='right'; q.fillText(NT('nt.family',1),w-90,h-52); });
+  frame(grp(X0+.012,ZC-2.97,Math.PI/2),1.2,.68,0,1.72,FP);
+
+  /* ---- 東牆, by the garden, beside the piano: the long group picture of the 第四屆立法委員 on the day they took office, 許俊雄 among them.
      Drawn, no likeness of anyone: rows on the steps before a brick front with white columns, colours a little faded */
   { const PH=textCanvas(2880,1050,(q,w,h)=>{ const R=rnd(1999), top=0, ph=h-84; q.fillStyle='#ece6d8'; q.fillRect(0,0,w,h); q.save(); q.beginPath(); q.rect(0,0,w,ph); q.clip();
       { const s=q.createLinearGradient(0,0,0,ph); s.addColorStop(0,'#a9b7bd'); s.addColorStop(.2,'#c3c8c4'); q.fillStyle=s; q.fillRect(0,0,w,ph); }
@@ -430,7 +474,7 @@ const NANGUAN={};
       for(let i=0;i<35;i++) one(120+(i+.5)*(w-240)/35,632,1.04,1);
       q.fillStyle='rgba(196,150,96,.10)'; q.fillRect(0,0,w,ph); { const v=q.createRadialGradient(w/2,ph/2,ph*.7,w/2,ph/2,w*.62); v.addColorStop(0,'rgba(0,0,0,0)'); v.addColorStop(1,'rgba(30,18,10,.3)'); q.fillStyle=v; q.fillRect(0,0,w,ph); } q.restore();
       q.fillStyle='#3a2f26'; q.textAlign='center'; q.textBaseline='middle'; q.font='600 42px '+SERIF; q.fillText(NT('nt.photo',0)+'　　'+NT('nt.photo',1),w/2,h-41); });
-    const g=grp(X0+.012,ZC-2.97,Math.PI/2); frame(g,1.7,.62,0,1.69,PH); }
+    const g=wall(-1,SX); frame(g,1.7,.62,0,2.2,PH); }
 
   /* ---- two frosted-glass pendants, off the axis so nothing crosses the view of the Buddha */
   const LP=[]; for(const s of [-1,1]){ const z=ZC+s*2.3, g=grp(XC,z), y=2.75, top=roof(XC)-.05, gm=new THREE.MeshStandardMaterial({color:0xf6ead2,emissive:0xffd9a0,emissiveIntensity:.5,roughness:.6,side:THREE.DoubleSide});
@@ -439,7 +483,7 @@ const NANGUAN={};
   ZL_ANIM.push(()=>{ for(const gm of PLAMP) gm.emissiveIntensity=.1+.9*Number(lightLevel.value)/100; for(const {f,gm} of LP) gm.emissiveIntensity=.12+.75*Number(lightLevel.value)/100; });
 
   /* ---- 觀音棕竹: the two garden corners, and either side of the way to the 佛堂 */
-  function palm(x,z,H,seed){ const g=grp(x,z), R=rnd(seed*97+3); L([[0,0],[.13,0],[.17,.06],[.2,.26],[.215,.3],[.195,.3],[.185,.25]],m(0x5c6a62,.3),0,0,0,g,28); C(.183,.183,.02,m(0x3b2f24,1),0,.25,0,g,24);
+  function palm(x,z,H,seed){ const g=grp(x,z,0,floorY(x,z)), R=rnd(seed*97+3); L([[0,0],[.13,0],[.17,.06],[.2,.26],[.215,.3],[.195,.3],[.185,.25]],m(0x5c6a62,.3),0,0,0,g,28); C(.183,.183,.02,m(0x3b2f24,1),0,.25,0,g,24);
     const pos=[], idx=[], UP=new THREE.Vector3(0,1,0), stem=m(0x6a5a38,.9);
     const blade=(p,d,len,w)=>{ const sd=new THREE.Vector3().crossVectors(d,UP).normalize().multiplyScalar(w), n=pos.length/3, a=p.clone().addScaledVector(d,len*.12), b=p.clone().addScaledVector(d,len*.6).add(new THREE.Vector3(0,-len*.05,0)), t=p.clone().addScaledVector(d,len).add(new THREE.Vector3(0,-len*.24,0));
       for(const v of [a.clone().addScaledVector(sd,-.55),a.clone().addScaledVector(sd,.55),b.clone().sub(sd),b.clone().add(sd),t.clone().addScaledVector(sd,-.45),t.clone().addScaledVector(sd,.45)]) pos.push(v.x,v.y,v.z); idx.push(n,n+2,n+1,n+1,n+2,n+3,n+2,n+4,n+3,n+3,n+4,n+5); };
@@ -463,16 +507,16 @@ const NANGUAN={};
   /* ---- what one can sit on and what one can ask about (undrawn boxes, as in 18j) */
   { const HITM=new THREE.MeshBasicMaterial({visible:false}), hit=(w,h,d,x,y,z,u)=>{ const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),HITM); o.position.set(x,y,z); o.userData=u; scene.add(o); pickables.push(o); };
     const kind=(nm,st,o)=>Object.assign({front:true,status:()=>NT('nt.status',st),get label(){ return NT(nm,0); },get hello(){ return NT(nm,1); }},o);
-    SEAT_KIND.ntsofa=kind('nt.seat',0,{eye:1.12,pitch:-.04,sink:-.42}); SEAT_KIND.ntbench=kind('nt.bench',1,{eye:1.16,pitch:-.2,sink:-.42});
+    SEAT_KIND.ntsofa=kind('nt.seat',0,{eye:1.12,pitch:-.04,sink:-.42}); SEAT_KIND.ntbench=kind('nt.bench',1,{eye:1.16+PH,pitch:-.2,sink:-.42+PH});
     // facing as a seat's yaw: 0 = −z, π/2 = −x; ap: where one stands before sitting down
     const sit=(k,nm,x,z,yaw,ap,w,h,d)=>{ const si=addSeat(x,z,yaw,k); Object.defineProperty(SEATS[si],'name',{get:()=>NT(nm,0)}); SEATS[si].ap={x:ap[0],z:ap[1]}; hit(w,h,d,x,h/2,z,{type:'seat',si,aim:()=>NT(nm,0)}); };
     for(const k of [-1,0,1]) sit('ntsofa','nt.seat',13.36,12.77+k*.6,Math.PI/2,[12.75,12.77+k*.6],.7,.84,.58);
     for(const x of [12.07,11.22]) for(const e of [-1,1]) sit('ntsofa','nt.seat',x,12.77+e*1.22,e>0?0:Math.PI,[x,12.77+e*.64],.72,.84,.7);
-    sit('ntbench','nt.bench',PIX,PIZ+.42,0,[PIX,PIZ+.85],.8,.52,.4);
+    sit('ntbench','nt.bench',PIX,PIZ+.42,0,[PIX,PIZ+.85],.8,.52+2*PH,.4);
     const N=(t,w,h,d,x,y,z)=>hit(w,h,d,x,y,z,{type:t}); N('ntplaquew',.14,.66,1.96,X0+.14,3.3,ZC+2.97); N('ntplaquee',.14,.66,1.96,X0+.14,3.3,ZC-2.97);
     N('ntchest',2.7,1.4,.52,7.17,.72,Z0+.28); N('nttea',2.7,.5,.32,7.17,1.67,Z0+.2); N('ntcounter',2.66,.3,.5,7.17,1.02,Z0+.012+1.932+.27);
     N('ntnanguan',1.9,1.05,2.3,CX,.55+DH,CZ); N('ntbanner',.06,.95,1.5,X0+.06,2.36,CZ); N('ntsoc',.2,1.6,.74,6.12,1.85+DH,CZ+1.12); N('ntsoc',.56,1.5,.56,6.13,1.85+DH,CZ-1.14);
     N('ntmen',2.4,.9,.16,7.17,2.55,Z0+.09); N('ntwomen',2.4,.9,.16,7.17,2.55,Z1-.09); N('ntmap',1.4,.95,.06,SX,1.95,Z1-.05); N('ntpole',.4,2.9,.16,SX-1.39,1.5,Z1-.1); N('ntpole',.36,.6,.12,SX+1.02,1.9,Z1-.08);
-    N('ntcoat',.2,1.75,.9,X1-.12,2.0,12.77); N('nttools',.12,1.3,1.6,X1-.08,2.11,6.85); N('ntplaquesw',.14,.66,1.96,X1-.14,3.3,ZC+2.97); N('ntplaquese',.14,.66,1.96,X1-.14,3.3,ZC-2.97); N('ntphoto',.06,.72,1.8,X0+.05,1.69,ZC-2.97); N('ntpiano',1.5,1.0,1.9,PIX,.52,PIZ-.93); N('ntink',2.2,1.0,.06,SX-.1,2.12,Z0+.05); N('ntalbum',.6,.12,.84,11.84,.48,12.77); N('ntoven',.76,1.52,.76,8.2,.8,17.6); }
+    N('ntcoat',.2,1.75,.9,X1-.12,2.0,12.77); N('nttools',.12,1.3,1.6,X1-.08,2.11,6.85); N('ntplaquesw',.14,.66,1.96,X1-.14,3.3,ZC+2.97); N('ntplaquese',.14,.66,1.96,X1-.14,3.3,ZC-2.97); N('ntphoto',1.8,.72,.06,SX,2.2,Z0+.05); N('ntfamily',.06,.78,1.3,X0+.05,1.72,ZC-2.97); N('ntpiano',1.5,1.0,1.9,PIX,.52+PH,PIZ-.93); N('ntalbum',.6,.12,.84,11.84,.48,12.77); N('ntoven',.76,1.52,.76,8.2,.8,17.6); }
 }
 // {% endraw %}

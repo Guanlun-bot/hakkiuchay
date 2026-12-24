@@ -33,12 +33,12 @@ function tourStart(){ closePanel(); npcSay('xu',HF('h.tour.start')); setTimeout(
 function tourNext(n){ const T=n.lead&&n.lead.tour; if(!T) return; T.i++; n.lead=null; if(T.i>=TOUR.length){ npcSay('xu',HF('h.tour.end')); n.act='idle'; n.busyUntil=Date.now()+8000; return; } leadTo(TOUR[T.i],T); }
 
 /* ---- the shared part: one state, versioned, handed to whoever comes in ---- */
-const HOUSE={v:0,id:'',show:null,sched:{sl:0,slU:0,wk:0,wkU:0},movr:{},gather:null,orders:[],gmeal:null,gramo:null,kfire:0,kq:[],poker:null,inc:0,incK:0,gx:0,chant:null,zlamp:null,lset:null,mural:1};
+const HOUSE={v:0,id:'',show:null,sched:{sl:0,slU:0,wk:0,wkU:0},movr:{},gather:null,orders:[],gmeal:null,gramo:null,kfire:0,kq:[],poker:null,inc:0,incK:0,gx:0,chant:null,zlamp:null,lset:null,mural:1,mus:null};
 const DAY0={wake:DAY.wake,sleep:DAY.sleep};
 const hSend=(d,to)=>{ try{ return !!(NET.bcast&&NET.bcast(Object.assign({k:'house'},d),to)); }catch{ return false; } };
-const hPack=()=>({o:'st',v:HOUSE.v,id:HOUSE.id,show:HOUSE.show,sched:HOUSE.sched,movr:HOUSE.movr,gather:HOUSE.gather,orders:HOUSE.orders,gmeal:HOUSE.gmeal,gramo:HOUSE.gramo,kfire:HOUSE.kfire,kq:HOUSE.kq,poker:HOUSE.poker,inc:HOUSE.inc,incK:HOUSE.incK,gx:HOUSE.gx,chant:HOUSE.chant,zlamp:HOUSE.zlamp,lset:HOUSE.lset,mural:HOUSE.mural});
+const hPack=()=>({o:'st',v:HOUSE.v,id:HOUSE.id,show:HOUSE.show,sched:HOUSE.sched,movr:HOUSE.movr,gather:HOUSE.gather,orders:HOUSE.orders,gmeal:HOUSE.gmeal,gramo:HOUSE.gramo,kfire:HOUSE.kfire,kq:HOUSE.kq,poker:HOUSE.poker,inc:HOUSE.inc,incK:HOUSE.incK,gx:HOUSE.gx,chant:HOUSE.chant,zlamp:HOUSE.zlamp,lset:HOUSE.lset,mural:HOUSE.mural,mus:HOUSE.mus});
 function hTake(d){ const prevG=HOUSE.gather&&HOUSE.gather.t0, prevS=HOUSE.show&&HOUSE.show.at;
-  Object.assign(HOUSE,{v:d.v|0,id:d.id||'',show:d.show||null,sched:Object.assign({sl:0,slU:0,wk:0,wkU:0},d.sched||{}),movr:d.movr||{},gather:d.gather||null,orders:Array.isArray(d.orders)?d.orders.slice(0,8):[],gmeal:d.gmeal||null,gramo:d.gramo||null,kfire:+d.kfire||0,kq:Array.isArray(d.kq)?d.kq.slice(0,6):[],poker:d.poker&&Array.isArray(d.poker.seats)&&d.poker.seats.length===4?d.poker:null,inc:+d.inc||0,incK:+d.incK||0,gx:+d.gx||0,chant:d.chant&&typeof d.chant==='object'?d.chant:null,zlamp:d.zlamp&&typeof d.zlamp==='object'?d.zlamp:null,lset:d.lset&&typeof d.lset==='object'?d.lset:null});
+  Object.assign(HOUSE,{v:d.v|0,id:d.id||'',show:d.show||null,sched:Object.assign({sl:0,slU:0,wk:0,wkU:0},d.sched||{}),movr:d.movr||{},gather:d.gather||null,orders:Array.isArray(d.orders)?d.orders.slice(0,8):[],gmeal:d.gmeal||null,gramo:d.gramo||null,kfire:+d.kfire||0,kq:Array.isArray(d.kq)?d.kq.slice(0,6):[],poker:d.poker&&Array.isArray(d.poker.seats)&&d.poker.seats.length===4?d.poker:null,inc:+d.inc||0,incK:+d.incK||0,gx:+d.gx||0,chant:d.chant&&typeof d.chant==='object'?d.chant:null,zlamp:d.zlamp&&typeof d.zlamp==='object'?d.zlamp:null,lset:d.lset&&typeof d.lset==='object'?d.lset:null,mus:d.mus&&typeof d.mus==='object'&&+d.mus.t0?d.mus:null});
   HOUSE.mural=d.mural===0?0:1;                                                         // 正廳 wall drawings: on unless someone turned them off
   if(window.__lsetTake) window.__lsetTake(HOUSE.lset);
   hApplySched(); if((HOUSE.gather&&HOUSE.gather.t0)!==prevG){ HOUSE.gather?gatherRun(HOUSE.gather):gatherEnd(); } if((HOUSE.show&&HOUSE.show.at)!==prevS&&!HOUSE.show) showEnd(); if(bIsOpen()&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#bpane'))) bRender(); }
@@ -136,7 +136,7 @@ function para(pane,html){ const d=document.createElement('div'); d.innerHTML=htm
 const L8=k=>HT2(k).split(/[,，、]/);
 
 /* ---- 報告 ---- */
-function nState(n){ const S=L8('h.st'); if(n.lie) return S[0]; if(n.look||n.pose==='ssit') return S[1]; if(n.follow) return S[2]; if(n.lead) return S[5]; if(n.errand) return S[3]; if(n.seated||n.pose==='dsit') return S[4];
+function nState(n){ const S=L8('h.st'); if(n.mus) return HT2('music.st',n.mus==='play'?0:1); if(n.lie) return S[0]; if(n.look||n.pose==='ssit') return S[1]; if(n.follow) return S[2]; if(n.lead) return S[5]; if(n.errand) return S[3]; if(n.seated||n.pose==='dsit') return S[4];
   if(n.task&&TASKS[n.task]) return n.task; const z=npcZone(n); return z?NT('zone.'+z,0):placeName(n); }
 const VIS=(()=>{ let o={}; try{ o=JSON.parse(localStorage.getItem('hkVisitors')||'{}'); }catch{} return o; })();
 setInterval(()=>{ if(!window.__entered||typeof others==='undefined') return; const d=taipeiNow().day; if(VIS.day!==d){ VIS.day=d; VIS.names=[]; } let ch=false;
@@ -156,6 +156,7 @@ PANES.today=(pane,boss)=>{ const T=taipeiNow(), Lb=L8('h.r.labels'), C=calInfo()
   const red=T.dow%7===0||f.length;   // a tear-off calendar: Sundays and festivals in red
   para(pane,`<div class="cal"><div class="leaf" style="--day:${red?'var(--seal)':'#3e5873'}"><span>${C.Mo} 月</span><strong>${C.Dd}</strong><em>星期${wd}</em></div><div><div class="tm">${hhmm(Math.floor(T.min))}<span>${esc(w.trim())}</span></div><p class="meta">${esc(calLine()).replace(/・/g,'<br>')}</p>${f.length?`<p>${esc(HF('h.fest.today',{節:f.join('、')},0))}</p>`:up.length?`<p class="meta">${esc(up[0])}</p>`:''}</div></div>`);
   const G=HOUSE.gather; blk(pane,'',[[HT2('h.f.teaMe'),()=>{ teaFetch('chun'); closePanel(); }],[NT('snack.order'),()=>snackMenu('xu')]].concat(boss?[[HT2('h.g.btn',G?1:0),()=>{ G?(hAct({gather:null}),bRender()):gatherStart(); }]]:[[HT2('h.tour.btn',0),tourStart]])).className='fx';
+  if(boss&&window.__music) blk(pane,'',window.__music.buttons()).className='fx';
   const M=nextMeal(); row(pane,Lb[2],`${esc(MEALN[M.k])} ${hhmm(M.at)}<br><span class="meta">${esc(menuOf(T.dow,M.k)||'')}</span>`);
   const on=[...(typeof others!=='undefined'?others.values():[])].map(o=>str(o.p.n,12)||'訪客'), seen=(VIS.day===T.day?VIS.names:[]).filter(n=>!on.includes(n));
   row(pane,Lb[5],(on.length?esc(on.join('、'))+'<span class="meta">　'+esc(HT2('h.r.online'))+'</span>':seen.length?'':esc(HT2('h.r.none')))+(seen.length?`<span class="meta">${on.length?'<br>':''}${esc(HT2('h.r.earlier'))}${esc(seen.join('、'))}</span>`:''));
@@ -184,7 +185,7 @@ let bWho=null;   // whose line is open
 PANES.staff=(pane,boss)=>{ const G=HOUSE.gather;
   blk(pane,'',[[HT2('h.g.btn',G?1:0),()=>{ G?(hAct({gather:null}),bRender()):gatherStart(); }],
     [HT2('h.call.back'),()=>{ for(const x of NPCS){ const k=NPC[x.id]; if(x.id!=='xu'&&k.errand&&!k.lead&&!k.gather){ k.errand=false; k.busyUntil=0; k.prop=null; } if(k.follow&&(x.id==='fu'||x.id==='lai')) callKid(x.id); } npcSay('xu',HF('h.call.done')); bRender(); }]],G?HF('h.g.now',{人:G.by||''},0):'');
-  for(const x of NPCS){ const id=x.id, open=bWho===id, acts=[]; if(id!=='xu'&&!x.ext) acts.push([HT2('h.call.btn',0),()=>{ callOne(id); bRender(); }]); acts.push([HT2('h.call.btn',1),()=>{ bWho=open?null:id; bRender(); }]);
+  for(const x of NPCS){ if(x.troupe) continue; const id=x.id, open=bWho===id, acts=[]; if(id!=='xu'&&!x.ext) acts.push([HT2('h.call.btn',0),()=>{ callOne(id); bRender(); }]); acts.push([HT2('h.call.btn',1),()=>{ bWho=open?null:id; bRender(); }]);
     const d=para(pane,stampOf(id)+`<div><b>${esc(npcName(id))}</b><span class="meta" data-st="${id}">${esc(nState(NPC[id]))}</span></div><i>${acts.map(([l],i)=>`<button type="button" class="t" data-b="${i}">${esc(l)}</button>`).join('')}</i>`); d.className='who'; wire(d,acts); d.querySelector('.t:last-child').setAttribute('aria-expanded',open); if(!open) continue; d.style.borderBottom=0;
     const q=RW[id]||{p:0,r:0}, plan=x.ext?'':String(NT('plan.'+id)||HT2('h.d.usual')).split(/[、\n]+/).map(l=>/^(\d[\d:]*[-–]\d[\d:]*)\s*(.+)$/.exec(l.trim())||[0,'',l.trim()]).filter(m=>m[2]);
     const m=blk(pane,'',[[HT2('h.rw.p'),()=>{ reward(id,'p'); bRender(); }],[HT2('h.rw.r'),()=>{ reward(id,'r'); bRender(); }]],q.p||q.r?HF('h.rw.count',{表揚:q.p,紅包:q.r},0):''); m.className='more'; if(plan.length) m.insertAdjacentHTML('afterbegin',`<div class="pl">${plan.map(p=>`<span>${p[1]?`<span class="meta">${esc(p[1])}</span>　`:''}${esc(p[2])}</span>`).join('')}</div>`); } };

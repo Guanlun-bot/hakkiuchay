@@ -180,6 +180,22 @@ collections:
             fields:
               - { name: title, label: 名稱, widget: string }
               - { name: file, label: 音檔（mp3）, widget: file }
+          - name: nanguan
+            label: 南廳的南管曲目（許總管請遏雲軒來時照順序奏）
+            widget: list
+            required: false
+            summary: "{{fields.title}}"
+            fields:
+              - { name: title, label: 曲名, widget: string }
+              - { name: file, label: 音檔（mp3）, widget: file }
+          - name: piano
+            label: 小穎在南廳彈的鋼琴曲
+            widget: list
+            required: false
+            summary: "{{fields.title}}"
+            fields:
+              - { name: title, label: 曲名, widget: string }
+              - { name: file, label: 音檔（mp3）, widget: file }
           - name: films
             label: 電影院片單（12 號房；影片放在 Cloudflare R2）
             widget: list

@@ -201,7 +201,7 @@ function ledgerOpen(){ const T=taipeiNow(), d=new Date(T.day+'T12:00:00'), L=L8(
   openPanel(HT2('ledger.title'),h); if(window.__dLedger) window.__dLedger(); }
 // ---- the telephone: ring anyone in the house, or a guest online
 function phoneRing(n){ try{ for(let i=0;i<n;i++){ noiseBurst(.35,2300,30,.04,i*.9); noiseBurst(.35,2500,30,.035,i*.9+.05); } }catch{} }
-function phoneOpen(){ const fill=titleFill(); const staff=NPCS.map(x=>`<tr><td style="white-space:nowrap;padding-right:1em"><a href="#" data-pn="${x.id}">${esc(npcName(x.id))}</a></td><td class="meta">${esc(nState(NPC[x.id]))}</td></tr>`).join('');
+function phoneOpen(){ const fill=titleFill(); const staff=NPCS.filter(x=>!x.troupe).map(x=>`<tr><td style="white-space:nowrap;padding-right:1em"><a href="#" data-pn="${x.id}">${esc(npcName(x.id))}</a></td><td class="meta">${esc(nState(NPC[x.id]))}</td></tr>`).join('');
   const peers=[]; for(const [,o] of others){ if(o.p&&typeof o.p.pid==='string') peers.push(o.p); }
   const pl=peers.length?peers.map((p,i)=>`<tr><td style="white-space:nowrap;padding-right:1em"><a href="#" data-pp="${i}">${esc(str(p.n,12)||'訪客')}</a></td><td class="meta">${esc(statusOf(p))}</td></tr>`).join(''):`<tr><td class="meta">${esc(HT2('phone.none'))}</td></tr>`;
   const S=L8('phone.staff'); const body=openPanel(HT2('phone.title'),`<p class="meta">${esc(HT2('phone.note'))}</p><h4>${esc(S[0]||'')}</h4><table>${staff}</table><h4>${esc(S[1]||'')}</h4><table>${pl}</table>`);

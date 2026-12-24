@@ -342,6 +342,12 @@ const NPCS=[
   {id:'lai', look:{mod:1,top:0x2f5d8a,low:0x24364f,hair:0x14110f,crop:0x2b231f,dark:1,track:0xf0efe9,side:0xf0efe9,shoe:0xe8e8e6,sole:0x2b2d31,h:.86,w:.98,kid:1}, home:{x:0,z:2.8}, tool:'broom'},
   // from outside the house (ext): 吳玉蘭, the Chinese-medicine doctor, every other day (16e-doctor.js)
   {id:'wu', ext:1, look:{fem:1,mod:1,top:0x9a8a6e,low:0x4a4038,hair:0x2e2a28,short0:1,part:1,glasses:1,blazer:0xf1ebdf,leg:1.15,shoe:0x4a3427,h:.97}, home:{x:108,z:3.8}, tool:null},
+  // the 南管 society 竹石遏雲軒 (18m-music.js): 拍板 and the singing, 琵琶, 洞簫, 三弦, 二弦. They come when the steward sends for them
+  {id:'nga', ext:1, troupe:'pai', look:{fem:1,mod:1,top:0x7a3b3f,low:0x2a2528,hair:0x5a5450,short0:1,leg:1.12,shoe:0x2b2422,h:.95}, home:{x:108,z:3.8}, tool:null},
+  {id:'ngb', ext:1, troupe:'pipa', look:{mod:1,top:0x3a4b63,low:0x24262c,hair:0x8f8b86,crop:0x9a9691,glasses:1,shoe:0x1f1c1a,h:1.0}, home:{x:108,z:3.8}, tool:null},
+  {id:'ngc', ext:1, troupe:'xiao', look:{mod:1,top:0x3a4b63,low:0x24262c,hair:0x2a2624,crop:0x35302c,part:1,thin:1,shoe:0x1f1c1a,h:1.03}, home:{x:108,z:3.8}, tool:null},
+  {id:'ngd', ext:1, troupe:'sanxian', look:{mod:1,top:0x3a4b63,low:0x24262c,hair:0x1a1715,crop:0x24201d,wide:1,shoe:0x1f1c1a,h:1.02}, home:{x:108,z:3.8}, tool:null},
+  {id:'nge', ext:1, troupe:'erxian', look:{fem:1,mod:1,top:0x3a4b63,low:0x24262c,hair:0x1b1816,tail:1,leg:1.2,shoe:0x2b2422,h:.98}, home:{x:108,z:3.8}, tool:null},
 ];
 const NPC={};
 for(const d of NPCS){ const g=npcFigure(d.look); scene.add(g); NPC_DYN.push(g);

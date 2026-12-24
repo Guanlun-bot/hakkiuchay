@@ -98,7 +98,8 @@ const BEDS=[], STANDS=[], NPC_DYN_PRE=[];
 /* ================= 22、26 號房（第一進兩廂北間）：靠窗一座三人通舖，對面角落一座單人通舖 =================
    Wooden beds in the manner of the 1930s:
    panelled head and foot boards, turned posts, a cotton mattress, pillow and a folded quilt. */
-const STAFF_WOOD=(()=>{ const w=(c,d,l,seed)=>new THREE.MeshStandardMaterial({map:ctex(256,512,grainDraw(c,d,l,seed,{lines:120})),roughness:.55}); return {frame:w('#b0814f','88,54,26','222,182,130',137),dark:w('#8d6238','66,40,18','176,132,84',139)}; })();   // light cypress, shared with 18k-staff-rooms.js
+const STAFF_WOOD=(()=>{ const w=(c,d,l,seed)=>new THREE.MeshStandardMaterial({map:ctex(256,512,grainDraw(c,d,l,seed,{lines:120})),roughness:.55}); return {frame:w('#b0814f','88,54,26','222,182,130',137),dark:w('#8d6238','66,40,18','176,132,84',139),
+  oak:new THREE.MeshStandardMaterial({map:ctex(256,512,grainDraw('#cfae80','176,138,92','232,206,164',141,{lines:70})),roughness:.6}),front:new THREE.MeshStandardMaterial({color:0xece4d4,roughness:.7})}; })();   // oak, front: the pale set of rooms 22 and 26   // light cypress, shared with 18k-staff-rooms.js
 { const {frame,dark}=STAFF_WOOD,
     cloth=new THREE.MeshStandardMaterial({color:0xefe8da,roughness:.95}), quilt=[0x71829a,0x9c8286,0x7d8a74].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.9})),
     brass=new THREE.MeshStandardMaterial({color:0xb5945b,metalness:.8,roughness:.32});
@@ -140,15 +141,14 @@ const STAFF_WOOD=(()=>{ const w=(c,d,l,seed)=>new THREE.MeshStandardMaterial({ma
      (the steward, 貞姨), fills the corner of the partition and the back wall, beside the dressing room (18k). By day the bedding is
      folded against the shelf, at night it is spread; the middle of the room is for the table. 26 (west wing: court wall z=15.6,
      back 23.6) holds beds 0 (alone) and 1–3, 22 (east wing: 4.0, −4.0) beds 4 and 5–7; one is the mirror of the other about the axis */
-  { const D=2.25, H=.48, SH=.27, L=1.95, FW=.92;
+  { const oak=STAFF_WOOD.oak, D=2.25, H=.48, SH=.27, L=1.95, FW=.92;
     const mat=textCanvas(256,512,(c,w,h)=>{ c.fillStyle='#c0b083'; c.fillRect(0,0,w,h); for(let y=0;y<h;y+=2){ c.fillStyle=y%4?'rgba(232,222,164,.25)':'rgba(128,118,66,.28)'; c.fillRect(0,y,w,1); } c.fillStyle='#4c4636'; c.fillRect(0,0,9,h); c.fillRect(w-9,0,9,h); }), mM=new THREE.MeshStandardMaterial({map:mat,roughness:.95});
     // one platform from x0 to x1, its head against the wall at z=front, s the way into the room, a place at each of xs; its group has local +z at the wall, z=0 the wall's face
     const platform=(room,x0,x1,front,s,xs,panels,qi,at,clock,opt)=>{ const xc=(x0+x1)/2, W=x1-x0, yaw=s>0?Math.PI:0, zf=-D, g=new THREE.Group(); g.position.set(xc,0,front); g.rotation.y=yaw; scene.add(g);
-      box(W,.05,D,frame,0,H-.025,-D/2,g); box(W,.05,.03,dark,0,.025,zf+.045,g); box(W,H-.05,.02,frame,0,(H-.05)/2,zf+.06,g); box(W,.075,.05,frame,0,H-.0175,zf+.02,g);   // the panelled front, between a base and the edge board
-      for(let k=0;k<panels;k++){ const w=W/panels, x=-W/2+w*(k+.5), y0=.07, y1=H-.07, a=w-.05; for(const e of [-1,1]){ box(a,.03,.016,dark,x,e<0?y0+.015:y1-.015,zf+.045,g); box(.03,y1-y0-.06,.016,dark,x+e*(a/2-.015),(y0+y1)/2,zf+.045,g); }
-        const r=new THREE.Mesh(new THREE.TorusGeometry(.024,.004,8,20),brass); r.position.set(x,(y0+y1)/2,zf+.034); g.add(r); }
+      box(W,.05,D,oak,0,H-.025,-D/2,g); box(W,H-.1,.02,oak,0,.05+(H-.1)/2,zf+.06,g); box(W,.05,.02,oak,0,.025,zf+.09,g); box(W,.06,.04,oak,0,H-.025,zf+.02,g);   // the front: cream drawer fronts as on the cabinets, under the edge board
+      for(let k=0;k<panels;k++){ const w=W/panels, x=-W/2+w*(k+.5); box(w-.012,H-.13,.016,STAFF_WOOD.front,x,.06+(H-.13)/2,zf+.045,g); const kn=new THREE.Mesh(new THREE.CylinderGeometry(.015,.013,.022,18),oak); kn.rotation.x=Math.PI/2; kn.position.set(x,H/2,zf+.028); g.add(kn); }
       const n=Math.round(W/.918), mw=(W-.02)/n; for(let k=0;k<n;k++){ const o=new THREE.Mesh(new THREE.BoxGeometry(mw-.004,.03,D-SH-.06),mM); o.position.set(-W/2+.01+mw*(k+.5),H+.015,-SH-(D-SH-.06)/2); o.receiveShadow=true; g.add(o); }
-      box(W,.03,SH,frame,0,H+.3,-SH/2,g); box(W,.27,.02,frame,0,H+.15,-SH+.02,g); for(let k=0;k<=panels;k++) box(.025,.27,.015,dark,-W/2+.02+(W-.04)*k/panels,H+.15,-SH+.004,g);
+      box(W,.03,SH,oak,0,H+.3,-SH/2,g); box(W,.27,.02,oak,0,H+.15,-SH+.02,g); for(let k=0;k<=panels;k++) box(.025,.27,.015,oak,-W/2+.02+(W-.04)*k/panels,H+.15,-SH+.004,g);
       OB(x0,x1,Math.min(front,front+s*D),Math.max(front,front+s*D));
       const ids=[], z=front+s*(SH+.01+L/2), edge=front+s*D, Y=H+.03;
       for(const x of xs){ const b=new THREE.Group(); b.position.set(x,0,z); b.rotation.y=yaw; scene.add(b);

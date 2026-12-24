@@ -1,9 +1,9 @@
 // {% raw %}
 /* ================= 東大房與第二進東廂的房間 =================
-   東大房（正廳東邊）隔成三間：外間書房（Mac 與抄經共用一張長桌、兩張客椅），內間頭家臥房（紅眠床、床邊一張坐床），臥房裡側更衣間（拉門 ddress，一整排衣櫃）。
+   東大房（正廳東邊）隔成三間：外間書房（Mac 與抄經共用一張長桌、兩張客椅），內間頭家臥房（紅眠床、床邊一張坐床），臥房裡側更衣間（布簾門，一整排衣櫃）。
    第二進東廂：北間客房（檜木總舖）、明間起居廳、南間孝親房（兩張單人床）。
    座標：HM 是東大房室內的四邊；N、G 是二進北間、南間。隔牆在 z=0.2，東大房的側窗因此在 02-compound-lights.js 移到 z=1.3；燈的分間在 18e。
-   臥房的門 dboss、更衣間的 ddress 和過水的門一樣平常關著（GUOSHUI_DOORS）。椅、凳、蒲團、床都能坐能躺（座位種類 rmchair、rmzen、rmlie），文字在後台 npc 的 rm.*，點選說明在 texts 的 rm…。
+   臥房的門 dboss（整片木門，不透明）和過水的門一樣平常關著（GUOSHUI_DOORS）。椅、凳、蒲團、床都能坐能躺（座位種類 rmchair、rmzen、rmlie），文字在後台 npc 的 rm.*，點選說明在 texts 的 rm…。
    紅眠床的尺寸與形制參考臺史博典藏的八腳紅眠床（205×152×227、208×200×258 公分）。 */
 { const Z0=-4.0, Z1=4.0, N={x0:12.24,x1:16.88}, G={x0:22.32,x1:26.96}, HM={x0:-13.76,x1:-7.72,z0:-3.94,z1:4.34,dx:-10.87,wz:1.3};
   const m=(c,r=.6,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:r},o));
@@ -55,14 +55,6 @@
   // one house slipper, its toe toward local −z
   function slipper(x,z,ry,c=0x6d6a58){ const q=grp(x,z,ry); soft(.1,.022,.26,.01,m(0x4b3a2c,.9),0,.026,0,q); const v=new THREE.Mesh(new THREE.SphereGeometry(.052,20,10,0,Math.PI*2,0,Math.PI/2),m(c,.95,{side:THREE.DoubleSide})); v.scale.set(1,.95,1.45); v.position.set(0,.036,-.055); q.add(sh(v)); }
 
-  // a sliding door on a rail over the opening, hung on the wall's local +z side; it slides along local x (dir ±1). A low panel, fine lattice over milk glass; rests shut
-  function slideDoor(key,a,aw,ah,T2,dir){ const w=aw+.08, h=ah-.03, zd=T2/2+.05, run=aw+.06, pv=new THREE.Group(); pv.position.set(0,0,zd); a.add(pv); const pick={type:'door',key}, milk=new THREE.MeshStandardMaterial({color:0xe9e4d6,roughness:.75}), P=(...q)=>{ const o=B(...q,pv); o.userData=pick; pickables.push(o); return o; };
-    B(w+run+.02,.07,.045,teakD,dir*run/2,ah+.05,zd,a); B(w+run+.02,.012,.03,teakD,dir*run/2,.02,zd,a);
-    for(const e of [-1,1]) P(.065,h,.034,teak,e*(w/2-.0325),h/2+.03,0); for(const [y,hh] of [[.08,.1],[.78,.06],[h-.01,.08]]) P(w-.13,hh,.034,teak,0,y,0);
-    P(w-.13,.64,.014,teak,0,.44,0); P(w-.13,h-.86,.008,milk,0,(h+.77)/2,0); const gy0=.81, gy1=h-.05; for(let k=1;k<6;k++) B(.012,gy1-gy0,.024,teak,-(w-.13)/2+k*(w-.13)/6,(gy0+gy1)/2,0,pv); for(let k=1;k<5;k++) B(w-.13,.012,.024,teak,0,gy0+k*(gy1-gy0)/5,0,pv);
-    for(const f of [-1,1]) B(.03,.16,.006,m(0x231a14,.6),-dir*(w/2-.0325),1.0,f*.018,pv);
-    DOORS[key]={leaves:[{pv}],bar:null,open:false,k:0,barK:0,slide:true,pose(d){ d.barK=0; pv.position.x=dir*run*d.k; }}; DOORS[key].pose(DOORS[key]); GUOSHUI_DOORS.add(key);
-    const {x,z}=a.position, alongZ=Math.abs(Math.sin(a.rotation.y))>.5; DOOR_BLOCKS.push(alongZ?{key,x0:x-.12,x1:x+.12,z0:z-aw/2,z1:z+aw/2}:{key,x0:x-aw/2,x1:x+aw/2,z0:z-.12,z1:z+.12}); }
 
   /* ---------------- 東大房：外間書房（工作、抄經、待客）、內間頭家臥房與更衣間 ---------------- */
   // cypress floor; brick to the dado and lime above on all four walls, the openings left for the two windows and the door
@@ -76,14 +68,15 @@
     // the partition, clear of the side window: the 書房 by the 正廳, the bedroom behind it, one window each; one glazed door on the ridge line
     const pz=.2, dw=.96, dh=2.4, T2=.12; wall(xc,pz+T2/2,0,W+.1,[HM.dx-xc,dw/2+.03,0,dh+.03],HM.dx-xc); wall(xc,pz-T2/2,Math.PI,W+.1,[xc-HM.dx,dw/2+.03,0,dh+.03],xc-HM.dx);
     const q=grp(HM.dx,pz); for(const e of [-1,1]) B(.05,dh+.05,T2+.01,teakD,e*(dw/2+.025),(dh+.05)/2,0,q); B(dw+.1,.05,T2+.01,teakD,0,dh+.025,0,q); B(dw,.012,T2,teakD,0,.02,0,q);
-    addGlassDoor('dboss',HM.dx,pz,0,dw,dh,T2,{open:false,k:0});
+    addGlassDoor('dboss',HM.dx,pz,0,dw,dh,T2,{open:false,k:0,solid:true});
     GUOSHUI_DOORS.add('dboss');   // like the 過水 doors it rests shut, and shuts again behind whoever opened it
     OB(HM.x0-.1,HM.dx-dw/2,pz-T2/2,pz+T2/2); OB(HM.dx+dw/2,HM.x1+.1,pz-T2/2,pz+T2/2);
-    // 更衣間: the inner end of the bedroom behind a second wall, on the wider side of the bedroom window; a sliding door hung on the bedroom side
+    // 更衣間: the inner end of the bedroom behind a second wall, on the wider side of the bedroom window; an open doorway with a linen curtain in two halves, down to the floor
     const ax=-9.82, az=-1.64, aw=.86, ah=2.2, z0=HM.z0, z1=pz-T2/2, L2=z1-z0, zm=(z0+z1)/2, roof=x=>3.42+RISE*3.23/5.62*Math.max(0,1-Math.abs(x-HM.dx)/3.23)**1.26;
     wall(ax+T2/2,zm,Math.PI/2,L2,[zm-az,aw/2+.03,0,ah+.03],undefined,roof(ax+T2/2)); wall(ax-T2/2,zm,-Math.PI/2,L2,[az-zm,aw/2+.03,0,ah+.03],undefined,roof(ax-T2/2));
     const a=grp(ax,az,Math.PI/2); for(const e of [-1,1]) B(.05,ah+.05,T2+.03,teakD,e*(aw/2+.025),(ah+.05)/2,0,a); B(aw+.1,.05,T2+.03,teakD,0,ah+.025,0,a); B(aw,.012,T2,teakD,0,.02,0,a);
-    slideDoor('ddress',grp(ax,az,-Math.PI/2),aw,ah,T2,1);
+    const rod=C(.011,.011,aw,teakD,0,ah-.03,0,a,10); rod.rotation.z=Math.PI/2; const cl=m(0x6f7a68,.97,{side:THREE.DoubleSide}), pv=[-1,1].map(e=>{ const p=new THREE.Group(); p.position.set(e*(aw/4-.008),ah-.025,e*.008); a.add(p); ZL_DYN.push(p); hang(p,0,0,aw/2+.03,.08-(ah-.025),0,cl,4); return p; });
+    let sway=0; ZL_ANIM.push(dt=>{ const d=Math.hypot(ME.x-ax,ME.z-az); if(d>7) return; const k=Math.max(0,1-d/.9); sway+=dt*(1.1+k*4); pv.forEach((p,i)=>{ p.rotation.x=Math.sin(sway+i*1.2)*(.008+.16*k); }); });   // it stirs a little, and more when someone goes through
     OB(ax-T2/2,ax+T2/2,z0-.1,az-aw/2); OB(ax-T2/2,ax+T2/2,az+aw/2,z1+.1); }
   // inside it: one built-in run along the inner wall, three equal bays of one height and one depth: doors, long gowns, shelves over drawers
   { const W=4.02, D=.55, h=2.1, x=HM.x1-.02-D/2, z=(HM.z0+.14)/2, g=grp(x,z,-Math.PI/2), R=rnd(91), b=W/3; B(W,.03,D,teak,0,h-.015,0,g); B(W+.03,.04,D+.03,teakD,0,h+.02,.01,g); B(W,.08,D-.03,teakD,0,.04,0,g); B(W,.02,D,teak,0,.09,0,g); B(W,h-.1,.015,teak,0,h/2+.04,-D/2+.01,g); for(let k=0;k<4;k++) B(.03,h-.08,D,teak,-W/2+.015+k*(W-.03)/3,h/2+.03,0,g);
@@ -98,17 +91,13 @@
     L([[0,.11],[.07,.11],[.085,.1],[.09,.015],[.17,.006],[.172,0],[.09,0]],m(0xb9a273,.95,{side:THREE.DoubleSide}),xm-w2*.24,1.63,.03,g); B(.32,.16,.26,m(0x6b4630,.75),xm+w2*.24,1.71,0,g); OB(x-D/2,x+D/2,z-W/2,z+W/2); }
   // a full-length mirror on the end wall, a low bench on the other side, a plain mat between
   { const g=grp(-9.05,HM.z0); B(.66,1.72,.03,teakD,0,1.14,.02,g); B(.58,1.64,.008,m(0xa3adab,.16,{metalness:.25}),0,1.14,.037,g); const t=grp(-9.58,-2.92,Math.PI/2); B(.9,.035,.32,teak,0,.42,0,t); soft(.86,.04,.3,.018,sage,0,.455,0,t); for(const sx of [-1,1]) B(.035,.4,.28,teakD,sx*.38,.2,0,t); OB(-9.76,-9.42,-3.37,-2.47); B(.8,.012,1.9,m(0x6f6a56,1),-8.95,.022,-1.9); }
-  // 坐床: a low wide seat for sitting cross-legged, against the wall beside the bed: a rush-covered top, a low rail behind, one square cushion with the round 蒲團 on it, a small stand for the censer
+  // 坐床: a low wide seat for sitting cross-legged, against the wall beside the bed: a rush-covered top, a low rail behind, one square cushion with the round 蒲團 on it
   { const W=1.3, D=1.0, h=.36, x=HM.x0+.03+D/2, z=-.78, g=grp(x,z,Math.PI/2); B(W,.06,D,teak,0,h-.03,0,g); for(const sx of [-1,1]) for(const sz of [-1,1]) B(.07,h-.06,.07,teakD,sx*(W/2-.05),(h-.06)/2,sz*(D/2-.05),g); for(const sz of [-1,1]) B(W-.14,.05,.03,teakD,0,.13,sz*(D/2-.05),g);
     const t=ctex(256,256,(c,w,hh)=>{ c.fillStyle='#b9a878'; c.fillRect(0,0,w,hh); for(let y=0;y<hh;y+=4){ c.fillStyle=y%8?'rgba(232,220,168,.3)':'rgba(110,92,52,.28)'; c.fillRect(0,y,w,2); } }); B(W-.08,.012,D-.08,new THREE.MeshStandardMaterial({map:t,roughness:.95}),0,h+.004,0,g);
     B(W-.04,.04,.035,teak,0,h+.3,-D/2+.03,g); for(let k=0;k<9;k++) B(.022,.3,.018,teak,-(W-.1)/2+k*(W-.1)/8,h+.15,-D/2+.03,g);
     soft(.72,.05,.72,.02,m(0x4a3024,.95),0,h+.036,.05,g); L([[0,0],[.15,0],[.175,.012],[.188,.04],[.19,.07],[.184,.1],[.165,.125],[.12,.14],[0,.145]],m(0x553526,.9),0,h+.058,-.1,g);
-    B(.2,.02,.26,teakD,W/2-.15,h+.09,.25,g); for(const sz of [-1,1]) B(.18,.075,.018,teakD,W/2-.15,h+.045,.25+sz*.1,g); L([[0,0],[.035,0],[.05,.015],[.055,.045],[.05,.06],[.045,.058],[.045,.04],[0,.035]],m(0x9fb2a4,.25,{side:THREE.DoubleSide}),W/2-.15,h+.1,.25,g);
     // a wool throw left over the rail at the end he does not sit
     throwOver(g,-W/2+.33,h,-D/2+.03,[[.27,.022],[.17,.03],[.1,.075],[.07,.22],[.045,.31],[.012,.327],[-.018,.31],[-.03,.2],[-.034,.06]],.5,3,m(0xa8613f,.98,{side:THREE.DoubleSide}));
-    // a stick of incense in the censer, its thread of smoke rising and thinning out
-    { C(.0016,.0016,.11,m(0x7a4a30,.9),W/2-.15,h+.2,.25,g,6); const tip=new THREE.Vector3(W/2-.15,h+.257,.25); g.updateMatrixWorld(); g.localToWorld(tip); const S=[]; for(let k=0;k<7;k++){ const o=new THREE.Sprite(steamMatBase.clone()); o.material.opacity=0; scene.add(o); ZL_DYN.push(o); S.push(o); }
-      ZL_ANIM.push(()=>{ if(Math.abs(ME.x-tip.x)>9||Math.abs(ME.z-tip.z)>9) return; const t=performance.now()/1000; S.forEach((o,k)=>{ const q=(t*.13+k/7)%1; o.position.set(tip.x+Math.sin(t*.9+q*5)*.05*q,tip.y+q*.75,tip.z+Math.cos(t*.7+q*4)*.04*q); o.scale.set(.03+.11*q,.09+.16*q,1); o.material.opacity=.34*Math.min(1,q*8)*(1-q); }); }); }
     OB(x-D/2,x+D/2,z-W/2,z+W/2); }
   // 紅眠床：八柱、頂棚、三面遮風、床楣，床前一座腳踏。The carving is drawn, kept to a plain key-fret so it stays quiet.
   { const W=2.06, D=1.55, H=2.36, bx=HM.x0+.05+D/2, bz=-2.86, g=grp(bx,bz,Math.PI/2), BY=.5, ix=W/2-.44;

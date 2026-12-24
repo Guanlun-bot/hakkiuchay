@@ -7,15 +7,15 @@
    at the end; a work table in the middle;
    against the front wall a cupboard for the bowls and a lidded rice jar under the window; terrazzo underfoot; an indigo
    curtain in the door to the 明間.
-   明間 (x 36.62–41.78): the big round table with a turntable and twelve stools in the back half; a small one with eight more is
+   明間 (x 36.62–41.78): the big round table with a turntable and twelve stools in the back half; a small one with six more is
    brought out in the front half when there are guests; a painting of cabbage and radish on the back wall; a low food cupboard and a tea cabinet under the
    two front windows; a terrazzo wash basin with folded towels and a menu board by the kitchen door; a wall clock on the
    other partition; a bamboo lamp over the table.
    Meals follow Taipei time, so every visitor sees the same thing at the same moment: 鴻師 cooks for forty minutes,
    carries the dishes in, calls everyone, and they eat for twenty minutes; then he washes up. Menu and words: back office. */
-// the tables: r the top, R the ring of stools, n how many, ring how far from the middle the dishes stand, lift the turntable
+// the tables: r the top, R the ring of stools, n how many, turn the ring's turn (nobody sits with their back square to the front door), ring how far from the middle the dishes stand, lift the turntable
 const DINE={x:39.2,z:-2.28,top:.77,bh:.46,out:false};
-DINE.tables=[{x:DINE.x,z:DINE.z,r:.95,R:1.35,n:12,ring:.5,lift:.034},{x:DINE.x,z:1.6,r:.72,R:1.1,n:8,ring:.37,lift:0}];   // the big one; the small one for guests
+DINE.tables=[{x:DINE.x,z:DINE.z,r:.95,R:1.35,n:12,ring:.5,lift:.034},{x:DINE.x,z:1.3,r:.72,R:1.1,n:6,turn:Math.PI/6,ring:.37,lift:0}];   // the big one; the small one for guests
 DINE.pick=m=>{ const f=m.raycast; m.raycast=function(r,h){ if(DINE.out) f.call(this,r,h); }; return m; };   // cannot be clicked while it is put away
 const KIT={x0:41.92,x1:46.56,z0:-4.0,z1:4.0, run:{x0:45.94,z0:-3.58,z1:2.66}, tall:{z0:2.7,z1:3.98}};
 const MEAL_DYN=[], KGAS=[], KTAP={taps:[]}, KWOK={g:new THREE.Group(),r:.21,h:.1}, KFIRE={on:false,fl:[]}, KNOOD={on:false,bub:[]}, KBASIN={on:false}, WC={doors:[],seats:[],slides:[],spout:{on:false},incense:[],vases:[],mirror:null}, BATH={seats:[],sseats:[],wseats:[],steam:[],glows:[],lights:[],tubC:null,door:null,sdoor:null,shower:null,water:null,pour:null,mist:null,tray:null,wash:false}; var KITCHEN_STRIP=null; const NOODLE_STEAM={at:null,s:[]};
@@ -325,7 +325,7 @@ for(const sp of (NPCP.steam||[])) sp.material.map=SOFT_TEX;
 
   // ------------------------------------------------------------ 明間
   // the big round table with its turntable and twelve stools, the one at the back (facing the door) kept for the master; and the small
-  // one with eight, brought out only for guests (DINE.out: 16-talk.js), so nothing of it is merged into the house
+  // one with six, brought out only for guests (DINE.out: 16-talk.js), so nothing of it is merged into the house
   DINE.seats=[]; DINE.shades=[]; DINE.bulbs=[]; DINE.lamps=[];
   for(const [ti,t] of DINE.tables.entries()){ const tag={type:'dtable'}, g=ti?DINE.extra=new THREE.Group():scene, Y=DINE.top, add=m=>{ if(ti) return m; m.castShadow=m.receiveShadow=true; pickables.push(m); return m; };
     const cy=(r0,r1,h,m,x,y,z,seg=16)=>{ const o=new THREE.Mesh(new THREE.CylinderGeometry(r0,r1,h,seg),m); o.position.set(x,y,z); o.castShadow=true; g.add(o); return o; };
@@ -338,7 +338,7 @@ for(const sp of (NPCP.steam||[])) sp.material.map=SOFT_TEX;
     if(t.lift){ cy(.16,.16,.012,woodDk,t.x,Y+.006,t.z,32); add(cy(.69,.69,t.lift-.012,wood,t.x,Y+.012+(t.lift-.012)/2,t.z,56)).userData=tag; }
     const lr=t.r-(t.r>.9?.3:.14); for(let k=0;k<4;k++){ const a=Math.PI/4+k*Math.PI/2; bx(.065,Y-.06,.065,woodDk,t.x+Math.cos(a)*lr,(Y-.06)/2,t.z+Math.sin(a)*lr); } hoop(lr-.02,.018,t.x,.2,t.z);
     { const q=t.r*.8; block(t.x-q,t.x+q,t.z-q,t.z+q); }
-    for(let k=0;k<t.n;k++){ const a=k/t.n*Math.PI*2-Math.PI/2, ca=Math.cos(a), sa=Math.sin(a), x=t.x+ca*t.R, z=t.z+sa*t.R, yaw=Math.atan2(-(t.x-x),-(t.z-z)), host=!ti&&!k, si=addSeat(x,z,yaw,'dine',host?NT('dine.host'):NT('dine.title')), S=SEATS[si];
+    for(let k=0;k<t.n;k++){ const a=k/t.n*Math.PI*2-Math.PI/2+(t.turn||0), ca=Math.cos(a), sa=Math.sin(a), x=t.x+ca*t.R, z=t.z+sa*t.R, yaw=Math.atan2(-(t.x-x),-(t.z-z)), host=!ti&&!k, si=addSeat(x,z,yaw,'dine',host?NT('dine.host'):NT('dine.title')), S=SEATS[si];
       // stepping in and out: from outside the ring; for the three with their backs to the wall, from the open side nearer them
       S.ap=!ti&&sa<-.8?{x:t.x+(ca<=.01?-1.72:1.72),z:-3.35}:{x:x+ca*.6,z:z+sa*.6}; if(ti) Object.defineProperty(S,'off',{get:()=>!DINE.out});
       DINE.seats.push({si,host,x,z,yaw,t});

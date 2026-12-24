@@ -268,7 +268,7 @@ function nameTex(name,status,color){ const w=Math.round(512), h=Math.round(150);
 /* ---------------- navigation ---------------- */
 const ME={x:-4.9,z:courtAxis,yaw:-Math.PI/2,pitch:-0.04,seat:-1,eye:1.6,path:[],faceTo:null,afterArrive:null,av:null};
 let MY_WAY=false;   // true while my own path is looked for: round the chairs as well (20a)
-function walkable(x,z){ if(window.__caveWalk){ const c=window.__caveWalk(x,z); if(c!==undefined) return c; }
+function walkable(x,z){ 
   const inRoom = x>-7.25*roomWidthScale && x<7.2*roomWidthScale && z>-3.25 && z<3.94;
   const axisZ=z-courtAxis;
   const inYard = Math.abs(x)<5.25 && Math.abs(axisZ)<5.25;
@@ -327,7 +327,7 @@ function gridPath(a,b){ const h=.15, pad=8, x0=Math.min(a.x,b.x)-pad, z0=Math.mi
   return out; }
 function exitPts(z){ const back=[{x:15.0,z:courtAxis},{x:12.7,z:courtAxis}];
   return z==='F'?[...back,doorPoint('E',6.6),doorPoint('E',4.8)]:z==='C'?[]:[doorPoint(z,6.6),doorPoint(z,4.8)]; }
-function route(a,b){ if(window.__stnRoute){ const sr=window.__stnRoute(a,b); if(sr) return sr; } const LO=window.__landOut;
+function route(a,b){ const LO=window.__landOut;
   if(LO&&(LO(a)||LO(b))){ const gate={x:52.6,z:courtAxis}, out={x:54.4,z:courtAxis};
     if(LO(a)&&LO(b)) return window.__landRoute(a,b);
     if(LO(b)) return route(a,gate).concat([out]).concat(window.__landRoute(out,b));
@@ -442,7 +442,7 @@ canvas.addEventListener('wheel',e=>{
     else if(e.deltaY>0&&targetFov<baseFov) targetFov=Math.min(baseFov,targetFov+step);
   }
 },{passive:false});
-const ACTION_TYPES=new Set(['kissa','cave','phone','ledger','abacus','dbell','mango','cooler','popcorn','lddrop','ldbundle','gramo','snackdish','blind','alarm','sampan','jetty','cinescreen','cinefridge','cineswitch','npc','seat','door','modern','gongfu','gffan','irori','tin','fire','floorlamp','vivlamp','shelf','case','post','cab','dtable','dmenu','kgas','ktap','kpantry','kfire','knood','kbasin','wcdoor','wcseat','wcspout','wcslide','wcuri','bathlatch','bathshower','bathwash','bathdoor','bathsdoor','clsboard','clslaptop','clsproj','clsscreen']);
+const ACTION_TYPES=new Set(['kissa','phone','ledger','abacus','dbell','cooler','popcorn','lddrop','ldbundle','gramo','snackdish','blind','alarm','cinescreen','cinefridge','cineswitch','npc','seat','door','modern','gongfu','gffan','irori','tin','fire','floorlamp','vivlamp','shelf','case','post','cab','dtable','dmenu','kgas','ktap','kpantry','kfire','knood','kbasin','wcdoor','wcseat','wcspout','wcslide','wcuri','bathlatch','bathshower','bathwash','bathdoor','bathsdoor','clsboard','clslaptop','clsproj','clsscreen']);
 function act(h){ const u=h.object.userData; if(!ACTION_TYPES.has(u.type)&&VRT[u.type]&&String(VRT[u.type].body||'').trim()){ showText(VRT[u.type].title||'',vrParas(VRT[u.type].body)); if(window.__dThing) window.__dThing(u.type); return; } switch(u.type){
   case 'floor': break;
   case 'npc': npcTalk(u.id); break;
@@ -457,16 +457,12 @@ function act(h){ const u=h.object.userData; if(!ACTION_TYPES.has(u.type)&&VRT[u.
   case 'kgas': case 'ktap': case 'kpantry': case 'kfire': case 'knood': case 'kbasin': case 'wcdoor': case 'wcseat': case 'wcspout': case 'wcslide': case 'wcuri': case 'bathlatch': case 'bathshower': case 'bathwash': case 'bathdoor': case 'bathsdoor': if(window.__kitchenAct) window.__kitchenAct(u); break;
   case 'clsboard': case 'clslaptop': case 'clsproj': case 'clsscreen': if(window.__clsAct) window.__clsAct(u); break;
   case 'blind': window.__blindAct?.(u); break;
-  case 'sampan': window.__boatAct?.(u); break;
-  case 'cave': window.__caveAct?.(u); break;
   case 'snackdish': window.__snackAct?.(u); break;
   case 'gramo': window.__gramoAct?.(u); break;
   case 'kissa': window.__kissaAct?.(u,h); break;
   case 'fotang': window.__fotangAct?.(u,h); break;
-  case 'jetty': toast(NT('boat.jetty'),5000); break;
   case 'alarm': toast(String(NT('alarm.msg')).replace('{now}',hhmm(taipeiNow().min)).replace('{wake}',hhmm(DAY.wake)),4000); break;
   case 'cinescreen': case 'cinefridge': case 'cineswitch': if(window.__cineAct) window.__cineAct(u); break;
-  case 'mango': window.__mangoAct&&window.__mangoAct(u); break;
   case 'cooler': case 'popcorn': window.__coolerAct&&window.__coolerAct(u); break;
   case 'phone': case 'ledger': case 'abacus': case 'dbell': window.__zhangAct&&window.__zhangAct(u); break;
   case 'lddrop': case 'ldbundle': if(!(window.__laundAct&&window.__laundAct(u))&&VRT[u.type]) showText(VRT[u.type].title||'',vrParas(VRT[u.type].body)); break;

@@ -168,6 +168,6 @@ function handsOf(n,o,w,go,talking,posed){ const now=performance.now(); if(n.lant
     else if(talking&&!posed) talkHands(n,w,say,handsTool(n));
     else if(n.pose&&NHAND_POSE[n.pose]) { if(n.pose==='dsit'&&NHAND_ACT[n.act]&&n.act!=='idle'&&n.act!=='load') NHAND_ACT[n.act](n,w,o); else NHAND_POSE[n.pose](n,w); }
     else if(go<.25){ if(n.act==='chat') talkHands(n,w,Math.sin(w*.7+(n.ioff||0))>-.2); else if(NHAND_ACT[n.act]) NHAND_ACT[n.act](n,w,o); else if(n.scene&&say&&!posed) talkHands(n,w,true); else if(n.scene&&!posed) talkHands(n,w,false); else if(n._behind) handsBehind(n); else if(n._clasp) handsClasp(n);
-      n._ladle=n.act==='cook'||n.act==='stir'||n.act==='noodle'; } }
+      n._ladle=n.act==='cook'||n.act==='stir'||n.act==='pot'; } }
   if(n.sticks&&n.sticks.visible!==!!n._sticks) n.sticks.visible=!!n._sticks; if(n.cup&&n.cup.visible!==!!n._cup) n.cup.visible=!!n._cup; if(n.ladle&&n.ladle.visible!==!!n._ladle) n.ladle.visible=!!n._ladle; }
 // {% endraw %}

@@ -351,7 +351,7 @@ function standUp(){ if(ME.seat<0) return; const s=SEATS[ME.seat]; ME.seat=-1; co
 function goTo(x,z,{faceTo=null,after=null}={}){ if(ME.seat>=0) standUp(); if(!walkable(x,z)){ // nudge toward nearest walkable
     let best=null; for(let r=0.2;r<1.6&&!best;r+=0.2) for(let a=0;a<6.28;a+=0.4){ const xx=x+Math.cos(a)*r, zz=z+Math.sin(a)*r; if(walkable(xx,zz)){best={x:xx,z:zz};break;} } if(!best) return; x=best.x; z=best.z; }
   MY_WAY=true; try{ ME.path=route({x:ME.x,z:ME.z},{x,z}); } finally{ MY_WAY=false; } ME.faceTo=faceTo; ME.afterArrive=after; }
-function sit(si){ const s=SEATS[si]; if(occupied(si)&&!(window.__npcYield&&window.__npcYield(si))){ toast('這個位子有人坐了'); return; }
+function sit(si){ const s=SEATS[si]; if(s.off) return; if(occupied(si)&&!(window.__npcYield&&window.__npcYield(si))){ toast('這個位子有人坐了'); return; }
   const approach=seatApproach(s);
   goTo(approach.x,approach.z,{after:()=>{ ME.seat=si; const P=seatPlace(s); ME.x=P.x; ME.z=P.z; ME.yaw=s.yaw; ME.pitch=SEAT_KIND[s.kind].pitch; setTimerButtons(s.kind); $('#timer').classList.remove('hide'); updateTimerUI(); pushPresence();
     toast(SEAT_KIND[s.kind].hello); }}); }
@@ -570,7 +570,7 @@ function postItems(cat){ return postsBy(cat).map(([p,i])=>`<li data-p="${i}"><di
 function showCab(ci){ const c=CAB[ci]; const body=openPanel(c.name,`<ul class="list">${postItems(c.cat)}</ul>`); body.querySelector('.list').onclick=e=>{ const li=e.target.closest('li[data-p]'); if(li) openReader(+li.dataset.p); }; }
 function showPosts(){ const body=openPanel('學鳩齋文章',CAB.map(c=>`<div class="sec" style="border-color:${c.col}">${c.name}</div><ul class="list">${postItems(c.cat)}</ul>`).join('')+`<p class="meta" style="margin-top:14px">櫃子在書齋東牆。文章來自學鳩齋網站，網站更新後重新產生這一頁就會同步。</p>`);
   body.onclick=e=>{ const li=e.target.closest('li[data-p]'); if(li) openReader(+li.dataset.p); }; }
-function showSeats(){ const rows=SEATS.map((s,i)=>{ const who=occupant(i); return `<li data-s="${i}"><div class="bt">${esc(seatLabel(i))}</div><div class="ba">${who?esc(who)+' 坐著':'空位'}</div></li>`; }).join('');
+function showSeats(){ const rows=SEATS.map((s,i)=>{ if(s.off) return ''; const who=occupant(i); return `<li data-s="${i}"><div class="bt">${esc(seatLabel(i))}</div><div class="ba">${who?esc(who)+' 坐著':'空位'}</div></li>`; }).join('');
   const body=openPanel('找位子',`<p class="meta">坐下後可以開始 25 分鐘專注計時，在齋裡的人會看到彼此在專注還是休息。</p><ul class="list">${rows}</ul>`); body.querySelector('.list').onclick=e=>{ const li=e.target.closest('li[data-s]'); if(li){ sit(+li.dataset.s); } }; }
 $('#bBooks').onclick=showSearch; $('#bPosts').onclick=showPosts; $('#bSeat').onclick=showSeats;
 $('#bName').onclick=()=>{ if(window.__openGate){ window.__openGate(); return; } const body=openPanel('改名',`<input class="srch" maxlength="12" value="${esc(myName)}"><button class="btn pri">好</button>`); const inp=body.querySelector('input'); body.querySelector('button').onclick=()=>{ myName=(inp.value.trim()||'訪客').slice(0,12); LS.set('hk-name',myName); pushPresence(); renderPeople(); closePanel(); }; };

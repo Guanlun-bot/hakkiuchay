@@ -62,7 +62,7 @@ function untilMorning(){ const m=taipeiNow().min, w=DAY0.wake+120; const left=(m
 { const base=menuOf; menuOf=(dow,k)=>{ const T=taipeiNow(), o=HOUSE.movr[T.day+k]; return o&&T.dow===dow?o:base(dow,k); }; }
 
 /* ---- 許總管 comes to you ---- */
-let bOpen=false, bTab=0, bClosedAt=0;
+let bOpen=false, bClosedAt=0;
 function xuCome(){ const n=NPC.xu; if(!n||!n.g.visible) return; if(n.look){ toast(HT2('h.bath'),3000); return; } if(n.lead) return;
   if(Math.hypot(n.x-ME.x,n.z-ME.z)<2.6&&!n.lie){ npcFace(n,ME); n.butler=Date.now(); n.errand=true; n.busyUntil=Infinity; return; }
   leaveSpot(n); n.errand=true; n.task=null; n.next=null; n.carry=null; n.butler=Date.now(); n.saidCome=false; xuGo(); }
@@ -72,13 +72,13 @@ setInterval(()=>{ const n=NPC.xu; if(!n||!n.butler||n.lead) return; const d=Math
   if(d>3.2&&(!n.bT||Math.hypot(n.bT.x-ME.x,n.bT.z-ME.z)>2.2)) xuGo(); else if(d<=3.2&&n.act!=='walk') npcFace(n,ME); },900);
 
 /* ---- the panel ---- */
-const TABS=['today','staff','lead','food','house','plan'], GUEST_TABS=['today','lead','food','plan'];   // bTab: the place in TABS; 'light' (18f) is pushed on at the end and has no tab of its own
+// One short list to start from; every line shows how things stand and opens a page that does one thing (at most three deep).
+// BNAV: the pages opened so far, [page, argument, scroll]; PANES[page](pane, boss, argument) fills one. BOSS_PG are the master's only.
+let BNAV=[['home']]; const BOSS_PG=new Set(['light','room','lamps','ltdef','doors','staff','who','chores','fun','night','cine']);
 { const st=document.createElement('style'); st.textContent=`#panel:has(#bpane){width:min(460px,100vw)}
 #panel:has(#bpane) .ph{border-bottom:0;padding:18px 24px 6px}#panel:has(#bpane) .ph h2{font-size:21px;letter-spacing:.12em}#panel:has(#bpane) .pb{padding:0 24px 36px}
-.btabs{display:flex;position:sticky;top:0;z-index:2;background:var(--paper);border-bottom:1px solid var(--rule);margin:0 -24px;padding:0 16px}
-.btabs button{flex:1;font:15px var(--f);letter-spacing:.06em;padding:10px 0 9px;background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;color:var(--ink-soft);cursor:pointer;white-space:nowrap}
-.btabs button:hover{color:var(--ink)}.btabs button.on{color:var(--ink);font-weight:600;border-color:var(--seal)}
-.bp{padding-top:20px;font-size:15px;line-height:1.7}.bp>div:first-child>h4:first-child,.bp>h4:first-child{margin-top:0}
+#pback{display:none;border:0;background:none;font:26px/1 var(--f);color:var(--ink-soft);cursor:pointer;padding:0 10px 4px 0;margin-left:-4px}#panel:has(#bpane[data-deep]) #pback{display:block}
+.bp{padding-top:12px;font-size:15px;line-height:1.7}.bp>div:first-child>h4:first-child,.bp>h4:first-child{margin-top:0}
 .bp h4{display:flex;align-items:center;gap:12px;font-size:15px;font-weight:600;letter-spacing:.08em;margin:28px 0 10px}.bp h4::after{content:"";flex:1;height:1px;background:var(--rule)}
 .bp p{margin:4px 0}.bp .meta{font-size:13.5px;color:var(--ink-soft)}
 .bp a{color:inherit;text-decoration:underline;text-decoration-color:var(--rule);text-underline-offset:4px}.bp a:hover{text-decoration-color:var(--seal)}
@@ -87,38 +87,41 @@ const TABS=['today','staff','lead','food','house','plan'], GUEST_TABS=['today','
 .bp button.b,.bp .bl button{padding:7px 10px;background:var(--card);border:1px solid var(--rule);border-radius:3px;text-align:center;transition:background .15s,border-color .15s}
 .bp button.b:hover,.bp .bl button:hover{border-color:var(--ink-soft);background:#fffdf8}
 .bp button.t{padding:2px 0;background:none;border:0;border-bottom:1px solid var(--rule);font-size:14px}.bp button.t:hover{border-color:var(--seal)}
-.bp :is(button,a,summary,input,select,textarea):focus-visible,.btabs button:focus-visible{outline:2px solid var(--seal);outline-offset:2px}
+.bp :is(button,a,summary,input,select,textarea):focus-visible,#pback:focus-visible{outline:2px solid var(--seal);outline-offset:2px}
 .bp .br{display:flex;align-items:baseline;gap:12px;padding:10px 0;border-bottom:1px solid var(--rule)}.bp .br:last-child,.bp .br:has(+.fs){border-bottom:0}
 .bp .br>b{font-weight:600;flex:none;width:5.1em}.bp .br>span{flex:1;min-width:0}.bp .br>i{font-style:normal;display:flex;gap:14px;flex:none}
 .bp .cal{display:flex;gap:20px;align-items:center;margin-bottom:18px}
 .bp .leaf{flex:none;width:118px;text-align:center;background:var(--card);border:1px solid var(--rule);border-radius:3px;overflow:hidden;line-height:1.3}
 .bp .leaf>span{display:block;font-size:14px;letter-spacing:.1em;padding:4px 0;background:var(--day);color:#fffdf8}.bp .leaf>strong{display:block;font-size:58px;line-height:1.15;font-weight:600;color:var(--day);font-variant-numeric:lining-nums}.bp .leaf>em{display:block;font-style:normal;font-size:14px;padding:0 0 8px}
 .bp .cal>div:last-child{flex:1;display:flex;flex-direction:column;justify-content:center}.bp .cal .tm{font-size:25px;line-height:1.3;font-weight:600;font-variant-numeric:tabular-nums}.bp .cal .tm span{font-size:15px;font-weight:400;margin-left:.7em}
-.bp .who{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--rule)}.bp .who:last-of-type{border-bottom:0}
+.bp .nv{display:flex;align-items:center;border-bottom:1px solid var(--rule)}.bp .nv:last-child{border-bottom:0}.bp .nv>button.go{flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:12px 0;background:none;border:0;text-align:left;font-size:15.5px}
+.bp .nv .go b{font-weight:500;flex:none}.bp .nv .go span.v{flex:1;min-width:0;text-align:right;color:var(--ink-soft);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bp .nv .go::after{content:"›";color:var(--ink-soft);font-size:20px;line-height:1}.bp .nv.act .go::after{display:none}.bp .nv .go:hover b{color:var(--seal)}
+.bp .grp{margin-top:26px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}.bp h4+.grp,.bp>.grp:first-child{margin-top:0}.bp>.grp:first-child{border-top:0}.bp h4:has(+.grp){margin-bottom:6px}.bp h4:has(+.grp)::after{display:none}.bp .bl:has(>:only-child){grid-template-columns:1fr}.bp .grp+.meta{margin-top:8px}.bp .grp .br{align-items:center}.bp .grp .br:has(.sg,.sw)>b{width:auto}.bp .grp .br>.sg:first-child{flex:1}.bp .sg:first-child button{flex:1}.bp .grp .br>b{font-weight:500;font-size:15.5px}
+.bp .sg{display:flex;border:1px solid var(--rule);border-radius:4px;overflow:hidden;margin-left:auto}.bp .sg button{padding:5px 14px;border:0;border-left:1px solid var(--rule);background:var(--card);font-size:14px}.bp .sg button:first-child{border-left:0}.bp .sg button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.bp .sw{appearance:none;flex:none;width:42px;height:24px;margin:0 0 0 14px;border-radius:12px;background:var(--rule);position:relative;cursor:pointer;transition:background .15s}.bp .sw::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fffdf8;transition:left .15s}.bp .sw:checked{background:var(--seal)}.bp .sw:checked::after{left:21px}
+.bp .nv.long .go b{flex:1;font-weight:400;line-height:1.5}.bp .nv.long .v{display:none}
 .bp .st{flex:none;width:34px;height:34px;border-radius:50%;background:var(--c);color:#fffdf8;font-size:17px;line-height:33px;text-align:center}
-.bp .who>div{flex:1;min-width:0;line-height:1.45}.bp .who>div b{display:block;font-weight:600}.bp .who>i{font-style:normal;display:flex;gap:16px}
-.bp .more{margin:0 0 10px 46px;padding:2px 0 8px}.bp .pl{columns:2;column-gap:12px;font-size:14.5px}.bp .pl>span{display:block;break-inside:avoid;font-variant-numeric:tabular-nums}
-.bp .jin{display:flex;gap:14px;padding:14px 0;border-top:1px solid var(--rule)}.bp .jin>b{flex:none;writing-mode:vertical-rl;font-weight:600;letter-spacing:.14em;line-height:1.4}.bp .jin .bl{flex:1;margin:0;align-content:start}
-.bp .jin .bl button{padding:7px 2px}
-.bp .menu{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.bp .ml{background:var(--card);border:1px solid var(--rule);border-radius:3px;padding:10px 12px 12px;min-width:0}.bp .ml.nx{border-color:var(--seal)}
-.bp .ml header{display:flex;align-items:baseline;gap:8px;margin-bottom:8px}.bp .ml header b{font-weight:600}.bp .ml header span{flex:1;font-size:13.5px;color:var(--ink-soft)}
-.bp .ml ul{list-style:none;margin:0;padding:0 0 2px;height:6.9em;writing-mode:vertical-rl;overflow-x:auto;overflow-y:hidden;font-size:14.5px;line-height:1.62;letter-spacing:.06em}.bp .ml.ps{opacity:.7}
+.bp .pl{columns:2;column-gap:12px;font-size:14.5px}.bp .pl>span{display:block;break-inside:avoid;font-variant-numeric:tabular-nums}
+.bp .ml{background:var(--card);border:1px solid var(--rule);border-radius:3px;padding:10px 12px 12px;min-width:0}
+.bp .ml ul{list-style:none;margin:0;padding:0 0 2px;height:6.9em;writing-mode:vertical-rl;overflow-x:auto;overflow-y:hidden;font-size:14.5px;line-height:1.62;letter-spacing:.06em}
 .bp details{border-top:1px solid var(--rule)}.bp details:last-of-type{border-bottom:1px solid var(--rule)}.bp .fs,.bp div+details{margin-top:26px}
 .bp summary{cursor:pointer;padding:11px 0;font-weight:600;letter-spacing:.08em;list-style:none;display:flex;justify-content:space-between}.bp summary::-webkit-details-marker{display:none}
 .bp summary::after{content:"＋";color:var(--ink-soft);font-weight:400}.bp details[open]>summary::after{content:"－"}.bp details>div{padding:0 0 14px}.bp details h4:first-child{margin-top:4px}
-.bp table{border-collapse:collapse;width:100%}.bp td{padding:3px 14px 3px 0;vertical-align:top;line-height:1.6;font-size:14.5px}.bp td:first-child{white-space:nowrap;font-variant-numeric:tabular-nums}
+.bp table{border-collapse:collapse;width:100%}.bp td{padding:3px 14px 3px 0;vertical-align:top;line-height:1.6;font-size:14.5px}.bp td:first-child{width:7em;white-space:nowrap;font-variant-numeric:tabular-nums}
 .bp input:not([type=range]):not([type=checkbox]),.bp select,.bp textarea{font:14.5px var(--f);padding:6px 8px;border:1px solid var(--rule);border-radius:3px;background:var(--card);color:var(--ink);max-width:100%;box-sizing:border-box}.bp textarea{width:100%}.bp :is(input,select){accent-color:var(--seal)}
 .bp .bf{display:flex;gap:8px;margin:8px 0;align-items:stretch}.bp .bf .g{flex:1;min-width:0}`; document.head.append(st); }
-function openButler(tab){ const boss=isBoss(), tabs=boss?TABS:GUEST_TABS; if(tab!=null&&tabs.includes(tab)) bTab=TABS.indexOf(tab); if(!tabs.includes(TABS[bTab])||TABS[bTab]==='light') bTab=0;
-  bOpen=true; xuCome(); closeChoices(); bRender(); }
-let bWas=-1;
-function bRender(){ const boss=isBoss(), tabs=(boss?TABS:GUEST_TABS).filter(t=>t!=='light'), names=L8('h.tabs'), cur=TABS[bTab], top=bIsOpen()&&bWas===bTab?$('#pbody').scrollTop:0; bWas=bTab;
-  const body=openPanel(HT2('h.title'),`<div class="btabs">${tabs.map(t=>`<button type="button" data-t="${t}" class="${t===cur||(cur==='light'&&t==='house')?'on':''}">${esc(names[TABS.indexOf(t)]||t)}</button>`).join('')}</div><div class="bp" id="bpane"></div>`);
-  body.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{ bTab=TABS.indexOf(b.dataset.t); bRender(); });
-  const pane=body.querySelector('#bpane'); try{ PANES[cur](pane,boss); }catch(e){ console.warn('butler',e); pane.textContent=String(e.message||e); } body.scrollTop=top; }
-// the panel is ours while it is open under the steward's title
-const bIsOpen=()=>panel.classList.contains('open')&&$('#ptitle').textContent===HT2('h.title');
+function openButler(page){ BNAV=[['home']]; if(page&&PANES[page]&&(isBoss()||!BOSS_PG.has(page))) BNAV.push([page]); bOpen=true; xuCome(); closeChoices(); bRender(); }
+{ const b=document.createElement('button'); b.type='button'; b.id='pback'; b.textContent='‹'; b.setAttribute('aria-label',NT('ui.back',0)); $('#panel .ph').prepend(b); b.onclick=bBack; }
+const bAt=()=>BNAV[BNAV.length-1];
+function bGo(page,arg){ bAt()[2]=$('#pbody').scrollTop; BNAV.push([page,arg,0]); bRender(true); }
+function bBack(){ if(BNAV.length>1) BNAV.pop(); bRender(true); }
+// a page's name: its own (PNAME), or h.pg.<page>
+const PNAME={home:()=>HT2('h.title')}; const bName=(p,a)=>PNAME[p]?PNAME[p](a):HT2('h.pg.'+p);
+function bRender(moved){ const boss=isBoss(); if(!boss) while(BNAV.length>1&&BNAV.some(x=>BOSS_PG.has(x[0]))) BNAV.pop(); const cur=bAt(), top=moved||!bIsOpen()?cur[2]||0:$('#pbody').scrollTop;
+  const body=openPanel(bName(cur[0],cur[1]),`<div class="bp" id="bpane"${BNAV.length>1?' data-deep':''}></div>`), pane=body.querySelector('#bpane');
+  try{ PANES[cur[0]](pane,boss,cur[1]); }catch(e){ console.warn('butler',e); pane.textContent=String(e.message||e); } body.scrollTop=top; }
+// the panel is ours while one of these pages is in it
+const bIsOpen=()=>panel.classList.contains('open')&&!!$('#bpane');
 setInterval(()=>{ const o=bIsOpen(); if(bOpen&&!o) bClosedAt=Date.now(); bOpen=o; },500);
 addEventListener('keydown',e=>{ if(e.repeat||e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'||e.target.tagName==='SELECT'||!window.__entered) return; if(e.key.toLowerCase()!=='x') return;
   e.preventDefault(); if(bIsOpen()){ closePanel(); bOpen=false; bClosedAt=Date.now(); return; } openButler(); });
@@ -129,10 +132,14 @@ const wire=(el,list)=>{ el.querySelectorAll('[data-b]').forEach(b=>{ const f=lis
 function blk(pane,title,list,note,n){ const d=document.createElement('div'); d.innerHTML=(title?`<h4>${esc(title)}</h4>`:'')+(note?`<p class="meta">${esc(note)}</p>`:'')+btns(list,n); wire(d,list); pane.append(d); return d; }
 // a line: what it is, what it says, what you can do about it ([label, fn, title] …)
 function row(pane,name,html,acts=[]){ const d=document.createElement('div'); d.className='br'; d.innerHTML=(name?`<b>${esc(name)}</b>`:'')+`<span>${html}</span>`+(acts.length?`<i>${acts.map(([l],i)=>`<button type="button" class="t" data-b="${i}">${esc(l)}</button>`).join('')}</i>`:''); wire(d,acts); pane.append(d); return d; }
-// something kept folded; it stays as you left it while the page is drawn again
-const B_OPEN=new Set();
-function fold(pane,id,title,fill){ const d=document.createElement('details'); d.open=B_OPEN.has(id); d.innerHTML=`<summary>${esc(title)}</summary><div></div>`; d.ontoggle=()=>{ d.open?B_OPEN.add(id):B_OPEN.delete(id); }; fill(d.lastChild); pane.append(d); return d; }
 function para(pane,html){ const d=document.createElement('div'); d.innerHTML=html; pane.append(d); return d; }
+// a group of lines, under a heading if it has one
+function grp(pane,title){ if(title) pane.append(Object.assign(document.createElement('h4'),{textContent:title})); const g=document.createElement('div'); g.className='grp'; pane.append(g); return g; }
+// a line that opens a page (or, without the arrow, does something at once): its name, how things stand, and a switch if there is something to switch
+function nav(g,name,val,page,arg,sw){ const d=document.createElement('div'); d.className='nv'+(typeof page==='function'?' act':''); d.innerHTML=`<button type="button" class="go"><b>${esc(name)}</b><span class="v">${esc(val||'')}</span></button>`; d.firstChild.onclick=()=>typeof page==='function'?page():bGo(page,arg); if(sw) d.append(swi(name,...sw)); g.append(d); return d; }
+function swi(name,on,set){ const i=Object.assign(document.createElement('input'),{type:'checkbox',className:'sw',checked:!!on}); i.setAttribute('role','switch'); i.setAttribute('aria-label',name); i.onchange=()=>set(i.checked); return i; }
+// a line with a choice of two or three: [label, chosen, fn] …
+function seg(g,name,opts){ const d=document.createElement('div'); d.className='br'; d.innerHTML=(name?`<b>${esc(name)}</b>`:'')+`<div class="sg">${opts.map(([l,on],i)=>`<button type="button" data-b="${i}" aria-pressed="${!!on}">${esc(l)}</button>`).join('')}</div>`; wire(d,opts.map(o=>[o[0],o[2]])); g.append(d); return d; }
 const L8=k=>HT2(k).split(/[,，、]/);
 
 /* ---- 報告 ---- */
@@ -141,9 +148,7 @@ function nState(n){ const S=L8('h.st'); if(n.mus) return HT2('music.st',n.mus===
 const VIS=(()=>{ let o={}; try{ o=JSON.parse(localStorage.getItem('hkVisitors')||'{}'); }catch{} return o; })();
 setInterval(()=>{ if(!window.__entered||typeof others==='undefined') return; const d=taipeiNow().day; if(VIS.day!==d){ VIS.day=d; VIS.names=[]; } let ch=false;
   for(const [,o] of others){ const nm=str(o.p.n,12); if(nm&&!VIS.names.includes(nm)){ VIS.names.push(nm); ch=true; } } if(ch) try{ localStorage.setItem('hkVisitors',JSON.stringify(VIS)); }catch{} },10000);
-function houseStatus(){ const out=[]; try{ let dn=0; for(const b of BLINDS) if(b.k>.5) dn++; out.push(HF('h.hs.blind',{下:dn,上:BLINDS.length-dn},0)); }catch{}
-  try{ const shut=Object.keys(DOORS).filter(k=>!DOORS[k].open).length; out.push(shut?HF('h.hs.door',{關:shut},0):HT2('h.hs.door',1)); }catch{}
-  try{ const s=bathSlot(taipeiNow().min), L=L8('h.hs.slot'); out.push(HF('h.hs.bath',{牌:s==='f'?L[0]:s==='m'?L[1]:L[2]},0)); }catch{}
+function houseStatus(){ const out=[]; try{ const s=bathSlot(taipeiNow().min), L=L8('h.hs.slot'); out.push(HF('h.hs.bath',{牌:s==='f'?L[0]:s==='m'?L[1]:L[2]},0)); }catch{}
   try{ const Sa=BATH.sauna; if(Sa&&BATH.sdoor&&BATH.sdoor.locked) out.push(HF('h.hs.sauna',{度:Math.round(Sa.T)},0)); }catch{}
   try{ const C=window.__cine; out.push(C&&C.S.p?HF('h.hs.cine',{片:C.S.ti||''},0):HT2('h.hs.cine',1)); }catch{}
   return out.filter(Boolean); }
@@ -151,27 +156,39 @@ function acctHtml(){ const lines=HT2('acct.list').split(/\n+/).map(s=>s.trim()).
   const rows=lines.map(l=>{ const m=/^(.*?)[\s　]+([\d,，.]+)\s*$/.exec(l); if(!m) return `<tr><td colspan="2">${esc(l)}</td></tr>`; const v=+m[2].replace(/[,，]/g,''); sum+=v||0; return `<tr><td>${esc(m[1])}</td><td style="text-align:right">${esc(m[2])}</td></tr>`; }).join('');
   return `<table>${rows}<tr><td style="border-top:1px solid var(--rule,#c9bfae)">${esc(HT2('acct.list',1)||'合計')}</td><td style="text-align:right;border-top:1px solid var(--rule,#c9bfae)">${sum.toLocaleString('en-US')}</td></tr></table>`; }
 const PANES={};
-PANES.today=(pane,boss)=>{ const T=taipeiNow(), Lb=L8('h.r.labels'), C=calInfo(), wd='日一二三四五六'[T.dow%7]; let w=''; try{ if(WX&&WX.label) w='　'+WX.label+(WX.temp!=null?' '+Math.round(WX.temp)+'°C':''); }catch{}
-  const f=festOf(0), up=[]; for(let k=1;k<=7&&!up.length;k++){ const x=festOf(k); if(x.length) up.push(HF('h.fest.soon',{天:k,節:x.join('、')},0)); }
-  const red=T.dow%7===0||f.length;   // a tear-off calendar: Sundays and festivals in red
-  para(pane,`<div class="cal"><div class="leaf" style="--day:${red?'var(--seal)':'#3e5873'}"><span>${C.Mo} 月</span><strong>${C.Dd}</strong><em>星期${wd}</em></div><div><div class="tm">${hhmm(Math.floor(T.min))}<span>${esc(w.trim())}</span></div><p class="meta">${esc(calLine()).replace(/・/g,'<br>')}</p>${f.length?`<p>${esc(HF('h.fest.today',{節:f.join('、')},0))}</p>`:up.length?`<p class="meta">${esc(up[0])}</p>`:''}</div></div>`);
-  const G=HOUSE.gather; blk(pane,'',[[HT2('h.f.teaMe'),()=>{ teaFetch('chun'); closePanel(); }],[NT('snack.order'),()=>snackMenu('xu')]].concat(boss?[[HT2('h.g.btn',G?1:0),()=>{ G?(hAct({gather:null}),bRender()):gatherStart(); }]]:[[HT2('h.tour.btn',0),tourStart]])).className='fx';
-  if(boss&&window.__music) blk(pane,'',window.__music.buttons()).className='fx';
-  const M=nextMeal(); row(pane,Lb[2],`${esc(MEALN[M.k])} ${hhmm(M.at)}<br><span class="meta">${esc(menuOf(T.dow,M.k)||'')}</span>`);
-  const on=[...(typeof others!=='undefined'?others.values():[])].map(o=>str(o.p.n,12)||'訪客'), seen=(VIS.day===T.day?VIS.names:[]).filter(n=>!on.includes(n));
-  row(pane,Lb[5],(on.length?esc(on.join('、'))+'<span class="meta">　'+esc(HT2('h.r.online'))+'</span>':seen.length?'':esc(HT2('h.r.none')))+(seen.length?`<span class="meta">${on.length?'<br>':''}${esc(HT2('h.r.earlier'))}${esc(seen.join('、'))}</span>`:''));
-  if(boss) row(pane,Lb[4],houseStatus().map(esc).join('<br>'));
-  const L=newPosts().slice(0,2); if(L.length){ const d=row(pane,HT2('h.posts'),L.map(o=>`<a href="#" data-pi="${o.i}">${esc(o.p.title)}</a>`).join('<br>')); d.querySelectorAll('[data-pi]').forEach(a=>a.onclick=e=>{ e.preventDefault(); closePanel(); openReader(+a.dataset.pi); }); }
-  if(!boss) return; pane=Object.assign(document.createElement('div'),{className:'fs'}); $('#bpane').append(pane);
-  fold(pane,'less',Lb[6],d=>para(d,`<p>${esc(npcName('fu'))}　${esc(HT2('lesson.'+T.dow,0))}</p><p>${esc(npcName('lai'))}　${esc(HT2('lesson.'+T.dow,1))}</p>`));
-  fold(pane,'acct',Lb[7],d=>para(d,acctHtml())); };
+// how things stand, for the lines of the first page
+const blindsDown=()=>BLINDS.filter(b=>b.k>.5).length, doorsShut=()=>Object.keys(DOORS).filter(k=>!DOORS[k].open).length;
+const online=()=>[...(typeof others!=='undefined'?others.values():[])].map(o=>str(o.p.n,12)||'訪客');
+const showLine=()=>{ const S=HOUSE.show, C=window.__cine; if(!S||!C) return ''; const f=C.FILMS[S.fi]; return HF('h.v.show',{片:f?f.title:'',時:hhmm(((taipeiNow().min+(S.at-Date.now())/60000)%1440+1440)%1440)},0); };
+const readLeft=()=>REM.read&&REM.read>Date.now()?Math.ceil((REM.read-Date.now())/60000):0;
+const remNext=()=>{ const T=taipeiNow(), x=REM.list.find(r=>r.done!==T.day&&r.at>=hhmm(T.min)); return x?x.at+' '+x.t:''; };
+PANES.home=(pane,boss)=>{ const T=taipeiNow(), C=calInfo(), wd='日一二三四五六'[T.dow%7]; let w=''; try{ if(WX&&WX.label) w=WX.label+(WX.temp!=null?' '+Math.round(WX.temp)+'°C':''); }catch{}
+  const f=festOf(0), red=T.dow%7===0||f.length;   // a tear-off calendar: Sundays and festivals in red
+  para(pane,`<div class="cal"><div class="leaf" style="--day:${red?'var(--seal)':'#3e5873'}"><span>${C.Mo} 月</span><strong>${C.Dd}</strong><em>星期${wd}</em></div><div><div class="tm">${hhmm(Math.floor(T.min))}<span>${esc(w)}</span></div><p class="meta">${esc(calLine()).replace(/・/g,'<br>')}</p>${f.length?`<p>${esc(HF('h.fest.today',{節:f.join('、')},0))}</p>`:''}</div></div>`);
+  const M=nextMeal(), on=online(), name=p=>bName(p);
+  if(boss){ const g=grp(pane); if(PANES.light) nav(g,name('light'),HF('h.v.light',{間:window.__litRooms?window.__litRooms():0},0),'light'); const s=doorsShut(); nav(g,name('doors'),s?HF('h.v.doors',{關:s},0):HT2('h.v.doors',1),'doors'); }
+  const g=grp(pane); if(boss) nav(g,name('staff'),HOUSE.gather?HT2('h.v.gather'):'','staff'); nav(g,name('food'),`${MEALN[M.k]} ${hhmm(M.at)}`,'food'); nav(g,name('lead'),NPC.xu.lead?HT2('h.v.lead'):'','lead');
+  const h=grp(pane), left=readLeft(); nav(h,name('plan'),left?HF('h.m.readLeft',{分:left},0):remNext(),'plan'); if(boss) nav(h,name('fun'),showLine(),'fun'); nav(h,name('news'),on.length?HF('h.v.guests',{人:on.length},0):'','news'); };
+
+/* ---- 近況 ---- */
+PANES.news=(pane,boss)=>{ const T=taipeiNow(), Lb=L8('h.r.labels'), on=online(), seen=(VIS.day===T.day?VIS.names:[]).filter(n=>!on.includes(n)), g=grp(pane);
+  row(g,Lb[5],(on.length?esc(on.join('、'))+'<span class="meta">　'+esc(HT2('h.r.online'))+'</span>':seen.length?'':esc(HT2('h.r.none')))+(seen.length?`<span class="meta">${on.length?'<br>':''}${esc(HT2('h.r.earlier'))}${esc(seen.join('、'))}</span>`:''));
+  if(boss) row(g,Lb[4],houseStatus().map(esc).join('<br>'));
+  const up=[]; for(let k=1;k<=7&&!up.length;k++){ const x=festOf(k); if(x.length) up.push(HF('h.fest.soon',{天:k,節:x.join('、')},0)); } if(up.length) row(g,HT2('h.r.fest'),esc(up[0]));
+  if(boss){ nav(g,Lb[6],'','lesson'); nav(g,Lb[7],'','acct'); }
+  const L=newPosts().slice(0,3); if(L.length){ const p=grp(pane,HT2('h.posts')); for(const o of L) nav(p,o.p.title,'',()=>{ closePanel(); openReader(o.i); }).classList.add('long'); } };
+PNAME.lesson=()=>L8('h.r.labels')[6]; PNAME.acct=()=>L8('h.r.labels')[7]; BOSS_PG.add('lesson').add('acct');
+PANES.lesson=pane=>{ const g=grp(pane), T=taipeiNow(); row(g,npcName('fu'),esc(HT2('lesson.'+T.dow,0))); row(g,npcName('lai'),esc(HT2('lesson.'+T.dow,1))); };
+PANES.acct=pane=>{ para(pane,acctHtml()); };
 
 /* ---- 帶路 ---- */
 // a name is enough here: he says what the place is when you get there (and it shows when the mouse rests on it)
+const plList=(g,boss)=>PLACES.filter(p=>p.g===g&&(boss||!p.boss));
 PANES.lead=(pane,boss)=>{ const n=NPC.xu;
-  blk(pane,'',[n.lead?[HT2('h.tour.btn',1),()=>{ leadEnd(true); bRender(); }]:[HT2('h.tour.btn',0),tourStart]],HT2('h.tour.note')).style.marginBottom='18px';
-  for(let g=1;g<=5;g++){ const list=PLACES.filter(p=>p.g===g&&(boss||!p.boss)); if(!list.length) continue;
-    const d=blk(pane,'',list.map(p=>[plName(p.id),()=>{ closePanel(); leadTo(p.id); }]),'',3); d.className='jin'; d.insertAdjacentHTML('afterbegin',`<b>${esc(HT2('pl.g'+g))}</b>`); d.querySelectorAll('[data-b]').forEach((b,i)=>{ b.title=plIntro(list[i].id); }); } };
+  blk(pane,'',[n.lead?[HT2('h.tour.btn',1),()=>{ leadEnd(true); bRender(); }]:[HT2('h.tour.btn',0),tourStart]],HT2('h.tour.note'));
+  const g=grp(pane); for(let i=1;i<=5;i++) if(plList(i,boss).length) nav(g,HT2('pl.g'+i),'','wing',i); };
+PNAME.wing=i=>HT2('pl.g'+i);
+PANES.wing=(pane,boss,i)=>{ const g=grp(pane); for(const p of plList(i,boss)) nav(g,plName(p.id),'',()=>{ closePanel(); leadTo(p.id); }).title=plIntro(p.id); };
 
 /* ---- 人手：叫人、集合、獎賞 ---- */
 function callOne(id){ const k=NPC[id]; if(!k) return; if(id==='fu'||id==='lai'){ if(!k.follow) callKid(id); return; }
@@ -181,14 +198,18 @@ function callOne(id){ const k=NPC[id]; if(!k) return; if(id==='fu'||id==='lai'){
 // everyone's round stamp: a character of the name on a colour of their own (traditional ones: 梅鼠, 藍鐵, 薄紅梅 …)
 const STAMP={yu:'#7d5a6d',xu:'#33454f',chun:'#b0626d',shui:'#5b7048',huo:'#a4553a',cai:'#3f6a8a',li:'#927137',he:'#3f7d74',fu:'#5d5a88',lai:'#8a6a52',wu:'#6b6e5e'};
 const stampOf=id=>{ const nm=npcName(id); return `<span class="st" style="--c:${STAMP[id]||'#6e6866'}" aria-hidden="true">${esc([...nm.replace(/^[阿小老]/,'')][0]||'')}</span>`; };
-let bWho=null;   // whose line is open
 PANES.staff=(pane,boss)=>{ const G=HOUSE.gather;
   blk(pane,'',[[HT2('h.g.btn',G?1:0),()=>{ G?(hAct({gather:null}),bRender()):gatherStart(); }],
     [HT2('h.call.back'),()=>{ for(const x of NPCS){ const k=NPC[x.id]; if(x.id!=='xu'&&k.errand&&!k.lead&&!k.gather){ k.errand=false; k.busyUntil=0; k.prop=null; } if(k.follow&&(x.id==='fu'||x.id==='lai')) callKid(x.id); } npcSay('xu',HF('h.call.done')); bRender(); }]],G?HF('h.g.now',{人:G.by||''},0):'');
-  for(const x of NPCS){ if(x.troupe) continue; const id=x.id, open=bWho===id, acts=[]; if(id!=='xu'&&!x.ext) acts.push([HT2('h.call.btn',0),()=>{ callOne(id); bRender(); }]); acts.push([HT2('h.call.btn',1),()=>{ bWho=open?null:id; bRender(); }]);
-    const d=para(pane,stampOf(id)+`<div><b>${esc(npcName(id))}</b><span class="meta" data-st="${id}">${esc(nState(NPC[id]))}</span></div><i>${acts.map(([l],i)=>`<button type="button" class="t" data-b="${i}">${esc(l)}</button>`).join('')}</i>`); d.className='who'; wire(d,acts); d.querySelector('.t:last-child').setAttribute('aria-expanded',open); if(!open) continue; d.style.borderBottom=0;
-    const q=RW[id]||{p:0,r:0}, plan=x.ext?'':String(NT('plan.'+id)||HT2('h.d.usual')).split(/[、\n]+/).map(l=>/^(\d[\d:]*[-–]\d[\d:]*)\s*(.+)$/.exec(l.trim())||[0,'',l.trim()]).filter(m=>m[2]);
-    const m=blk(pane,'',[[HT2('h.rw.p'),()=>{ reward(id,'p'); bRender(); }],[HT2('h.rw.r'),()=>{ reward(id,'r'); bRender(); }]],q.p||q.r?HF('h.rw.count',{表揚:q.p,紅包:q.r},0):''); m.className='more'; if(plan.length) m.insertAdjacentHTML('afterbegin',`<div class="pl">${plan.map(p=>`<span>${p[1]?`<span class="meta">${esc(p[1])}</span>　`:''}${esc(p[2])}</span>`).join('')}</div>`); } };
+  nav(grp(pane),bName('chores'),'','chores');
+  const g=grp(pane); for(const x of NPCS){ if(x.troupe) continue; const d=nav(g,npcName(x.id),nState(NPC[x.id]),'who',x.id); d.querySelector('.v').dataset.st=x.id; d.firstChild.insertAdjacentHTML('afterbegin',stampOf(x.id)); } };
+// one of them: call, the day's work, a word of praise
+PNAME.who=id=>npcName(id);
+PANES.who=(pane,boss,id)=>{ const x=NPCS.find(n=>n.id===id), q=RW[id]||{p:0,r:0}, plan=x.ext?[]:String(NT('plan.'+id)||HT2('h.d.usual')).split(/[、\n]+/).map(l=>/^(\d[\d:]*[-–]\d[\d:]*)\s*(.+)$/.exec(l.trim())||[0,'',l.trim()]).filter(m=>m[2]);
+  const d=para(pane,`<div style="display:flex;align-items:center;gap:12px">${stampOf(id)}<span data-st="${id}">${esc(nState(NPC[id]))}</span></div>`);
+  if(id!=='xu'&&!x.ext) blk(pane,'',[[HT2('h.call.btn'),()=>{ callOne(id); bRender(); }]]);
+  blk(pane,'',[[HT2('h.rw.p'),()=>{ reward(id,'p'); bRender(); }],[HT2('h.rw.r'),()=>{ reward(id,'r'); bRender(); }]],q.p||q.r?HF('h.rw.count',{表揚:q.p,紅包:q.r},0):'');
+  if(plan.length) para(grp(pane,HT2('h.who.plan')),`<table style="margin:8px 0">${plan.map(p=>p[1]?`<tr><td class="meta">${esc(p[1])}</td><td>${esc(p[2])}</td></tr>`:`<tr><td colspan="2">${esc(p[2])}</td></tr>`).join('')}</table>`); };
 // where everybody is, kept up to date while you look
 setInterval(()=>{ if(!bOpen) return; document.querySelectorAll('#bpane [data-st]').forEach(e=>{ const n=NPC[e.dataset.st], t=n?nState(n):''; if(e.textContent!==t) e.textContent=t; }); },2000);
 
@@ -215,29 +236,32 @@ setInterval(()=>{ if(!GA) return; const now=Date.now(), xu=NPC.xu;
 
 /* ---- 飲食 ---- */
 const FOOD_EXTRA=[];   // the snacks and guest meals add their buttons here
-let bMeal=null;   // the meal being changed
-PANES.food=(pane,boss)=>{ const T=taipeiNow(), alt=HT2('menu.alt').split(/\n+/).map(s=>s.trim()).filter(Boolean), old=()=>Object.fromEntries(Object.entries(HOUSE.movr).filter(([k])=>k.startsWith(T.day)));
-  pane.append(Object.assign(document.createElement('h4'),{textContent:HT2('dine.today')}));
-  const box=para(pane,''), nx=nextMeal(); box.className='menu';   // four cards, the dishes written downwards as on a menu
-  for(const M of MEALS){ const k=T.day+M.k, o=HOUSE.movr[k], can=boss&&alt.length&&M.at>T.min-10, open=can&&bMeal===M.k;
-    const acts=(o&&boss?[[HT2('h.f.reset'),()=>{ const mo=old(); delete mo[k]; hAct({movr:mo}); bRender(); }]]:[]).concat(can?[[HT2('h.f.edit'),()=>{ bMeal=open?null:M.k; bRender(); }]]:[]);
-    const d=para(box,`<header><b>${esc(MEALN[M.k])}</b><span>${hhmm(M.at)}</span>${acts.map(([l],i)=>`<button type="button" class="t" data-b="${i}">${esc(l)}</button>`).join('')}</header><ul>${String(menuOf(T.dow,M.k)||'').split(/[、，,]/).map(x=>x.trim()).filter(Boolean).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`); d.className='ml'+(nx.k===M.k&&nx.at>=T.min?' nx':'')+(M.at<T.min-60?' ps':''); wire(d,acts);
-    if(!open) continue; const q=para(pane,`<h4>${esc(MEALN[M.k])}・${esc(HT2('h.f.change'))}</h4><div class="bf"><select class="g" aria-label="${esc(HT2('h.f.change'))}">${alt.map((a,i)=>`<option value="${i}">${esc(a)}</option>`).join('')}</select><button type="button" class="b">${esc(HT2('h.f.set'))}</button></div>`);
-    q.querySelector('button').onclick=()=>{ const mo=old(); mo[k]=alt[+q.querySelector('select').value]; bMeal=null; hAct({movr:mo}); sayK('xu','h.f.ok'); bRender(); }; }
-  blk(pane,HT2('h.f.tea'),[[HT2('h.f.teaMe'),()=>{ teaFetch('chun'); closePanel(); }],[HT2('h.f.teaRoom'),teaRoom]]);
-  // what has a form to fill in is kept folded under its own heading
-  FOOD_EXTRA.forEach((f,i)=>{ try{ const t=document.createElement('div'); f(t,boss); const h=t.querySelector('h4'); if(h&&t.querySelector('select,input')){ const n=h.textContent; h.remove(); fold(pane,'food'+i,n,d=>d.append(t)); } else pane.append(t); }catch(e){ console.warn(e); } }); };
+const mealOld=()=>{ const T=taipeiNow(); return Object.fromEntries(Object.entries(HOUSE.movr).filter(([k])=>k.startsWith(T.day))); };
+PANES.food=(pane,boss)=>{ const nx=nextMeal();
+  const t=grp(pane,HT2('h.f.tea')); nav(t,HT2('h.f.teaMe'),'',()=>{ teaFetch('chun'); closePanel(); }); nav(t,HT2('h.f.teaRoom'),'',teaRoom);
+  // what has a form to fill in gets a page of its own
+  FOOD_EXTRA.forEach((f,i)=>{ try{ const t=document.createElement('div'); f(t,boss); const h=t.querySelector('h4'); if(h&&t.querySelector('select,input')) nav(grp(pane),h.textContent,'','foodx',i); else pane.append(t); }catch(e){ console.warn(e); } });
+  const g=grp(pane,HT2('dine.today')); for(const M of MEALS) nav(g,MEALN[M.k],hhmm(M.at)+(nx.k===M.k&&nx.at>=taipeiNow().min?'　'+HT2('h.v.next'):''),'meal',M.k); };
+PNAME.foodx=i=>{ const t=document.createElement('div'); try{ FOOD_EXTRA[i](t,isBoss()); }catch{} const h=t.querySelector('h4'); return h?h.textContent:HT2('h.pg.food'); };
+PANES.foodx=(pane,boss,i)=>{ const t=document.createElement('div'); FOOD_EXTRA[i](t,boss); t.querySelector('h4')?.remove(); pane.append(t); };
+// one meal: the dishes, written downwards as on a menu; the master may change it before it is served
+PNAME.meal=k=>MEALN[k];
+PANES.meal=(pane,boss,k)=>{ const T=taipeiNow(), M=MEALS.find(m=>m.k===k), key=T.day+k, alt=HT2('menu.alt').split(/\n+/).map(s=>s.trim()).filter(Boolean);
+  para(pane,`<ul>${String(menuOf(T.dow,k)||'').split(/[、，,]/).map(x=>x.trim()).filter(Boolean).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`).className='ml';
+  if(!boss) return; const set=v=>{ const mo=mealOld(); if(v==null) delete mo[key]; else mo[key]=v; hAct({movr:mo}); if(v!=null) sayK('xu','h.f.ok'); bRender(); };
+  if(HOUSE.movr[key]) blk(pane,'',[[HT2('h.f.reset'),()=>set(null)]]);
+  if(!alt.length||M.at<=T.min-10) return; const g=grp(pane,HT2('h.f.change')); for(const a of alt) nav(g,a,'',()=>set(a)).classList.add('long'); };
 function teaRoom(){ errandSay('chun'); doErrand(NPC.chun,[{to:P(10.4,-2.2),face:P(10.4,-4.5),act:'load',dur:5000},{to:()=>NP.tea,act:'unload',dur:5000,on:m=>{ if(near(m,9)) sayK('chun','h.f.teaDone'); }}]); closePanel(); }
 
 /* ---- 宅務 ---- */
 window.__blindAll=on=>{ try{ BLINDS.forEach((b,i)=>{ if(b.cine&&window.__cine&&window.__cine.S.p) return; const want=on?1:0; b.on=want; b.v++; b.id=MY_PID; b.at=wallNow(); b.ok=false; NET.bcast&&NET.bcast({k:'blind',o:'set',i,on:want,v:b.v,id:b.id,at:b.at}); }); }catch(e){ console.warn(e); } };
 const PATROL=[P(50.2,9.8),P(39.2,9.8),P(29.4,9.8),P(20,9.8),P(9.8,9.8),P(.4,9.8),P(-3,19.9),P(10.6,21.4),P(9.8,-.6),P(39.2,9.8)];
 function patrolNow(){ const n=NPC.xu; if(n.lead) leadEnd(false); n.butler=0; npcSay('xu',HF('h.h.patrol')); doErrand(n,PATROL.map(p=>({to:p,act:'idle',dur:5000}))); }
-PANES.house=(pane)=>{ const done=()=>{ sayK('xu','h.h.ok'); bRender(); };
-  row(pane,HT2('h.h.blind'),'',[[HT2('h.h.up'),()=>{ window.__blindAll(0); done(); }],[HT2('h.h.down'),()=>{ window.__blindAll(1); done(); }]]);
-  row(pane,HT2('h.h.doors'),'',[[HT2('h.h.open'),()=>{ for(const k in DOORS) if(!DOORS[k].open) toggleDoor(k); done(); }],[HT2('h.h.shut'),()=>{ for(const k in DOORS) if(DOORS[k].open&&k!=='dcine'&&k!=='dcls') toggleDoor(k); done(); }]]);
-  if(PANES.light) row(pane,HT2('h.h.lamps',0),'',[[HT2('h.h.lamps',1),()=>{ bTab=TABS.indexOf('light'); bRender(); }]]);
-  blk(pane,HT2('h.h.chores'),[
+PANES.doors=(pane)=>{ const done=()=>{ sayK('xu','h.h.ok'); setTimeout(()=>{ if(bIsOpen()&&bAt()[0]==='doors') bRender(); },400); }, g=grp(pane), dn=blindsDown(), up=BLINDS.length-dn, sh=doorsShut(), op=Object.keys(DOORS).length-sh;
+  seg(g,HT2('h.h.blind'),[[HT2('h.h.up'),!dn,()=>{ window.__blindAll(0); done(); }],[HT2('h.h.down'),!up,()=>{ window.__blindAll(1); done(); }]]);
+  seg(g,HT2('h.h.doors'),[[HT2('h.h.open'),!sh,()=>{ for(const k in DOORS) if(!DOORS[k].open) toggleDoor(k); done(); }],[HT2('h.h.shut'),!op,()=>{ for(const k in DOORS) if(DOORS[k].open&&k!=='dcine'&&k!=='dcls') toggleDoor(k); done(); }]]);
+  para(pane,`<p class="meta">${esc(HF('h.hs.blind',{下:dn,上:up},0))}<br>${esc(sh?HF('h.hs.door',{關:sh},0):HT2('h.hs.door',1))}</p>`); };
+PANES.chores=(pane)=>{ const done=()=>bBack(), g=grp(pane); [
     [HT2('h.h.light'),()=>{ errandSay('fu'); doErrand(NPC.fu,TASKS.點燈.spots.map(p=>({to:p,act:'blind',dur:4000}))); }],
     [HT2('h.h.sweep'),()=>{ errandSay('he'); doErrand(NPC.he,[{to:()=>nearMe(1.6),act:'sweep',dur:40000}]); }],
     [HT2('h.h.sweepTea'),()=>{ errandSay('he'); doErrand(NPC.he,TASKS.茶室.spots.map(p=>({to:p,act:'sweep',dur:20000}))); }],
@@ -247,14 +271,14 @@ PANES.house=(pane)=>{ const done=()=>{ sayK('xu','h.h.ok'); bRender(); };
     [HT2('h.h.fix'),()=>{ errandSay('cai'); doErrand(NPC.cai,[{to:()=>nearMe(1.6),prop:'tools',act:'prep',dur:30000}]); }],
     [HT2('h.h.mail'),()=>{ errandSay('yu'); doErrand(NPC.yu,[{to:P(3,1),prop:'mail',act:'unload',drop:true,dur:3000},{to:NP.gate,dur:1000}]); }],
     [HT2('h.h.patrol0'),()=>{ closePanel(); patrolNow(); }],
-    [HT2('h.gu.gate'),()=>{ const n=NPC.xu; if(n.lead) leadEnd(false); n.butler=0; closePanel(); npcSay('xu',HF('h.gu.go')); greeted.clear(); doErrand(n,[{to:P(50.6,10.8),face:P(55,9.8),act:'idle',dur:10*60000,on:k=>{ k.greet=Date.now()+10*60000; }}]); }]],'',2); };
+    [HT2('h.gu.gate'),()=>{ const n=NPC.xu; if(n.lead) leadEnd(false); n.butler=0; closePanel(); npcSay('xu',HF('h.gu.go')); greeted.clear(); doErrand(n,[{to:P(50.6,10.8),face:P(55,9.8),act:'idle',dur:10*60000,on:k=>{ k.greet=Date.now()+10*60000; }}]); }]].forEach(([l,f])=>nav(g,l,'',()=>{ f(); if(bIsOpen()) done(); })); };
 
 /* ---- 作息 ---- */
 function dayTable(pane){ pane=para(pane,`<table>`+[[HT2('h.d.wake'),DAY.wake],[MEALN.b,MEALS[0].at],[MEALN.l,MEALS[1].at],[MEALN.d,MEALS[2].at],[HT2('h.d.wf'),DAY.wf],[MEALN.n,MEALS[3].at],[HT2('h.d.wm'),DAY.wm],[HT2('h.d.sleep'),DAY.sleep]].sort((a,b)=>(a[1]-DAY.wake+1440)%1440-(b[1]-DAY.wake+1440)%1440).map(([a,m])=>`<tr><td>${esc(a)}</td><td>${hhmm(((m%1440)+1440)%1440)}</td></tr>`).join('')+`</table><p class="meta">${esc(HF('h.d.kids',{起:hhmm(KIDS.wake),睡:hhmm(KIDS.sleep)},0))}</p>`); }
 // tonight only: a later or an earlier night, a later morning
-function nightSet(pane){ const s=HOUSE.sched, now=Date.now(), cur=[now<s.slU&&s.sl?HF('h.d.slNote',{分:Math.abs(s.sl),早晚:s.sl>0?HT2('h.d.late',0):HT2('h.d.late',1)},0):'',now<s.wkU&&s.wk?HF('h.d.wkNote',{分:s.wk},0):''].filter(Boolean).join('');
+PANES.night=(pane)=>{ const s=HOUSE.sched, now=Date.now(), cur=[now<s.slU&&s.sl?HF('h.d.slNote',{分:Math.abs(s.sl),早晚:s.sl>0?HT2('h.d.late',0):HT2('h.d.late',1)},0):'',now<s.wkU&&s.wk?HF('h.d.wkNote',{分:s.wk},0):''].filter(Boolean).join('');
   const set=ch=>()=>{ hAct({sched:Object.assign({},HOUSE.sched,ch)}); sayK('xu','h.d.ok'); bRender(); };
-  blk(pane,HT2('h.d.change'),[[HT2('h.d.early'),set({sl:-30,slU:untilMorning()})],[HT2('h.d.sl',0),set({sl:30,slU:untilMorning()})],[HT2('h.d.sl',1),set({sl:60,slU:untilMorning()})],[HT2('h.d.wk'),set({wk:30,wkU:untilMorning()})]].concat(cur?[[HT2('h.d.reset'),set({sl:0,slU:0,wk:0,wkU:0})]]:[]),cur,2); }
+  blk(pane,'',[[HT2('h.d.early'),set({sl:-30,slU:untilMorning()})],[HT2('h.d.sl',0),set({sl:30,slU:untilMorning()})],[HT2('h.d.sl',1),set({sl:60,slU:untilMorning()})],[HT2('h.d.wk'),set({wk:30,wkU:untilMorning()})]].concat(cur?[[HT2('h.d.reset'),set({sl:0,slU:0,wk:0,wkU:0})]]:[]),cur||HT2('h.d.change'),2); para(grp(pane,HT2('h.d.house')),''); dayTable(pane.lastChild); };
 
 /* ---- 待客 ---- */
 const greeted=new Set();
@@ -274,14 +298,13 @@ setInterval(()=>{ const S=HOUSE.show, now=Date.now(); if(!S){ if(SH) showEnd(); 
   if(!SH.started&&now>=S.at){ SH.started=true; const f=C.FILMS[S.fi]; if(f&&hRank()===0&&!(C.S.p&&C.S.u===f.url)) C.act({u:f.url,ti:f.title,sb:f.subs,p:true,t:0,lt:'film',lv:1}); }
   if(SH.started&&now>S.at+90000&&!C.S.p){ if(!SH.idle) SH.idle=now; if(now-SH.idle>60000&&hRank()===0) hAct({show:null}); } else SH.idle=0;
   if(now>S.at+4*3600000&&hRank()===0) hAct({show:null}); },2000);
-function cineSet(pane){ const C=window.__cine, FL=C?C.FILMS:[], S=HOUSE.show;
-  pane.append(Object.assign(document.createElement('h4'),{textContent:HT2('h.c.title')}));
+PANES.cine=(pane)=>{ const C=window.__cine, FL=C?C.FILMS:[], S=HOUSE.show;
   if(S){ const f=FL[S.fi]; para(pane,`<p>${esc(HF('h.c.set',{片:f?f.title:'',時:hhmm(((taipeiNow().min+(S.at-Date.now())/60000)%1440+1440)%1440),人:S.by||''},0))}</p>`); blk(pane,'',[[HT2('h.c.cancel'),()=>{ hAct({show:null}); bRender(); }]]); }
   if(!FL.length){ para(pane,`<p class="meta">${esc(HT2('h.c.none'))}</p>`); return; }
   const d=para(pane,`<div class="bf"><select id="bcf" class="g" aria-label="${esc(HT2('h.c.pick'))}">${FL.map((f,i)=>`<option value="${i}">${esc(f.title)}</option>`).join('')}</select><input id="bct" type="time" aria-label="${esc(HT2('h.c.when'))}" value="${hhmm(Math.ceil((taipeiNow().min+10)/5)*5%1440)}"></div>`);
   blk(pane,'',[[HT2('h.c.go'),()=>{ const fi=+d.querySelector('#bcf').value, v=d.querySelector('#bct').value, m=/^(\d{1,2}):(\d{2})/.exec(v); if(!m) return; let dm=(+m[1]*60+ +m[2])-taipeiNow().min; if(dm<-1) dm+=1440;
       hAct({show:{fi,at:Date.now()+Math.max(0,dm)*60000,by:myName}}); sayK('xu','h.c.ok'); bRender(); }],
-    [HT2('h.c.now'),()=>{ const fi=+d.querySelector('#bcf').value; hAct({show:{fi,at:Date.now()+5*60000,by:myName}}); sayK('xu','h.c.ok'); bRender(); }]]).title=HT2('h.c.note'); }
+    [HT2('h.c.now'),()=>{ const fi=+d.querySelector('#bcf').value; hAct({show:{fi,at:Date.now()+5*60000,by:myName}}); sayK('xu','h.c.ok'); bRender(); }]]); para(pane,`<p class="meta">${esc(HT2('h.c.note'))}</p>`); };
 
 /* ---- 提醒、讀書計時、記事 (this browser only) ---- */
 const REM=(()=>{ let o={}; try{ o=JSON.parse(localStorage.getItem('hkRemind')||'{}'); }catch{} o.list=o.list||[]; return o; })();
@@ -290,16 +313,17 @@ function xuTell(text){ toast(npcName('xu')+'：'+text,8000); const n=NPC.xu; if(
 setInterval(()=>{ if(!window.__entered) return; const T=taipeiNow(), now=Date.now(); let ch=false;
   for(const r of REM.list){ if(r.done===T.day) continue; const [h,mi]=r.at.split(':').map(Number), m=h*60+mi; if(T.min>=m&&T.min<m+3){ r.done=T.day; ch=true; xuTell(HF('h.m.say',{事:r.t},0)); } }
   if(REM.read&&now>=REM.read){ const mins=REM.readMin||0; REM.read=0; ch=true; xuTell(HF('h.m.readDone',{分:mins},0)); }
-  if(ch){ remSave(); if(bIsOpen()&&TABS[bTab]==='plan'&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#bpane'))) bRender(); } },10000);
-PANES.plan=(pane,boss)=>{ const now=Date.now(); pane.append(Object.assign(document.createElement('h4'),{textContent:HT2('h.m.rem')}));
-  REM.list.forEach((x,i)=>row(pane,x.at,esc(x.t),[[HT2('h.m.del'),()=>{ REM.list.splice(i,1); remSave(); bRender(); }]]));
-  const d=para(pane,`<form class="bf"><input id="brt" type="time" aria-label="${esc(HT2('h.m.rem'))}" value="${hhmm(Math.ceil((taipeiNow().min+30)/5)*5%1440)}"><input id="brx" class="g" type="text" maxlength="40" placeholder="${esc(HT2('h.m.ph'))}"><button class="b">${esc(HT2('h.m.add'))}</button></form>`);
-  d.querySelector('form').onsubmit=e=>{ e.preventDefault(); const at=d.querySelector('#brt').value, t=d.querySelector('#brx').value.trim(); if(!/^\d{1,2}:\d{2}/.test(at)||!t) return; REM.list.push({at:at.slice(0,5),t}); REM.list.sort((a,b)=>a.at<b.at?-1:1); remSave(); sayK('xu','h.m.ok'); bRender(); };
-  const left=REM.read&&REM.read>now?Math.ceil((REM.read-now)/60000):0;
-  blk(pane,HT2('h.m.read'),left?[[HT2('h.m.readStop'),()=>{ REM.read=0; remSave(); bRender(); }]]:[25,45,60,90].map(m=>[m+' '+HT2('h.m.min'),()=>{ REM.read=Date.now()+m*60000; REM.readMin=m; remSave(); sayK('xu','h.m.readGo'); bRender(); }]),left?HF('h.m.readLeft',{分:left},0):'',left?1:4);
-  if(boss){ cineSet(pane); nightSet(pane); }
-  const e=document.createElement('div'); e.className='fs'; pane.append(e); fold(e,'day',HT2('h.d.house'),dayTable);
-  fold(e,'note',HT2('h.m.note'),q=>{ para(q,`<textarea id="bnote" rows="7">${esc(REM.note||'')}</textarea>`).querySelector('#bnote').oninput=ev=>{ REM.note=ev.target.value.slice(0,4000); remSave(); }; }); };
+  if(ch){ remSave(); if(bIsOpen()&&['plan','rem','read'].includes(bAt()[0])&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#bpane'))) bRender(); } },10000);
+PANES.plan=(pane,boss)=>{ const g=grp(pane), left=readLeft(); nav(g,bName('rem'),remNext(),'rem'); nav(g,bName('read'),left?HF('h.m.readLeft',{分:left},0):'','read'); nav(g,bName('note'),String(REM.note||'').trim().split('\n')[0],'note');
+  if(boss) nav(g,bName('night'),HF('h.v.night',{時:hhmm(((DAY.sleep%1440)+1440)%1440)},0),'night'); else nav(g,HT2('h.d.house'),'','day'); };
+PNAME.day=()=>HT2('h.d.house'); PANES.day=pane=>dayTable(pane);
+PANES.rem=pane=>{ if(REM.list.length){ const g=grp(pane); REM.list.forEach((x,i)=>row(g,x.at,esc(x.t),[[HT2('h.m.del'),()=>{ REM.list.splice(i,1); remSave(); bRender(); }]])); }
+  const d=para(pane,`<form class="bf"><input id="brt" type="time" aria-label="${esc(bName('rem'))}" value="${hhmm(Math.ceil((taipeiNow().min+30)/5)*5%1440)}"><input id="brx" class="g" type="text" maxlength="40" placeholder="${esc(HT2('h.m.ph'))}"><button class="b">${esc(HT2('h.m.add'))}</button></form>`);
+  d.querySelector('form').onsubmit=e=>{ e.preventDefault(); const at=d.querySelector('#brt').value, t=d.querySelector('#brx').value.trim(); if(!/^\d{1,2}:\d{2}/.test(at)||!t) return; REM.list.push({at:at.slice(0,5),t}); REM.list.sort((a,b)=>a.at<b.at?-1:1); remSave(); sayK('xu','h.m.ok'); bRender(); }; };
+PANES.read=pane=>{ const left=readLeft(); blk(pane,'',left?[[HT2('h.m.readStop'),()=>{ REM.read=0; remSave(); bRender(); }]]:[25,45,60,90].map(m=>[m+' '+HT2('h.m.min'),()=>{ REM.read=Date.now()+m*60000; REM.readMin=m; remSave(); sayK('xu','h.m.readGo'); bRender(); }]),left?HF('h.m.readLeft',{分:left},0):'',left?1:2); };
+PANES.note=pane=>{ para(pane,`<textarea id="bnote" rows="12">${esc(REM.note||'')}</textarea><p class="meta">${esc(HT2('h.m.note'))}</p>`).querySelector('#bnote').oninput=ev=>{ REM.note=ev.target.value.slice(0,4000); remSave(); }; };
+/* ---- 影音 ---- */
+PANES.fun=pane=>{ nav(grp(pane),bName('cine'),showLine(),'cine'); const L=window.__music?window.__music.buttons():[]; if(L.length){ const g=grp(pane,HT2('h.v.music')); for(const [l,f] of L) nav(g,l,'',f); } };
 /* ---- 日曆與節慶、新文章、獎賞 (報告 and 叫人) ---- */
 function calInfo(off=0){ const dt=new Date(Date.now()+MEAL_SHIFT*60000+off), [Y,Mo,Dd]=dt.toLocaleString('sv',{timeZone:'Asia/Taipei'}).split(' ')[0].split('-').map(Number); let lm=0, ld=0, leap=false, yn='';
   try{ for(const p of new Intl.DateTimeFormat('en-u-ca-chinese',{timeZone:'Asia/Taipei',year:'numeric',month:'numeric',day:'numeric'}).formatToParts(dt)){ if(p.type==='month'){ leap=/bis|閏/i.test(p.value); lm=parseInt(p.value,10)||0; } if(p.type==='day') ld=parseInt(p.value,10)||0; }

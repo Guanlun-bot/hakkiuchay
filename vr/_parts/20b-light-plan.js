@@ -113,21 +113,23 @@ canvas.addEventListener('wheel',e=>{ if(VIEW.mode!=='walk'||isRightMouseDown||!i
 addEventListener('keydown',e=>{ if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)||!window.__entered||e.key.toLowerCase()!=='l') return;
   const id=planRoomAt(); if(!id){ toast(HT2('lt.swOut'),2500); return; } planToggle(id); });
 
-/* ---- in 許總管's panel: every room of the house with its switch ---- */
-window.__lightRooms=pane=>{ const all=Object.keys(LPLAN), done=()=>bRender(), L=HT2('lt.state').split(/[,，]/), wing=HT2('lt.wing').split(/[,，]/);
-  blk(pane,HT2('lt.all'),[[HT2('lt.allBtn',0),()=>{ planSet(all,1); done(); }],[HT2('lt.allBtn',1),()=>{ planSet(all,0); done(); }],[HT2('lt.auto'),()=>{ planSet(all,null); done(); }]],
-    HT2('lt.hours').replace('{熄}',hhmm(DAY.sleep%1440)).replace('{起}',hhmm(DAY.wake)));
-  const cx=id=>{ if(/^(S|N.)$/.test(id)) return 0; const R=ROOMS.find(r=>r.id===id); return (R.x0+R.x1)/2; };
+/* ---- in 許總管's panel: the house, the room you are in, then every room with its switch; a room's own page has the rest ---- */
+window.__litRooms=()=>Object.keys(LPLAN).filter(planLit).length;
+const tuneOf=id=>()=>{ const R=roomSet(id)||{}; return [R.v!=null?R.v:100,R.k||houseK()]; }, roomVal=id=>planHand(LPLAN[id])==null?'':HT2('lt.state');
+PANES.light=pane=>{ const all=Object.keys(LPLAN), done=()=>bRender(), hands=all.map(id=>planHand(LPLAN[id])), wing=HT2('lt.wing').split(/[,，]/), put=(el,v)=>{ el.value=v; el.dispatchEvent(new Event('input')); }, rng=el=>[+el.min,+el.max,+el.step||1];
+  const g=grp(pane,HT2('lt.all')); seg(g,'',[[HT2('lt.auto'),hands.every(h=>h==null),()=>{ planSet(all,null); done(); }],[HT2('lt.allBtn',0),hands.every(h=>h===1),()=>{ planSet(all,1); done(); }],[HT2('lt.allBtn',1),hands.every(h=>h===0),()=>{ planSet(all,0); done(); }]]);
   // the house's own two sliders are those of the corner of the screen
-  const shows=[], put=(el,v)=>{ el.value=v; el.dispatchEvent(new Event('input')); };
-  const rng=el=>[+el.min,+el.max,+el.step||1]; shows.push(tunePair(pane,rng(lightLevel),rng(ctemp),()=>[+lightLevel.value,houseK()],(k,v)=>{ put(k==='v'?lightLevel:ctemp,v); shows.forEach(f=>f()); }));
-  const line=id=>{ const P=LPLAN[id], hand=planHand(P), on=planLit(id);
-      const d=row(pane,roomName(id),`${esc(on?L[0]:L[1])}<small style="opacity:.6">　${esc(hand==null?L[2]:L[3])}</small>`,[[HT2('lt.tuneBack'),()=>{ roomTune(id,null); show(); }],...(hand==null?[]:[[HT2('lt.auto'),()=>{ planSet([id],null); done(); }]]),[HT2('lt.btn',on?1:0),()=>{ planSet([id],on?0:1); done(); }]]); d.dataset.room=id;
-      const back=d.querySelector('[data-b="0"]'), pair=tunePair(pane,LT_V,LT_K,()=>{ const R=roomSet(id)||{}; return [R.v!=null?R.v:100,R.k||houseK()]; },(k,v)=>{ roomTune(id,k,v); back.hidden=!roomTuned(id); });
-      const show=()=>{ pair(); back.hidden=!roomTuned(id); }; show(); shows.push(show); };
-  const title=s=>{ const h=document.createElement('h4'); h.textContent=s; pane.append(h); }, here=planRoomAt();
-  if(here){ title(HT2('lt.here')); line(here); }
-  const G=[[],[],[]]; for(const id of all){ if(id===here) continue; const x=cx(id); G[x>31.5?0:x>5.9?1:2].push(id); }
-  G.forEach((ids,i)=>{ title(wing[i]||''); for(const id of ids.sort((a,b)=>roomName(a).localeCompare(roomName(b),'zh-Hant'))) line(id); }); };
+  let mine=null; tunePair(g,rng(lightLevel),rng(ctemp),()=>[+lightLevel.value,houseK()],(k,v)=>{ put(k==='v'?lightLevel:ctemp,v); mine&&mine(); });
+  para(pane,`<p class="meta">${esc(HT2('lt.hours').replace('{熄}',hhmm(DAY.sleep%1440)).replace('{起}',hhmm(DAY.wake)))}</p>`);
+  const line=(g,id)=>{ const d=nav(g,roomName(id),roomVal(id),'room',id,[planLit(id),v=>{ planSet([id],v?1:0); done(); }]); d.dataset.room=id; }, here=planRoomAt();
+  if(here){ const h=grp(pane,HT2('lt.here')); line(h,here); mine=tunePair(h,LT_V,LT_K,tuneOf(here),(k,v)=>roomTune(here,k,v)); }
+  const cx=id=>{ if(/^(S|N.)$/.test(id)) return 0; const R=ROOMS.find(r=>r.id===id); return (R.x0+R.x1)/2; }, G=[[],[],[]]; for(const id of all){ if(id===here) continue; const x=cx(id); G[x>31.5?0:x>5.9?1:2].push(id); }
+  G.forEach((ids,i)=>{ const w=grp(pane,wing[i]||''); for(const id of ids.sort((a,b)=>roomName(a).localeCompare(roomName(b),'zh-Hant'))) line(w,id); });
+  nav(grp(pane),bName('ltdef'),'','ltdef'); };
+PNAME.room=id=>roomName(id);
+PANES.room=(pane,boss,id)=>{ const g=grp(pane), on=planLit(id), hand=planHand(LPLAN[id]); const d=row(g,HT2('lt.lamp'),''); d.append(swi(roomName(id),on,v=>{ planSet([id],v?1:0); bRender(); }));
+  const acts=blk(pane,'',[[HT2('lt.auto'),()=>{ planSet([id],null); bRender(); }],[HT2('lt.tuneBack'),()=>{ roomTune(id,null); bRender(); }]]), [a,b]=acts.querySelectorAll('button'); a.hidden=hand==null; b.hidden=!roomTuned(id);
+  tunePair(g,LT_V,LT_K,tuneOf(id),(k,v)=>{ roomTune(id,k,v); b.hidden=!roomTuned(id); });
+  nav(grp(pane),HT2('lt.fine'),'','lamps',id); };
 window.__lightPlan={LPLAN,LGAIN,GLOWS,LAMP_OF,planSet,planLit,planHand,BLIND_LIT};
 // {% endraw %}

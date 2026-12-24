@@ -43,8 +43,8 @@ function lightRooms(){ const ids=new Map(); for(const l of VLIGHTS){ const r=lam
   return [...ids.entries()].map(([id,ls])=>({id,ls,name:HT2('lt.r.'+id)||names[id]||id})).sort((a,b)=>a.name.localeCompare(b.name,'zh-Hant')); }
 // a small mark on the light being set, while the panel is open on it
 const LT_MARK=new THREE.Mesh(new THREE.SphereGeometry(.09,14,10),new THREE.MeshBasicMaterial({color:0xffcc55,transparent:true,opacity:.85,depthTest:false})); LT_MARK.renderOrder=999; LT_MARK.visible=false; scene.add(LT_MARK);
-ZL_ANIM.push(()=>{ if(!LT_MARK.visible) return; if(!bIsOpen()||TABS[bTab]!=='light') LT_MARK.visible=false; else LT_MARK.material.opacity=.55+.35*Math.sin(performance.now()/220); });
-let ltRoom=null, ltSel=null, ltSendT=0;
+ZL_ANIM.push(()=>{ if(!LT_MARK.visible) return; if(!bIsOpen()||bAt()[0]!=='lamps') LT_MARK.visible=false; else LT_MARK.material.opacity=.55+.35*Math.sin(performance.now()/220); });
+let ltSel=null, ltSendT=0;
 function ltChanged(){ LSET.ver++; try{ LS.set('hk-lset',JSON.stringify(lsetPlain())); }catch{}
   clearTimeout(ltSendT); ltSendT=setTimeout(()=>{ if(isBoss()) hAct({lset:lsetPlain()}); },350); }
 const slider=(lab,id,min,max,step,val,unit)=>`<p class="lt-row"><span>${esc(lab)}</span><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${val}"><input type="number" id="${id}n" min="${min}" max="${max}" step="${step}" value="${val}"><span>${esc(unit)}</span></p>`;
@@ -59,31 +59,24 @@ function tunePair(pane,vr,kr,get,set){ const one=(k,r,lab)=>`<label>${esc(lab)}<
   const d=para(pane,one('v',vr,HT2('lt.v'))+one('k',kr,HT2('lt.k'))); d.className='lt-t';
   const show=()=>{ get().forEach((x,i)=>{ const l=d.children[i]; l.children[0].value=x; l.children[1].value=x+(i?'K':'%'); }); };
   d.oninput=e=>{ set(e.target.dataset.t,+e.target.value); show(); }; show(); return show; }
-PANES.light=(top)=>{ let pane=top; if(!document.getElementById('ltcss')){ const st=document.createElement('style'); st.id='ltcss'; st.textContent='.lt-row{display:flex;align-items:center;gap:.5em;margin:.3em 0}.lt-row>span:first-child{width:4.5em;flex:none}.lt-row input[type=range]{flex:1}.lt-row input[type=number]{width:4.2em}.lt-t{display:flex;gap:14px;padding:0 0 10px;border-bottom:1px solid var(--rule)}.lt-t label{flex:1;min-width:0;display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-soft)}.lt-t input{flex:1;min-width:0;width:0;accent-color:var(--seal)}.lt-t output{width:3.3em;text-align:right}.bp .br:has(+.lt-t){border-bottom:0;padding-bottom:4px}.lt-lamp{border-top:1px solid var(--rule,#ccc);margin-top:.6em;padding-top:.3em}'; document.head.append(st); }
-  blk(pane,'',[[NT('ui.back'),()=>{ bTab=TABS.indexOf('house'); bRender(); }]],'',4);
-  if(window.__lightRooms) window.__lightRooms(top);   // every room's switch (20b)
-  fold(top,'ltfine',HT2('lt.fine'),d=>{ pane=d; });   // below: one room's lamps, one by one
-  const rooms=lightRooms(); if(!rooms.length){ para(pane,'<p class="meta">…</p>'); return; }
-  const here=roomOf({x:ME.x,z:ME.z}); if(!ltRoom||!rooms.find(r=>r.id===ltRoom)) ltRoom=(rooms.find(r=>r.id===here)||rooms[0]).id;
-  const R0=rooms.find(r=>r.id===ltRoom), R=LSET.r[ltRoom]||{}, lamps=R0.ls.slice().sort((a,b)=>b.userData.wp.y-a.userData.wp.y||a.userData.wp.x-b.userData.wp.x);
-  const d=para(pane,`<p class="meta">${esc(HT2('lt.note'))}</p><p class="lt-row"><span>${esc(HT2('lt.room'))}</span><select id="ltr">${rooms.map(r=>`<option value="${esc(r.id)}"${r.id===ltRoom?' selected':''}>${esc(r.name)}</option>`).join('')}</select></p>`);
-  d.querySelector('#ltr').onchange=e=>{ ltRoom=e.target.value; ltSel=null; bRender(); };
-  const room=()=>LSET.r[ltRoom]||(LSET.r[ltRoom]={});
-  // each light
-  lamps.forEach((l,i)=>{ const key=lsetKey(l.userData.wp0||l.userData.wp), L=(R.L&&R.L[key])||{}, w=l.userData.wp0||l.userData.wp, open=ltSel===key;
-    const box=para(pane,`<div class="lt-lamp"><p class="lt-row"><a href="#" data-k="1">${esc(l.userData.lbl||HT2('lt.lamp'))} ${i+1}　${esc(HT2('lt.at').replace('{高}',w.y.toFixed(1)))}</a></p></div>`);
-    box.querySelector('[data-k]').onclick=e=>{ e.preventDefault(); ltSel=open?null:key; bRender(); };
+{ const st=document.createElement('style'); st.textContent='.lt-row{display:flex;align-items:center;gap:.5em;margin:.3em 0}.lt-row>span:first-child{width:4.5em;flex:none}.lt-row input[type=range]{flex:1;min-width:0}.lt-row input[type=number]{width:4.2em}.lt-t{padding:6px 0;border-bottom:1px solid var(--rule)}.lt-t:last-child{border-bottom:0}.lt-t label{display:flex;align-items:center;gap:14px;padding:6px 0;font-size:15.5px}.lt-t input{flex:1;min-width:0;accent-color:var(--seal)}.lt-t output{width:3.4em;text-align:right;font-size:14px;color:var(--ink-soft)}'; document.head.append(st); }
+// one room's lamps, one by one (from its page, 20b)
+PNAME.lamps=()=>HT2('lt.fine');
+PANES.lamps=(pane,boss,rid)=>{ const R0=lightRooms().find(r=>r.id===rid), R=LSET.r[rid]||{}, ls=R0?R0.ls:[], lamps=ls.slice().sort((a,b)=>b.userData.wp.y-a.userData.wp.y||a.userData.wp.x-b.userData.wp.x), room=()=>LSET.r[rid]||(LSET.r[rid]={});
+  para(pane,`<p class="meta">${esc(HT2('lt.note'))}</p>`); const g=grp(pane);
+  lamps.forEach((l,i)=>{ const w=l.userData.wp0||l.userData.wp, key=lsetKey(w), L=(R.L&&R.L[key])||{}, open=ltSel===key;
+    nav(g,(l.userData.lbl||HT2('lt.lamp'))+' '+(i+1),HT2('lt.at').replace('{高}',w.y.toFixed(1)),()=>{ ltSel=open?null:key; bRender(); });
     if(!open) return;
     const lamp=()=>{ const r=room(); r.L=r.L||{}; return r.L[key]||(r.L[key]={}); };
-    const q=para(box.firstChild,slider(HT2('lt.v'),'llv',0,200,5,L.v!=null?L.v:100,'%')+slider(HT2('lt.ns'),'llx',-2,2,.05,+L.x||0,'m')+slider(HT2('lt.ew'),'llz',-2,2,.05,+L.z||0,'m')+slider(HT2('lt.ud'),'lly',-2,1,.05,+L.y||0,'m'));
-    ltWire(q,'llv',null,v=>{ lamp().v=v; }); ltWire(q,'llx',null,v=>{ lamp().x=v; mark(); }); ltWire(q,'llz',null,v=>{ lamp().z=v; mark(); }); ltWire(q,'lly',null,v=>{ lamp().y=v; mark(); });
-    const mark=()=>{ const a=lamp(); LT_MARK.position.set(w.x+(+a.x||0),w.y+(+a.y||0),w.z+(+a.z||0)); LT_MARK.visible=true; }; mark(); });
+    const mark=()=>{ const a=lamp(); LT_MARK.position.set(w.x+(+a.x||0),w.y+(+a.y||0),w.z+(+a.z||0)); LT_MARK.visible=true; };
+    const q=para(g,slider(HT2('lt.v'),'llv',0,200,5,L.v!=null?L.v:100,'%')+slider(HT2('lt.ns'),'llx',-2,2,.05,+L.x||0,'m')+slider(HT2('lt.ew'),'llz',-2,2,.05,+L.z||0,'m')+slider(HT2('lt.ud'),'lly',-2,1,.05,+L.y||0,'m'));
+    ltWire(q,'llv',null,v=>{ lamp().v=v; }); ltWire(q,'llx',null,v=>{ lamp().x=v; mark(); }); ltWire(q,'llz',null,v=>{ lamp().z=v; mark(); }); ltWire(q,'lly',null,v=>{ lamp().y=v; mark(); }); mark(); });
   // spot lights in the room: their direction
-  spotsList().filter(S=>S.room===ltRoom).forEach((S,i)=>{ const a=LSET.s[S.key]||{};
-    const q=para(pane,`<div class="lt-lamp"><p>${esc(HT2('lt.spot'))} ${i+1}</p>${slider(HT2('lt.yaw'),'lsy'+i,-180,180,1,+a.yaw||0,'°')}${slider(HT2('lt.pitch'),'lsp'+i,-80,80,1,+a.pitch||0,'°')}</div>`);
-    const sp=()=>LSET.s[S.key]||(LSET.s[S.key]={}); ltWire(q,'lsy'+i,null,v=>{ sp().yaw=v; }); ltWire(q,'lsp'+i,null,v=>{ sp().pitch=v; }); });
-  blk(pane,'',[[HT2('lt.reset'),()=>{ delete LSET.r[ltRoom]; for(const S of spotsList()) if(S.room===ltRoom) delete LSET.s[S.key]; ltSel=null; ltChanged(); bRender(); }],
-    [HT2('lt.resetAll'),()=>{ lsetLoad(window.__lsetBase); ltSel=null; ltChanged(); bRender(); }],
-    [HT2('lt.copy'),()=>{ const t=JSON.stringify(lsetPlain()); (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast(HT2('lt.copied'),5000),()=>{ window.prompt(HT2('lt.copied'),t); }); }]]); };
-TABS.push('light');
+  spotsList().filter(S=>S.room===rid).forEach((S,i)=>{ const a=LSET.s[S.key]||{}, sp=()=>LSET.s[S.key]||(LSET.s[S.key]={});
+    const q=para(grp(pane,HT2('lt.spot')+' '+(i+1)),slider(HT2('lt.yaw'),'lsy'+i,-180,180,1,+a.yaw||0,'°')+slider(HT2('lt.pitch'),'lsp'+i,-80,80,1,+a.pitch||0,'°')); ltWire(q,'lsy'+i,null,v=>{ sp().yaw=v; }); ltWire(q,'lsp'+i,null,v=>{ sp().pitch=v; }); });
+  blk(pane,'',[[HT2('lt.reset'),()=>{ if(LSET.r[rid]) delete LSET.r[rid].L; for(const S of spotsList()) if(S.room===rid) delete LSET.s[S.key]; ltSel=null; ltChanged(); bRender(); }]]); };
+// to keep the settings for good, or to throw them all away
+PANES.ltdef=pane=>{ para(pane,`<p class="meta">${esc(HT2('lt.keep'))}</p>`);
+  blk(pane,'',[[HT2('lt.copy'),()=>{ const t=JSON.stringify(lsetPlain()); (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast(HT2('lt.copied'),5000),()=>{ window.prompt(HT2('lt.copied'),t); }); }],
+    [HT2('lt.resetAll'),()=>{ lsetLoad(window.__lsetBase); ltSel=null; ltChanged(); bRender(); }]]); };
 // {% endraw %}

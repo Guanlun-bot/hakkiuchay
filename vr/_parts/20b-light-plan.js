@@ -13,7 +13,7 @@
    Fires, screens, incense and the like are not lamps and are left alone. */
 const HALLS=new Set(['H-zt','H-nt','H-gt']), HALL_NIGHT=.42;
 const LGAIN={'S':[1.35,1.7],'NM':[2.4,2.4,1.35],'NR':[2.4,2.4,1.2],'NL':[1,.3,.72],
-  'H-zt':[1.1,2.4],'H-dfE':[.63,.67],'H-dfB':[.88,.42,.92],'H-dfW':[.57,.46],'H-nt':[.9,1.2],'H-prep':[.95,.8],'H-store':[.42,.3,.86],'H-gt':[1,1.2],'H-kids':[1,.3,.85],'H-laund':[1.42,.68],
+  'H-zt':[1.1,2.4],'H-dfE':[.63,.67],'H-dfB':[.88,.42,.92],'H-dfW':[.57,.46],'H-nt':[.9,1.2],'H-wc2':[.8,1.1],'H-cat':[.95,.8],'H-store':[.42,.3,.86],'H-gt':[1,1.2],'H-kids':[1,.3,.85],'H-laund':[1.42,.68],
   'W2Ea':[.95,.7],'W2Eb':[1.1,1],'W2Ec':[.95,.7],'W2Wb':[1.75,1.85],'W2Wc':[2.4,2.4],
   'W1Ea':[.55,.4],'W1Eb':[1.7,1],'W1Ec':[1,.52],'W1Wa':[.65,.5],'W1Wb':[1,.3,.68],'W1Wc':[.48,.3,.84]};
 const LPLAN={}; for(const id of ['S','NM','NL','NR',...ROOMS.map(R=>R.id)]) LPLAN[id]={id,k:-1,main:[]};
@@ -96,7 +96,7 @@ function planRoomAt(){ const r=roomOf(ME); return LPLAN[r]?r:null; }
 const LSWITCH=(()=>{ const E=Math.PI/2, W=-E; return [
   ['H-nt',13.8,11.92,W],['H-gt',33.4,11.92,W],['NL',3.692,21.46,E],['W2Wb',17.02,21,E],['W2Wc',22.32,21,E],['NM',-2.58,21,E],
   ['NR',-2.72,21,W],['W1Wb',36.62,18.8,E],['W1Wa',36.399,18.97,W],['W1Eb',36.62,0.8,E],['W1Ea',36.399,.63,W],['H-laund',30.35,15.112,0],
-  ['H-prep',10.75,4.488,Math.PI],['H-store',8.85,15.19,0],['H-zt',-9.82,4.68,0],['H-dfE',-9.92,4.34,Math.PI],['H-dfW',-11.82,15.112,0],['W2Eb',17.02,0.8,E],
+  ['H-store',10.75,4.488,Math.PI],['H-wc2',8.85,15.21,0],['H-cat',10.55,23.575,Math.PI],['H-zt',-9.82,4.68,0],['H-dfE',-9.92,4.34,Math.PI],['H-dfW',-11.82,15.112,0],['W2Eb',17.02,0.8,E],
   ['W2Ea',16.88,0.8,W],['W2Ec',22.32,0.8,E],['H-dfB',-10.09,0.14,Math.PI],['H-dfD',-9.76,-0.91,E],['H-kstore',30.28,0.26,0],['H-kids',30.18,0.14,Math.PI],
   ['S',3,4,Math.PI],['W1Ec',41.92,.8,E],['W1Wc',42,18.6,E]]; })();   // [room, x, z, turn]: on the wall beside the door, 1.25 m up
 { const plate=new THREE.MeshStandardMaterial({color:0xb08d57,metalness:.7,roughness:.35}), key=new THREE.MeshStandardMaterial({color:0xf4efe4,roughness:.4}), pg=new THREE.BoxGeometry(.075,.12,.008), kg=new THREE.BoxGeometry(.026,.05,.012);

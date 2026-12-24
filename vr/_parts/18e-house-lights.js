@@ -12,14 +12,14 @@ const ROOMS=(()=>{ const L=[], add=(id,x0,x1,z0,z1,y=2.85,dens=.9,opt={})=>L.pus
   // the 知了間's three rooms keep their own ids (NL, NM, NR in roomOf) and their quieter light: only a gentle main light
   add('H-dfE',-14.1,-7.64,.2,4.49,3.0,.65); add('H-dfB',-14.1,-9.82,-4.3,.2,3.0,.62); add('H-dfD',-9.82,-7.64,-4.3,.2,3.0,.62);   // 東大房: 書房, 臥房, 更衣間 (18j-rooms.js)
    add('H-dfW',-14.1,-7.64,15.11,23.9,3.0);
-  add('H-nt',5.8,13.8,4.68,14.92,3.3); add('H-prep',7.64,11.96,15.11,16.7,3.0); add('H-wc2',9.05,11.96,16.7,19.85,2.8); add('H-prep',7.64,9.05,16.7,19.85,3.0,0); add('H-cat',7.64,11.96,19.85,23.9,3.0); add('H-store',7.64,11.96,-4.3,4.49,3.0);
+  add('H-nt',5.8,13.8,4.68,14.92,3.3); add('H-wc2',7.64,11.96,15.11,19.55,2.9); add('H-cat',7.64,11.96,19.55,23.9,2.9); add('H-store',7.64,11.96,-4.3,4.49,3.0);
   add('H-gt',25.43,33.37,4.68,14.92,3.3,.75); add('H-kids',27.24,31.56,-4.3,.2,3.0,.6); add('H-kstore',27.24,31.56,.2,4.49,3.0,.7); add('H-laund',27.24,31.56,15.11,23.9,3.0);
   wing('W2E',19.6,-4.0,4.0); wing('W2W',19.6,15.6,23.6,['a']);              // 第二進: the east rooms, the 明間 and 教室
   add('W2Wa',12.5,16.95,15.6,23.6,2.75,0,{own:true});                       // 電影院: its own scenes (14b), no main light
   wing('W1E',39.2,-4.0,4.0); wing('W1W',39.2,15.6,23.6);                     // 第一進: 22號房、飯廳、灶腳; 26號房、廁所、浴室
   add('H-zt',-13.8,-5.8,4.68,14.92,3.3,0,{own:true});                        // 正廳: lit by 18d (brighter than 學鳩齋)
   // white-walled rooms throw more light back: their main light is turned down so they read as bright as 學鳩齋, not brighter
-  const TRIM={'H-prep':1.2,'H-wc2':1.45,'H-cat':1.05,'H-store':.75,'W1Wb':.1,'H-laund':.35,'W2Wb':.3,'W2Wc':.3,'W1Eb':.3,'W1Wc':.55,'W1Ec':.5,'W1Ea':.55,'W1Wa':.55,'W2Ea':.55,'W2Eb':.5,'W2Ec':.55};
+  const TRIM={'H-wc2':1.45,'H-cat':1.05,'H-store':.75,'W1Wb':.1,'H-laund':.35,'W2Wb':.3,'W2Wc':.3,'W1Eb':.3,'W1Wc':.55,'W1Ec':.5,'W1Ea':.55,'W1Wa':.55,'W2Ea':.55,'W2Eb':.5,'W2Ec':.55};
   for(const R of L) if(TRIM[R.id]!=null) R.dens=TRIM[R.id];
   for(const R of L) if(R.id==='W1Ea'||R.id==='W1Wa') R.y=1.75;   // 22 and 26 have a ceiling at 2.64: the light is under the pendant, clear of the boards
   return L; })();

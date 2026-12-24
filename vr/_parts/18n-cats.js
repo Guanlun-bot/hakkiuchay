@@ -273,9 +273,9 @@ CAT.load('cat.bin?v=5').catch(e=>console.warn('cat',e));
   window.__CATS={cats,SPOT,tick};
   const asCat=f=>{ const a=MY_WAY; MY_WAY=false; CAT_WAY=true; try{ return f(); } finally{ CAT_WAY=false; MY_WAY=a; } };
   // 廳門的門檻有二十幾公分高，貓要跳過去；門的範圍裡不算障礙
-  const A=courtAxis, sill=(x,z)=>{ if(x>CAT_HOLE.x0-.05&&x<CAT_HOLE.x1+.1&&z>CAT_HOLE.z0-.1&&z<CAT_HOLE.z1+.1) return false; const a=Math.abs(x), b=Math.abs(z-A); if(a>5&&a<6.3&&b<1.3||b>5&&b<6.3&&a<1.3) return true; for(const d of DOOR_BLOCKS) if(x>d.x0-.3&&x<d.x1+.3&&z>d.z0-.3&&z<d.z1+.3) return true; return false; }, low=(x,z)=>solidAt(SOLID.body,x,z)&2;
+  const A=courtAxis, sill=(x,z)=>{ const a=Math.abs(x), b=Math.abs(z-A); if(a>5&&a<6.3&&b<1.3||b>5&&b<6.3&&a<1.3) return true; for(const d of DOOR_BLOCKS) if(x>d.x0-.3&&x<d.x1+.3&&z>d.z0-.3&&z<d.z1+.3) return true; return false; }, low=(x,z)=>solidAt(SOLID.body,x,z)&2;
   // 低矮的東西也算障礙（花盆、石頭、桌腳），貓比人矮，走路時看離地 20 到 40 公分；門檻跨得過去
-  catIn=(x,z)=>{ for(const G of CAT_GATE) if(Math.abs(z-G.z)<.12&&x>G.x0&&x<G.x1&&Math.abs(x-G.x)>G.w) return 1; const S=SOLID; if(!S.ready||sill(x,z)) return 0; const lo=Math.max(0,Math.floor((floorY(x,z)+.09)*5)), m=2<<lo; return solidAt(S.body,x,z)&m||solidAt(S.body,x+.07,z)&m||solidAt(S.body,x-.07,z)&m||solidAt(S.body,x,z+.07)&m||solidAt(S.body,x,z-.07)&m; };
+  catIn=(x,z)=>{ const S=SOLID; if(!S.ready||sill(x,z)) return 0; const lo=Math.max(0,Math.floor((floorY(x,z)+.09)*5)), m=2<<lo; return solidAt(S.body,x,z)&m||solidAt(S.body,x+.07,z)&m||solidAt(S.body,x-.07,z)&m||solidAt(S.body,x,z+.07)&m||solidAt(S.body,x,z-.07)&m; };
   /* 找路：全宅一張 15 公分的格子，每一格畫面重看幾百格（幾秒看完一輪，門開門關自己會跟上），不必每次重量；連不到的地方先標出來，不去找 */
   const GD={h:.15,x0:-15,z0:-4.6,nx:454,nz:192,at:0,ok:null,lab:null,ready:false}; { const n=GD.nx*GD.nz; GD.ok=new Uint8Array(n); GD.lab=new Int32Array(n); GD.g=new Float32Array(n); GD.from=new Int32Array(n); GD.done=new Uint8Array(n); GD.q=new Int32Array(n); }
   function scan(count){ const G=GD, n=G.nx*G.nz; asCat(()=>{ for(let c=0;c<count;c++){ const k=G.at; G.ok[k]=walkable(G.x0+(k%G.nx)*G.h,G.z0+Math.floor(k/G.nx)*G.h)?1:0; if(++G.at>=n){ G.at=0; label(); break; } } }); }
@@ -297,7 +297,8 @@ CAT.load('cat.bin?v=5').catch(e=>console.warn('cat',e));
   // 去哪裡：近的先，走得到才去（關著的門過不去）
   function go(c,opt={}){ const day=SKY_DAY>.4, wet=typeof WX!=='undefined'&&WX.rain>.15; let L=SPOT.filter(s=>!s.by&&!(s.no&&s.no[c.kind]>clk)&&!taken(s)&&!(wet&&s.out)); L=L.map(s=>({s,d:Math.hypot(s.x-c.x,s.z-c.z)*(.6+R()*.9)+(s.si!=null?(1-c.chair)*7-2:s.high?(1-c.climb)*7-3:0)+(s.out&&!day?4:0)+(s.far||0)+(s.bias?s.bias(c):0)+(s.via?(c.stay||0)*2.4-Math.min(30,(c.away||0)*1.5):0)+(c.was&&c.was.includes(s)?5:0)+(opt.away?-Math.min(8,Math.hypot(s.x-ME.x,s.z-ME.z))*2:0)})).sort((a,b)=>a.d-b.d).slice(0,4);
     if(L.length&&clk-lastGo>.15){ lastGo=clk; const s=L[0].s; if(walk(c,s.ap||s,opt.run)){ if(c.spot) c.spot.by=null; c.spot=s; s.by=c; return true; } (s.no||(s.no={}))[c.kind]=clk+240; } return false; }   // 一次只找一條路，走不到的先記著
-  function walk(c,to,run){ const from=c.up?c.up:{x:c.x,z:c.z}; const r=findWay(from,to); if(!r) return false; c.path=r.map(q=>({x:q.x,z:q.z})); c.run=run?1:0; c.goal=to; c.stuck=0; if(c.up) down(c); else { c.st='walk'; c.t=0; } return true; }
+  // 貓房和宅裡不相通的時候走天花板上面（CAT_TUNNEL，18la）：先走到這頭的起跳點，到了（arrive）再一階一階過去
+  function walk(c,to,run){ const from=c.up?c.up:{x:c.x,z:c.z}; c.tun=null; let r=findWay(from,to); if(!r&&CAT_TUNNEL.pts){ const T=CAT_TUNNEL; for(const [p,q,back] of [[T.a,T.b,0],[T.b,T.a,1]]){ if(!findWay(q,to)) continue; r=findWay(from,p); if(!r) continue; const L=T.pts.map(([x,z,h,sky])=>({x,z,h,sky})); c.tun={p,q,to,pts:back?L.reverse():L}; to=p; break; } } if(!r) return false; c.path=r.map(q=>({x:q.x,z:q.z})); c.run=run?1:0; c.goal=to; c.stuck=0; if(c.up) down(c); else { c.st='walk'; c.t=0; } return true; }
   function jump(c,to,h,then){ c.st='jump'; c.t=0; c.j={x0:c.x,y0:c.y,z0:c.z,x1:to.x,y1:h,z1:to.z,d:.34+.16*Math.max(.38,Math.abs(h-c.y)),yaw:Math.atan2(to.x-c.x,to.z-c.z),then}; }
   // 跳臺：一階一階上去、照原路下來
   // 空中步道（sky）上的兩點之間用走的，其餘用跳的
@@ -465,7 +466,7 @@ CAT.load('cat.bin?v=5').catch(e=>console.warn('cat',e));
       c.draw(); } }
   // 前面是門檻：正對著門跳過去
   function leap(c){ const s=Math.sin(c.yaw), k=Math.cos(c.yaw); if(!low(c.x+s*.26,c.z+k*.26)||!sill(c.x+s*.26,c.z+k*.26)||low(c.x,c.z)) return false; let yaw=Math.round(c.yaw/(Math.PI/2))*Math.PI/2; const x1=c.x+Math.sin(yaw)*.86, z1=c.z+Math.cos(yaw)*.86; if(low(x1,z1)||!walkable(x1,z1)) return false; c.st='hop'; c.t=0; c.hp={x:c.x,z:c.z,y:c.y,y1:ground(x1,z1),yaw}; return true; }
-  function arrive(c){ const s=c.spot; c.friend=false; if(c.dg){ c.dg=0; c.run=0; rest(c,c.fol?'sit':R()<.5?'stand':'sit',c.fol?999:4+R()*14); return; } if(c.fol){ rest(c,'sit',999); return; } c.v=0; if(!s){ rest(c,'sit',15+R()*20); return; } if(s.ap){ if(taken(s)){ s.by=null; c.spot=null; if(!go(c)) rest(c,'sit',15); return; } climb(c,[...(s.via||[]),s],'rest'); } else settle(c); }
+  function arrive(c){ const s=c.spot, T=c.tun; c.friend=false; c.tun=null; if(T&&!c.dg&&!c.fol&&s&&Math.hypot(c.x-T.p.x,c.z-T.p.z)<.35){ c.v=0; c.sky=0; climb(c,[...T.pts,{x:T.q.x,z:T.q.z,h:ground(T.q.x,T.q.z)}],()=>{ c.up=null; c.sky=0; const P=findWay(T.q,T.to); if(P){ c.path=P; c.goal=T.to; c.st='walk'; c.t=0; c.stuck=0; } else { if(c.spot){ c.spot.by=null; c.spot=null; } rest(c,'sit',10); } }); return; } if(c.dg){ c.dg=0; c.run=0; rest(c,c.fol?'sit':R()<.5?'stand':'sit',c.fol?999:4+R()*14); return; } if(c.fol){ rest(c,'sit',999); return; } c.v=0; if(!s){ rest(c,'sit',15+R()*20); return; } if(s.ap){ if(taken(s)){ s.by=null; c.spot=null; if(!go(c)) rest(c,'sit',15); return; } climb(c,[...(s.via||[]),s],'rest'); } else settle(c); }
   // 走到你腳邊坐下
   function visit(c){ const a=Math.atan2(c.x-ME.x,c.z-ME.z)+(R()-.5)*.8, to={x:ME.x+Math.sin(a)*.7,z:ME.z+Math.cos(a)*.7}; if(!asCat(()=>walkable(to.x,to.z))||!walk(c,to)) return false; if(c.spot){ c.spot.by=null; c.spot=null; } c.friend=true; return true; }
   function hop(c){ if(!c.up) return false; const s=c.spot; c.path=[{x:c.up.x,z:c.up.z}]; if(s) s.by=null; c.spot=null; down(c); return true; }

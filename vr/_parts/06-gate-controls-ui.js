@@ -246,6 +246,8 @@ function nameTex(name,status,color){ const w=Math.round(512), h=Math.round(150);
 
 /* ---------------- navigation ---------------- */
 const ME={x:-4.9,z:courtAxis,yaw:-Math.PI/2,pitch:-0.04,seat:-1,eye:1.6,path:[],faceTo:null,afterArrive:null,av:null};
+// 傭人能不能走和室的暗門：下雨，而且沒有人在和室裡
+const inWashitsu=p=>p.x>TATAMI.x0&&p.x<TATAMI.x1&&p.z>18.3&&p.z<22.8, washitsuBusy=()=>inWashitsu(ME)||[...others.values()].some(o=>inWashitsu(o.av.g.position)), secretOpen=()=>raining()&&!washitsuBusy();
 let CAT_WAY=false, catIn=()=>0, catStop=()=>false;   // true while a cat's path is looked for: round low things too (18m)
 let MY_WAY=false;   // true while my own path is looked for: round the chairs as well (20a)
 // where one can stand, by the plan of the house: 0 no, 1 yes, 2 yes and out on the land (no doors or furniture to mind there)
@@ -272,9 +274,10 @@ function groundAt(x,z){
   const zz=z<courtAxis?z:2*courtAxis-z;   /* fold the west half onto the east: the rooms and doors are mirrored */
   const inSideDoor=(Math.abs(x+10.87)<.5&&zz>3.9&&zz<5.4)||(Math.abs(x-9.8)<.5&&zz>3.9&&zz<5.4)||(Math.abs(x-29.4)<.5&&zz>3.9&&zz<5.4);
   const inLaundryBack=x>LDRY.door.x0+.08&&x<LDRY.door.x1-.08&&z>23.3&&z<26.5;
+  const S_=CATR.secret, inCatR=x>CATR.door.x0+.08&&x<CATR.door.x1-.08&&z>23.2&&z<24.6||x>CATR.lane.x0&&x<CATR.lane.x1&&z>CATR.lane.z0&&z<CATR.lane.z1||x>6.4&&x<8.1&&z>S_.z0+.05&&z<S_.z1-.05;   // 貓房的後門、宅後那條地、和室的暗門
   const inDine=(x>36.85&&x<41.55&&z>-3.86&&z<-3.0)||(x>36.7&&x<41.7&&z>20.98&&z<23.42)||(x>41.95&&x<46.5&&z>15.66&&z<23.45);   /* 明間 dining strip; the toilets in the west 明間 */   /* 明間: the strip behind the dining table's back bench */
   const inLand=!!(window.__landWalk&&window.__landWalk(x,z));
-  if(!(inRoom||inYard||inDoor||inMatchingRoom||inFirst||inBackDoor||inFirstWing||inFirstDoor||inSide||inSideDoor||inGateHall||inGateDoor||inFore||inDine||inLand||inLaundryBack)) return 0;
+  if(!(inRoom||inYard||inDoor||inMatchingRoom||inFirst||inBackDoor||inFirstWing||inFirstDoor||inSide||inSideDoor||inGateHall||inGateDoor||inFore||inDine||inLand||inLaundryBack||inCatR)) return 0;
   if(inLand&&!inFore){ if(PATH_POSTS) for(const p of PATH_POSTS) if(Math.abs(x-p[0])<.26&&Math.abs(z-p[1])<.26) return 0; return 2; }
   for(const o of GROUND.obst) if(x>o.x0-0.22&&x<o.x1+0.22&&z>o.z0-0.22&&z<o.z1+0.22) return 0;
   return 1; }
@@ -291,8 +294,10 @@ function groundCode(x,z){ const S=GROUND, posts=PATH_POSTS?PATH_POSTS.length:0;
   let G=S.maps.get(key); if(!G) S.maps.set(key,G=new Int8Array(S.nx*S.nz).fill(-1));
   const at=(a,b)=>{ const q=b*S.nx+a; let c=G[q]; if(c<0) c=G[q]=groundAt(S.x0+a*S.h,S.z0+b*S.h); return c; };
   const c=at(i,j); return at(i+1,j)===c&&at(i,j+1)===c&&at(i+1,j+1)===c?c:groundAt(x,z); }
-function walkable(x,z){ if(CAT_WAY&&x>CAT_HOLE.x0&&x<CAT_HOLE.x1&&z>CAT_HOLE.z0&&z<CAT_HOLE.z1) return true; const c=groundCode(x,z); if(c!==1) return c===2;
+function walkable(x,z){ const c=groundCode(x,z); if(c!==1) return c===2;
   for(const o of GROUND.moving) if(x>o.x0-0.22&&x<o.x1+0.22&&z>o.z0-0.22&&z<o.z1+0.22) return false;
+  if((CAT_WAY||NPC_WALK&&!secretOpen())&&x>7.1&&x<7.9&&z>CATR.secret.z0-.1&&z<CATR.secret.z1+.1) return false;   // 暗門：貓不走，傭人下雨天才走
+  if(CAT_WAY&&z>23.4&&z<24.3&&x>9&&x<10.6) return false;   // 貓也不走後門
   if(!NPC_WALK) for(const b of DOOR_BLOCKS){ const d=DOORS[b.key]; if(d&&!d.open&&x>b.x0-.12&&x<b.x1+.12&&z>b.z0-.12&&z<b.z1+.12) return false; }
   return !(MY_WAY&&bodyIn(x,z)||CAT_WAY&&catIn(x,z)); }
 const ZONE_DIR={S:[0,-1],N:[0,1],W:[-1,0],E:[1,0]};
@@ -333,6 +338,9 @@ function route(a,b){ const LO=window.__landOut;
     if(LO(a)&&LO(b)) return window.__landRoute(a,b);
     if(LO(b)) return route(a,gate).concat([out]).concat(window.__landRoute(out,b));
     return window.__landRoute(a,out).concat([gate]).concat(route(gate,b)); }
+  // 傭人去貓房：平常從洗衣間後門出去，沿宅後走到貓房後門（CATR.lane）；下雨、和室又沒人時走暗門，照一般的路找
+  { const inC=p=>p.x>7.6&&p.x<12&&p.z>19.6&&p.z<24.2; if(NPC_WALK&&inC(a)!==inC(b)&&!secretOpen()){ const D=CATR.door, L=LDRY.door, lx=(L.x0+L.x1)/2, W=[{x:lx,z:22.7},{x:lx,z:25},{x:(D.x0+D.x1)/2,z:25},{x:(D.x0+D.x1)/2,z:22.7}];
+    return inC(b)?[...route(a,W[0]),...W.slice(1),...route(W[3],b)]:[...route(a,W[3]),W[2],W[1],W[0],...route(W[0],b)]; } }
   let pts=[a]; const za=zoneOf(a), zb=zoneOf(b);
   if(za!==zb){ if((za==='F'&&zb==='E')||(za==='E'&&zb==='F')){ const bk=[{x:15.0,z:courtAxis},{x:12.7,z:courtAxis}]; pts.push(...(za==='F'?bk:bk.reverse())); }
     else { pts.push(...exitPts(za)); pts.push(...exitPts(zb).reverse()); } }

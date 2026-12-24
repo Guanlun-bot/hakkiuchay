@@ -658,7 +658,7 @@ const LEAVES=[]; { const leafMat=new THREE.MeshStandardMaterial({color:0x6d7a3a,
    from lights-out to getting-up (DAY.sleep, DAY.wake, with the steward's changes for tonight) every door is shut; by day
    they stand open, except the doors of the 過水 rooms (書僮房, 洗衣間 front and back, 貓房 (back and hidden door), 製茶室), which are always shut:
    whoever opens one (or the door of a room where someone is asleep: shut, never locked), it swings shut again behind them (GUOSHUI_OPEN ms after it was opened, once no one is in the doorway). */
-const GUOSHUI_DOORS=new Set(['dkids','dlaund','dlaundB','dprep','dstore']), GUOSHUI_OPEN=8000;
+const GUOSHUI_DOORS=new Set(['dkids','dlaund','dlaundB','dprep','dcatB','dsecret']), GUOSHUI_OPEN=8000;
 let DOOR_RULE={t:0};
 function doorRule(){ const now=Date.now(); if(now-DOOR_RULE.t<1000) return DOOR_RULE;
   const m=taipeiNow().min, night=asleepAt(m), start=night?DAY.sleep%1440:DAY.wake;

@@ -613,7 +613,10 @@ texts:
     body: "六張，一隻一張，床頭掛著自己的名字。"
   - key: gssky
     title: "空中步道"
-    body: "從跳臺頂上沿著牆走一圈，過了吊橋，再一階一階從砂盆櫃下來。"
+    body: "從跳臺頂上沿著牆走，鑽進天花板的小口，從廁所上面走到南廳。"
+  - key: gsvent
+    title: "氣窗"
+    body: "有一格是空的，貓從這裡進出。牠們走的是天花板上面的路。"
   - key: gsscr
     title: "貓抓板"
     body: "牠們要磨爪子，磨這裡，不磨椅子。"
@@ -2096,6 +2099,10 @@ npc:
     when: "茶室拉門（甲＝拉開，乙＝拉上）"
     a: "拉開拉門。"
     b: "拉上拉門。"
+  - key: sdoor.hidden
+    when: "和室松林圖裡的暗門，滑鼠對準時顯示的字"
+    a: "暗門"
+    b: ""
   - key: blind.msg
     when: "八卦窗與方窗的竹簾（甲：放下；乙：捲起）"
     a: "放下竹簾。"
@@ -4332,10 +4339,6 @@ npc:
     when: "燈光面板：房間名稱（H-gt）"
     a: "過廳"
     b: ""
-  - key: lt.r.H-prep
-    when: "燈光面板：房間名稱（H-prep）"
-    a: "備茶處"
-    b: ""
   - key: lt.r.H-store
     when: "燈光面板：房間名稱（H-store）"
     a: "製茶室"
@@ -4384,9 +4387,13 @@ npc:
     when: "燈光面板：房間名稱（H-laund）"
     a: "洗衣間"
     b: ""
-  - key: lt.r.H-prep
-    when: "燈光面板：房間名稱（H-prep）"
-    a: "二進廁所前室"
+  - key: lt.r.H-wc2
+    when: "燈光面板：房間名稱（H-wc2）"
+    a: "二進廁所"
+    b: ""
+  - key: lt.r.H-cat
+    when: "燈光面板：房間名稱（H-cat）"
+    a: "貓房"
     b: ""
   - key: lt.r.H-dfE
     when: "燈光面板：房間名稱（H-dfE）"

@@ -362,14 +362,22 @@ const IRC={x:TXu(2.5), z:TZu(6.5)};   // the middle of the 次の間
     const m=new THREE.Mesh(new THREE.ExtrudeGeometry(q,{depth:.03,bevelEnabled:false}),kokabe); m.rotation.y=-Math.PI/2; m.position.set(xs+.015,0,19.6); scene.add(m); }
   // ---- side wall: a painting in the 座敷, earthen in the 次の間
   const zK=TZu(5)-JR.SK/2;   // zK: the line between the two rooms
-  earth(.03,nag-R,ZP.back-zF,xw-.015,(R+nag)/2,(ZP.back+zF)/2); box(.03,CEIL-nag+.05,ZP.back-zF,kokabe,xw-.015,(nag+CEIL+.05)/2,(ZP.back+zF)/2);
+  const SD=CATR.secret, sh2=SD.h-R;   // 暗門的洞（通貓房）
+  for(const [a,b] of [[zF,SD.z0],[SD.z1,ZP.back]]) earth(.03,nag-R,b-a,xw-.015,(R+nag)/2,(a+b)/2); earth(.03,nag-SD.h,SD.z1-SD.z0,xw-.015,(SD.h+nag)/2,(SD.z0+SD.z1)/2); box(.03,CEIL-nag+.05,ZP.back-zF,kokabe,xw-.015,(nag+CEIL+.05)/2,(ZP.back+zF)/2);
   box(.04,nh,zK-zF,sugi,xw-.05,nag+nh/2,(zF+zK)/2); post(xw,zF+.03);
-  box(.03,.02,zf-zF,sugi,xw-.035,R-.008,(zf+zF)/2);   // 疊寄, level with the mats
+  box(.03,.02,zf-zF,sugi,xw-.035,R-.008,(zf+zF)/2); box(.3,.12,SD.z1-SD.z0,sugi,xw+.15,R-.06,(SD.z0+SD.z1)/2);   // 疊寄, level with the mats
   { const ko=daylit(new THREE.MeshStandardMaterial({color:0xe0d3b8,roughness:.95}),.18), c=zK-.053, e=zF+.06, h=.36;   // 腰張り: white paper along the foot of the earthen wall
     box(.004,h,c-e,ko,xw-.032,R+h/2,(c+e)/2); box(.004,h,c-e,ko,xs+.027,R+h/2,(c+e)/2); }
   // ---- 松林図屏風 as a wall painting: the whole wall of the 座敷, mats to ceiling
   { const z0=zK+.0525, z1=zf-.04, L=z1-z0, h=CEIL-R-.045, ar=1.72, tex=vrTex('shorin','screen-shorin.jpg',ar); tex.anisotropy=MAXANI;
-    const m=new THREE.Mesh(new THREE.PlaneGeometry(L,h),daylit(new THREE.MeshStandardMaterial({map:tex,color:0xf4ece0,roughness:.9}),.10)); m.rotation.y=-Math.PI/2; m.position.set(xw-.036,R+.02+h/2,(z0+z1)/2); m.userData={type:'shorin'}; scene.add(m); pickables.push(m);
+    const pm=daylit(new THREE.MeshStandardMaterial({map:tex,color:0xf4ece0,roughness:.9}),.10);
+    const part=(a,b,u,x=xw-.036,g=scene,z=(a+b)/2)=>{ const m=new THREE.Mesh(new THREE.PlaneGeometry(b-a,h),pm), uv=m.geometry.attributes.uv; for(let k=0;k<4;k++) uv.setX(k,(a-z0+uv.getX(k)*(b-a))/L); m.rotation.y=-Math.PI/2; m.position.set(x,R+.02+h/2,z); m.userData=u; g.add(m); pickables.push(m); return m; };
+    part(z0,SD.z0,{type:'shorin'}); part(SD.z1,z1,{type:'shorin'});
+    // 六扇屏風的第四扇是暗門：先往牆裡退一點，再滑到隔壁那扇後面
+    { const u={type:'door',key:'dsecret',aim:()=>NT('sdoor.hidden',0)}, pv=new THREE.Group(), w=SD.z1-SD.z0; scene.add(pv); ZL_DYN.push(pv); part(SD.z0,SD.z1,u,0,pv,0);
+      const lf=box(.026,h,w-.004,sugiV,.0145,R+.02+h/2,0,pv,u); for(const y of [R+.5,R+1.4]) box(.012,.05,w-.004,sugi,.033,y,0,pv,u);
+      DOORS.dsecret={leaves:[pv],bar:null,open:false,k:0,barK:0,slide:true,pose(d){ d.barK=0; const i=Math.min(1,d.k/.2), s=Math.max(0,(d.k-.2)/.8); pv.position.set(xw-.036+.03*i,0,(SD.z0+SD.z1)/2+s*(w-.03)); }}; DOORS.dsecret.pose(DOORS.dsecret);
+      DAIS.push({x0:xw-.01,x1:xw+.3,z0:SD.z0,z1:SD.z1,h:R}); DOOR_BLOCKS.push({key:'dsecret',x0:xw-.06,x1:xw+.24,z0:SD.z0,z1:SD.z1}); }
     box(.02,.02,L,sugi,xw-.036,R+.01,(z0+z1)/2); }
   // ---- between the two rooms: posts, 敷居, 鴨居, 長押, the 欄間 above and four shoji below
   { const L=xw-xs, cx=(xw+xs)/2; for(const x of [xs,xw-.03]) post(x,zK);

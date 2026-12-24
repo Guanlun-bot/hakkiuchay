@@ -54,7 +54,7 @@
   const say=(n,key)=>{ if(near(n,14)) sayK(n.id,key); };
   TR.forEach((n,i)=>{ n.i=i; hide(n); });
   // at table: the small one, brought out for them, next to each other; if visitors sit there, the free place at the big one
-  const EATAT=[12,13,14,15,16,17,18,19,3], plate=()=>{ const T=new Set(Object.values(DINE_SEAT)); return EATAT.map(i=>DINE.seats[i].si).find(si=>!T.has(si)&&ME.seat!==si&&!occupied(si)); };
+  const EATAT=[12,13,14,15,16,17,3], plate=()=>{ const T=new Set(Object.values(DINE_SEAT)); return EATAT.map(i=>DINE.seats[i].si).find(si=>!T.has(si)&&ME.seat!==si&&!occupied(si)); };
   function dines(n,ph){ const M=mealState(), eat=M.phase==='eat'&&M.k!=='n';
     if(DINE_SEAT[n.id]!=null){ if(eat) return window.__mealPlan(n); if(n.seated) mealStand(n); delete DINE_SEAT[n.id]; return false; }
     if(!eat||!DINE.out||n.away||n.pose!=='nanguan'||(ph!=='ready'&&ph!=='stay')||n.meal===M.id||M.endMs-Date.now()<SHORT||M.r*60<(4-n.i)*1.7) return false;

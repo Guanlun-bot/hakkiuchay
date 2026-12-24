@@ -203,7 +203,7 @@ const DUO_OF={yu_he:['sweep2','pat'],xu_chun:['aside','give'],cai_he:['bud','lau
 let DU=null, duNext=0;
 // whoever is only passing through can stop off with someone at work; those at work stay where they are
 const duoPass=n=>canAct(n)&&!n.pose&&!n.seated&&n.sSi<0&&n.act==='walk'&&n.path.length>0&&!n.pushing&&!n.meal0&&!n.carry&&performance.now()>n.talk;
-const duoFree=n=>canAct(n)&&!n.pose&&!n.seated&&n.sSi<0&&n.act!=='walk'&&n.act!=='steam'&&!n.meal0&&performance.now()>n.talk;
+const duoFree=n=>canAct(n)&&!n.pose&&!n.seated&&n.sSi<0&&n.act!=='walk'&&n.act!=='steam'&&!n.meal0&&!standsStill(n)&&performance.now()>n.talk;
 function duoStart(a,b,k,tell){ const A=NPC[a], B=NPC[b], D=DUO[k]; const sv=[A,B].map(n=>({n,act:n.act,busy:n.busyUntil,x:n.x,z:n.z,yaw:n.yaw,next:n.next,then:n.then,goal:n.act==='walk'?n.goal:null}));
   for(const n of [A,B]){ n.scene=true; n.busyUntil=Infinity; n.lookAt=null; } const kids=k==='collar'||k==='pat'||k==='bud'?.52:k==='heavy'?.8:k==='sweep2'?1.1:DUO[k][3]||.66;
   const g=(function*(){ const dx=A.x-B.x, dz=A.z-B.z, d=Math.hypot(dx,dz)||1; let p={x:B.x+dx/d*kids,z:B.z+dz/d*kids}; if(d>kids+.18&&walkable(p.x,p.z)){ const w=walkTo(a,p,b,1.1); yield until(w,16000); if(Math.hypot(A.x-B.x,A.z-B.z)>1.5) return; }

@@ -655,7 +655,7 @@ function tickNPC1(dt){ const now=performance.now(), nowMs=Date.now();
     // talking stops the work; afterwards it carries on
     const talking=now<n.talk&&!n.scene; let walked=false;
     if(n.tl&&window.__staffTL) window.__staffTL(n,dt);
-    else if(talking&&!n.scene&&!n.lie&&!n.pose&&!n.gather){ const q=n.talkTo&&now<n.talkToT?n.talkTo:ME, want=Math.atan2(-(q.x-n.x),-(q.z-n.z)); let dy=want-n.yaw; dy=Math.atan2(Math.sin(dy),Math.cos(dy)); n.yaw+=dy*Math.min(1,dt*4); }
+    else if(talking&&!n.scene&&!n.lie&&!n.pose&&!n.gather){ const q=n.talkTo&&now<n.talkToT?n.talkTo:ME, want=standsStill(n)?n.yaw:Math.atan2(-(q.x-n.x),-(q.z-n.z)); let dy=want-n.yaw; dy=Math.atan2(Math.sin(dy),Math.cos(dy)); n.yaw+=dy*Math.min(1,dt*4); }
     else if(n.act==='walk'&&n.path.length){ walked=true; npcWalk(n,dt,now,nowMs,dist); }
     else if(n.act!=='walk'&&!n.lead&&nowMs>(n.busyUntil||0)){ const f=n.next; n.next=null; if(f) f(); else npcPlan(n); }
     if(!walked) n.v=0;
@@ -697,10 +697,10 @@ function tickNPC1(dt){ const now=performance.now(), nowMs=Date.now();
       case 'bai': { const f=(w/7+(n.ioff||0))%1, bow=f>.74?Math.sin((f-.74)/.26*Math.PI):0; aL=aR=.45; eL=eR=1.7; zL=.32; zR=-.32; headX=.1+bow*.3; lean=bow*.62; break; }
       case 'idle': case 'blind': case 'staff': break; } }
     if(n.id==='huo'&&!moving&&!talking&&window.__cookPose){ const o={lean,turn,headX,y:0}; if(window.__cookPose(n,o)){ lean=o.lean; turn=o.turn; headX=o.headX; P.F.position.y+=o.y; } }
-    // small things people do when there is nothing in their hands: look round, stretch, put their hands behind their back
+    // small things people do when there is nothing in their hands: look round, stretch (one arm up, never both), put their hands behind their back
     if(!moving&&!talking&&n.act==='idle'&&!posed&&!n.scene&&!n.dp){ const o=n.ioff??(n.ioff=Math.random()*54), k=Math.floor((w+o)/9)%6, f=((w+o)%9)/9;
       if(k===1){ headY=Math.sin(f*Math.PI*2)*.6; turn=headY*.3; }
-      else if(k===3&&f<.45){ const u=Math.sin(f/.45*Math.PI); aL=aR=u*2.9; eL=eR=.15; headX=-u*.3; lean=-u*.12; }
+      else if(k===3&&f<.45){ const u=Math.sin(f/.45*Math.PI); if(Math.floor((w+o)/54)%2){ aL=.03+u*2.75; eL=.16+u*.2; } else { aR=.03+u*2.75; eR=.16+u*.2; } headX=-u*.24; lean=-u*.08; }
       else if(k===4||(n.id==='xu'&&k!==3)){ n._behind=n.id!=='chun'&&!n.fem0; n._clasp=!n._behind; } }
     if(n.id==='huo'){ n.act=n.act==='steam'&&NS.cake.st!==2?'cook':n.act; NPCP.lid.position.y=1.37+(NS.cake.st===2&&aR>1.1?.12:0)+(window.__lidUp||0); }
     // carrying in both hands (the tray, a dish, the basin): forearms level under it

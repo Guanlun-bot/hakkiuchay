@@ -2,8 +2,8 @@
 /* ================= 傭人房與書僮房 =================
    床、床頭櫃在 10-eaves-windows-beds.js；這裡是牆面、地板、衣櫃、書桌椅和書僮房的隔牆。
    22 號房（男：許總管、來哥、鴻師、阿翔）、26 號房（女：貞姨、小穎、阿妮、阿玲）左右對稱，分三段：前段靠窗是三人通舖，後段是
-   一座同樣做法的單人通舖（床在 10）和更衣間，中段正中是現代休閒風的圓桌和四張布面圈椅（斜放，走道留空）、一盞吊燈，山牆上是矮櫃和一幅橫畫（男生房水墨山水、女生房梅花小鳥；椅面顏色也不同）。更衣間的牆只到門楣高、
-   上面留空，裡面是四門衣櫃和古典梳妝台，外面一扇拉門（d22w、d26w，平常關著）。門楣高一圈木線把門、窗、更衣間的牆頂收在同一條線上。
+   一座同樣做法的單人通舖（床在 10）和更衣間，中段正中是現代休閒風的圓桌和四張布面圈椅（斜放，走道留空）、一盞吊燈，山牆上是矮櫃和一幅橫畫（男生房水墨山水、女生房梅花小鳥；椅面顏色也不同）。整間有淺色木板天花板，
+   中間平、前後斜下（4.25 到 3.66 公尺），更衣間的牆接到天花板，裡面是四門衣櫃和古典梳妝台，外面一扇拉門（d22w、d26w，平常關著）。門楣高一圈木線繞過整間房和更衣間。
    門的一邊是鞋櫃，另一邊是衣帽架。不要再加小物。
    書僮房在 z=0.2 砌牆隔成兩間：裡面靠窗是臥房（衣櫃靠隔牆、正對著床，書桌在床腳和衣櫃之間靠側牆），
    外面靠過廳是日用品儲物間（兩邊櫃子接到天花板），中間的門 dkidr 有人睡覺時關上。椅子能坐（rmchair，文字在後台 rm.seat）。 */
@@ -106,20 +106,27 @@
     OB(x-.2,x+.2,z-.2,z+.2); }
 
   /* ---------------- 22、26 號房 ---------------- */
-  const HD=2.64, paperM=m(0xf1ead8,.95);   // the height of the door head; the paper of the sliding doors
+  const HD=2.64, CE=3.66, CM=4.25, CV=2.0, ceilY=v=>CM-(CM-CE)*Math.max(0,(Math.abs(v)-CV)/(4-CV)), boardM=m(0xffffff,.88,{map:ctex(512,256,grainDraw('#eadcc2','196,170,128','250,242,226',57,{planks:4,lines:50}))}); boardM.map.wrapS=boardM.map.wrapT=THREE.RepeatWrapping; boardM.map.repeat.set(2,2);
+  const paperM=m(0xf1ead8,.95);   // the height of the door head; the paper of the sliding doors
   const Q=Math.PI/2, X0=31.84, X1=36.48, WX=39.2-(courtAxis-entryWall-.57*roomWidthScale), WH=.55*roomWidthScale+.13;   // the gable wall and the partition; the court window: its middle and half width
   for(const F of [0,1]){ const Z=v=>F?19.6-v:v, back=F?0:Math.PI, W=X1-X0, xc=(X0+X1)/2,
-    hang=(x,v)=>{ const top=roofUnder(v)+.02, y=1.98, q=G(x,Z(v)); C(.004,.004,top-y,m(0x1f1d1b,.6),0,(top+y)/2,0,q,6); C(.03,.045,.07,brass,0,y+.01,0,q); L([[.035,0],[.07,-.02],[.2,-.12],[.235,-.17],[.24,-.18]],LAMPM,0,y,0,q,32); };   // 26 is 22 mirrored about the axis; back: facing away from the court wall
+    hang=(x,v)=>{ const top=ceilY(v), y=1.98, q=G(x,Z(v)); C(.004,.004,top-y,m(0x1f1d1b,.6),0,(top+y)/2,0,q,6); C(.03,.045,.07,brass,0,y+.01,0,q); L([[.035,0],[.07,-.02],[.2,-.12],[.235,-.17],[.24,-.18]],LAMPM,0,y,0,q,32); };   // 26 is 22 mirrored about the axis; back: facing away from the court wall
     floor(X0,X1,Z(0)-4,Z(0)+4); skin(X0,Z(0),Q,8,u=>roofUnder(u)); skin(xc,Z(4),back,W,()=>roofUnder(3.95)+.03,[(F?1:-1)*(WX-xc),WH,.93,2.51]);
     shoeCabinet(X1-.005,Z(1.2)); coatStand(36.17,Z(-1.5)); sideboard(X0+.025,Z(0)); picture(X0+.025,Z(0),1.68,F?plumT:inkT);
-    // a wooden line round the room at the height of the door head: doors, window and the walls of the dressing room all end at it
+    /* the ceiling (齋主：臥房要有天花板，但要高): pale boards, flat over the middle at 4.25 m and sloping down to 3.66 m at the window and
+       the back wall, so it clears the tie beams of the hall (undersides 3.35), which stay in sight below it; thin battens across */
+    { const c=G(xc,Z(0)), run=Math.hypot(4-CV,CM-CE), a=Math.atan2(CM-CE,4-CV); B(W+.04,.03,2*CV,boardM,0,CM+.015,0,c); const n=6;
+      for(let k=0;k<=n;k++) B(.03,.024,2*CV,wood,-W/2+.015+(W-.03)*k/n,CM-.012,0,c);
+      for(const e of [-1,1]){ const q=G(0,e*(CV+4)/2,0,(CM+CE)/2,c); q.rotation.x=e*a; B(W+.04,.03,run+.05,boardM,0,.015,0,q); for(let k=0;k<=n;k++) B(.03,.024,run+.01,wood,-W/2+.015+(W-.03)*k/n,-.012,0,q); B(W,.05,.04,wood,0,CE-.01,e*3.975,c); B(W,.03,.05,wood,0,CM-.014,e*CV,c); } }
+    // a wooden line round the room at the height of the door head, over the walls of the dressing room too
     { const y=HD-.035, h=.07, t=.03; B(t,h,8,wood,X0+.03,y,Z(0)); B(t,h,8,wood,X1-.012,y,Z(0)); for(const v of [3.97,-3.97]) B(W,h,t,wood,xc,y,Z(v)); }
-    /* the dressing room (更衣間), in the corner of the gable and the back wall, beside the short platform: two walls that stop at the
-       wooden line, open to the roof above; in it the four-door wardrobe and the dressing table. A sliding door hangs outside on a rail */
-    { const T2=.1, vw=-1.75, xi=34.55, xo=xi+T2, vm=vw-T2/2, dw=.84, dh=2.12, dx=33.8, a0=X0+.02, wallAt=(x,v,yaw,len,hole)=>{ const g=G(x,Z(v),yaw), hl=len/2, sp=new THREE.Shape(); sp.moveTo(-hl,0); if(hole!=null){ sp.lineTo(hole-dw/2,0); sp.lineTo(hole-dw/2,dh); sp.lineTo(hole+dw/2,dh); sp.lineTo(hole+dw/2,0); } sp.lineTo(hl,0); sp.lineTo(hl,HD-.07); sp.lineTo(-hl,HD-.07); sp.closePath();
-        const o=new THREE.Mesh(new THREE.ExtrudeGeometry(sp,{depth:T2,bevelEnabled:false}),lime); o.position.z=-T2/2; g.add(sh(o)); B(len,.07,T2+.04,wood,0,HD-.035,0,g);
+    /* the dressing room (更衣間), in the corner of the gable and the back wall, beside the short platform: two walls up to
+       the ceiling; in it the four-door wardrobe and the dressing table. A sliding door hangs outside on a rail */
+    { const T2=.1, vw=-1.75, xi=34.55, xo=xi+T2, vm=vw-T2/2, dw=.84, dh=2.12, dx=33.8, a0=X0+.02, wallAt=(x,v,yaw,len,hole,tops)=>{ const g=G(x,Z(v),yaw), hl=len/2, sp=new THREE.Shape(); sp.moveTo(-hl,0); if(hole!=null){ sp.lineTo(hole-dw/2,0); sp.lineTo(hole-dw/2,dh); sp.lineTo(hole+dw/2,dh); sp.lineTo(hole+dw/2,0); } sp.lineTo(hl,0); for(const [u,y] of tops) sp.lineTo(u,y+.01); sp.closePath();
+        const o=new THREE.Mesh(new THREE.ExtrudeGeometry(sp,{depth:T2,bevelEnabled:false}),lime); o.position.z=-T2/2; g.add(sh(o)); for(const f of [-1,1]) B(len,.07,.03,wood,0,HD-.035,f*(T2/2+.005),g);
         for(const [a,b] of hole!=null?[[-hl,hole-dw/2-.05],[hole+dw/2+.05,hl]]:[[-hl,hl]]) for(const f of [-1,1]){ B(b-a,.9,.016,mBrick((b-a)*.78,.95),(a+b)/2,.45,f*(T2/2+.008),g); B(b-a,.045,.03,wood,(a+b)/2,.9,f*(T2/2+.012),g); } return g; };
-      const len=xo-a0, cx=(a0+xo)/2, g=wallAt(cx,vm,0,len,dx-cx); wallAt(xi+T2/2,(vw-T2-4)/2,Q,4+vw-T2,null); B(T2+.05,HD,T2+.05,wood,xi+T2/2,HD/2,Z(vm));
+      const len=xo-a0, cx=(a0+xo)/2, g=wallAt(cx,vm,0,len,dx-cx,[[len/2,CM],[-len/2,CM]]), vs=(vw-T2-4)/2, ls=4+vw-T2, sv=F?1:-1;   // the side wall: its local x runs along −z; the ceiling comes down towards the back wall
+      wallAt(xi+T2/2,vs,Q,ls,null,[ls/2,sv*(-CV-vs),-ls/2].map(u=>[u,ceilY(vs+sv*u)])); B(T2+.05,CM,T2+.05,wood,xi+T2/2,CM/2,Z(vm));
       for(const e of [-1,1]) B(.05,dh+.05,T2+.05,wood,dx-cx+e*(dw/2+.025),(dh+.05)/2,0,g); B(dw+.1,.05,T2+.05,wood,dx-cx,dh+.025,0,g);
       OB(a0,dx-dw/2,Z(vm)-T2/2,Z(vm)+T2/2); OB(dx+dw/2,xo,Z(vm)-T2/2,Z(vm)+T2/2); OB(xi,xo,Math.min(Z(vw),Z(-4)),Math.max(Z(vw),Z(-4)));
       // the sliding door: a cypress frame, a panel below and linen paper above; it runs towards the gable wall

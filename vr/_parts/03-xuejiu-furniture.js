@@ -656,8 +656,8 @@ const LEAVES=[]; { const leafMat=new THREE.MeshStandardMaterial({color:0x6d7a3a,
   for(let i=0;i<14;i++){ const m=new THREE.Mesh(lg,leafMat); scene.add(m); LEAVES.push({m,t:Math.random(),x0:-5+Math.random()*10,z0:courtAxis-5+Math.random()*10,dir:.4+Math.random()*.5,ph:Math.random()*6}); } }
 /* The house's own rule for its doors, unless someone opened or shut one since the rule last changed:
    from lights-out to getting-up (DAY.sleep, DAY.wake, with the steward's changes for tonight) every door is shut; by day
-   they stand open, except the doors of the 過水 rooms (書僮房, 洗衣間 front and back, 廁所與貓房, 製茶室), which are always shut:
-   whoever opens one, it swings shut again behind them (GUOSHUI_OPEN ms after it was opened, once no one is in the doorway). */
+   they stand open, except the doors of the 過水 rooms (書僮房, 洗衣間 front and back, 貓房 (back and hidden door), 製茶室), which are always shut:
+   whoever opens one (or the door of a room where someone is asleep: shut, never locked), it swings shut again behind them (GUOSHUI_OPEN ms after it was opened, once no one is in the doorway). */
 const GUOSHUI_DOORS=new Set(['dkids','dlaund','dlaundB','dprep','dstore']), GUOSHUI_OPEN=8000;
 let DOOR_RULE={t:0};
 function doorRule(){ const now=Date.now(); if(now-DOOR_RULE.t<1000) return DOOR_RULE;
@@ -665,15 +665,15 @@ function doorRule(){ const now=Date.now(); if(now-DOOR_RULE.t<1000) return DOOR_
   return DOOR_RULE={t:now,night,since:now-((m-start+1440)%1440)*60000}; }
 function doorDefault(key){ return !(doorRule().night||GUOSHUI_DOORS.has(key)); }
 function meInDoor(key){ for(const b of DOOR_BLOCKS) if(b.key===key&&ME.x>b.x0-1.2&&ME.x<b.x1+1.2&&ME.z>b.z0-1.2&&ME.z<b.z1+1.2) return true; return false; }
-function doorState(key){ if(DOORS[key]&&DOORS[key].room&&doorSleeper(DOORS[key])) return false; const since=doorRule().since; let best=myDoors[key]&&myDoors[key][1]>since?{o:myDoors[key][0],at:myDoors[key][1]}:null;
+function doorState(key){ const D=DOORS[key], nap=D&&D.room&&doorSleeper(D); if(nap&&D.hush) return false; const since=doorRule().since; let best=myDoors[key]&&myDoors[key][1]>since?{o:myDoors[key][0],at:myDoors[key][1]}:null;
   for(const [,o] of others){ const r=o.p&&o.p.dr&&o.p.dr[key]; if(Array.isArray(r)&&r.length===2&&typeof r[1]==='number'&&r[1]>since&&(!best||r[1]>best.at)) best={o:!!r[0],at:r[1]}; }
-  if(best&&best.o&&GUOSHUI_DOORS.has(key)&&Date.now()-best.at>GUOSHUI_OPEN&&!meInDoor(key)) return false;   // a 過水 door: shut again behind whoever opened it
-  return best?best.o:doorDefault(key); }
+  if(best&&best.o&&(nap||GUOSHUI_DOORS.has(key))&&Date.now()-best.at>GUOSHUI_OPEN&&!meInDoor(key)) return false;   // a 過水 door: shut again behind whoever opened it
+  return best?best.o:nap?false:doorDefault(key); }
 // a shut door swings open for one of the household walking through it, and shuts again behind them (only in the picture)
 function npcAtDoor(key){ const now=Date.now(); for(const id in NPC){ const n=NPC[id]; if(n&&n.doorKey===key&&now<n.doorUntil) return true; }   // someone on their way through it (11-npc.js npcDoorAhead)
   for(const b of DOOR_BLOCKS){ if(b.key!==key) continue; for(const id in NPC){ const n=NPC[id]; if(n&&n.act==='walk'&&n.path&&n.path.length&&n.x>b.x0-.6&&n.x<b.x1+.6&&n.z>b.z0-.6&&n.z<b.z1+.6) return true; } } return false; }
-function toggleDoor(key){ const d=DOORS[key]; if(!d) return; if(d.room&&doorSleeper(d)){ toast(NT(d.hush?'door.hush':'door.sleep')); return; } const open=!d.open;
-  myDoors={...myDoors,[key]:[open?1:0,Date.now()]}; pushPresence(); d.open=open; knock(); toast(d.slide?NT('sdoor.msg',open?0:1):d.euro?NT('edoor.msg',open?0:1):NT('door.msg',open?0:1)); }
+function toggleDoor(key){ const d=DOORS[key]; if(!d) return; if(d.hush){ toast(NT('door.hush')); return; } const nap=d.room&&doorSleeper(d), open=!d.open;
+  myDoors={...myDoors,[key]:[open?1:0,Date.now()]}; pushPresence(); d.open=open; if(nap&&open){ toast(NT('door.sleep')); return; } knock(); toast(d.slide?NT('sdoor.msg',open?0:1):d.euro?NT('edoor.msg',open?0:1):NT('door.msg',open?0:1)); }
 function knock(){ try{ if(!actx) actx=new (window.AudioContext||window.webkitAudioContext)(); actx.resume(); const t=actx.currentTime; for(const [f,dt] of [[140,0],[95,.35]]){ const o=actx.createOscillator(), g=actx.createGain(); o.type='triangle'; o.frequency.value=f; g.gain.setValueAtTime(.0001,t+dt); g.gain.exponentialRampToValueAtTime(.25,t+dt+.01); g.gain.exponentialRampToValueAtTime(.0001,t+dt+.25); o.connect(g).connect(actx.destination); o.start(t+dt); o.stop(t+dt+.3); } }catch{} }
 function cuckooCall(n){ try{ if(!actx) return; for(let i=0;i<n;i++){ for(const [f,dt] of [[698.5,0],[587.3,.32]]){ const o=actx.createOscillator(), gn=actx.createGain(), t=actx.currentTime+i*1.0+dt; o.type='triangle'; o.frequency.value=f; gn.gain.setValueAtTime(.0001,t); gn.gain.exponentialRampToValueAtTime(.09,t+.03); gn.gain.exponentialRampToValueAtTime(.0001,t+.26); o.connect(gn).connect(actx.destination); o.start(t); o.stop(t+.3); } } }catch{} }
 const BEANS=[['耶加雪菲','衣索比亞・淺焙・花香柑橘'],['阿里山','臺灣・中淺焙・蜂蜜烏龍'],['肯亞 AA','淺中焙・莓果酸甜'],['哥倫比亞','中焙・焦糖堅果'],['巴西喜拉朵','中深焙・可可榛果'],['曼特寧','印尼・深焙・草本黑巧克力']];

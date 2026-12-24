@@ -858,7 +858,7 @@ censer(ZP.modern.cx-.98,ZP.modern.h,ZP.modern.cz+.02);
 // hand switches shared with everyone in the room (off until someone turns them on)
 function swState(key){ let best=myDoors[key]?{o:myDoors[key][0],at:myDoors[key][1]}:null;
   for(const [,o] of others){ const r=o.p&&o.p.dr&&o.p.dr[key]; if(Array.isArray(r)&&r.length===2&&typeof r[1]==='number'&&(!best||r[1]>best.at)) best={o:!!r[0],at:r[1]}; }
-  return best?best.o:false; }
+  return best&&best.at>doorRule().since?best.o:false; }   // out again at lights-out and at getting-up, like every lamp (20b)
 function flipSwitch(key,on,msg){ myDoors={...myDoors,[key]:[on?1:0,Date.now()]}; pushPresence(); toast(msg); }
 function toggleFloorLamp(i){ const L=FLOOR_LAMPS[i]; if(L) flipSwitch(L.key,!L.fx.on,L.fx.on?'關掉立燈。':'打開立燈。'); }
 ZL_ANIM.push(()=>{ let ch=false; for(const L of FLOOR_LAMPS){ const w=swState(L.key); if(L.fx.on!==w){ L.fx.on=w; ch=true; } } if(ch) applyLighting(); });
@@ -866,15 +866,11 @@ const VIV_STEPS=[0,0.35,0.7,1];
 const VIV_NAMES=['關掉雨林燈管。','雨林燈管亮度：微亮（35%）。','雨林燈管亮度：中亮（70%）。','雨林燈管亮度：最亮（100%）。'];
 function vivLevel(){ let best=myDoors.V?{v:Number(myDoors.V[0])||0,at:myDoors.V[1]}:null;
   for(const [,o] of others){ const r=o.p&&o.p.dr&&o.p.dr.V; if(Array.isArray(r)&&r.length===2&&typeof r[1]==='number'&&(!best||r[1]>best.at)) best={v:Number(r[0])||0,at:r[1]}; }
-  return best?Math.max(0,Math.min(1,best.v)):0.7; }
+  const H=doorRule(); return best&&(best.at>H.since||!H.night)?Math.max(0,Math.min(1,best.v)):H.night?0:0.7; }   // dark from lights-out to getting-up, unless someone turns it on then
 function toggleViv(){ const cur=VIV.level||0; const idx=VIV_STEPS.findIndex(s=>Math.abs(s-cur)<0.05); const next=(idx+1)%VIV_STEPS.length; const lv=VIV_STEPS[next]; myDoors={...myDoors,V:[lv,Date.now()]}; pushPresence(); toast(VIV_NAMES[next]); }
 ZL_ANIM.push(()=>{ const want=vivLevel(); if(VIV.lights.length&&want!==VIV.level){ VIV.level=want; VIV.on=want>0; for(const f of VIV.lights){ f.on=want>0; f.light.intensity=f.power*want; } if(VIV.mat) VIV.mat.emissiveIntensity=want>0?(0.3+1.1*want):0; if(VIV.glow) for(const m of VIV.glow) m.emissiveIntensity=want*0.25; if(VIV.swLever) VIV.swLever.rotation.x=want>0?0:Math.PI*0.45; if(VIV.swLed) VIV.swLed.emissiveIntensity=want>0?(0.4+want*0.8):0; } });
 
-// ---- inside 知了間 the sky's fill steps back, so the room's own lights carry it
-{ let k=1; const fill=fixtures.find(f=>f.light.isAmbientLight);
-  ZL_ANIM.push(dt=>{ const inN=VIEW.mode!=='plan'&&ME.z>15.6&&Math.abs(ME.x)<7.6; k+=((inN?.65:1)-k)*Math.min(1,dt*2.5); ambientSky.userData.k=k;
-    if(ambientSky.userData.base!==undefined) ambientSky.intensity=ambientSky.userData.base*k;
-    if(fill) fill.light.intensity=fill.power*(Number(lightLevel.value)/100)*(.35+.65*k); }); }
+// (inside 知了間, and every other room, the sky's fill steps back so the room's own lights carry it: 20b-light-plan.js)
 // ---- rain in the courtyard, following Taipei's weather: streaks falling into the open court, splashes on the paving,
 //      wet stone, the sound of it (muffled indoors), and thunder when there is a storm
 { const WX_CODE={0:['晴',0],1:['晴時多雲',0],2:['多雲',0],3:['陰',0],45:['霧',0],48:['霧',0],51:['毛毛雨',.18],53:['毛毛雨',.28],55:['毛毛雨',.38],56:['毛毛雨',.25],57:['毛毛雨',.38],

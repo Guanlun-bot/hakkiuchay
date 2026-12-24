@@ -690,7 +690,8 @@ window.__ZT=ZT; window.__inZT=p=>p.x>-13.8&&p.x<-5.8&&p.z>4.68&&p.z<14.92;
     const sk=FP.k; SCR.g.visible=sk>.004; SCR.g.scale.y=Math.max(.001,sk); SCR.bar.position.y=SCR.top-SCR.H*sk-.015; SCR.bar.visible=sk>.004;
     SCR.im.visible=sk>.995&&FP.has; SCR.pjBody.position.y=SCR.py-.25*sk;
     const zk=prepZK()?.6:1; CH.L.intensity=38*k*(1-.4*sk)*zk; MAIN.intensity=36*k*(1-.6*sk)*(prepZK()?.35:1); CH.bulb.emissiveIntensity=(.5+.2*night)*(1-.4*sk)*zk*(window.__roomMul?window.__roomMul('H-zt'):1);
-    PL.intensity=(3.2+1.6*night)*k*(1-.7*sk)*(window.__roomMul?window.__roomMul('H-zt'):1); for(const l of WASH) l.intensity=(5+3*night)*k*(1-.5*sk)*(window.__roomMul?window.__roomMul('H-zt'):1); for(const l of SPOT) l.intensity=(5+3*night)*k*(1-sk)*(1-.3*CANDLE.k)*(window.__roomMul?window.__roomMul('H-zt'):1); if(CANDLE.silk) CANDLE.silk.emissiveIntensity=.85*CANDLE.k*fl; SC.pm.emissiveIntensity=.04+.05*night;
+    const rm=(window.__roomMul?window.__roomMul('H-zt'):1)*(window.__altarK?window.__altarK():1);   // the lights on the altar stay by day too (20b)
+    PL.intensity=(3.2+1.6*night)*k*(1-.7*sk)*rm; for(const l of WASH) l.intensity=(5+3*night)*k*(1-.5*sk)*rm; for(const l of SPOT) l.intensity=(5+3*night)*k*(1-sk)*(1-.3*CANDLE.k)*rm; if(CANDLE.silk) CANDLE.silk.emissiveIntensity=.85*CANDLE.k*fl; SC.pm.emissiveIntensity=.04+.05*night;
     // the incense: a stick laid in the ash, burning from the far end toward the near one
     let lit=HOUSE.inc||0, el=(Date.now()-lit)/1000; const dur=incDur(); { const zm=zkMin(); if(!(lit&&el>=0&&el<dur)&&zm>=ZK.prep&&zm<ZK.prep+dur/60){ lit=Date.now()-(zm-ZK.prep)*60000; el=(Date.now()-lit)/1000; } } const burn=lit&&el>=0&&el<dur;
     INC.glow.visible=!!burn; let ez=0; if(burn){ ez=INC.len/2-INC.len*(el/dur); INC.glow.position.z=ez; INC.glowM.opacity=.55+.25*Math.sin(t*3); }

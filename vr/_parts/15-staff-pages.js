@@ -149,7 +149,7 @@ ZL_ANIM.push(dt=>{ if(!window.__entered) return; dt=dt||.016; const w=performanc
   // the quilt spread over a sleeper, folded at the foot otherwise
   const sleeper=bi=>{ for(const id in NPC){ const n=NPC[id]; if(STAFF.bed[id]===bi) return n; } return null; };
   BEDS.forEach((b,bi)=>{ const n=sleeper(bi), on=!!(n&&n.lie&&!n.away); if(b.sq.visible!==on){ b.sq.visible=on; b.fq.visible=!on; } });
-  const quietA=asleepAt(m)&&minsSince(m,DAY.sleep%1440)>=30&&minsSince(DAY.wake,m)>12, quietK=kidAsleep(m)&&minsSince(m,KIDS.sleep)>=30&&minsSince(KIDS.wake,m)>12;
+  const quietA=asleepAt(m), quietK=kidAsleep(m);   // the bedside lamps go out with all the others, at lights-out
   for(const L of BEDSIDE.lamps){ const n=sleeper(L.bi), on=!!(n&&n.atBed&&!n.follow)&&!(n&&n.kid?quietK:quietA)&&!(n&&n.task==='nap'); L.k+=((on?1:0)-L.k)*Math.min(1,dt*3); L.shM.emissiveIntensity=L.k*1.4; L.gl.material.opacity=L.k*.42; L.pool.material.opacity=L.k*.5; }
   staffT+=dt; const tick=staffT>.5; if(tick) staffT=0;
   for(const C of BEDSIDE.clocks){ if(tick){ const hm=m%720; C.hh.rotation.z=-(hm/720)*Math.PI*2; C.mh.rotation.z=-((m%60)/60)*Math.PI*2; }
@@ -231,7 +231,7 @@ const TASKS={
   點燈:{spots:[P(39.2,13.9),P(20,13.9),P(0,5.6),P(-3,19.9)],act:'blind',dur:9000} };
 // the old six keep their own rounds, with a few windows of other work (back office plan.<id>: "08:30-08:50 送信、…")
 const OPLAN={}; for(const id of ['yu','xu','chun','shui','huo','cai']){ OPLAN[id]=String(NT('plan.'+id)).split(/[、,，;；\n]+/).map(x=>{ const m=/(\d{1,2})[:：](\d{2})\s*[-–~～至]\s*(\d{1,2})[:：](\d{2})\s*(.+)/.exec(x.trim()); return m?{a:+m[1]*60+ +m[2],b:+m[3]*60+ +m[4],k:m[5].trim()}:null; }).filter(Boolean); }
-window.__oplan=(n,m)=>{ const L=OPLAN[n.id]; if(!L) return false; const e=L.find(e=>m>=e.a&&m<e.b); if(e){ if(mealState().phase==='eat') return false; return runTask(n,e.k,m); } if(n.task&&TASKS[n.task]&&!n.errand){ leaveSpot(n); n.task=null; } return false; };
+window.__oplan=(n,m)=>{ const L=OPLAN[n.id]; if(!L) return false; const e=L.find(e=>m>=e.a&&m<e.b&&!(TASKS[e.k]&&TASKS[e.k].when&&!TASKS[e.k].when())); if(e){ if(mealState().phase==='eat') return false; return runTask(n,e.k,m); } if(n.task&&TASKS[n.task]&&!n.errand){ leaveSpot(n); n.task=null; } return false; };
 const DINE_SEAT2={fu:6,lai:7,he:22,li:17};
 function seatAt(n,si,pose,until,then){ n.sSi=si; const s=SEATS[si]; npcGo(n,s.ap,m=>{ npcPlace(m,{x:s.x,z:s.z},s.yaw); m.pose=pose; m.act='staff'; m.busyUntil=until; if(then) then(m); }); }
 // at a task where they stand quietly (TASKS › still): nobody stops off with them, and people passing get a turn of the head, not of the feet
@@ -240,6 +240,7 @@ function leaveSpot(n){ if(n.away){ n.away=false; if(n.g) n.g.visible=true; }
   if(n.lie||n.pose||n.atBed){ const p=n.sSi>=0?SEATS[n.sSi].ap:n.atBed||n.lie?bedAp(bedOf(n)):null; npcStand(n,p); }   // sitting or lying: stand up beside it
   else if(n.sSi>=0) n.sSi=-1; }   // only on the way to a seat: give the booking up where they are, no jump
 function runTask(n,key,m){ const T=TASKS[key]||TASKS.休息, now=Date.now(); if(n.task!==key){ leaveSpot(n); if(n.away){ n.away=false; n.g.visible=true; n.carry=null; } n.task=key; n.ti=0; }
+  if(T.run) return T.run(n,m);   // looks after itself: 18p-yard.js
   if(T.bath){ if(n.away){ n.busyUntil=now+30000; return true; } n.carry='basin'; npcGo(n,P(43.2,18.2),k=>{ k.carry=null; k.away=true; k.g.visible=false; k.act='away'; k.busyUntil=Date.now()+30000; }); return true; }
   if(T.out){ if(n.away){ n.busyUntil=now+30000; return true; } leaveSpot(n); npcGo(n,T.out,k=>{ k.away=true; k.g.visible=false; k.act='away'; k.busyUntil=Date.now()+30000; }); return true; }
   if(T.tea){ const mine=n.sSi>=0&&SEATS[n.sSi]&&SEATS[n.sSi].kind==='kissa'; if(mine&&n.pose==='tea'){ n.busyUntil=now+30000; return true; }

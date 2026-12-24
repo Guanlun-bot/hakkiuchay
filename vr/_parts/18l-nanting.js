@@ -216,50 +216,12 @@ const NANGUAN={};
 
   /* ---- the forebears on the two side walls: the men 東 (龍邊), the women 西 (虎邊), the eldest nearest the 佛堂; one size, in the manner of the
      old charcoal portraits (炭精畫), leaning out a little from the top. Stand-ins until the family's own pictures come */
-  function forebear(o){ return textCanvas(480,608,(q,w,h)=>{ const bg=q.createRadialGradient(w/2,h*.4,40,w/2,h*.45,h*.72); bg.addColorStop(0,'#d9d0bd'); bg.addColorStop(.6,'#bdb29c'); bg.addColorStop(1,'#887d69'); q.fillStyle=bg; q.fillRect(0,0,w,h);
-      bust(q,o); speck(q,w,h,9000,['#3d3428','#f4ecda'],.13); old(q,w,h,o.seed+3); }); }                 // the tooth of the paper, a little foxing
-  // the half figure, on a sheet 480 by 608; K: the scale it is drawn at (a blur is counted in the picture's own dots)
-  function bust(q,o,K=1){ const w=480, h=608, R=rnd(o.seed);
-      const X=w/2, blur=(b,f)=>{ q.save(); q.filter=`blur(${b*K}px)`; f(); q.restore(); }, el=(x,y,a,b,c,r=0)=>{ q.fillStyle=c; q.beginPath(); q.ellipse(x,y,a,b,r,0,7); q.fill(); };
-      // shoulders and the side-fastened 大襟衫 (or the plain collar)
-      const coat=()=>{ q.beginPath(); q.moveTo(X-44,352); q.quadraticCurveTo(X-74,392,X-150,414); q.quadraticCurveTo(X-206,440,X-218,h); q.lineTo(X+218,h); q.quadraticCurveTo(X+206,440,X+150,414); q.quadraticCurveTo(X+74,392,X+44,352); q.closePath(); };
-      const cg=q.createLinearGradient(0,360,0,h); cg.addColorStop(0,o.coat[0]); cg.addColorStop(1,o.coat[1]); blur(1.5,()=>{ q.fillStyle=cg; coat(); q.fill(); }); q.save(); coat(); q.clip(); blur(16,()=>{ q.fillStyle='rgba(0,0,0,.35)'; q.fillRect(X-230,430,60,200); q.fillRect(X+170,430,60,200); q.fillStyle='rgba(255,250,235,.1)'; q.fillRect(X-90,420,60,190); }); q.restore();
-      // neck, ears, head
-      blur(2,()=>{ q.fillStyle='#ab9f8b'; q.beginPath(); q.moveTo(X-40,300); q.lineTo(X-46,372); q.quadraticCurveTo(X,404,X+46,372); q.lineTo(X+40,300); q.fill(); }); blur(9,()=>el(X,340,44,20,'rgba(60,50,38,.5)'));
-      const fw=o.fw||84, fy=232, fh=o.fh||112; blur(1.5,()=>{ el(X-fw+2,fy+8,13,27,'#b1a590'); el(X+fw-2,fy+8,13,27,'#a99d88'); });
-      const face=()=>{ q.beginPath(); q.moveTo(X-fw,fy-30); q.bezierCurveTo(X-fw-3,fy+44,X-fw*.72,fy+fh*.84,X-24,fy+fh); q.quadraticCurveTo(X,fy+fh+7,X+24,fy+fh); q.bezierCurveTo(X+fw*.72,fy+fh*.84,X+fw+3,fy+44,X+fw,fy-30); q.bezierCurveTo(X+fw,fy-128,X-fw,fy-128,X-fw,fy-30); q.closePath(); };
-      const fg=q.createRadialGradient(X-18,fy-14,14,X,fy,142); fg.addColorStop(0,'#e6dcc8'); fg.addColorStop(.55,'#cfc4ae'); fg.addColorStop(1,'#93866f'); blur(1,()=>{ q.fillStyle=fg; face(); q.fill(); });
-      q.save(); face(); q.clip();
-      blur(9,()=>{ for(const e of [-1,1]){ el(X+e*36,fy-8,25,14,'rgba(80,68,52,.42)'); el(X+e*58,fy+46,16,32,'rgba(80,68,52,.3)',e*.2); } el(X+12,fy+26,9,28,'rgba(80,68,52,.3)'); el(X,fy+90,32,7,'rgba(80,68,52,.32)'); });
-      // brows, eyes, nose, mouth: small and quiet
-      for(const e of [-1,1]){ blur(1.6,()=>{ q.strokeStyle=o.brow||'rgba(48,40,32,.75)'; q.lineWidth=o.f?4:7; q.lineCap='round'; q.beginPath(); q.moveTo(X+e*18,fy-25); q.quadraticCurveTo(X+e*38,fy-35,X+e*58,fy-24); q.stroke(); });
-        blur(.8,()=>{ q.fillStyle='#d8cfbd'; q.beginPath(); q.moveTo(X+e*20,fy-3); q.quadraticCurveTo(X+e*36,fy-14,X+e*53,fy-2); q.quadraticCurveTo(X+e*36,fy+5,X+e*20,fy-3); q.fill(); el(X+e*36.5,fy-4.5,7.2,6.8,'#2f2822'); el(X+e*34.5,fy-7,1.8,1.8,'#eee6d6'); q.strokeStyle='rgba(38,30,24,.9)'; q.lineWidth=2.8; q.beginPath(); q.moveTo(X+e*18,fy-3); q.quadraticCurveTo(X+e*36,fy-16,X+e*55,fy-2); q.stroke(); });
-        blur(1.6,()=>{ q.strokeStyle=`rgba(70,58,44,${.18+o.age*.34})`; q.lineWidth=2.4; q.beginPath(); q.moveTo(X+e*24,fy+13); q.quadraticCurveTo(X+e*38,fy+19,X+e*52,fy+11); q.stroke(); q.beginPath(); q.moveTo(X+e*20,fy+40); q.quadraticCurveTo(X+e*37,fy+53,X+e*39,fy+73); q.stroke(); }); }
-      blur(1.8,()=>{ q.strokeStyle='rgba(66,54,42,.62)'; q.lineWidth=3; q.beginPath(); q.moveTo(X-17,fy+38); q.quadraticCurveTo(X-10,fy+47,X-4,fy+43); q.moveTo(X+17,fy+38); q.quadraticCurveTo(X+10,fy+47,X+4,fy+43); q.stroke(); }); blur(5,()=>el(X-3,fy+20,5,22,'rgba(255,250,236,.5)'));
-      blur(1.4,()=>{ el(X,fy+71,24,5.5,'rgba(112,88,72,.6)'); q.strokeStyle='rgba(56,42,34,.85)'; q.lineWidth=2.6; q.beginPath(); q.moveTo(X-26,fy+69); q.quadraticCurveTo(X,fy+72,X+26,fy+69); q.stroke(); });
-      if(o.age>.5) blur(1.6,()=>{ q.strokeStyle='rgba(80,66,50,.26)'; q.lineWidth=2; for(let k=0;k<3;k++){ q.beginPath(); q.moveTo(X-40+k*3,fy-58-k*10); q.quadraticCurveTo(X,fy-63-k*10,X+40-k*3,fy-58-k*10); q.stroke(); } });
-      q.restore();
-      // hair: a full head of it, combed; the women's drawn back from a centre parting into a bun
-      blur(1.6,()=>{ q.fillStyle=o.hair; q.beginPath(); const top=fy-126; if(o.f){ q.moveTo(X-fw-7,fy+4); q.bezierCurveTo(X-fw-20,top+12,X-52,top-16,X,top-10); q.bezierCurveTo(X+52,top-16,X+fw+20,top+12,X+fw+7,fy+4); q.bezierCurveTo(X+fw-4,fy-46,X+46,fy-74,X,fy-86); q.bezierCurveTo(X-46,fy-74,X-fw+4,fy-46,X-fw-7,fy+4); } else { q.moveTo(X-fw-4,fy-6); q.bezierCurveTo(X-fw-16,top+4,X-50,top-20,X+8,top-16); q.bezierCurveTo(X+62,top-14,X+fw+14,top+20,X+fw+4,fy-6); q.lineTo(X+fw-7,fy-42); q.quadraticCurveTo(X+44,fy-84,X-28,fy-78); q.quadraticCurveTo(X-62,fy-72,X-fw+7,fy-42); } q.closePath(); q.fill(); });
-      blur(.8,()=>{ for(let i=0;i<70;i++){ const e=R()<.5?-1:1, u=R(); q.strokeStyle=`rgba(${o.age>.6?'235,230,218':'150,140,124'},${.08+R()*.16})`; q.lineWidth=1.3; q.beginPath(); q.moveTo(X+(o.f?e*3:-30),fy-90-u*36); q.quadraticCurveTo(X+e*(38+u*14),fy-88-u*32,X+e*(fw-8+u*10),fy-44+u*14); q.stroke(); } });
-      if(o.f){ blur(1.6,()=>{ el(X-fw+3,fy+37,4,4,'#e8e0cd'); el(X+fw-3,fy+37,4,4,'#e8e0cd'); }); }
-      // the standing collar, the fastening down the wearer's right, the knots
-      blur(1,()=>{ q.strokeStyle='rgba(24,20,17,.65)'; q.lineWidth=3; if(o.suit){ q.fillStyle='#dcd4c2'; q.beginPath(); q.moveTo(X-42,364); q.lineTo(X,456); q.lineTo(X+42,364); q.quadraticCurveTo(X,404,X-42,364); q.fill(); q.fillStyle='#332d28'; q.beginPath(); q.moveTo(X-11,394); q.lineTo(X+11,394); q.lineTo(X+7,410); q.lineTo(X+14,470); q.lineTo(X-14,470); q.lineTo(X-7,410); q.fill(); q.beginPath(); q.moveTo(X-46,358); q.lineTo(X-86,430); q.lineTo(X-58,440); q.lineTo(X-4,h-60); q.moveTo(X+46,358); q.lineTo(X+86,430); q.lineTo(X+58,440); q.lineTo(X+4,h-60); q.stroke(); }
-        else { q.fillStyle=o.coat[0]; q.beginPath(); q.moveTo(X-50,346); q.quadraticCurveTo(X,392,X+50,346); q.lineTo(X+55,376); q.quadraticCurveTo(X,424,X-55,376); q.closePath(); q.fill(); q.stroke(); q.beginPath(); q.moveTo(X,406); q.quadraticCurveTo(X-40,440,X-118,462); q.lineTo(X-134,h); q.stroke(); for(const [x,y] of [[X,404],[X-60,446],[X-120,476],[X-128,546]]) el(x,y,5.5,5.5,'#d2c7b0'); } });
-      // the first of them wears the beard of his day: a moustache drooping past the corners of the mouth, a tuft under the lip, and a long beard to the breast, gone grey
-      if(o.beard){ const hair=(x0,y0,x1,y1,x2,y2,a,lw)=>{ const c=R(); q.strokeStyle=`rgba(${c<.5?'214,207,193':c<.8?'168,158,142':'74,64,54'},${a})`; q.lineWidth=lw; q.beginPath(); q.moveTo(x0,y0); q.quadraticCurveTo(x1,y1,x2,y2); q.stroke(); }; q.lineCap='round';
-        // its shadow and its body first, then the strands
-        const body=(k)=>{ q.beginPath(); q.moveTo(X-44*k,fy+84); q.bezierCurveTo(X-52*k,fy+136,X-36*k,fy+206,X-8,fy+262*k); q.bezierCurveTo(X+32*k,fy+206,X+52*k,fy+136,X+44*k,fy+84); q.quadraticCurveTo(X+30*k,fy+94,X,fy+92); q.quadraticCurveTo(X-30*k,fy+94,X-44*k,fy+84); q.closePath(); };
-        blur(7,()=>{ q.fillStyle='rgba(44,36,28,.55)'; body(1.05); q.fill(); }); blur(3,()=>{ q.fillStyle='#8f8676'; body(.95); q.fill(); });
-        blur(.9,()=>{ for(let i=0;i<620;i++){ const u=(R()-.5)*2, l=1-Math.abs(u)*.5, y0=fy+96-Math.abs(u)*10+R()*34, x2=X-8+u*(12+R()*16); hair(X+u*43,y0,X+u*47,y0+62*l,x2,fy+138+(82+R()*46)*l,.42,1.5); }
-          for(let i=0;i<60;i++){ const u=(R()-.5)*2; hair(X+u*12,fy+80,X+u*11,fy+90,X+u*7,fy+102+R()*8,.7,1.5); }
-          q.strokeStyle='rgba(58,48,38,.5)'; for(const e of [-1,1]) for(let i=0;i<150;i++){ const t=R(); hair(X+e*(2+t*18),fy+53+t*3+R()*5,X+e*(26+t*12),fy+56+R()*8,X+e*(38+t*14),fy+84+t*30+R()*14,.5,1.5); } }); }
-  }
-  { const A=[ {seed:11,age:.95,hair:'#776d60',coat:['#4e463c','#2f2924'],beard:1,fw:80}, {seed:12,age:.7,hair:'#40382f',coat:['#5a5145','#383129'],fw:86}, {seed:13,age:.75,hair:'#61584d',coat:['#3e3832','#27221e'],suit:1,fw:88} ],
-          Bw=[ {seed:21,f:1,age:.9,hair:'#8f8576',coat:['#5b5348','#3a332b'],fw:76,fh:106}, {seed:22,f:1,age:.7,hair:'#4b433a',coat:['#6d6455','#474034'],fw:78,fh:108}, {seed:23,f:1,age:.75,hair:'#7d7365',coat:['#7a7060','#544b3e'],fw:80,fh:106} ];
+  // the pictures were made outside the game (人體模型 of the true proportions, clothes let fall as cloth, then aged as prints); no likeness of anyone
+  const photo=f=>{ const t=new THREE.TextureLoader().load(f); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=8; return t; };
+  { const A=[1,2,3].map(i=>`nt-man-${i}.jpg`), Bw=[1,2,3].map(i=>`nt-woman-${i}.jpg`);
     [[-1,A],[1,Bw]].forEach(([s,L3])=>L3.forEach((o,i)=>{ const x=6.31+i*.86, g=grp(x,s<0?Z0+.012:Z1-.012,s<0?0:Math.PI,2.2), t=grp(0,.02,0,0,g); t.rotation.x=.11;                       // hung from the top, the foot against the wall
         const w=.5, h=.62, y=h/2; B(w+.07,h+.07,.022,dark,0,y,.0,t); for(const e of [-1,1]){ B(.036,h+.07,.036,kyV,e*(w/2+.018),y,.012,t); B(w+.07,.036,.036,ky,0,y+e*(h/2+.018),.012,t); B(.006,h,.006,brass,e*(w/2-.003),y,.0145,t); B(w,.006,.006,brass,0,y+e*(h/2-.003),.0145,t); }
-        const pc=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshStandardMaterial({map:forebear(o),roughness:.5})); pc.position.set(0,y,.0125); t.add(pc);
+        const pc=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshStandardMaterial({map:photo(o),roughness:.5})); pc.position.set(0,y,.0125); t.add(pc);
         for(const e of [-1,1]) tube([[e*.16,h+.02,.075],[0,h+.3,.0]],.0022,brass,g,2,5); C(.008,.008,.03,brass,0,h+.3,.01,g,8).rotation.x=Math.PI/2; })); }
 
   /* ---- 西牆, toward the garden: the map of the crossing between two old views */
@@ -408,36 +370,11 @@ const NANGUAN={};
     const g=grp(n?X0+.13:X1-.13,z,n?Math.PI/2:-Math.PI/2,3.3); g.rotation.order='YXZ'; g.rotation.x=.12; B(1.94,.64,.045,dark,0,0,0,g); const o=new THREE.Mesh(new THREE.PlaneGeometry(1.84,.589),new THREE.MeshStandardMaterial({map:tx,roughness:.5})); o.position.z=.0235; g.add(o);
     for(const e of [-1,1]){ B(.05,.68,.06,ky,e*.965,0,.004,g); B(1.98,.045,.06,ky,0,e*.32,.004,g); } }
 
-  /* ---- under 世濟其美, between the two windows beside the medicine chest: the family before the new house in 1955 (民國四十四年). Drawn in the manner of the portraits, with the same faces twelve to thirty years younger.
+  /* ---- under 世濟其美, between the two windows beside the medicine chest: the family before the new house in 1955 (民國四十四年), with the same faces as the portraits, thirty years younger.
      Seated: 林氏, 許海順, 許海潮, 劉春妹, 許罔市; standing: 許春生 the herb doctor, 許清輝 and his wife, 許俊雄 at fourteen, 許水木, 許玉蓮; the children 許秀鳳, 許文欽, 許俊彥, 許淑卿 */
-  const FP=textCanvas(2400,1360,(q,w,h)=>{ const R=rnd(1955), G=(a,b,y0,y1)=>{ const g=q.createLinearGradient(0,y0,0,y1); g.addColorStop(0,a); g.addColorStop(1,b); return g; };
-      // the front of the house: eaves, brick, the stone-framed door standing open, two barred windows; the swept court
-      q.save(); q.fillStyle='#cfc6b2'; q.fillRect(0,0,w,h); q.fillStyle='#9d927d'; q.fillRect(0,150,w,860); for(let y=158,k=0;y<1010;y+=26,k++){ q.fillStyle='rgba(222,212,192,.42)'; q.fillRect(0,y,w,3); for(let x=(k%2)*36;x<w;x+=72) q.fillRect(x,y,3,26); if(R()<.8) for(let n=0;n<12;n++){ q.fillStyle=`rgba(60,50,38,${.05+R()*.12})`; q.fillRect(Math.floor(R()*34)*72+(k%2)*36,y+3,69,23); } }
-      q.fillStyle='#8c8371'; q.fillRect(0,800,w,210); for(let x=0;x<w;x+=150) { q.fillStyle='rgba(60,52,40,.4)'; q.fillRect(x,800,3,210); } q.fillRect(0,902,w,3);
-      q.fillStyle='#4b4335'; q.fillRect(0,0,w,120); for(let x=10;x<w;x+=46){ q.fillStyle='#6e6453'; q.fillRect(x,0,26,112); q.fillStyle='#a79c87'; q.beginPath(); q.arc(x+13,114,14,0,7); q.fill(); } q.fillStyle='rgba(30,24,16,.5)'; q.fillRect(0,124,w,46);
-      q.fillStyle='#c4bba7'; q.fillRect(w/2-330,176,660,840); q.fillStyle='#221d16'; q.fillRect(w/2-270,236,540,780); for(const e of [-1,1]){ q.fillStyle='#40372b'; q.fillRect(w/2+e*225-45,236,90,780); q.fillStyle='#8d8068'; q.fillRect(w/2+e*300-22,280,44,520); }
-      for(const e of [-1,1]){ const x=w/2+e*790; q.fillStyle='#bfb6a2'; q.fillRect(x-170,250,340,420); q.fillStyle='#2a241b'; q.fillRect(x-138,282,276,356); q.fillStyle='#8a7f6b'; for(let k=0;k<7;k++) q.fillRect(x-128+k*40,282,17,356); }
-      q.fillStyle=G('#b9af9a','#a2977f',1000,h); q.fillRect(0,1006,w,h-1006); for(let y=1040;y<h;y+=62){ q.fillStyle='rgba(80,70,54,.22)'; q.fillRect(0,y,w,3); } q.filter='blur(2.5px)'; q.drawImage(q.canvas,0,0); q.restore();
-      // one of the family: feet at y, k the scale, L the height in the measure of the half figure; sit: on a chair
-      const one=(o,x,y,k,L,sit)=>{ q.save(); q.translate(x,y); q.scale(k,k); const top=-L, X=0, c=o.coat, skin='#b9ad97', el=(a,b,r1,r2,f,t=0)=>{ q.fillStyle=f; q.beginPath(); q.ellipse(a,b,r1,r2,t,0,7); q.fill(); };   // the half figure's head is at top+104
-        q.filter=`blur(${7*k}px)`; el(sit?0:14,-6,sit?230:190,26,'rgba(40,32,22,.45)'); q.filter='none'; const y6=top+560, shoe=(a)=>{ el(a,-16,48,24,'#1d1813'); }, join=()=>{ q.fillStyle=G('rgba(255,246,226,.17)','rgba(255,246,226,0)',y6,y6+240); q.fillRect(-196,y6,392,240); };   // the light on the breast runs on down the coat
-        if(sit){ const lap=-560; q.fillStyle='#352c21'; for(const e of [-1,1]){ q.fillRect(e*222-15,lap-60,30,-lap+50); } q.fillRect(-222,lap+90,444,26);
-          for(const e of [-1,1]){ q.fillStyle=o.f?skin:o.leg||c[1]; q.beginPath(); q.moveTo(e*30,lap+120); q.lineTo(e*170,lap+120); q.lineTo(e*138,-34); q.lineTo(e*62,-34); q.closePath(); q.fill(); q.fillStyle='rgba(0,0,0,.22)'; q.fillRect(e*72-14,lap+150,28,-lap-190); shoe(e*100); }
-          q.fillStyle=c[1]; q.fillRect(-212,y6,424,lap+40-y6); join(); q.fillStyle=o.f?c[1]:o.leg||c[1]; q.beginPath(); q.moveTo(-216,lap+10); q.quadraticCurveTo(0,lap-40,216,lap+10); q.lineTo(o.f?190:200,lap+(o.f?320:180)); q.quadraticCurveTo(0,lap+(o.f?350:120),o.f?-190:-200,lap+(o.f?320:180)); q.closePath(); q.fill(); q.save(); q.clip(); q.fillStyle=G('rgba(255,244,220,.16)','rgba(0,0,0,.26)',lap-10,lap+(o.f?330:170)); q.fillRect(-220,lap-40,440,400); q.restore();
-          for(const e of [-1,1]){ q.strokeStyle='rgba(0,0,0,.35)'; q.lineWidth=7; q.beginPath(); q.moveTo(e*150,y6-40); q.quadraticCurveTo(e*168,lap-60,e*120,lap+10); q.stroke(); el(e*(o.f?46:104),lap+36,42,25,skin,e*.35); } }
-        else { const hem=o.f?-L*.24:o.gown?-L*.1:-L*.46; for(const e of [-1,1]){ q.fillStyle=o.f||o.short?skin:o.leg||c[1]; q.beginPath(); q.moveTo(e*8,hem-20); q.lineTo(e*(o.f?90:150),hem-20); q.lineTo(e*(o.f?74:112),-30); q.lineTo(e*24,-30); q.closePath(); q.fill(); shoe(e*66); } if(o.short){ q.fillStyle=o.leg||c[1]; q.fillRect(-158,hem-30,316,L*.17); }
-          q.fillStyle=c[1]; q.beginPath(); q.moveTo(-216,y6); q.lineTo(-(o.f||o.gown?190:178),hem); q.quadraticCurveTo(0,hem+16,o.f||o.gown?190:178,hem); q.lineTo(216,y6); q.closePath(); q.fill();
-          q.save(); q.clip(); q.lineWidth=12; for(const a of [-110,-40,45,112]){ q.strokeStyle='rgba(0,0,0,.13)'; q.beginPath(); q.moveTo(a*.8,y6+30); q.quadraticCurveTo(a*1.1,(y6+hem)/2,a,hem); q.stroke(); } q.fillStyle=G('rgba(0,0,0,0)','rgba(0,0,0,.2)',y6,hem); q.fillRect(-220,y6,440,hem-y6+20); q.restore(); join();
-          const hy=top+560+(L-560)*.3; for(const e of [-1,1]){ q.strokeStyle='rgba(0,0,0,.38)'; q.lineWidth=8; q.beginPath(); q.moveTo(e*146,y6-50); q.lineTo(e*138,hy); q.stroke(); el(e*176,hy+22,30,44,skin); } }
-        q.filter='none'; q.save(); q.beginPath(); q.rect(-240,top,480,600); q.clip(); q.translate(-240,top); bust(q,o,k); q.restore(); q.restore(); };
-      const dk=['#4a4238','#2c2620'], md=['#7b7061','#564c3f'], lt=['#c9bea8','#a2967f'], wh=['#ded5c2','#bcb19b'], blk='#2c251d', D=278;
-      const back=[ [{seed:41,age:.45,hair:'#3a3229',coat:dk,gown:1,fw:82},1660,.485], [{seed:42,age:.1,hair:'#2a231b',coat:wh,leg:'#5b5143',fw:80,fh:108},1700,.485], [{seed:43,f:1,age:.05,hair:'#29221a',coat:md,fw:76,fh:104},1570,.475], [{seed:44,age:0,hair:'#241d16',coat:wh,leg:blk,fw:82,fh:102},1560,.47], [{seed:45,age:0,hair:'#2a231b',coat:lt,leg:'#4a4034',fw:88,fh:108},1690,.485], [{seed:46,f:1,age:.3,hair:'#3a3128',coat:dk,fw:80,fh:104},1580,.475] ];
-      back.forEach(([o,L,k],i)=>one(o,w/2+(i-2.5)*D,1138,k,L,0));
-      [ {seed:51,f:1,age:.6,hair:'#4b4238',coat:dk,fw:78,fh:106}, {seed:52,age:.7,hair:'#5a5044',coat:md,leg:blk,fw:86}, {seed:13,age:.3,hair:'#2e271f',coat:['#3e3832','#27221e'],suit:1,fw:88}, {seed:23,f:1,age:.15,hair:'#2f281f',coat:lt,fw:80,fh:106}, {seed:53,f:1,age:.6,hair:'#4a4137',coat:md,fw:80,fh:106} ].forEach((o,i)=>one(o,w/2+(i-2)*D,1196,.5,1440,1));
-      [ [{seed:61,f:1,age:0,hair:'#2a231b',coat:wh,fw:86,fh:92},-1.5,.4,940], [{seed:62,age:0,hair:'#241d16',coat:wh,leg:'#5b5143',short:1,fw:88,fh:94},-.5,.4,1080], [{seed:63,age:0,hair:'#241d16',coat:wh,leg:'#4a4034',short:1,fw:88,fh:94},.5,.4,1040], [{seed:64,f:1,age:0,hair:'#29221a',coat:md,fw:84,fh:96},1.5,.42,1210] ].forEach(([o,u,k,L])=>one(o,w/2+u*D,1250,k,L,0));
-      // sixty-odd years in a frame: paled at the edges, a little foxed, the writing in white along the foot
-      { const v=q.createRadialGradient(w/2,h*.5,h*.45,w/2,h*.5,w*.62); v.addColorStop(0,'rgba(236,222,190,.05)'); v.addColorStop(1,'rgba(232,214,176,.42)'); q.fillStyle=v; q.fillRect(0,0,w,h); } speck(q,w,h,9000,['#3d3428','#f4ecda'],.1); old(q,w,h,57);
-      q.fillStyle='rgba(248,242,226,.95)'; q.shadowColor='rgba(40,30,18,.6)'; q.shadowBlur=8; q.textBaseline='middle'; q.font='600 52px '+SERIF; q.textAlign='left'; q.fillText(NT('nt.family',0),90,h-52); q.textAlign='right'; q.fillText(NT('nt.family',1),w-90,h-52); });
+  const FP=textCanvas(2400,1360,(q,w,h)=>{ q.fillStyle='#8a7a5e'; q.fillRect(0,0,w,h); });
+  { const im=new Image(); im.onload=()=>{ const q=FP.image.getContext('2d'), w=2400, h=1360; q.drawImage(im,0,0,w,h);     // the writing goes on last, in white along the foot, so that it can be changed in the 後台
+      q.fillStyle='rgba(248,242,226,.95)'; q.shadowColor='rgba(40,30,18,.7)'; q.shadowBlur=8; q.textBaseline='middle'; q.font='600 48px '+SERIF; q.textAlign='left'; q.fillText(NT('nt.family',0),80,h-48); q.textAlign='right'; q.fillText(NT('nt.family',1),w-80,h-48); FP.needsUpdate=true; }; im.src='nt-family.jpg'; }
   frame(grp(X0+.012,ZC-2.97,Math.PI/2),1.2,.68,0,1.72,FP);
 
   /* ---- 東牆, by the garden, beside the piano: the long group picture of the 第四屆立法委員 on the day they took office, 許俊雄 among them.

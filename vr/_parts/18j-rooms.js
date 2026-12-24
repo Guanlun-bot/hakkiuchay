@@ -68,15 +68,18 @@
     // the partition, clear of the side window: the 書房 by the 正廳, the bedroom behind it, one window each; one glazed door on the ridge line
     const pz=.2, dw=.96, dh=2.4, T2=.12; wall(xc,pz+T2/2,0,W+.1,[HM.dx-xc,dw/2+.03,0,dh+.03],HM.dx-xc); wall(xc,pz-T2/2,Math.PI,W+.1,[xc-HM.dx,dw/2+.03,0,dh+.03],xc-HM.dx);
     const q=grp(HM.dx,pz); for(const e of [-1,1]) B(.05,dh+.05,T2+.01,teakD,e*(dw/2+.025),(dh+.05)/2,0,q); B(dw+.1,.05,T2+.01,teakD,0,dh+.025,0,q); B(dw,.012,T2,teakD,0,.02,0,q);
-    addGlassDoor('dboss',HM.dx,pz,0,dw,dh,T2,{open:false,k:0,solid:true});
+    addGlassDoor('dboss',HM.dx,pz,0,dw,dh,T2,{open:false,k:0,solid:true,mats:{wood:new THREE.MeshStandardMaterial({map:cypT,color:0xd0c8b8,roughness:.55}),dark:new THREE.MeshStandardMaterial({map:cypT,color:0xa29a8c,roughness:.6})}});
     GUOSHUI_DOORS.add('dboss');   // like the 過水 doors it rests shut, and shuts again behind whoever opened it
     OB(HM.x0-.1,HM.dx-dw/2,pz-T2/2,pz+T2/2); OB(HM.dx+dw/2,HM.x1+.1,pz-T2/2,pz+T2/2);
-    // 更衣間: the inner end of the bedroom behind a second wall, on the wider side of the bedroom window; an open doorway with a linen curtain in two halves, down to the floor
+    // 更衣間: the inner end of the bedroom behind a second wall, on the wider side of the bedroom window; an open doorway with a linen curtain in two halves
     const ax=-9.82, az=-1.64, aw=.86, ah=2.2, z0=HM.z0, z1=pz-T2/2, L2=z1-z0, zm=(z0+z1)/2, roof=x=>3.42+RISE*3.23/5.62*Math.max(0,1-Math.abs(x-HM.dx)/3.23)**1.26;
     wall(ax+T2/2,zm,Math.PI/2,L2,[zm-az,aw/2+.03,0,ah+.03],undefined,roof(ax+T2/2)); wall(ax-T2/2,zm,-Math.PI/2,L2,[az-zm,aw/2+.03,0,ah+.03],undefined,roof(ax-T2/2));
     const a=grp(ax,az,Math.PI/2); for(const e of [-1,1]) B(.05,ah+.05,T2+.03,teakD,e*(aw/2+.025),(ah+.05)/2,0,a); B(aw+.1,.05,T2+.03,teakD,0,ah+.025,0,a); B(aw,.012,T2,teakD,0,.02,0,a);
-    const rod=C(.011,.011,aw,teakD,0,ah-.03,0,a,10); rod.rotation.z=Math.PI/2; const cl=m(0x6f7a68,.97,{side:THREE.DoubleSide}), pv=[-1,1].map(e=>{ const p=new THREE.Group(); p.position.set(e*(aw/4-.008),ah-.025,e*.008); a.add(p); ZL_DYN.push(p); hang(p,0,0,aw/2+.03,.08-(ah-.025),0,cl,4); return p; });
-    let sway=0; ZL_ANIM.push(dt=>{ const d=Math.hypot(ME.x-ax,ME.z-az); if(d>7) return; const k=Math.max(0,1-d/.9); sway+=dt*(1.1+k*4); pv.forEach((p,i)=>{ p.rotation.x=Math.sin(sway+i*1.2)*(.008+.16*k); }); });   // it stirs a little, and more when someone goes through
+    // the same as at the 第一進 toilets: two flat halves of undyed linen with a small ring on each, ending at the height of the dado
+    const rod=C(.011,.011,aw,teakD,0,ah-.03,0,a,10), y1=ah-.035, len=y1-.92, lt=textCanvas(256,768,(c,w,h)=>{ c.fillStyle='#e7dcc8'; c.fillRect(0,0,w,h); for(let y=0;y<h;y+=4){ c.fillStyle=`rgba(160,140,110,${y%8?.05:.09})`; c.fillRect(0,y,w,2); } for(let x=0;x<w;x+=6){ c.fillStyle='rgba(255,255,255,.05)'; c.fillRect(x,0,2,h); }
+      c.fillStyle='#8a6a4a'; c.fillRect(0,0,w,18); c.fillRect(0,h-12,w,12); c.strokeStyle='#8a6a4a'; c.lineWidth=8; c.beginPath(); c.ellipse(w/2,h*.22,32,32*(h/len)/(w/(aw/2)),0,0,Math.PI*2); c.stroke(); }), cl=new THREE.MeshStandardMaterial({map:lt,roughness:.95,side:THREE.DoubleSide}); rod.rotation.z=Math.PI/2;
+    const pv=[-1,1].map(e=>{ const p=new THREE.Group(); p.position.set(e*aw/4,y1,0); a.add(p); ZL_DYN.push(p); const q=new THREE.PlaneGeometry(aw/2-.006,len); q.translate(0,-len/2,0); p.add(sh(new THREE.Mesh(q,cl))); return p; });
+    let sway=0; ZL_ANIM.push(dt=>{ const d=Math.hypot(ME.x-ax,ME.z-az); if(d>7) return; const k=Math.max(0,1-d/.9); sway+=dt*(1.1+k*4); pv.forEach((p,i)=>{ p.rotation.x=Math.sin(sway+i*(.1+k))*(.008+.22*k); }); });   // it stirs a little, and more when someone goes through
     OB(ax-T2/2,ax+T2/2,z0-.1,az-aw/2); OB(ax-T2/2,ax+T2/2,az+aw/2,z1+.1); }
   // inside it: one built-in run along the inner wall, three equal bays of one height and one depth: doors, long gowns, shelves over drawers
   { const W=4.02, D=.55, h=2.1, x=HM.x1-.02-D/2, z=(HM.z0+.14)/2, g=grp(x,z,-Math.PI/2), R=rnd(91), b=W/3; B(W,.03,D,teak,0,h-.015,0,g); B(W+.03,.04,D+.03,teakD,0,h+.02,.01,g); B(W,.08,D-.03,teakD,0,.04,0,g); B(W,.02,D,teak,0,.09,0,g); B(W,h-.1,.015,teak,0,h/2+.04,-D/2+.01,g); for(let k=0;k<4;k++) B(.03,h-.08,D,teak,-W/2+.015+k*(W-.03)/3,h/2+.03,0,g);

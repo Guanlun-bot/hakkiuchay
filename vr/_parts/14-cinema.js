@@ -160,23 +160,23 @@ addEuroDoor('dcine',19.6-ZR.wallX,(ZR.door.z0+ZR.door.z1)/2,-Math.PI/2,(ZR.door.
 const GDOOR={wood:new THREE.MeshStandardMaterial({color:0x5a4030,roughness:.55}), dark:new THREE.MeshStandardMaterial({color:0x3e2c21,roughness:.6}),
   black:new THREE.MeshStandardMaterial({color:0x1a1a1a,metalness:.5,roughness:.4}),
   glass:new THREE.MeshStandardMaterial({map:textCanvas(64,64,(g,w,h)=>{ for(let x=0;x<w;x++){ const k=.5+.5*Math.sin(x/w*Math.PI*2*6); g.fillStyle=`rgb(${200+k*40|0},${140+k*35|0},${70+k*25|0})`; g.fillRect(x,0,1,h); } }),transparent:true,opacity:.72,roughness:.25,emissive:0x3a2208,emissiveIntensity:.35})};
-function addGlassDoor(key,x,z,rot,width,H,wallT,opt={}){ const g=new THREE.Group(); g.position.set(x,0,z); g.rotation.y=rot; scene.add(g);
-  const n=width<1.1?1:2, lh=Math.min(H,2.25), lw=width/n-.012, t=.042, zi=-(wallT/2+.03), pick={type:'door',key}, W=GDOOR, leaves=[];
+function addGlassDoor(key,x,z,rot,width,H,wallT,{solid,mats,...opt}={}){ const g=new THREE.Group(); g.position.set(x,0,z); g.rotation.y=rot; scene.add(g);
+  const n=width<1.1?1:2, lh=Math.min(H,2.25), lw=width/n-.012, t=.042, zi=-(wallT/2+.03), pick={type:'door',key}, W=mats?{...GDOOR,...mats}:GDOOR, leaves=[];   // solid: no glass; mats: another wood than the walnut
   for(let i=0;i<n;i++){ const side=n===1?-1:(i?1:-1), pv=new THREE.Group(); pv.position.set(side*width/2,0,zi); g.add(pv); const cx=-side*lw/2;
     const B=(w,h,d,m,px,py,pz)=>box(w,h,d,m,cx+px,py,pz,pv,pick);
     B(.07,lh,t,W.wood,-lw/2+.035,lh/2,0); B(.07,lh,t,W.wood,lw/2-.035,lh/2,0);                 // stiles
     for(const [y,hh] of [[.06,.12],[.98,.09],[lh-.05,.1]]) B(lw-.14,hh,t,W.wood,0,y,0);          // bottom, lock and top rails
     B(lw-.14,.84,t*.6,W.wood,0,.54,0); for(const fz of [-1,1]){ B(lw-.3,.66,.012,W.dark,0,.54,fz*(t*.3+.006)); B(lw-.36,.6,.014,W.wood,0,.54,fz*(t*.3+.012)); }   // the raised panel
     const gy0=1.03, gy1=lh-.1, gh=gy1-gy0, gw=lw-.14, gm=(gy0+gy1)/2;
-    if(opt.solid){ B(gw,gh,t*.6,W.wood,0,gm,0); for(const fz of [-1,1]){ B(gw-.16,gh-.18,.012,W.dark,0,gm,fz*(t*.3+.006)); B(gw-.22,gh-.24,.014,W.wood,0,gm,fz*(t*.3+.012)); } }   // no glass: a second raised panel
+    if(solid){ B(gw,gh,t*.6,W.wood,0,gm,0); for(const fz of [-1,1]){ B(gw-.16,gh-.18,.012,W.dark,0,gm,fz*(t*.3+.006)); B(gw-.22,gh-.24,.014,W.wood,0,gm,fz*(t*.3+.012)); } }   // no glass: a second raised panel
     else { B(gw,gh,.008,W.glass,0,gm,0); B(.03,gh,t,W.wood,0,gm,0); for(const k of [1,2]) B(gw,.03,t,W.wood,0,gy0+gh*k/3,0); }  // the glazing bars: two by three
     for(const fz of [-1,1]){ const hx=-side*(lw-.08); const r=new THREE.Mesh(new THREE.CylinderGeometry(.022,.022,.01,14),W.black); r.rotation.x=Math.PI/2; r.position.set(hx,1.0,fz*(t/2+.006)); pv.add(r);
       const lv=new THREE.Mesh(new THREE.BoxGeometry(.11,.016,.016),W.black); lv.position.set(hx+side*.05,1.0,fz*(t/2+.024)); pv.add(lv); }
     leaves.push({pv,side}); }
   for(const fz of [-1,1]){ const zz=fz*(wallT/2+.012); for(const sx of [-1,1]) box(.07,H,.024,W.wood,sx*(width/2+.035),H/2,zz,g); box(width+.14,.07,.024,W.wood,0,H+.035,zz,g); }   // casings
   if(H-lh>.05) box(width,H-lh,wallT*.6,W.wood,0,(lh+H)/2,0,g);                                      // the panel over the door
-  if(opt.solid){ for(const sx of [-1,1]) box(.03,lh,wallT,W.wood,sx*(width/2-.015),lh/2,0,g); box(width,.03,wallT,W.wood,0,lh-.015,0,g); }   // stops round the opening, so that no light shows past a shut leaf
-  DOORS[key]=Object.assign({leaves,bar:null,open:true,k:1,barK:0,euro:true,glass:!opt.solid,pose(d){ d.barK=0; for(const {pv,side} of d.leaves) pv.rotation.y=-side*(Math.PI/2-.08)*d.k; }},opt);
+  if(solid){ for(const sx of [-1,1]) box(.03,lh,wallT,W.wood,sx*(width/2-.015),lh/2,0,g); box(width,.03,wallT,W.wood,0,lh-.015,0,g); }   // stops round the opening, so that no light shows past a shut leaf
+  DOORS[key]=Object.assign({leaves,bar:null,open:true,k:1,barK:0,euro:true,glass:!solid,pose(d){ d.barK=0; for(const {pv,side} of d.leaves) pv.rotation.y=-side*(Math.PI/2-.08)*d.k; }},opt);
   DOORS[key].pose(DOORS[key]); const alongZ=Math.abs(Math.sin(rot))>.5; DOOR_BLOCKS.push(alongZ?{key,x0:x-.15,x1:x+.15,z0:z-width/2,z1:z+width/2}:{key,x0:x-width/2,x1:x+width/2,z0:z-.15,z1:z+.15}); }
 { const zc=(ZR.door.z0+ZR.door.z1)/2, w=ZR.door.z1-ZR.door.z0;
   addGlassDoor('dcls',19.6+ZR.wallX,zc,Math.PI/2,w,ZR.door.h,ZR.wallT);                                       // the classroom

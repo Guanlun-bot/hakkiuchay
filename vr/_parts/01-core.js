@@ -217,14 +217,6 @@ court.userData={type:'floor'};
 scene.add(court);
 pickables.push(court);
 
-function column(x,z,height,parent=scene){
-  box(.39,.24,.39,stone,x,.12,z,parent);
-  const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.115,.14,height-.24,12),timber);
-  shaft.position.set(x,(height+.24)/2,z);
-  parent.add(shaft);
-  box(.33,.18,.33,M.woodDark,x,height-.08,z,parent);
-}
-
 function tiledRoof(parent,width,halfDepth,eave,rise,tip){
   const roof = std(T.roof,width/1.24,halfDepth/2.1);
   const underside = std(T.boards,width/2.2,halfDepth/2,{side:THREE.BackSide});

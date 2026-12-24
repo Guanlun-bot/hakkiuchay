@@ -5,10 +5,9 @@
    and where you come out, which the others in the room see too. Until the land is rebuilt
    from that map only the fields round the house exist, so places farther off cannot be reached yet (tmap.far).
    Flying: press Space twice quickly to take off or to land; Space climbs, Z sinks, Shift is fast. Others see you in
-   the air. On a phone: the 飛行 / 地圖 buttons. Words in _data/vr.yml › npc (tmap.*, fly.*, tp.*, twp.<place>). */
+   the air. On a phone: the 飛行 / 地圖 buttons. Words in _data/vr.yml › npc (tmap.*, fly.*, tp.*). */
 {
 const R2=Math.SQRT1_2;
-const PN=id=>NT('twp.'+id)||id, PD=id=>NT('twp.'+id,1)||'';
 // ---- the portal: a ring of light, a column, sparks; seen by everyone in the room
 const PORTAL=(()=>{ const live=[];
   const glowT=textCanvas(64,256,(g,w,h)=>{ const gr=g.createLinearGradient(0,h,0,0); gr.addColorStop(0,'rgba(255,240,200,.9)'); gr.addColorStop(.3,'rgba(180,220,255,.45)'); gr.addColorStop(1,'rgba(160,200,255,0)'); g.fillStyle=gr; g.fillRect(0,0,w,h); });

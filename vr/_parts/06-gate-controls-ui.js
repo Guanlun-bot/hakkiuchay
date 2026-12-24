@@ -486,7 +486,7 @@ function act(h){ const u=h.object.userData; if(!ACTION_TYPES.has(u.type)&&VRT[u.
   case 'ikebana2': showText('插花','<p style="line-height:2">窗戶另一邊，矮櫃上一隻白瓷長頸瓶，依真、副、控三枝插山茶：高枝紅花，斜出一枝白花，低處一朵紅。</p>'); break;
   case 'pyra': showText('火棘','<p style="line-height:2">條案左側高几上一盆火棘，斜幹，細枝拱垂，小葉深綠，一簇簇紅果。</p>'); break;
   case 'plum2': showText('老樁梅','<p style="line-height:2">條案右側高几上一盆老樁梅：樹樁劈裂中空，只抽出幾條細枝，開著淡粉的花，紅苞未放；橢圓宜興盆裡伴一塊小靈璧石。</p>'); break;
-  case 'viv': showText('雨林缸','<p style="line-height:2">茶櫃裡的一格做成雨林缸：苔蘚、沉木、鳳梨科，兩隻綠色樹蛙，紅眼睛。</p>'); break;
+  case 'viv': showText('雨林缸','<p style="line-height:2">茶櫃裡的一格做成雨林缸：苔蘚、沉木、鳳梨科、蕨與蘭，石階上一道細瀑落進小潭。兩隻綠色樹蛙，紅眼睛，伏在橫枝上；五隻箭毒蛙在林地間跳動。</p>'); break;
   case 'teapaint': showText('玉川煎茶圖','<p style="line-height:2">明・丁雲鵬《玉川煎茶圖》，壬子年（1612）冬作。畫盧仝（玉川子）在芭蕉、太湖石下烹茶，一僕提壺汲水，一婢捧盒。</p><p style="line-height:2">兩旁對聯：上聯「知味粗茶堪作伴」，下聯「了心陋室可安身」。</p>'); break;
   case 'couplet': showText('對聯','<p style="line-height:2">上聯　知味粗茶堪作伴<br>下聯　了心陋室可安身</p><p class="meta">兩句句首合為「知了」。</p>'); break;
   case 'altar2': showText('翹頭案','<p style="line-height:2">明間正中的翹頭案，案上一隻錫茶罐、一副蓋碗；牆上掛《玉川煎茶圖》與對聯。</p>'); break;

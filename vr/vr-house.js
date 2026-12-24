@@ -6,6 +6,7 @@
 {% include_relative _parts/02-compound-lights.js %}
 {% include_relative _parts/03-xuejiu-furniture.js %}
 {% include_relative _parts/04-zhiliao.js %}
+{% include_relative _parts/04a-rainforest-tank.js %}
 {% include_relative _parts/05-looks-plan.js %}
 {% include_relative _parts/06-gate-controls-ui.js %}
 {% include_relative _parts/07-network-voice.js %}

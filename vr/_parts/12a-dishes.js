@@ -172,22 +172,22 @@ const DISH=(()=>{
   function list(menu){ const out=[]; for(const s of String(menu||'').split(/[、，,\n]+/).map(x=>x.trim()).filter(Boolean)){ const m=/小菜/.test(s)&&(/([一兩二三四])碟/.exec(s)); if(/小菜/.test(s)) out.push(...SIDES.slice(0,m?{一:1,兩:2,二:2,三:3,四:4}[m[1]]:2)); else out.push(s); } return [...new Set(out)].slice(0,11); }
   return {of,list,maker,W,BL,B,book:DISH_BOOK,kit:{col,SPH,DOME,BOX,CYL,GRAIN,DISC,GR,GRL,RIB,greens,pickles,i2,tofu,broth,float,braise,omelette,curds,soupThings,bun,drink,noodle,wreath,bok,won}}; })();
 
-/* ---- the table: which dish stands where, and what is in the twelve bowls ---- */
+/* ---- the table: which dish stands where, and what is in the bowls; both tables are laid alike ---- */
 const TABLEFUL=(()=>{ const Y=DINE.top, root=new THREE.Group(); root.name='dishes'; scene.add(root); MEAL_DYN.push(root); const T={key:'',L:[],root,places:null,places0:''};
   const mesh=g=>{ const m=new THREE.Mesh(g,DISH_MAT); m.castShadow=true; m.receiveShadow=true; m.userData={type:'dtable'}; return m; };
   // the big one in the middle: soup, else congee or noodles, else the bread or burgers, a steamer, else the first
   const rank=d=>d.kind==='soup'?0:d.kind==='congee'?1:d.ves==='deep'?2:d.ves==='clay'?3:d.kind==='sweet'?9:d.kind==='west'?4:d.ves==='basket'?5:9;
   // the order he carries them in: fruit, cold plates, hot ones, soup and rice, the sweet last
   const serve=d=>d.kind==='fruit'?-1:d.kind==='sweet'?4:d.kind==='rice'||d.kind==='congee'?3:rank(d)<3?2:d.how==='cold'?0:1;
-  function set(menu){ if(T.key===menu) return T; T.key=menu; for(const e of T.L){ root.remove(e.m); const i=pickables.indexOf(e.m); if(i>=0) pickables.splice(i,1); }
+  function set(menu){ if(T.key===menu) return T; T.key=menu; for(const e of T.L) for(const m of e.ms){ root.remove(m); const i=pickables.indexOf(m); if(i>=0) pickables.splice(i,1); }
     const D=DISH.list(menu).map(DISH.of), mid=D.slice().sort((a,b)=>rank(a)-rank(b))[0], ring=D.filter(d=>d!==mid), R=ring.length>7?.385:.37; T.L=[];
     // large vessels are kept apart: each takes as much of the circle as it is wide
-    const sum=ring.reduce((s,d)=>s+d.r+.02,0), fit=Math.min(1,Math.PI*R/sum); let a=.35; for(const d of ring){ const w=(d.r+.02)/sum*Math.PI*2; a+=w/2; T.L.push({d,x:DINE.x+Math.cos(a)*R,z:DINE.z+Math.sin(a)*R,ry:-a+Math.PI/2}); a+=w/2; } if(mid) T.L.push({d:mid,x:DINE.x,z:DINE.z,ry:.4});
-    T.L.sort((p,q)=>serve(p.d)-serve(q.d)); for(const e of T.L){ e.m=mesh(e.d.geo); e.m.position.set(e.x,Y,e.z); e.m.rotation.y=e.ry; const k=e.d!==mid?Math.min(e.d.r>.135?.88:1,fit):1; e.m.scale.setScalar(k); e.m.visible=false; root.add(e.m); pickables.push(e.m); }
+    const sum=ring.reduce((s,d)=>s+d.r+.02,0), fit=Math.min(1,Math.PI*R/sum); let a=.35; for(const d of ring){ const w=(d.r+.02)/sum*Math.PI*2; a+=w/2; T.L.push({d,dx:Math.cos(a)*R,dz:Math.sin(a)*R,ry:-a+Math.PI/2}); a+=w/2; } if(mid) T.L.push({d:mid,dx:0,dz:0,ry:.4});
+    T.L.sort((p,q)=>serve(p.d)-serve(q.d)); for(const e of T.L){ const k=e.d!==mid?Math.min(e.d.r>.135?.88:1,fit):1; e.ms=DINE.tables.map(t=>{ const m=mesh(e.d.geo); m.position.set(t.x+e.dx,Y,t.z+e.dz); m.rotation.y=e.ry; m.scale.setScalar(k); m.visible=false; root.add(m); pickables.push(m); return m; }); }
     // what is before each person: noodles if there are any (the rice then stands by in its tub), congee, rice of the day's grain, a plate for western food
     const top=['noodle','congee','west','rice'].map(q=>D.find(d=>d.kind===q)).find(Boolean), st=top?top.kind+'|'+top.name:'empty'; if(T.places0!==st){ T.places0=st; const g=placesGeo(top); if(T.places){ T.places.geometry.dispose(); T.places.geometry=g; } else { T.places=mesh(g); T.places.visible=false; scene.add(T.places); MEAL_DYN.push(T.places); pickables.push(T.places); } } return T; }
-  // twelve places: a bowl with rice, congee or noodles, chopsticks on a rest, a spoon
-  function placesGeo(d){ const k=DISH.maker(4711), W=DISH.W, BL=DISH.BL, st=d?d.kind:'', serving=d&&DISH.serving(d.name); for(const s of DINE.seats){ const a=Math.atan2(s.z-DINE.z,s.x-DINE.x), R=DINE.r-.115, px=Math.cos(a)*R, pz=Math.sin(a)*R, tx=-Math.sin(a), tz=Math.cos(a), p0=k.P.length; if(st==='west'){ westPlace(k,serving,px,pz,a); continue; }
+  // every place: a bowl with rice, congee or noodles, chopsticks on a rest, a spoon
+  function placesGeo(d){ const k=DISH.maker(4711), W=DISH.W, BL=DISH.BL, st=d?d.kind:'', serving=d&&DISH.serving(d.name); for(const s of DINE.seats){ const t=s.t, a=Math.atan2(s.z-t.z,s.x-t.x), R=DINE.r-.115, px=Math.cos(a)*R+t.x-DINE.x, pz=Math.sin(a)*R+t.z-DINE.z, tx=-Math.sin(a), tz=Math.cos(a), p0=k.P.length; if(st==='west'){ westPlace(k,serving,px,pz,a); continue; }
       k.turn([[0,.01,W],[.028,.011,W],[.045,.03,W],[.0515,.044,W],[.054,.0465,BL],[.055,.047,W],[.051,.034,W],[.049,.03,BL],[.047,.027,W],[.03,.006,W],[.026,0,BL]],20);
       if(st&&serving) serving(k); else if(st==='rice') k.rice(.047,.036,.02,46); else if(st==='congee'){ k.pool(0xfbf5e4,.05,.039); k.goji(2,.03,.04); } else if(st==='noodle'){ k.pool(0xd9a860,.05,.037); k.noodles(0xf4dc92,.043,.036,11,.0021,.009); k.leaf(0x3a8c2c,0xdaf0b2,.012,.046,.01,.035,.011,a,.2); } else k.pool(W,.03,.0125);
       for(let i=p0;i<k.P.length;i+=3){ k.P[i]+=px; k.P[i+1]+=Y; k.P[i+2]+=pz; }

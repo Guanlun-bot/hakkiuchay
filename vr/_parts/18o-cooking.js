@@ -34,7 +34,7 @@ const COOK=(()=>{
     const put=(k,x,y,z,o)=>{ const q=L[at]; at=(at+1)%N; col.set(o.c??0xffffff).convertLinearToSRGB(); Object.assign(q,{k,x,y,z,vx:o.vx||0,vy:o.vy||0,vz:o.vz||0,g:o.g||0,r0:o.r0??.05,r1:o.r1??.2,a:o.a??.3,T:o.T??1,t:0,rot:o.rot??Math.random()*6.28,sp:o.sp||0,cr:col.r,cg:col.g,cb:col.b}); };
     const step=dt=>{ live=0; for(const q of L){ if(q.t>=q.T) continue; q.t+=dt; const u=Math.min(1,q.t/q.T); q.vy-=q.g*dt; q.x+=q.vx*dt; q.y+=q.vy*dt; q.z+=q.vz*dt; q.rot+=q.sp*dt; if(q.k===0){ const e=Math.exp(-dt*1.1); q.vx*=e; q.vz*=e; q.vy*=Math.exp(-dt*.35); }
         const i=live++; iP.setXYZW(i,q.x,q.y,q.z,q.r0+(q.r1-q.r0)*(q.k===0?Math.sqrt(u):u)); iD.setXYZW(i,q.a*(q.k===0?Math.min(1,u*6)*(1-u):q.k===1?Math.min(1,u*8)*(1-u*u):1-u*u),q.k,q.rot,u); iC.setXYZ(i,q.cr,q.cg,q.cb); }
-      g.instanceCount=live; mesh.visible=live>0; if(live){ iP.needsUpdate=iD.needsUpdate=iC.needsUpdate=true; m.uniforms.uL.value=.5+.5*Math.max(SKY_DAY,(DINE.lamp.intensity>0)*.5); } };
+      g.instanceCount=live; mesh.visible=live>0; if(live){ iP.needsUpdate=iD.needsUpdate=iC.needsUpdate=true; m.uniforms.uL.value=.5+.5*Math.max(SKY_DAY,(DINE.lamps[0].intensity>0)*.5); } };
     return {put,step,mesh}; })();
   const R=(a,b)=>a+(b-a)*Math.random();
   const steam=(x,y,z,s=1,o={})=>PUFF.put(0,x+R(-.07,.07)*s,y,z+R(-.07,.07)*s,{vx:R(-.05,.05),vy:R(.28,.5),vz:R(-.05,.05),r0:.05*s,r1:R(.24,.36)*s,a:.2,T:R(1.4,2.3),sp:R(-.4,.4),c:0xf6f3ec,...o});
@@ -170,22 +170,25 @@ const COOK=(()=>{
   const servedBy=(r,N)=>r>=-.6?N:Math.max(0,Math.min(N,Math.floor((r+9.6)/8.6*N)+(r>-9.6?1:0)));
   let lastD=0;
   function dishes(dt){ lastD+=dt; if(lastD<.12) return; lastD=0; const M=MEALRUN.M; if(!M) return; const guest=!M.phase&&window.__guestMealOn&&window.__guestMealOn(); const T1=TABLEFUL.set(guest?NT('gm.menu'):M.k?menuOf(M.dow,M.k):menuOf(M.T.dow,nextMeal().k)), L=T1.L, N=L.length; C.L=L;
-    if(M.k&&C.id!==M.id){ C.id=M.id; C.took=servedBy(M.r,N); if(M.phase!=='serve') C.took=0; } const f=M.phase==='cook'?(M.r+40)/30*N:M.phase?N:0, done=Math.floor(f+1e-6); C.done=done;
+    if(M.k&&C.id!==M.id){ C.id=M.id; C.laid=null; C.took=servedBy(M.r,N); if(M.phase!=='serve') C.took=0; } const f=M.phase==='cook'?(M.r+40)/30*N:M.phase?N:0, done=Math.floor(f+1e-6); C.done=done;
     const srv=guest?N:M.phase==='eat'?N:M.phase==='serve'?(M.r>=-.6?N:Math.max(servedBy(M.r,N)-2,Math.min(C.took,N)-(huo.carry==='dish'?1:0),0)):0;
-    L.forEach((e,j)=>{ e.m.visible=j<srv; const p=parkM(j), s=slot(j), made=M.phase==='cook'?(j<done||(j===done&&f%1>.86)):M.phase==='serve'&&j>=srv&&!(huo.carry==='dish'&&j===C.took-1); p.visible=made; if(made&&p.geometry!==e.d.geo) p.geometry=e.d.geo; if(made){ p.position.set(s.x,TT,s.z); p.rotation.y=j*.9; p.scale.setScalar(N>8?(e.d.r>.135?.82:.92):e.d.r>.135?.92:1); } }); for(let j=N;j<PARK.length;j++) PARK[j].visible=false;
+    L.forEach((e,j)=>{ e.ms[1].visible=j<srv; e.ms[0].visible=j<srv||(huo.carry==='dish'&&C.laid===C.took&&j===C.took-1); const p=parkM(j), s=slot(j), made=M.phase==='cook'?(j<done||(j===done&&f%1>.86)):M.phase==='serve'&&j>=srv&&!(huo.carry==='dish'&&j===C.took-1); p.visible=made; if(made&&p.geometry!==e.d.geo) p.geometry=e.d.geo; if(made){ p.position.set(s.x,TT,s.z); p.rotation.y=j*.9; p.scale.setScalar(N>8?(e.d.r>.135?.82:.92):e.d.r>.135?.92:1); } }); for(let j=N;j<PARK.length;j++) PARK[j].visible=false;
     // steam over what is hot
-    if(M.phase==='serve'||M.phase==='eat'&&M.r<9||guest||M.phase==='cook') for(const e of L){ if(!e.d.hot||Math.random()>.12*(e.d.r>.13?2:1)) continue; if(e.m.visible&&Math.hypot(ME.x-DINE.x,ME.z-DINE.z)<7) steam(e.x,DINE.top+e.d.top+.02,e.z,.55,{a:.13,vy:R(.14,.26)}); else { const j=L.indexOf(e), p=PARK[j]; if(p&&p.visible) steam(p.position.x,TT+e.d.top+.02,p.position.z,.5,{a:.12,vy:R(.14,.26)}); } }
+    if(M.phase==='serve'||M.phase==='eat'&&M.r<9||guest||M.phase==='cook') for(const e of L){ if(!e.d.hot||Math.random()>.24*(e.d.r>.13?2:1)) continue; const m=e.ms[Math.random()<.5?0:1]; if(m.visible&&Math.hypot(ME.x-m.position.x,ME.z-m.position.z)<7) steam(m.position.x,DINE.top+e.d.top+.02,m.position.z,.55,{a:.13,vy:R(.14,.26)}); else { const j=L.indexOf(e), p=PARK[j]; if(p&&p.visible) steam(p.position.x,TT+e.d.top+.02,p.position.z,.5,{a:.12,vy:R(.14,.26)}); } }
     const ty=huo.carry==='dish'&&C.took>0?L[C.took-1]:null; onTray.visible=!!ty; if(ty&&onTray.geometry!==ty.d.geo) onTray.geometry=ty.d.geo; }
 
   // ------------------------------------------------------------ what he does next (asked by npcPlan and __mealPlan)
   function go(n,act,ms=2500){ const s=at(act); if(n.act===act&&Math.hypot(n.x-s.x,n.z-s.z)<.2){ n.busyUntil=Date.now()+ms; return true; } n.carry=null; npcGo(n,{x:s.x,z:s.z},m=>{ const q=at(act); npcPlace(m,{x:q.x,z:q.z}); npcFace(m,q.f); m.act=act; m.busyUntil=Date.now()+ms; }); return true; }
   const STAGE={wok:[['cut',.24],['wok',.86],['plate',1]],pot:[['cut',.24],['pot',.86],['plate',1]],steam:[['plate',.22],['basket',.86],['plate',1]],noodle:[['cut',.2],['noodle',.86],['plate',1]],fry:[['cut',.24],['fry',.86],['plate',1]],cold:[['cut',.7],['plate',1]]};
+  // a tray holds the same dish for both tables: the inner one first, then the outer one
+  const lay2=n=>npcGo(n,NP.tableDrop2,q=>{ npcFace(q,DINE.tables[1]); q.carry=null; q.act='unload'; q.busyUntil=Date.now()+1500; });
+  const lay=n=>C.laid===C.took?lay2(n):npcGo(n,NP.tableDrop,q=>{ npcFace(q,DINE); C.laid=C.took; q.act='unload'; q.busyUntil=Date.now()+1300; q.next=()=>lay2(q); });
   window.__cookPlan=(n,M)=>{ const L=TABLEFUL.set(menuOf(M.dow,M.k)).L, N=L.length; if(!N) return go(n,'pot');
     if(M.phase==='cook'){ const f=Math.min(N-.001,(M.r+40)/30*N), j=Math.floor(f), u=f-j; C.j=j; C.d=L[j].d; return go(n,STAGE[C.d.how].find(s=>u<s[1])[0]); }
-    if(C.id!==M.id||C.took==null){ C.id=M.id; C.took=Math.max(0,servedBy(M.r,N)-1); }
+    if(C.id!==M.id||C.took==null){ C.id=M.id; C.laid=null; C.took=Math.max(0,servedBy(M.r,N)-1); }
     // carrying: one dish at a time, each when its moment comes
-    if(n.carry==='dish'){ npcGo(n,NP.tableDrop,m=>{ npcFace(m,DINE); m.carry=null; m.act='unload'; m.busyUntil=Date.now()+1500; }); return true; }
-    if(C.took<servedBy(M.r,N)){ const s=slot(C.took); C.j=C.took; npcGo(n,{x:TX-.7,z:s.z},m=>{ npcFace(m,{x:TX,z:s.z}); m.act='load'; m.busyUntil=Date.now()+1300; m.next=()=>{ C.took++; m.carry='dish'; npcGo(m,NP.tableDrop,q=>{ npcFace(q,DINE); q.carry=null; q.act='unload'; q.busyUntil=Date.now()+1500; }); }; }); return true; }
+    if(n.carry==='dish'){ lay(n); return true; }
+    if(C.took<servedBy(M.r,N)){ const s=slot(C.took); C.j=C.took; npcGo(n,{x:TX-.7,z:s.z},m=>{ npcFace(m,{x:TX,z:s.z}); m.act='load'; m.busyUntil=Date.now()+1300; m.next=()=>{ C.took++; m.carry='dish'; lay(m); }; }); return true; }
     C.j=Math.min(N-1,C.took); C.d=L[C.j].d; return go(n,'plate',1200); };
   const IDLE=['cut','wok','pot','cut','wok','basket'];
   // while the 甜粿 steams its lid stays shut, so he sees to the stewing pot; when it is done he cuts until 小穎 has fetched it

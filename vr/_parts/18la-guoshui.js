@@ -272,7 +272,7 @@ const CAT_SPOTS=[];   // {x,z,h 離地,ap:[起跳 x,z],via:[[x,z,h]…] 中途�
       { const x=xb-.14, z0=-.12, S=.3, y=.11, white=m(0xf1ece0,.3), cel=m(0x8fa8a2,.35), dry=m(0xffffff,.95,{map:ctex(64,64,(g,w,h)=>{ g.fillStyle='#6f4c2c'; g.fillRect(0,0,w,h); const R=rnd(9); for(let i=0;i<150;i++){ g.fillStyle=shade('#94683e',(R()-.5)*.2); g.beginPath(); g.arc(R()*w,R()*h,3.2,0,7); g.fill(); g.strokeStyle='rgba(50,28,10,.5)'; g.lineWidth=.8; g.stroke(); } })}), wet=m(0xb27a5c,.55), WET=[];
         B(.26,.025,S*6,cy,x,y-.0125,z0+S*3); for(const e of [.1,3,5.9]) B(.22,y-.025,.03,cyD,x,(y-.025)/2,z0+S*e); const bw=(mt,z)=>L([[0,.004],[.045,.004],[.066,.038],[.062,.042],[.042,.012],[0,.012]],mt,x-.06,y,z,scene,24);
         for(let i=0;i<6;i++){ const z=z0+S*(i+.5); bw(white,z-.069); mound([[0,.036],[.035,.034],[.056,.03]],dry,x-.06,y,z-.069,scene,20); bw(cel,z+.069); const w=mound([[0,.044],[.02,.042],[.038,.034],[.05,.026]],wet,x-.06,y,z+.069,scene,18); w.visible=false; ZL_DYN.push(w); WET.push(w); }
-        hit('gsbowl',.28,.2,S*6,x,.12,z0+S*3); OB(x-.12,X1,z0,z0+S*6+.34);
+        hit('gsbowl',.28,.2,S*6,x,.12,z0+S*3); OB(x-.06,X1,z0,z0+S*6+.34);
         // 罐頭：照作息裡「開罐頭」的時間（阿恩，後台 plan.lai），開了四分鐘後六碗都有，貓一隻一隻吃完
         const T=Object.values(typeof DPLAN!=='undefined'?DPLAN:{}).flat().filter(e=>e.k==='開罐頭').map(e=>e.at+4), since=()=>{ const t=taipeiNow().min; return Math.min(999,...T.map(a=>(t-a+1440)%1440)); }; let nx=0, was=false; const full=i=>{ const q=since(); return q<22+i*4; };
         ZL_ANIM.push(()=>{ const n=performance.now(); if(n<nx) return; nx=n+2000; WET.forEach((w,i)=>w.visible=full(i)); const on=since()<8; if(on&&!was&&window.__CATS) for(const c of window.__CATS.cats) if(c.st==='rest') c.until=Math.min(c.until,c.t+Math.random()*70); was=on; });

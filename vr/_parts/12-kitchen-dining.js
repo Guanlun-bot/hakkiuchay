@@ -7,13 +7,14 @@
    at the end; a work table in the middle;
    against the front wall a cupboard for the bowls and a lidded rice jar under the window; terrazzo underfoot; an indigo
    curtain in the door to the 明間.
-   明間 (x 36.62–41.78): the round table and four benches, three to a bench, stand in the back half so the T of the three
-   doors stays clear; a painting of cabbage and radish on the back wall; a low food cupboard and a tea cabinet under the
+   明間 (x 36.62–41.78): two round tables, each with four benches, three to a bench: the inner one in the back half, under the
+   painting, the outer one toward the front court, so the way between the two side doors stays clear; a painting of cabbage and radish on the back wall; a low food cupboard and a tea cabinet under the
    two front windows; a terrazzo wash basin with folded towels and a menu board by the kitchen door; a wall clock on the
    other partition; a bamboo lamp over the table.
    Meals follow Taipei time, so every visitor sees the same thing at the same moment: 鴻師 cooks for forty minutes,
    carries the dishes in, calls everyone, and they eat for twenty minutes; then he washes up. Menu and words: back office. */
 const DINE={x:39.2,z:-2.5,r:.72,top:.77,bo:1.05,bl:1.65,bh:.46};
+DINE.tables=[{x:DINE.x,z:DINE.z},{x:DINE.x,z:1.55}];   // the inner table (the master's), the outer one
 const KIT={x0:41.92,x1:46.56,z0:-4.0,z1:4.0, run:{x0:45.94,z0:-3.58,z1:2.66}, tall:{z0:2.7,z1:3.98}};
 const MEAL_DYN=[], KGAS=[], KTAP={taps:[]}, KWOK={g:new THREE.Group(),r:.21,h:.1}, KFIRE={on:false,fl:[]}, KNOOD={on:false,bub:[]}, KBASIN={on:false}, WC={doors:[],seats:[],slides:[],spouts:[],incense:[],vases:[],mirrors:[]}, BATH={seats:[],sseats:[],wseats:[],steam:[],glows:[],lights:[],tubC:null,door:null,sdoor:null,shower:null,water:null,pour:null,mist:null,tray:null,wash:false}; var KITCHEN_STRIP=null; const NOODLE_STEAM={at:null,s:[]};
 // a mirror on a wall whose room lies toward −z (back: toward +z); it reflects while room(ME) is true (16-talk.js draws it)
@@ -22,7 +23,7 @@ WC.addMirror=({x,y,z,w,h,room,back=false,geo=null})=>{ const rt=new THREE.WebGLR
     fragmentShader:'uniform sampler2D map; varying vec4 vU; void main(){ vec4 c=texture2DProj(map,vU); gl_FragColor=vec4(c.rgb*1.18+vec3(.035,.033,.03),1.); \n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'});
   const mesh=new THREE.Mesh(geo||new THREE.PlaneGeometry(w,h),mat); mesh.position.set(x,y,z); mesh.rotation.y=back?0:Math.PI; scene.add(mesh); ZL_DYN.push(mesh);
   WC.mirrors.push({mesh,rt,cam:new THREE.PerspectiveCamera(),mat,z,room,clip:[back?new THREE.Plane(new THREE.Vector3(0,0,1),-z-.004):new THREE.Plane(new THREE.Vector3(0,0,-1),z-.004)]}); };
-Object.assign(NP,{noodle:{x:45.62,z:1.78},hob:{x:45.62,z:-2.62},sink:{x:45.62,z:-.05},pass:{x:45.62,z:-1.6},dineDoor:{x:41.25,z:-.3},tableDrop:{x:40.62,z:-1.3}});
+Object.assign(NP,{noodle:{x:45.62,z:1.78},hob:{x:45.62,z:-2.62},sink:{x:45.62,z:-.05},pass:{x:45.62,z:-1.6},dineDoor:{x:41.25,z:-.3},tableDrop:{x:40.62,z:-1.3},tableDrop2:{x:40.5,z:.12}});
 // click texts: back office (_data/vr.yml › texts) first, these when it is blank
 for(const [key,title,body] of [
   ['cinescreen','電影院銀幕','點銀幕打開片單：選片、播放、暫停、快轉、全螢幕。誰按都算，在電影院的人看到的都一樣。'],
@@ -90,7 +91,7 @@ const MEAL_TXT={
   'act.fire':['生火','熄火'],'act.gas':['點火','關火'],'act.tap':['開水','關水'],'act.noodle':['煮麵爐加熱','煮麵爐關掉'],'act.basin':['開水','關水'],
   'act.door':['門開了','門關上（有人）'],'act.seat':['馬桶蓋掀起：沖洗、烘乾','沖水，蓋子闔上'],'act.spout':['竹筒出水','水停了'],'act.slide':['拉門拉開','拉門關上'],'act.flush':['沖水',''],'act.dryer':['暖風吹乾雙手',''],'act.urinal':['感應沖水',''],'wc.seat':['馬桶',''],'bath.seat':['浴缸',''],'bath.full':['浴缸四個位子都有人了，等一下再來。',''],'wash.seat':['洗身處',''],'wash.hello':['坐下洗身。',''],'sauna.seat':['烤箱',''],'bath.hello':['泡進檜木浴缸。',''],'sauna.hello':['在烤箱坐下，沙漏開始走。',''],'bath.status':['在浴室',''],'act.shower':['淋浴出水','淋浴關水'],'act.wash':['水龍頭打開','水龍頭關上'],'act.bdoor':['玻璃門拉開','玻璃門關上'],'act.sdoor':['烤箱門打開','烤箱門關上'],'wc.hello':['坐下了，門已關上。',''],'wc.status':['在廁所',''],
   'cal.head':['學鳩齋',''],'cal.foot':['學鳩齋','hakkiuchay.space'],
-  'dine.title':['飯桌',''],'dine.intro':['圓桌配四條長凳，一條坐三人。開飯時空位都可以坐，按 E 或點長凳入座。宅裡吃蛋奶素，不用酒、不放五辛。',''],
+  'dine.title':['飯桌',''],'dine.intro':['兩張圓桌，各配四條長凳，一條坐三人。開飯時空位都可以坐，按 E 或點長凳入座。宅裡吃蛋奶素，不用酒、不放五辛。',''],
   'dine.next':['下一餐：{餐}　{時間}',''],'dine.now':['正在吃{餐}',''],'dine.today':['今日菜單',''],
   'dine.hello':['在飯桌坐下。',''],'dine.status':['在明間吃飯',''],'dine.host':['齋主座',''],
   'huo.call':["吃飯囉！菜上桌了，趁熱！", "開飯！手機放下，大家來坐！"],
@@ -327,8 +328,9 @@ for(const sp of (NPCP.steam||[])) sp.material.map=SOFT_TEX;
   C(.012,.012,1.5,woodDk,41.86,2.44,-.3).rotation.x=Math.PI/2;
 
   // ------------------------------------------------------------ 明間
-  // the round table and four benches; twelve places, the middle of the back bench (facing the door) kept for the master
-  { const T0=DINE, tag={type:'dtable'};
+  // the two round tables, four benches each; twelve places to a table, the middle of the inner table's back bench (facing the door) kept for the master
+  DINE.seats=[]; DINE.shades=[]; DINE.bulbs=[]; DINE.lamps=[];
+  for(const [ti,at] of DINE.tables.entries()){ const T0={...DINE,...at}, tag={type:'dtable'}, first=DINE.seats.length;
     const top=new THREE.Mesh(new THREE.CylinderGeometry(T0.r,T0.r,.045,48),wood); top.position.set(T0.x,T0.top-.022,T0.z); top.castShadow=top.receiveShadow=true; scene.add(top); top.userData=tag; pickables.push(top);
     C(T0.r-.03,T0.r-.03,.08,woodDk,T0.x,T0.top-.085,T0.z,scene,48);
     for(let k=0;k<4;k++){ const a=Math.PI/4+k*Math.PI/2; B(.06,T0.top-.06,.06,woodDk,T0.x+Math.cos(a)*(T0.r-.12),(T0.top-.06)/2,T0.z+Math.sin(a)*(T0.r-.12)); }
@@ -336,25 +338,24 @@ for(const sp of (NPCP.steam||[])) sp.material.map=SOFT_TEX;
     OB(T0.x-T0.r,T0.x+T0.r,T0.z-T0.r,T0.z+T0.r);
     // benches: [dx,dz,along] — along 'x' when the bench runs north–south
     const benches=[[0,-T0.bo,'x'],[0,T0.bo,'x'],[-T0.bo,0,'z'],[T0.bo,0,'z']];
-    DINE.seats=[];
     for(const [dx,dz,al] of benches){ const bx=T0.x+dx, bz=T0.z+dz, lx=al==='x'?T0.bl:.28, lz=al==='x'?.28:T0.bl;
       for(let s=-1;s<=1;s++){ const sx=al==='x'?bx+s*.55:bx, sz=al==='z'?bz+s*.55:bz, yaw=Math.atan2(-(T0.x-sx),-(T0.z-sz));
-        const host=dz<0&&s===0, si=addSeat(sx,sz,yaw,'dine',host?NT('dine.host'):NT('dine.title'));
-        // stepping in and out: from the open side, or for the back bench from the corner nearer the seat
-        SEATS[si].ap=dz<0?{x:T0.x+(s<=0?-1.5:1.5),z:-3.76}:{x:sx+Math.sign(dx)*.62,z:sz+Math.sign(dz)*.62};
-        DINE.seats.push({si,host,x:sx,z:sz,yaw}); }
+        const host=!ti&&dz<0&&s===0, si=addSeat(sx,sz,yaw,'dine',host?NT('dine.host'):NT('dine.title'));
+        // stepping in and out: from the open side, or for the inner table's back bench, against the wall, from the corner nearer the seat
+        SEATS[si].ap=!ti&&dz<0?{x:T0.x+(s<=0?-1.5:1.5),z:-3.76}:{x:sx+Math.sign(dx)*.62,z:sz+Math.sign(dz)*.62};
+        DINE.seats.push({si,host,x:sx,z:sz,yaw,t:at}); }
       const st={type:'seat',si:DINE.seats[DINE.seats.length-2].si};
       B(lx,.05,lz,wood,bx,T0.bh-.025,bz,scene,st);
       for(const e of [-1,1]) for(const f of [-1,1]){ const ex=al==='x'?e*(T0.bl/2-.1):f*.09, ez=al==='x'?f*.09:e*(T0.bl/2-.1); B(.045,T0.bh-.05,.045,woodDk,bx+ex,(T0.bh-.05)/2,bz+ez); }
       B(al==='x'?T0.bl-.24:.03,.03,al==='x'?.03:T0.bl-.24,woodDk,bx,.14,bz);
       OB(bx-lx/2,bx+lx/2,bz-lz/2,bz+lz/2); }
     // every bench's three seats are clickable on its own third
-    for(const s of DINE.seats){ const S=SEATS[s.si]; const hit=new THREE.Mesh(new THREE.BoxGeometry(.48,.06,.48),new THREE.MeshBasicMaterial({visible:false})); hit.position.set(S.x,DINE.bh+.02,S.z); hit.userData={type:'seat',si:s.si}; scene.add(hit); pickables.push(hit); MEAL_DYN.push(hit); }
-    // the bamboo lamp over the table
+    for(const s of DINE.seats.slice(first)){ const S=SEATS[s.si]; const hit=new THREE.Mesh(new THREE.BoxGeometry(.48,.06,.48),new THREE.MeshBasicMaterial({visible:false})); hit.position.set(S.x,DINE.bh+.02,S.z); hit.userData={type:'seat',si:s.si}; scene.add(hit); pickables.push(hit); MEAL_DYN.push(hit); }
+    // the bamboo lamp over each table
     C(.006,.006,2.05,mat(0x222222,.6),T0.x,3.675,T0.z,scene,6);
-    const shade=L([[.05,.42],[.12,.4],[.26,.2],[.34,0]],mat(0xd9bf87,.8,{side:THREE.DoubleSide,emissive:0xffcf8a,emissiveIntensity:0}),T0.x,2.25,T0.z); DINE.shade=shade; MEAL_DYN.push(shade);
-    const bulb=new THREE.Mesh(new THREE.SphereGeometry(.06,12,8),mat(0xfff3d8,.3,{emissive:0xffe2b0,emissiveIntensity:0})); bulb.position.set(T0.x,2.32,T0.z); scene.add(bulb); DINE.bulb=bulb; MEAL_DYN.push(bulb);
-    const lamp=new THREE.PointLight(0xffd8a0,0,6,2); lamp.position.set(T0.x,2.15,T0.z); scene.add(lamp); DINE.lamp=lamp; }
+    const shade=L([[.05,.42],[.12,.4],[.26,.2],[.34,0]],mat(0xd9bf87,.8,{side:THREE.DoubleSide,emissive:0xffcf8a,emissiveIntensity:0}),T0.x,2.25,T0.z); DINE.shades.push(shade); MEAL_DYN.push(shade);
+    const bulb=new THREE.Mesh(new THREE.SphereGeometry(.06,12,8),mat(0xfff3d8,.3,{emissive:0xffe2b0,emissiveIntensity:0})); bulb.position.set(T0.x,2.32,T0.z); scene.add(bulb); DINE.bulbs.push(bulb); MEAL_DYN.push(bulb);
+    const lamp=new THREE.PointLight(0xffd8a0,0,6,2); lamp.position.set(T0.x,2.15,T0.z); scene.add(lamp); DINE.lamps.push(lamp); }
   // 張熊《蔬果圖》(1870, National Palace Museum open data), framed behind the table: a pale silk mount in a dark wood frame
   { const tag={type:'dpaint'}, pw=1.45, ph=pw*730/1024, py=2.05, wz=-3.99, mt=.1, fw=.045;
     const tex=new THREE.TextureLoader().load('painting-zhangxiong-veg.jpg'); tex.colorSpace=THREE.SRGBColorSpace; tex.anisotropy=MAXANI;
@@ -751,9 +752,10 @@ for(const sp of (NPCP.steam||[])) sp.material.map=SOFT_TEX;
   const merged=(g)=>{ g.updateMatrixWorld(true); const by=new Map(); g.traverse(o=>{ if(!o.isMesh) return; const k=o.material.uuid; if(!by.has(k)) by.set(k,{m:o.material,geos:[]}); const gg=o.geometry.clone().applyMatrix4(o.matrixWorld); for(const n of Object.keys(gg.attributes)) if(!['position','normal','uv'].includes(n)) gg.deleteAttribute(n); if(!gg.attributes.uv){ gg.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(gg.attributes.position.count*2),2)); } by.get(k).geos.push(gg); });
     const out=new THREE.Group(); for(const {m,geos} of by.values()){ const mesh=new THREE.Mesh(mergeGeos(geos),m); mesh.castShadow=true; mesh.userData={type:'dtable'}; pickables.push(mesh); out.add(mesh); } out.visible=false; scene.add(out); MEAL_DYN.push(out); return out; };
   const Y=DINE.top, sets={};   // the dishes themselves, one for each name on the menu: 12a-dishes.js
-  { const g=new THREE.Group();   // between meals: a bamboo cover over the leftovers and a pot of tea
-    L([[.32,0],[.3,.06],[.24,.16],[.12,.24],[0,.26]],mat(0xc9ad6e,.8,{side:THREE.DoubleSide}),DINE.x,Y,DINE.z,g); C(.02,.02,.03,bambooDk,DINE.x,Y+.27,DINE.z,g,8);
-    L([[0,0],[.07,0],[.09,.05],[.07,.1],[.03,.11]],mat(0x8a4b32,.35),DINE.x+.38,Y,DINE.z-.2,g); for(let i=0;i<3;i++) L([[0,0],[.022,0],[.032,.04]],porcelain,DINE.x+.3+i*.08,Y,DINE.z-.36,g);
+  { const g=new THREE.Group();   // between meals, on each table: a bamboo cover over the leftovers and a pot of tea
+    for(const T0 of DINE.tables){
+    L([[.32,0],[.3,.06],[.24,.16],[.12,.24],[0,.26]],mat(0xc9ad6e,.8,{side:THREE.DoubleSide}),T0.x,Y,T0.z,g); C(.02,.02,.03,bambooDk,T0.x,Y+.27,T0.z,g,8);
+    L([[0,0],[.07,0],[.09,.05],[.07,.1],[.03,.11]],mat(0x8a4b32,.35),T0.x+.38,Y,T0.z-.2,g); for(let i=0;i<3;i++) L([[0,0],[.022,0],[.032,.04]],porcelain,T0.x+.3+i*.08,Y,T0.z-.36,g); }
     sets.x=merged(g); sets.x.visible=true; }
   DINE.sets=sets;
   // ------------------------------------------------------------ 二進西廂南間：教室

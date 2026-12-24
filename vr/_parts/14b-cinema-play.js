@@ -233,9 +233,10 @@ window.__coolerAct=u=>{ if(u.type==='popcorn'){ const i=SNACKS.findIndex(x=>x[2]
 NPC_DYN.push(...MEAL_DYN);
 // 鴻師 carries the dishes on a tray
 { const n=NPC.huo, P=n.g.userData.parts; n.tray=npcTool('tray'); P.U.add(n.tray); n.tray.position.set(0,1.02,-.36); n.tray.visible=false; }
-// who is sitting where at meals; the master's place is left for the master
+// who is sitting where at meals (seats 0–11 the inner table, 12–23 the outer one; the 書僮, 阿妮 and 阿玲: 15-staff-pages.js);
+// the master's place is left for the master, and the inner table's free places for guests
 SEAT_KIND.bath.hello=NT('bath.hello'); SEAT_KIND.wstool.hello=NT('wash.hello'); SEAT_KIND.wstool.status=()=>NT('bath.status'); SEAT_KIND.sauna.hello=SEAT_KIND.sauna2.hello=NT('sauna.hello'); SEAT_KIND.bath.status=SEAT_KIND.sauna.status=SEAT_KIND.sauna2.status=()=>NT('bath.status'); SEAT_KIND.wc.hello=NT('wc.hello'); SEAT_KIND.wc.status=()=>NT('wc.status'); SEAT_KIND.dine.hello=NT('dine.hello'); SEAT_KIND.dine.status=()=>NT('dine.status');
-const DINE_SEAT={xu:DINE.seats[0].si,huo:DINE.seats[2].si,yu:DINE.seats[6].si,shui:DINE.seats[7].si,chun:DINE.seats[9].si,cai:DINE.seats[10].si};
+const DINE_SEAT={xu:DINE.seats[0].si,yu:DINE.seats[2].si,chun:DINE.seats[9].si,huo:DINE.seats[21].si,shui:DINE.seats[19].si,cai:DINE.seats[18].si};
 window.__seatNpc=si=>{ for(const id in DINE_SEAT){ const n=NPC[id]; if(n&&n.seated&&(n.mealSi??DINE_SEAT[id])===si) return true; } return false; };
 
 /* ---- the meal plan for each person, asked by npcPlan before the usual work ---- */

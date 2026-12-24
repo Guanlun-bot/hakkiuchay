@@ -102,7 +102,7 @@ function sharedLatest(field,mine){ let best=mine&&num(mine.at)>0?{t:mine.t,at:mi
   for(const [,o] of others){ const r=o.p&&o.p[field]; if(!r||typeof r!=='object') continue; const t=num(r.t,-1), at=num(r.at); if(t<0||t>=TEAS.length||!(at>0)||at>Date.now()+60000) continue; if(!best||at>best.at) best={t,at,by:str(o.p.n,12)||'訪客',mine:false}; }
   return best; }
 const TEA_LAST=30*60;  // a pot stays on the table for half an hour
-function taipeiMonth(){ return +new Intl.DateTimeFormat('en',{timeZone:'Asia/Taipei',month:'numeric'}).format(new Date()); }
+function taipeiMonth(){ return new Date(Date.now()+288e5).getUTCMonth()+1; }   // Taipei is always eight hours ahead; asked many times every frame, and the browser's own time zone tables are slow
 function irSeason(){ return [11,12,1,2,3].includes(taipeiMonth()); }
 // starting a brew, its panel and its steps are in 04b-tea-brew.js
 function teaList(after){ return `<ul class="list menu" id="tl">${TEAS.map(([n,d],i)=>`<li data-tea="${i}"><div><div class="bt">${n}</div><div class="ba">${d}</div></div><span class="ba">${i===myTea?'手邊這罐':'換這罐'}</span></li>`).join('')}</ul>`; }

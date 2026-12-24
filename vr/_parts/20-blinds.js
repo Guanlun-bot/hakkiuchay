@@ -23,6 +23,18 @@ function buildBlinds(){ try{
     if(_bs.radius<120&&Math.hypot(_bs.center.x-19,_bs.center.z-10)<_bs.radius+60){ solids.push(o); BS.set(o,o.isInstancedMesh?(o.computeBoundingSphere(),o.boundingSphere.clone().applyMatrix4(o.matrixWorld)):_bs.clone()); } });
   let near=solids;   // per window: only what lies within reach of its rays
   const rc=new THREE.Raycaster(), UP=new THREE.Vector3(0,1,0);
+  // of those, only the pieces whose own box (in the world) the short ray can touch are gone through triangle by triangle
+  const BX=new Map(), boxOf=o=>{ let b=BX.get(o); if(!b){ if(o.isInstancedMesh) o.computeBoundingBox(); else if(!o.geometry.boundingBox) o.geometry.computeBoundingBox(); BX.set(o,b=(o.isInstancedMesh?o.boundingBox:o.geometry.boundingBox).clone().applyMatrix4(o.matrixWorld).expandByScalar(.01)); } return b; };
+  // a merged piece of tens of thousands of triangles (the garden's plants) has them sorted once by the half metre they stand in; a ray then looks at the few round it
+  const big=o=>!o.isInstancedMesh&&!Array.isArray(o.material)&&(o.geometry.index||o.geometry.attributes.position).count>4500, CELLS=new Map(), CW=.5, cell=v=>Math.floor(v/CW);
+  const cellsOf=o=>{ let C=CELLS.get(o); if(C) return C; CELLS.set(o,C=new Map()); const p=o.geometry.attributes.position, ix=o.geometry.index, n=(ix||p).count, X=new Int32Array(p.count), Z=new Int32Array(p.count), v=new THREE.Vector3();
+    for(let i=0;i<p.count;i++){ v.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld); X[i]=cell(v.x); Z[i]=cell(v.z); }
+    for(let i=0;i+2<n;i+=3){ const a=ix?ix.getX(i):i, b=ix?ix.getX(i+1):i+1, c=ix?ix.getX(i+2):i+2;
+      for(let q=Math.min(X[a],X[b],X[c]);q<=Math.max(X[a],X[b],X[c]);q++) for(let r=Math.min(Z[a],Z[b],Z[c]);r<=Math.max(Z[a],Z[b],Z[c]);r++){ const k=q*4096+r; let L=C.get(k); if(!L) C.set(k,L=[]); L.push(a,b,c); } }
+    return C; };
+  const partOf=o=>{ const C=cellsOf(o), idx=[]; for(let q=cell(_sb.min.x-.01);q<=cell(_sb.max.x+.01);q++) for(let r=cell(_sb.min.z-.01);r<=cell(_sb.max.z+.01);r++){ const L=C.get(q*4096+r); if(L) for(const i of L) idx.push(i); }
+    if(!idx.length) return false; const g=new THREE.BufferGeometry(); g.setAttribute('position',o.geometry.attributes.position); g.setIndex(idx); g.boundingSphere=o.geometry.boundingSphere; const m=partOf.m=new THREE.Mesh(g,o.material); m.matrixWorld.copy(o.matrixWorld); return true; };
+  const _sb=new THREE.Box3(), _se=new THREE.Vector3(), hits=()=>{ const r=rc.ray; _sb.makeEmpty().expandByPoint(r.origin).expandByPoint(_se.copy(r.origin).addScaledVector(r.direction,rc.far)); return near.some(o=>_sb.intersectsBox(boxOf(o))&&(big(o)?!!partOf(o)&&rc.intersectObject(partOf.m,false).length>0:rc.intersectObject(o,false).length>0)); };
   const oct=r=>[...Array(8)].map((_,k)=>{ const a=Math.PI/8+k*Math.PI/4; return [Math.cos(a)*r,Math.sin(a)*r]; });
   for(const W of WINDOWS){ const P=W.parent; P.updateMatrixWorld(true); const q=P.getWorldQuaternion(new THREE.Quaternion()), ws=P.getWorldScale(new THREE.Vector3());
     let c, u, n, half, H, chord, outline, off, samples=[];
@@ -39,12 +51,12 @@ function buildBlinds(){ try{
     near=solids.filter(o=>{ const b=BS.get(o); return b.center.distanceTo(c)<b.radius+11; });
     if(W.k==='oct'){ if((W.x||0)<0) n.negate(); }
     else if(Math.abs(W.z)>.5){ if(W.z>0) n.negate(); }   // a wall of a whole building: the inside is toward its middle (local z 0)
-    else { const roofed=s=>{ rc.set(c.clone().addScaledVector(n,s*2.4),UP); rc.far=9; return rc.intersectObjects(near,false).length>0; }; if(roofed(-1)&&!roofed(1)) n.negate(); }
+    else { const roofed=s=>{ rc.set(c.clone().addScaledVector(n,s*2.4),UP); rc.far=9; return hits(); }; if(roofed(-1)&&!roofed(1)) n.negate(); }
     off=W.k==='oct'?.05:.12;
     u=new THREE.Vector3().crossVectors(UP,n).normalize();   // across, so that (across, up, toward the roll's side) is a proper rotation
     // walled up or lined over? look through the opening from both sides
     let blocked=0; for(const [du,dv] of samples){ for(const s of [1,-1]){ const o=c.clone().addScaledVector(u,du).addScaledVector(UP,dv).addScaledVector(n,s*.7);
-        rc.set(o,n.clone().multiplyScalar(-s)); rc.far=1.0; if(rc.intersectObjects(near,false).length){ blocked++; break; } } }
+        rc.set(o,n.clone().multiplyScalar(-s)); rc.far=1.0; if(hits()){ blocked++; break; } } }
     if(blocked>=Math.ceil(samples.length*.6)) continue;
     // two blinds, one on each face of the window, the bars or lattice between them; the same in every way, each with its
     // own roll and head on its own side, and they go up and down together. g: x across, y up, z through the wall.

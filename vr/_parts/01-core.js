@@ -2,6 +2,9 @@
 import * as THREE from 'three';
 const libraryData = fetch('./vr-library.json').then(response => { if(!response.ok) throw Error('館藏載入失敗'); return response.text(); });
 libraryData.catch(()=>{});
+const musicList = fetch('/api/music').then(r=>r.ok?r.json():[]).catch(()=>[]);   // asked for now, used in 06: building the house need not wait for the answer
+// what is still on its way when the house is built (pictures, the two scanned statues): 22-boot waits a moment for it, so it does not drop in during the walk
+const LATE=[]; { const m=THREE.DefaultLoadingManager; let done; m.onStart=()=>{ if(!done) LATE.push(new Promise(r=>{ done=r; })); }; m.onLoad=()=>{ done?.(); done=null; }; }
 // ---- back-office data (vr/data.json, made by Jekyll from _data/vr.yml); empty when there is none
 // building the house in steps: between them the page gets to draw (the gate's loading screen moves on)
 const __yield=async p=>{ try{ window.__loadStep&&window.__loadStep(p); }catch{} await new Promise(r=>setTimeout(r,30)); };

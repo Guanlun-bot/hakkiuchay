@@ -7,7 +7,7 @@
    每個人畫面上的貓各走各的，不經過伺服器。 */
 const CAT=(()=>{
   const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z), lerp=(a,b,t)=>a+(b-a)*t, clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), ss=(a,b,v)=>{ const t=clamp((v-a)/(b-a),0,1); return t*t*(3-2*t); }, D=Math.PI/180;
-  const HAIR=64000, NB=32, HS=1.09, EYE=[.0184,.2950,.2110];   // 毛的根數、骨頭數、頭放大、眼珠位置（make-cat.mjs 的 EYE 是眼睛開口的位置）
+  const HAIR=64000, NB=32, HS=1.09, EYE=[.0186,.2946,.2106];   // 毛的根數、骨頭數、頭放大、眼珠位置（make-cat.mjs 的 EYE 是眼睛開口的位置）
   // eye 虹膜、lid 眼皮、nose 鼻頭、wh 鬍鬚、fat 胖瘦、size 大小
   const KIND=[
     {key:'cat1',eye:'#b08a45',lid:'#d9a873',nose:'#b98274',wh:'#f4efe6',fat:.0075,size:1.06},   // 橘貓
@@ -30,7 +30,7 @@ const CAT=(()=>{
       float f=smoothstep(.15,.75,cos((ax+(p.y-.305)*.10)*6.2832/.0118+(n-.5)*3.2+(n2-.5)*1.6))*smoothstep(.28,.52,cn(p*vec3(70.,55.,40.)+3.)+smoothstep(.312,.322,p.y)*.35)*smoothstep(.301,.306,p.y)*smoothstep(.226,.219,p.z);
       float side=smoothstep(.0225,.029,ax); f=mix(f,smoothstep(.25,.7,sin((p.y+(p.z-.19)*.35+(n-.5)*.004)*6.2832/.0165+1.1))*smoothstep(.216,.206,p.z),side*smoothstep(.312,.302,p.y));
       return mix(mix(mix(b,l,leg),t,tl),f,head); }
-    float alm(vec3 q){ vec2 d=q.xy-vec2(.0192,.2952); float u=d.x*.9638+d.y*.2667, v=-d.x*.2667+d.y*.9638; return pow(pow(abs(u)/.0083,1.65)+pow(abs(v)/(v>0.?.0060:.0066),1.65),.6061)-1.; }
+    float alm(vec3 q){ vec2 d=q.xy-vec2(.0192,.2952); float u=d.x*.9638+d.y*.2667, v=-d.x*.2667+d.y*.9638; return pow(pow(abs(u)/.0077,1.65)+pow(abs(v)/(v>0.?.0049:.0059),1.65),.6061)-1.; }
     vec3 coat(vec3 p,vec3 n,out float spec){ float ax=abs(p.x), head=smoothstep(.243,.258,p.y-(.175-p.z)*.6)*smoothstep(.12,.145,p.z), leg=smoothstep(.135,.105,p.y), tl=smoothstep(-.168,-.184,p.z)*step(.165,p.y);
       float e=cn(p*60.)-.5, e2=cn(p*190.)-.5, w=e*.012+e2*.004; vec3 c; spec=.0;
       vec3 WH=cs(.945,.925,.890), BK=cs(.175,.160,.165);
@@ -55,7 +55,7 @@ const CAT=(()=>{
       float dark=uKind>1.5&&uKind<2.5?1.:0.; float inn=smoothstep(.15,.65,n.z)*smoothstep(.316,.326,p.y)*smoothstep(.0,.004,p.z-.171)*smoothstep(.0195,.0235,ax); c=mix(c,mix(cs(.86,.69,.63),cs(.22,.175,.175),dark),inn*.8);
       float ms=max(smoothstep(.0009,.0003,ax)*step(p.y,.2740)*step(.2672,p.y),smoothstep(.0009,.0003,abs(p.y-.2672+ax*.42))*smoothstep(.0095,.0060,ax))*smoothstep(.220,.224,p.z)*step(p.y,.2750); c=mix(c,cs(.16,.09,.09),ms*.75);
       vec2 wq=vec2(ax-.0080,p.y-.2672)/vec2(.0036,.0031); vec2 wf=fract(wq)-.5; if(wq.x>0.&&wq.x<3.&&wq.y>0.&&wq.y<2.6&&p.z>.215) c*=1.-.45*smoothstep(.24,.10,length(wf))*(1.-dark);   // 鬍鬚根的小點
-      c=mix(c,uKind>1.5&&uKind<2.5?vec3(.006):cs(.17,.115,.105),max(smoothstep(.52,.26,alm(vec3(ax,p.yz))),.75*smoothstep(.0021,.0007,abs((ax-.0098)-(p.y-.2915)*.55))*smoothstep(.2835,.2875,p.y)*smoothstep(.2945,.2925,p.y))*step(.198,p.z)*head*smoothstep(.0165,.0135,distance(vec3(ax,p.yz),vec3(.0184,.2950,.2110))));   // 眼眶
+      c=mix(c,uKind>1.5&&uKind<2.5?vec3(.006):cs(.17,.115,.105),max(smoothstep(.52,.26,alm(vec3(ax,p.yz))),.75*smoothstep(.0021,.0007,abs((ax-.0098)-(p.y-.2915)*.55))*smoothstep(.2835,.2875,p.y)*smoothstep(.2945,.2925,p.y))*step(.198,p.z)*head*smoothstep(.0165,.0135,distance(vec3(ax,p.yz),vec3(.0186,.2946,.2106))));   // 眼眶
       return c; }`;
 
   // 胖瘦、被摸到的地方往下壓：皮膚和毛共用
@@ -100,10 +100,10 @@ const CAT=(()=>{
   function eyeMaterial(K){ const U={uIris:{value:new THREE.Color(K.eye)},uSlit:{value:.3}}, m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.06,metalness:0}); m.userData.U=U;
     m.onBeforeCompile=sh=>{ Object.assign(sh.uniforms,U); sh.vertexShader='varying vec3 vE;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvE=normalize(position);');
       sh.fragmentShader='varying vec3 vE; uniform vec3 uIris; uniform float uSlit;\n'+sh.fragmentShader.replace('#include <color_fragment>',`
-        vec2 q=vE.xy; float r=length(q), a=atan(q.y,q.x), w=mix(.12,.58,uSlit), hh=mix(.60,.62,uSlit), y2=clamp(abs(q.y)/hh,0.,1.), px=abs(q.x)-w*mix(1.-y2*y2,sqrt(1.-y2*y2),smoothstep(.45,1.,uSlit));   // 瞳孔：白天是兩頭尖的梭形，暗了變圓
-        float fi=.5+.5*sin(a*41.+sin(a*13.)*2.)*sin(a*23.+r*9.); vec3 ir=uIris*mix(vec3(1.35,1.36,1.22),vec3(1.0,.93,.82),smoothstep(.25,.85,r))*(.93+.14*fi); ir=mix(ir,ir*.30,smoothstep(.80,.93,r));
-        ir*=mix(1.,.42,smoothstep(.10,.62,q.y)); diffuseColor.rgb=mix(vec3(.006,.006,.008),ir,max(smoothstep(-.015,.035,px),step(hh,abs(q.y)))); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.012),smoothstep(.0,-.25,vE.z));`)
-        .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*.05+vec3(.26)*smoothstep(.13,.05,length((vE.xy-vec2(-.20,.27))*vec2(1.,.8)))*step(0.,vE.z);'); };
+        vec2 q=vE.xy; float r=length(q), a=atan(q.y,q.x), w=mix(.07,.56,uSlit), hh=mix(.50,.60,uSlit), y2=clamp(abs(q.y)/hh,0.,1.), px=abs(q.x)-w*mix(1.-y2*y2,sqrt(1.-y2*y2),smoothstep(.45,1.,uSlit));   // 瞳孔：白天是兩頭尖的梭形，暗了變圓
+        float fi=.5+.5*sin(a*41.+sin(a*13.)*2.)*sin(a*23.+r*9.); vec3 ir=uIris*mix(vec3(1.35,1.36,1.22),vec3(1.0,.93,.82),smoothstep(.25,.85,r))*(.93+.14*fi); ir=mix(ir,ir*.45,smoothstep(.86,.97,r));
+        ir*=mix(1.12,.50,smoothstep(.12,.55,q.y)); diffuseColor.rgb=mix(vec3(.006,.006,.008),ir,max(smoothstep(-.015,.035,px),step(hh,abs(q.y)))); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.012),smoothstep(.0,-.25,vE.z));`)
+        .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*.16+vec3(.22)*smoothstep(.13,.05,length((vE.xy-vec2(-.20,.27))*vec2(1.,.8)))*step(0.,vE.z);'); };
     m.customProgramCacheKey=()=>'hk-cat-eye'; return m; }
 
   // --- 網格：先給一張一樣欄位的空網格（著色器可以在載入畫面時編好），cat.bin 到了再換上
@@ -230,7 +230,7 @@ const CAT=(()=>{
   return {make,thick,KIND,POSES,OFF,LEN,REST,gait,stride,load,pose,SIT,LOAF}; })();
 
 /* ---------- 牠們的一天 ---------- */
-CAT.load('cat.bin?v=3').catch(e=>console.warn('cat',e));
+CAT.load('cat.bin?v=4').catch(e=>console.warn('cat',e));
 (function(){
   const V=(x,y,z)=>new THREE.Vector3(x,y,z), lerp=(a,b,t)=>a+(b-a)*t, clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), ss=(a,b,v)=>{ const t=clamp((v-a)/(b-a),0,1); return t*t*(3-2*t); }, R=Math.random, wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)), OFF=CAT.OFF;
   for(const [key,title,body] of [['cat1','柑仔','橘貓，最胖的一隻，哪裡有吃的就往哪裡坐。誰來都給摸。'],['cat2','虎仔','虎斑貓，愛在院子裡巡，走累了就揣著手趴下來。'],['cat3','火炭','黑貓，怕生，你走太急牠就跑。晚上只看得到兩隻眼睛。'],['cat4','襪仔','賓士貓，白手套、白圍兜，臉上一道倒 V。坐得很端正。'],['cat5','毛筆','一身白，只有尾巴是黑的，像剛蘸過墨。老一輩叫「雪裡拖槍」。'],['cat6','花布','三花貓，白底上有橘有黑。最小隻，最愛睡椅子。'],
@@ -436,7 +436,7 @@ CAT.load('cat.bin?v=3').catch(e=>console.warn('cat',e));
       if(c.fol&&c.fh&&awake2(name)){ const h=c.fh, a=wrap(Math.atan2(h.x-c.x,h.z-c.z)-c.yaw)*180/Math.PI; ly=clamp(a,-75,75); lp=name==='lick'||name==='beg'?8:clamp(Math.atan2(h.hy-c.y-.28,Math.max(.3,Math.hypot(h.x-c.x,h.z-c.z)-.35))*180/Math.PI,-8,50); }
       const hq=Math.min(1,dt*(c.st==='walk'?4:5.5)); X.hy+=(ly-X.hy)*hq; X.hp+=(lp+(X.hp0||0)-X.hp)*Math.min(1,dt*(X.hp0?22:5)); X.hr+=((c.pet>0&&awake?12*Math.sin(clk*1.1):0)-X.hr)*hq;
       if((c.ear-=dt)<0){ c.ear=1.2+R()*5; if(R()<.5) c.eL=R()*1.6; else c.eR=R()*1.6; } c.eL=(c.eL||0)*(1-Math.min(1,dt*2.2)); c.eR=(c.eR||0)*(1-Math.min(1,dt*2.2)); X.earL+=(c.eL-X.earL)*Math.min(1,dt*18); X.earR+=(c.eR-X.earR)*Math.min(1,dt*18);
-      if((c.blk-=dt)<0) c.blk=2.5+R()*5; const cl=c.pet>0?1:c.lk>0?.55:c.blk<.14?1:0; X.blink+=(cl-X.blink)*Math.min(1,dt*(c.pet>0?3:26)); X.slit+=((day?.34:.92)+(md<2?.14:0)-X.slit)*Math.min(1,dt*2);
+      if((c.blk-=dt)<0) c.blk=2.5+R()*5; const cl=c.pet>0?1:c.lk>0?.55:c.blk<.14?1:0; X.blink+=(cl-X.blink)*Math.min(1,dt*(c.pet>0?3:26)); X.slit+=((day?.26:.92)+(md<2?.10:0)-X.slit)*Math.min(1,dt*2);
       if(c.kick>0){ c.kick-=dt; const q=Math.sin(clk*22)*.022*ss(0,.2,c.kick); P[OFF.fl]-=.03*ss(0,.3,c.kick); P[OFF.fl+1]+=.03*ss(0,.3,c.kick); P[OFF.bl]+=q; P[OFF.br]-=q; P[OFF.bl+1]+=.02+q; }
       if(c.paw>0){ c.paw-=dt; const q=Math.sin(Math.PI*clamp(1-c.paw/.7,0,1)); P[OFF[c.pk]+1]+=.045*q; P[OFF[c.pk]+2]-=.03*q; P[OFF[c.pk]+3]-=50*q; }
       c.U.uHit.value.w+=dt; c.U.uGlow.value+=((hov===c?1:0)-c.U.uGlow.value)*Math.min(1,dt*9);

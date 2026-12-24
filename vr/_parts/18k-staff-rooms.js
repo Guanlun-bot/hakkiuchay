@@ -5,7 +5,7 @@
    一座同樣做法的單人通舖（床在 10）和更衣間，中段正中是圓桌和四張鼓凳（斜放，走道留空）、一盞吊燈，山牆上是矮櫃和一幅橫畫（男生房水墨山水、女生房梅花小鳥）。整間是平的杉木板天花板，
    高 2.64 公尺，和更衣間的牆一樣高。更衣間裡是四門衣櫃和梳妝台，門口掛布簾。紅磚牆裙保留。家具是同一套傳統樣式：深色木、
    框門心板、銅環、花牙；兩間只有被褥、梳妝凳和畫不同（齋主：傳統三合院的風格，不要亂改）。
-   門的一邊是鞋櫃，另一邊是衣帽架。不要再加小物。
+   門的一邊是看得到鞋子的開放鞋櫃、上面牆上一排木掛鉤掛衣帽圍巾，另一邊是衣帽架。不要再加小物。
    書僮房在 z=0.2 砌牆隔成兩間：裡面靠窗是臥房（衣櫃靠隔牆、正對著床，書桌在床腳和衣櫃之間靠側牆），
    外面靠過廳是日用品儲物間（兩邊櫃子接到天花板），中間的門 dkidr 有人睡覺時關上。椅子能坐（rmchair，文字在後台 rm.seat）。 */
 { const m=(c,r=.9,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:r},o));
@@ -86,6 +86,18 @@
   function drumStool(x,z,yaw){ const g=G(x,z,yaw); L([[0,.42],[.165,.42],[.182,.428],[.186,.44],[.18,.452],[0,.456]],tw,0,0,0,g,40); { const tp=new THREE.Mesh(new THREE.CircleGeometry(.176,40),tw); tp.rotation.x=-Math.PI/2; tp.position.y=.4565; tp.receiveShadow=true; g.add(tp); } L([[.15,.36],[.172,.36],[.175,.42],[.15,.42]],tw,0,0,0,g,40); L([[.145,.03],[.17,.03],[.172,.065],[.145,.065]],tw,0,0,0,g,40);
     for(let k=0;k<5;k++){ const a=k*Math.PI*.4, c=new THREE.QuadraticBezierCurve3(new THREE.Vector3(Math.sin(a)*.158,0,Math.cos(a)*.158),new THREE.Vector3(Math.sin(a)*.235,.21,Math.cos(a)*.235),new THREE.Vector3(Math.sin(a)*.158,.4,Math.cos(a)*.158)); g.add(sh(new THREE.Mesh(new THREE.TubeGeometry(c,14,.017,8,false),tw))); }
     OB(x-.19,x+.19,z-.19,z+.19); sit(x,z,yaw,[x+Math.sin(yaw)*.72,z+Math.cos(yaw)*.72],.4,.48); }
+  // beside the door: an open shoe cupboard, so that one sees at once what it is, with the four's shoes on three slatted shelves
+  function shoeRack(x,z,F){ const W=.98, D=.34, H=.84, g=G(x,z,-Math.PI/2); for(const a of [-1,1]){ for(const b of [.025,D-.025]) B(.045,H,.045,tw,a*(W/2-.0225),H/2,b,g); B(.016,H-.16,D-.09,twP,a*(W/2-.022),.14+(H-.16)/2,D/2,g); } B(W-.09,H-.16,.012,twP,0,.14+(H-.16)/2,.02,g); B(W+.05,.03,D+.03,tw,0,H+.015,D/2+.005,g); B(W-.09,.05,.02,tw,0,H-.03,D-.025,g); apron(g,W-.09,.13,D-.035,0,.07);
+    const inner=m(0x1d1917,.9), shoe=(px,y,mt,sole)=>{ soft(.082,.018,.25,.008,sole,px,y+.009,D/2+.015,g); soft(.078,.05,.235,.022,mt,px,y+.041,D/2+.015,g); soft(.052,.012,.105,.005,inner,px,y+.063,D/2+.062,g); };
+    const black=m(0x26262a,.85), brown=m(0x5c3b26,.6), white2=m(0xe2dccf,.85), cl=F?[rust,black,m(0xa9857c,.9),white2,indigo,brown]:[black,brown,indigo,white2,black,m(0x5d6350,.9)];
+    [.14,.36,.58].forEach((y,k)=>{ for(let i=0;i<4;i++) B(W-.09,.016,.05,tw,0,y,.055+i*.075,g); for(let i=0;i<4;i++){ if(k===2&&i===(F?0:3)) continue; const px=-.33+i*.22, mt=cl[(k*4+i*5)%6]; for(const e of [-1,1]) shoe(px+e*.046,y+.008,mt,mt===white2?white2:inner); } });
+    OB(x-D-.02,x,z-W/2,z+W/2); }
+  // on the wall over it: a board with four turned pegs under a narrow shelf for hats, between the door and the octagonal window; a jacket and a scarf hang there, a hat lies above
+  function pegRail(x,z,y,F){ const W=.52, g=G(x,z,-Math.PI/2,y), felt=F?m(0xc9a763,.95):m(0x4a4a48,.95), band=F?rust:dark, coat=F?m(0x8a5a55,.95):m(0x3f4b5c,.95), sc=F?m(0xd8c3a0,.97):m(0x8a3b32,.97); B(W,.12,.022,tw,0,0,.011,g); B(W,.022,.21,tw,0,.13,.105,g); for(const a of [-1,1]) B(.022,.13,.16,tw,a*(W/2-.03),.06,.09,g); const px=i=>-.2+i*.133;
+    for(let i=0;i<4;i++){ const k=C(.009,.011,.075,tw,px(i),-.012,.055,g,12); k.rotation.x=Math.PI/2-.25; const t=new THREE.Mesh(new THREE.SphereGeometry(.0155,14,10),tw); t.position.set(px(i),-.003,.094); g.add(sh(t)); }
+    { const q=new THREE.Shape(); q.moveTo(-.05,0); q.quadraticCurveTo(0,-.03,.05,0); q.quadraticCurveTo(.12,-.04,.15,-.09); q.quadraticCurveTo(.19,-.3,.185,-.52); q.lineTo(.125,-.53); q.lineTo(.12,-.24); q.quadraticCurveTo(.13,-.45,.135,-.62); q.lineTo(-.135,-.62); q.quadraticCurveTo(-.13,-.45,-.12,-.24); q.lineTo(-.125,-.53); q.lineTo(-.185,-.52); q.quadraticCurveTo(-.19,-.3,-.15,-.09); q.quadraticCurveTo(-.12,-.04,-.05,0); const o=new THREE.Mesh(new THREE.ExtrudeGeometry(q,{depth:.035,bevelEnabled:true,bevelThickness:.014,bevelSize:.01,bevelSegments:3,curveSegments:12}),coat); o.position.set(px(1),-.005,.03); o.scale.x=.86; g.add(sh(o)); B(.004,.58,.004,dark,px(1),-.33,.081,g); for(let k=0;k<4;k++){ const b=C(.008,.008,.006,F?brass:dark,px(1)+.018,-.12-k*.13,.083,g,12); b.rotation.x=Math.PI/2; } }
+    for(const [e,l] of [[-1,.6],[1,.47]]){ const q=new THREE.PlaneGeometry(.085,l,14,20), P=q.attributes.position; for(let i=0;i<P.count;i++){ const u=P.getX(i)/.085, v=.5-P.getY(i)/l; P.setX(i,P.getX(i)*(.45+.55*Math.min(1,v*4))+Math.sin(v*5+e)*.006); P.setZ(i,Math.cos(u*13)*.008*(1-v*.4)); } q.computeVertexNormals(); const mt=sc.clone(); mt.side=THREE.DoubleSide; const o=new THREE.Mesh(q,mt); o.position.set(px(3)+e*.034,.012-l/2,.07+e*.008); g.add(sh(o)); }
+    L([[0,.1],[.05,.1],[.076,.085],[.084,.012],[.15,.006],[.152,0],[0,0]],felt,-.04,.142,.11,g,40); L([[.0785,.036],[.0845,.012],[.0865,.013],[.0815,.037]],band,-.04,.142,.11,g,40); }
   // facing the door hangs a long picture: for the men an ink view, painted here
   const inkT=textCanvas(1536,512,(c,w,h)=>{ c.fillStyle='#e8dfca'; c.fillRect(0,0,w,h); const R=rnd(67), hill=(y,a,al,p)=>{ const q=c.createLinearGradient(0,y-a*1.2,0,y+90); q.addColorStop(0,`rgba(48,54,52,${al})`); q.addColorStop(1,'rgba(48,54,52,0)'); c.fillStyle=q; c.beginPath(); c.moveTo(0,h); for(let x=0;x<=w;x+=6) c.lineTo(x,y-a*Math.max(0,.5*Math.sin(x/w*7+p)+.28*Math.sin(x/130+p*2)+.09*Math.sin(x/41+p)+.03*Math.sin(x/13)+.3)); c.lineTo(w,h); c.fill(); };
     hill(250,150,.22,.6); hill(290,120,.3,2.6); hill(330,70,.46,4.4); for(let i=0;i<26;i++){ const x=R()*w, y=380+R()*95; c.strokeStyle='rgba(60,58,52,.15)'; c.lineWidth=1+R(); c.beginPath(); c.moveTo(x,y); c.quadraticCurveTo(x+60,y-3,x+90+R()*90,y); c.stroke(); }
@@ -114,7 +126,7 @@
   for(const F of [0,1]){ const Z=v=>F?19.6-v:v, back=F?0:Math.PI, W=X1-X0, xc=(X0+X1)/2,
     hang=(x,v,y=1.98)=>{ const top=HD, q=G(x,Z(v)); C(.004,.004,top-y,m(0x1f1d1b,.6),0,(top+y)/2,0,q,6); C(.03,.045,.07,brass,0,y+.01,0,q); L([[.035,0],[.07,-.02],[.2,-.12],[.235,-.17],[.24,-.18]],LAMPM,0,y,0,q,32); };   // 26 is 22 mirrored about the axis; back: facing away from the court wall
     floor(X0,X1,Z(0)-4,Z(0)+4); skin(X0,Z(0),Q,8,()=>HD+.02,null,STAFF_WOOD.tw); skin(xc,Z(4),back,W,()=>HD+.02,[(F?1:-1)*(WX-xc),WH,.93,2.51],STAFF_WOOD.tw);
-    cabinet(X1-.005,Z(1.2),-Q,.94,.84,.34,[[.17,.82,2,1]]); cabinet(X0+.025,Z(0),Q,1.56,.8,.42,[[.61,.78,3],[.17,.61,3,1]]); coatStand(36.17,Z(-1.5)); picture(X0+.025,Z(0),1.62,F?plumT:inkT);
+    shoeRack(X1-.005,Z(1.16),F); pegRail(X1-.002,Z(.87),1.64,F); cabinet(X0+.025,Z(0),Q,1.56,.8,.42,[[.61,.78,3],[.17,.61,3,1]]); coatStand(36.17,Z(-1.5)); picture(X0+.025,Z(0),1.62,F?plumT:inkT);
     // the ceiling (齋主：和更衣間一樣高): flat, cypress boards with thin battens, at the top of the dressing room's walls; it hides the beams and the roof
     { const c=G(xc,Z(0)); B(W+.04,.03,8.04,boardM,0,HD+.015,0,c); for(let k=1;k<6;k++) B(.024,.014,8,tw,-W/2+W*k/6,HD-.007,0,c); for(const e of [-1,1]){ B(.03,.06,8,tw,e*(W/2-.01),HD-.03,0,c); B(W,.06,.03,tw,0,HD-.03,e*3.975,c); } }
     /* the dressing room (更衣間), in the corner of the gable and the back wall, beside the short platform: two walls up to the

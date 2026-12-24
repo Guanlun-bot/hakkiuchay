@@ -252,7 +252,7 @@ var MD_FX={cupG:[]};
   // cups: in a row before the pot while they are warmed, then on their saucers in front of each seat
   const row=i=>B(-.11+i*.085,0,-.055), served=[[.17,.3],[-.66,-.28],[0,-.28],[.66,-.28]].map(([x,z])=>B(x,.0062,z)); for(let i=0;i<4;i++){ const k=TW.coaster(.041); stand(k,served[i].clone().setY(TY)); const c=TW.cup(.0325,.043,i?TW.M.celadon:TW.M.blueCup); TW.tag(c,pick); scene.add(c); ZL_DYN.push(c); c.userData.rest=served[i].clone(); MD_FX.cupG.push(c); }
 
-  const PI=Math.PI, potRest=at(B(0,.0096,.14),PI), mouth=B(0,.0096+.057,.14), kRest=at(B(bx,.1515,bz),PI), gRest=at(B(-.215,.006,.1),0), gTop=B(-.215,.006+.066,.1), lidDown=at(LR,.5), heRest=at(B(.25,0,.225),PI*.88), stRest={p:B(.17,.008,.295),q:new THREE.Quaternion().setFromEuler(new THREE.Euler(0,.1,-PI/2))};
+  const PI=Math.PI, potRest=at(B(0,.0096,.14),PI), mouth=B(0,.0096+.057,.14), kRest=at(B(bx,.1515,bz),PI), gRest=at(B(-.215,.006,.1),0), gTop=B(-.215,.006+.066,.1), lidDown=at(LR,.5), heRest=at(B(.25,0,.225),PI*.88), stRest={p:B(.235,.008,.297),q:new THREE.Quaternion().setFromEuler(new THREE.Euler(0,.1,-PI/2))};
   const kOver=(h,tilt,r=0,w=4)=>el=>over(kettle,mouth.clone().add(V(Math.cos(el*w)*r,0,Math.sin(el*w)*r)),PI,tilt,h);
   const kKeys=[[15.6,kRest],[17.6,kOver(.07,.15),.08],[18.2,kOver(.07,.5)],[20.4,kOver(.09,.62)],[21,kOver(.08,.2)],[23,kRest,.06],[44.2,kRest],[46,kOver(.08,.15),.08],[46.6,kOver(.08,.55)],[48,kOver(.1,.66)],[48.5,kOver(.12,.2)],[50.4,kRest,.06],[53,kRest],[54.8,kOver(.12,.15),.08],[55.5,kOver(.14,.58,.008)],[58.4,kOver(.18,.72,.008)],[59,kOver(.12,.2)],[61,kRest,.06]];
   const toG=(a,b)=>el=>over(pot,gTop,PI,lv(el,a),b,.008), sl=B(-.4,.05,-.02), sYaw=PI*.92;

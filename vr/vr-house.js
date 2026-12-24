@@ -7,6 +7,7 @@
 {% include_relative _parts/03-xuejiu-furniture.js %}
 {% include_relative _parts/03z-teaware.js %}
 {% include_relative _parts/04-zhiliao.js %}
+{% include_relative _parts/04a-rainforest-tank.js %}
 {% include_relative _parts/04b-tea-brew.js %}
 {% include_relative _parts/05-looks-plan.js %}
 {% include_relative _parts/06-gate-controls-ui.js %}

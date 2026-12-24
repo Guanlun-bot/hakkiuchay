@@ -6,7 +6,7 @@ var myLook=cleanLook((()=>{ try{ return JSON.parse(LS.get('hk-look')||'null'); }
 /* the visitors' figures come from ../figure.js, the same one the wardrobe at the gate draws: build a look, then tick it
    every frame with what the person is doing. Here: what each one holds, and where that comes from. */
 const FIG=window.HK_FIGURE(THREE);
-const FOOD_KIND={box:'cake',bar:'bar',bag:'bag',popcorn:'tub',can:'can',bottle:'can',pack:'can',juice:'can',cfroll:'cake'};   // SNACKS shape → how it is held
+const FOOD_KIND={box:'cake',bar:'bar',bag:'bag',popcorn:'tub',can:'can',bottle:'can',pack:'can',juice:'can',cfroll:'cake',churu:'churu'};   // SNACKS shape → how it is held
 // something that stands on its base, turned to stand upright in a closed hand; `mid`: gripped halfway up
 const upright=(m,mid)=>{ const w=new THREE.Group(), t=new THREE.Group(); t.rotation.x=-Math.PI/2; if(mid) t.position.z=mid; t.add(m); w.add(t); return w; };
 function heldThing(key){ const [k,n]=key.split(':'), i=+n;
@@ -104,8 +104,8 @@ function poseSmoke(S,t,dt,mouth){ const on=t>=0&&t<SMOKE_T; S.R.visible=on; if(!
 const FPV={g:new THREE.Group(),P:null,things:new Map(),smoke:null,look:''}; FPV.g.position.set(0,-1.57,0); FPV.g.visible=false; camera.add(FPV.g); FPV.smoke=smokeRig(FPV.g);
 function myDoing(){ const now=Date.now(), b=FOOD.bi; return doing({vx:ME.vx||0,vz:ME.vz||0,yaw:ME.yaw,seat:ME.seat,jy:ME.jy,fly:ME.fly,crouch:ME.crouch,posture:myLook.p,emote:myEmote?[myEmote[0],(now-myEmote[1])/1000]:null,smoke:mySmoke?[(now-mySmoke)/1000,mySmokeType]:null,
   dk:myDrink,cupOnTable:ME.seat>=0&&myCup.visible,sn:mySnack,bt:window.__cineBt??-1,sip:mySip?(now-mySip.a)/1000:99,bi:b?[b[0],b[1],(now-b[2])/1000,b[3]]:null}); }
-function tickFPV(dt){ const on=VIEW.mode==='walk'&&!VIEW.thirdPerson; let D=null; if(on){ D=myDoing(); D.st.fp=true; D.st.punch=punchAnimTimer>0?punchAnimTimer/.22:0; if(D.st.emote&&D.st.emote[0]!=='give') D.st.emote=null; }
-  const show=!!D&&(D.want.length>0||!!D.st.smoke||D.st.punch>0); FPV.g.visible=show; if(!show) return; dressFigure(FPV,myColor,myLook,{arms:true}); holdSmoke(FPV,D.st.smoke); poseFigure(FPV,D.st,D.want,dt); FPV.P.arm.forEach((a,i)=>{ a.visible=!!FPV.P.busy[i]||(i===1&&D.st.punch>0); }); }
+function tickFPV(dt){ const on=VIEW.mode==='walk'&&!VIEW.thirdPerson; let D=null; if(on){ D=myDoing(); D.st.fp=true; D.st.punch=punchAnimTimer>0?punchAnimTimer/.22:0; if(D.st.emote&&D.st.emote[0]!=='give') D.st.emote=null; const w=window.__petHand?.(FPV.g); if(w) D.st.pet=w; }
+  const show=!!D&&(D.want.length>0||!!D.st.smoke||D.st.punch>0||!!D.st.pet); FPV.g.visible=show; if(!show) return; dressFigure(FPV,myColor,myLook,{arms:true}); holdSmoke(FPV,D.st.smoke); poseFigure(FPV,D.st,D.want,dt); FPV.P.arm.forEach((a,i)=>{ a.visible=!!FPV.P.busy[i]||(i===1&&D.st.punch>0); }); }
 // what is smoked sits between the fingers of the right hand
 function holdSmoke(av,s){ const S=av.smoke, k=s?s.type:''; if(S.in===k||!k) return; S.in=k; FIG.hold(av.P,1,S.R,k,true); }
 function toggleSmoke(){ try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); actx.resume(); }catch{}

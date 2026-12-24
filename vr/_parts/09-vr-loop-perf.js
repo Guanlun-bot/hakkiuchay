@@ -26,7 +26,7 @@ function step(dt){
   }
   if(ME.targetYaw!=null){ let dy=ME.targetYaw-ME.yaw; dy=Math.atan2(Math.sin(dy),Math.cos(dy)); ME.yaw+=dy*Math.min(1,dt*5); ME.pitch+=(ME.targetPitch-ME.pitch)*Math.min(1,dt*5); if(Math.abs(dy)<0.01){ ME.targetYaw=null; } }
   const wasAir=ME.jy>0;
-  const eyeT=ME.seat>=0?SEAT_KIND[SEATS[ME.seat].kind].eye:(ME.crouch?1.05:1.6)+floorY(ME.x,ME.z); ME.eb=(ME.eb??ME.eye); ME.eb+=(eyeT-ME.eb)*Math.min(1,dt*6); if(ME.jv||ME.jy){ ME.jv-=9.8*dt; ME.jy=Math.max(0,(ME.jy||0)+ME.jv*dt); if(ME.jy===0){ ME.jv=0; if(wasAir) playStep(); } } ME.eye=ME.eb+(ME.jy||0);
+  const eyeT=ME.seat>=0?SEAT_KIND[SEATS[ME.seat].kind].eye:(ME.crouch?1.05-(ME.dip||0):1.6)+floorY(ME.x,ME.z); ME.eb=(ME.eb??ME.eye); ME.eb+=(eyeT-ME.eb)*Math.min(1,dt*6); if(ME.jv||ME.jy){ ME.jv-=9.8*dt; ME.jy=Math.max(0,(ME.jy||0)+ME.jv*dt); if(ME.jy===0){ ME.jv=0; if(wasAir) playStep(); } } ME.eye=ME.eb+(ME.jy||0);
   if(ME.fly&&window.__flyStep){ window.__flyStep(dt); ME.eye=ME.fy; ME.eb=ME.fy; ME.jv=0; ME.jy=0; }
   applyCamera();
   // Zoom FOV lerp
@@ -44,6 +44,7 @@ function step(dt){
       av.g.position.set(pl?pl.x:ME.x,(pl?pl.y:ME.fly?ME.fy-1.6:floorY(ME.x,ME.z))+(ME.jy||0),pl?pl.z:ME.z); av.g.rotation.y=pl?pl.yaw:ME.yaw;
       poseLie(av,s);
       if(av.reach){ av.g.updateMatrixWorld(); D.st.grab=av.g.worldToLocal(av.reach.getWorldPosition(new THREE.Vector3())); }
+      { const w=window.__petHand?.(av.g); if(w) D.st.pet=w; }
       holdSmoke(av,D.st.smoke); poseFigure(av,D.st,D.want,dt); } }
   marker.material.opacity=Math.max(0,marker.material.opacity-dt*1.2);
   if(hl.visible){ const t=(performance.now()-hl.userData.t0)/1000; hl.material.opacity=0.6+0.4*Math.sin(t*5); hlGlow.material.opacity=0.18+0.12*Math.sin(t*5); if(t>40){ hl.visible=hlGlow.visible=false; } }
@@ -121,7 +122,7 @@ function step(dt){
   tickExtras(dt); tickLights(dt);
 }
 // free: along a path already found, only walkable() counts (a seat's own spot may touch the chair)
-function tryMove(dx,dz,free){ const ok=free?walkable:bodyStep; if(ok(ME.x+dx,ME.z+dz)){ ME.x+=dx; ME.z+=dz; return true; } if(ok(ME.x+dx,ME.z)){ ME.x+=dx; return true; } if(ok(ME.x,ME.z+dz)){ ME.z+=dz; return true; } return false; }
+function tryMove(dx,dz,free){ const ok=free?walkable:(x,z)=>bodyStep(x,z)&&!catStop(x,z); if(ok(ME.x+dx,ME.z+dz)){ ME.x+=dx; ME.z+=dz; return true; } if(ok(ME.x+dx,ME.z)){ ME.x+=dx; return true; } if(ok(ME.x,ME.z+dz)){ ME.z+=dz; return true; } return false; }
 /* ---------------- performance: merge static meshes, share a small pool of point lights ---------------- */
 function mergeGeos(list){ let nv=0, ni=0; for(const g of list){ nv+=g.attributes.position.count; ni+=g.index?g.index.count:g.attributes.position.count; }
   const pos=new Float32Array(nv*3), nor=new Float32Array(nv*3), uv=new Float32Array(nv*2), idx=new Uint32Array(ni); let vo=0, io=0;

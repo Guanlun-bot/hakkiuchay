@@ -1,13 +1,13 @@
 // {% raw %}
 /* ================= 宅裡的貓 =================
    六隻：橘貓、虎斑、黑貓、賓士、黑尾白貓、三花。身體是同一張網格（vr/cat.bin，由 tools/make-cat.mjs 算出來），花色、毛和體型在著色器裡，一隻貓身體只畫一次。
-   毛：同一張網格往外疊幾層（gl_InstanceID），每層留下越來越少的毛尖；走遠就減層，最後剩一層。
+   毛：幾萬根真的細毛（instancing），載入時照皮膚的面積撒下去；每根有自己的長短、方向、顏色，會一撮一撮靠在一起。走遠就減根數、加粗，再遠只剩身體那張網格。
    姿勢：pose 是一串數字（骨盆、頸根、頭、四隻腳掌、尾巴），兩個姿勢之間直接內插；脊椎是一條曲線，腿由腳掌的位置反推，所以腳會留在地上。
    座標：貓自己的前方是 +z、上方是 +y、+x 是牠的左邊；站著肩高約 25 公分。說明文字在後台 texts 的 cat1–cat6。沒有叫聲。
    每個人畫面上的貓各走各的，不經過伺服器。 */
 const CAT=(()=>{
   const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z), lerp=(a,b,t)=>a+(b-a)*t, clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), ss=(a,b,v)=>{ const t=clamp((v-a)/(b-a),0,1); return t*t*(3-2*t); }, D=Math.PI/180;
-  const SHELLS=14, NB=32;
+  const HAIR=56000, NB=32, HS=1.09, EYE=[.0186,.2950,.2092];   // 毛的根數、骨頭數、頭放大、眼珠位置（make-cat.mjs 的 EYE 是眼睛開口的位置）
   // eye 虹膜、lid 眼皮、nose 鼻頭、wh 鬍鬚、fat 胖瘦、size 大小
   const KIND=[
     {key:'cat1',eye:'#c98f22',lid:'#d9a873',nose:'#c9786a',wh:'#f4efe6',fat:.0075,size:1.06},   // 橘貓
@@ -22,7 +22,6 @@ const CAT=(()=>{
     float cn(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mix(ch(i),ch(i+vec3(1,0,0)),f.x),mix(ch(i+vec3(0,1,0)),ch(i+vec3(1,1,0)),f.x),f.y),mix(mix(ch(i+vec3(0,0,1)),ch(i+vec3(1,0,1)),f.x),mix(ch(i+vec3(0,1,1)),ch(i+vec3(1,1,1)),f.x),f.y),f.z); }
     vec3 cs(float r,float g,float b){ return pow(vec3(r,g,b),vec3(2.2)); }`;
   const COAT=NOISE+`
-    uniform float uKind,uNear; varying vec3 vR,vRN; varying float vSh,vLen,vAo;
     // 虎斑的條紋：身上直條、背中線、腿上橫紋、尾巴一圈圈、額頭的 M
     float tabby(vec3 p,float head,float leg,float tl){ float ax=abs(p.x), n=cn(p*26.), n2=cn(p*vec3(70.,34.,90.)+7.);
       float s=sin((p.z+(n-.5)*.030+(p.y-.2)*.22)*6.2832/.0335); float b=smoothstep(.10,.62,s+(n2-.5)*1.1)*smoothstep(.130,.165,p.y); b=max(b,smoothstep(.0105,.0055,ax+(n2-.5)*.004)*smoothstep(.215,.228,p.y));
@@ -31,13 +30,14 @@ const CAT=(()=>{
       float f=smoothstep(.05,.6,cos(ax*6.2832/.0098+(n-.5)*1.2))*smoothstep(.300,.310,p.y)*smoothstep(.216,.206,p.z);
       float side=smoothstep(.0225,.029,ax); f=mix(f,smoothstep(.25,.7,sin((p.y+(p.z-.19)*.35+(n-.5)*.004)*6.2832/.0165+1.1))*smoothstep(.216,.206,p.z),side*smoothstep(.312,.302,p.y));
       return mix(mix(mix(b,l,leg),t,tl),f,head); }
+    float alm(vec3 q){ vec2 d=q.xy-vec2(.0198,.2950); float u=d.x*.9801+d.y*.1987, v=-d.x*.1987+d.y*.9801; return pow(pow(abs(u)/.0100,1.75)+pow(abs(v)/(v>0.?.0074:.0068),1.75),.5714)-1.; }
     vec3 coat(vec3 p,vec3 n,out float spec){ float ax=abs(p.x), head=smoothstep(.243,.258,p.y-(.175-p.z)*.6)*smoothstep(.12,.145,p.z), leg=smoothstep(.135,.105,p.y), tl=smoothstep(-.168,-.184,p.z)*step(.165,p.y);
       float e=cn(p*60.)-.5, e2=cn(p*190.)-.5, w=e*.012+e2*.004; vec3 c; spec=.0;
       vec3 WH=cs(.945,.925,.890), BK=cs(.175,.160,.165);
       float muz=smoothstep(.0215,.0165,length((vec3(ax,p.y,p.z)-vec3(0.,.268,.232))*vec3(.85,1.,.9))+w*.5);           // 嘴邊
       float under=smoothstep(.02,-.55,n.y+e*.5)*(1.-tl)*smoothstep(.04,.10,p.y)*(1.-head);                                // 肚子
       if(uKind<1.5){ float t=tabby(p,head,leg,tl); bool o=uKind<.5; vec3 a=o?cs(.87,.60,.33):cs(.60,.505,.385), b=o?cs(.72,.385,.155):cs(.155,.125,.105), l=o?cs(.955,.845,.68):cs(.80,.735,.62);
-        a*=.90+.22*cn(p*vec3(420.,420.,160.)); c=mix(a,b,t*(o?.80:.88)); c=mix(c,l,max(under*.85,muz)); c=mix(c,l,smoothstep(.0075,.004,abs(length(vec2(ax,p.y)-vec2(.0193,.2945))-.0155))*head*smoothstep(.205,.215,p.z)*.55);
+        a*=.90+.22*cn(p*vec3(420.,420.,160.)); c=mix(a,b,t*(o?.80:.88)); c=mix(c,l,max(under*.85,muz)); c=mix(c,l,smoothstep(.45,.10,abs(alm(vec3(ax,p.yz))-.45))*head*smoothstep(.200,.212,p.z)*.42);
         c=mix(c,l,smoothstep(.030,.016,p.y)*(o?.7:.15)); }
       else if(uKind<2.5){ c=BK*(1.+.35*e); c=mix(c,cs(.25,.205,.185),.35*smoothstep(.0,.9,n.y)); }
       else if(uKind<3.5){ // 賓士：臉上倒 V 的白、白胸、白肚、白手套
@@ -52,45 +52,82 @@ const CAT=(()=>{
         if(head>.5){ og=smoothstep(.002,-.002,.006-p.x+w-(p.y-.300)*.35)*smoothstep(.284,.290,p.y+w); bk=smoothstep(.002,-.002,.007+p.x+w-(p.y-.300)*.35)*smoothstep(.290,.296,p.y+w); }
         og*=(1.-leg*.9); bk*=(1.-leg*.75); vec3 O=mix(cs(.85,.53,.25),cs(.70,.37,.15),.6*tabby(p,head,leg,tl)); if(tl>.5){ og=smoothstep(.0,.3,sin(p.z*42.+1.)); bk=1.-og; } c=mix(mix(c,O,og),BK,bk); }
       // 耳朵裡、鼻頭、嘴線、腳掌底
-      float dark=uKind>1.5&&uKind<2.5?1.:0.; float inn=smoothstep(.15,.65,n.z)*smoothstep(.316,.326,p.y)*smoothstep(.0,.004,p.z-.171); c=mix(c,mix(cs(.78,.55,.50),cs(.20,.16,.165),dark),inn*.8);
+      float dark=uKind>1.5&&uKind<2.5?1.:0.; float inn=smoothstep(.15,.65,n.z)*smoothstep(.316,.326,p.y)*smoothstep(.0,.004,p.z-.171)*smoothstep(.0195,.0235,ax); c=mix(c,mix(cs(.78,.55,.50),cs(.20,.16,.165),dark),inn*.8);
       float ms=max(smoothstep(.0010,.0004,ax)*step(p.y,.2785)*step(.2690,p.y),smoothstep(.0011,.0004,abs(p.y-.2690+ax*.30-ax*ax*30.))*step(ax,.0105))*smoothstep(.222,.226,p.z)*step(p.y,.2795); c=mix(c,cs(.16,.09,.09),ms*.75);
+      vec2 wq=vec2(ax-.0085,p.y-.2690)/vec2(.0036,.0031); vec2 wf=fract(wq)-.5; if(wq.x>0.&&wq.x<3.&&wq.y>0.&&wq.y<2.6&&p.z>.215) c*=1.-.45*smoothstep(.24,.10,length(wf))*(1.-dark);   // 鬍鬚根的小點
+      c=mix(c,uKind>1.5&&uKind<2.5?vec3(.006):cs(.17,.115,.105),smoothstep(.26,.06,alm(vec3(ax,p.yz)))*step(.198,p.z)*head*smoothstep(.0152,.0136,distance(vec3(ax,p.yz),vec3(.0186,.2950,.2092))));   // 眼眶
       return c; }`;
 
-  function furMaterial(k){ const K=KIND[k], U={uKind:{value:k},uNear:{value:1},uFat:{value:K.fat},uN:{value:1},uNose:{value:new THREE.Color(K.nose)}};
-    const m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:k===2?.52:.82,metalness:0}); m.userData.U=U;
+  // 胖瘦、被摸到的地方往下壓：皮膚和毛共用
+  const SKIN=`
+    uniform float uKind,uFat; uniform vec4 uHit; varying float vHit;
+    vec3 fatten(vec3 p,vec3 n,float len){ float tr=smoothstep(.10,.15,p.y)*(1.-smoothstep(.09,.14,p.z)*smoothstep(.20,.235,p.y))*(1.-smoothstep(-.165,-.185,p.z)); return p+n*uFat*(.35+.65*tr)*smoothstep(.0,.004,len)*(1.-.6*smoothstep(.24,.27,p.y)*step(.12,p.z)); }
+    float press(vec3 p){ vHit=distance(p,uHit.xyz); return exp(-vHit*vHit/.0014)*smoothstep(0.,.10,uHit.w)*(1.-smoothstep(.25,.9,uHit.w)); }`;
+  const TOUCH=`float cRing=smoothstep(.030,.0,abs(vHit-uHit.w*.20))*smoothstep(.75,.05,uHit.w)*step(uHit.w,.75); diffuseColor.rgb+=(vec3(.30,.25,.17)*cRing+(diffuseColor.rgb*.22+vec3(.020,.017,.011))*uGlow)`;
+  // 皮膚：毛根底下那層，遠看時就是整隻貓
+  function skinMaterial(k,U){ const m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.85,metalness:0});
     m.onBeforeCompile=sh=>{ Object.assign(sh.uniforms,U);
-      sh.vertexShader='attribute vec4 aComb; attribute float aAo; uniform float uFat,uNear,uN; varying vec3 vR,vRN; varying float vSh,vLen,vAo;\n'+sh.vertexShader.replace('#include <begin_vertex>',`
-        float shH=uN>1.5?float(gl_InstanceID)/(uN-1.):.35; vSh=shH; vR=position; vRN=normal; vLen=aComb.w; vAo=aAo;
-        float tr=smoothstep(.10,.15,position.y)*(1.-smoothstep(.09,.14,position.z)*smoothstep(.20,.235,position.y))*(1.-smoothstep(-.165,-.185,position.z));
-        vec3 transformed=position+normal*uFat*(.35+.65*tr)*smoothstep(.0,.004,aComb.w)*(1.-.6*smoothstep(.24,.27,position.y)*step(.12,position.z));
-        transformed+=(normal*.62*shH+aComb.xyz*1.25*shH*shH)*aComb.w;`);
-      sh.fragmentShader=COAT+'\nuniform vec3 uNose; uniform float uN;\n'+sh.fragmentShader.replace('#include <color_fragment>',`
-        float cSpec; vec3 cC=coat(vR,vRN,cSpec); vec3 cq=vR*vec3(980.,980.,800.); float cr=ch(floor(cq)+3.);
-        float cNose=smoothstep(.0066,.0056,length((vR-vec3(0.,.2838,.2380))*vec3(.82,1.25,1.)));
-        if(uN>1.5&&vSh>.001){ if(vLen<.0006) discard; vec3 cf=fract(cq)-.5; if(cr<vSh*1.02||length(cf)>mix(.95,.42,vSh)) discard; }
-        float cRoot=uN>1.5?mix(mix(.86,.56,uNear),1.08,pow(vSh,.8)):.86; cRoot=mix(1.,cRoot,smoothstep(.0008,.004,vLen));
-        diffuseColor.rgb*=mix(cC*cRoot*(1.+(cr-.5)*.30*uNear),uNose,cNose)*mix(.42,1.,vAo);`)
-        .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.35,cNose);'); };
-    m.customProgramCacheKey=()=>'hk-cat-fur'; return m; }
+      sh.vertexShader='attribute vec4 aComb; attribute float aAo; uniform float uBare; varying vec3 vR,vRN; varying float vLen,vAo;\n'+SKIN+'\n'+sh.vertexShader.replace('#include <begin_vertex>',`
+        vR=position; vRN=normal; vLen=aComb.w; vAo=aAo; vec3 transformed=fatten(position,normal,aComb.w); float pr=press(position); transformed+=normal*(aComb.w*.42*uBare-.0045*pr);`);
+      sh.fragmentShader='uniform float uKind,uBare,uGlow; uniform vec3 uNose; uniform vec4 uHit; varying vec3 vR,vRN; varying float vLen,vAo,vHit;\n'+COAT+'\n'+sh.fragmentShader.replace('#include <color_fragment>',`
+        float cSpec; vec3 cC=coat(vR,vRN,cSpec); float nx=abs(vR.x), cNose=smoothstep(.0008,-.0004,max(nx-mix(.0012,.0066,smoothstep(.2785,.2850,vR.y)),max(vR.y-.2878+nx*.12,.2785-vR.y)))*smoothstep(.2295,.2315,vR.z);
+        vec3 nC=uNose*(1.-.85*smoothstep(.0021,.0010,length(vec2((nx-.0040)/1.3,vR.y-.2823))))*(1.-.5*smoothstep(.0006,.0002,nx)*step(vR.y,.2830)); float hr=smoothstep(.0005,.0030,vLen);
+        diffuseColor.rgb*=mix(cC*mix(1.,mix(.50,.90,uBare),hr)*(1.+uBare*(cn(vR*vec3(700.,700.,260.))-.5)*.35),nC,cNose)*mix(.42,1.,vAo); `+TOUCH+';')
+        .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.42,cNose);'); };
+    m.customProgramCacheKey=()=>'hk-cat-skin2'; return m; }
+  // 細毛：每根是一條從根到尖收細的帶子，永遠朝著看的人；顏色取自根部那一點的花色
+  const TINT=[]; function tint(r,k){ if(TINT[k]) return TINT[k]; const rt=new THREE.WebGLRenderTarget(256,Math.ceil(HAIR/256),{depthBuffer:false,minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,generateMipmaps:false}), g=new THREE.BufferGeometry(), n=new Float32Array(HAIR).map((_,i)=>i);   // 每根毛的顏色先算好一次，存成一張小圖
+    for(const [a,b] of [['position','aRoot'],['aN','normal'],['aC','aComb']]) g.setAttribute(a,new THREE.BufferAttribute(HAIRS[b].array,HAIRS[b].itemSize)); g.setAttribute('aI',new THREE.BufferAttribute(n,1));
+    const m=new THREE.ShaderMaterial({uniforms:{uKind:{value:k}},depthTest:false,depthWrite:false,toneMapped:false,vertexShader:'attribute vec3 aN; attribute vec4 aC; attribute float aI; varying vec3 a,b;\nvoid main(){ a=position+aC.xyz*aC.w*.14; b=aN; gl_PointSize=1.; gl_Position=vec4((mod(aI,256.)+.5)/128.-1.,(floor(aI/256.)+.5)/float('+rt.height+')*2.-1.,0.,1.); }',fragmentShader:'uniform float uKind; varying vec3 a,b;\n'+COAT+'\nvoid main(){ float s; gl_FragColor=vec4(pow(coat(a,b,s),vec3(1./2.2)),1.); }'}), p=new THREE.Points(g,m); p.frustumCulled=false; const sc=new THREE.Scene(); sc.add(p);
+    const o=r.getRenderTarget(), f=r.getActiveCubeFace(), l=r.getActiveMipmapLevel(), su=r.shadowMap.autoUpdate, xr=r.xr.enabled; r.shadowMap.autoUpdate=false; r.xr.enabled=false; r.setRenderTarget(rt); r.render(sc,new THREE.Camera()); r.setRenderTarget(o,f,l); r.shadowMap.autoUpdate=su; r.xr.enabled=xr; g.dispose(); m.dispose(); return TINT[k]=rt.texture; }
+  function hairMaterial(k,U){ const m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:k===2?.50:.68,metalness:0,side:THREE.DoubleSide});
+    m.onBeforeCompile=sh=>{ Object.assign(sh.uniforms,U);
+      sh.vertexShader='attribute vec3 aRoot; attribute vec4 aComb,aRnd; attribute float aAo; uniform float uWide; uniform sampler2D uTint; varying vec3 vC; varying float vT,vR1; varying vec3 vTan;\n'+SKIN+'\n'+sh.vertexShader.replace('#include <begin_vertex>',`
+        float t=position.y, L=aComb.w*(.62+.60*aRnd.x)*(aRnd.w>.95?1.35:1.), pr=press(aRoot);
+        vec3 cmb=normalize(aComb.xyz-normal*dot(aComb.xyz,normal)+1e-5); float lift=(.385+.45*aRnd.y)*(1.-.75*pr);
+        vec3 transformed=fatten(aRoot,normal,aComb.w)-normal*(.0006+.0045*pr)+L*(normal*lift*t*(1.-.42*t)+cmb*(.35*t+.62*t*t)); transformed.y-=L*.10*t*t;
+        vec3 hT=normalize(normal*lift*(1.-.84*t)+cmb*(.35+1.24*t)); vC=pow(texelFetch(uTint,ivec2(gl_InstanceID%256,gl_InstanceID/256),0).rgb,vec3(2.2)); bool tab=uKind<1.5;
+        vC*=(.80+.42*aRnd.z)*mix(.55,1.,aAo); if(tab){ vC=mix(vC,vC*vec3(1.35,1.28,1.15)+.02,step(.82,aRnd.x)*.42); vC*=mix(1.,.72,smoothstep(.72,1.,t)*step(.35,aRnd.y)); }
+        vT=t; vR1=aRnd.z;`)
+        .replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nobjectNormal=normalize(normal+(aRnd.xyz-.5)*.55);')
+        .replace('#include <project_vertex>',`
+        vec4 mvPosition=modelViewMatrix*vec4(transformed,1.); vec3 vt=normalize((modelViewMatrix*vec4((bindMatrixInverse*skinMatrix*bindMatrix*vec4(hT,0.)).xyz,0.)).xyz); vTan=vt; vec3 sd=normalize(cross(vt,normalize(-mvPosition.xyz)));
+        mvPosition.xyz+=sd*position.x*uWide*(.7+.6*aRnd.x)*(L<.004?.75:1.)*step(.0004,aComb.w); gl_Position=projectionMatrix*mvPosition;`);
+      sh.fragmentShader='uniform float uGlow,uBare; uniform vec4 uHit; varying vec3 vC,vTan; varying float vT,vR1,vHit;\n'+sh.fragmentShader.replace('#include <color_fragment>','diffuseColor.rgb*=vC*mix(mix(.50,.80,uBare),mix(1.12,1.02,uBare),smoothstep(0.,.75,vT))*mix(1.,.94,uBare); '+TOUCH+'*(.35+.65*vT);')
+        .replace('float faceDirection = gl_FrontFacing ? 1.0 : - 1.0;','float faceDirection=1.;').replace('#include <normal_fragment_begin>',THREE.ShaderChunk.normal_fragment_begin.replace('float faceDirection = gl_FrontFacing ? 1.0 : - 1.0;','float faceDirection = 1.0;')); };
+    m.customProgramCacheKey=()=>'hk-cat-hair'; return m; }
   // 眼睛：虹膜、直立的瞳孔（夜裡放大）、亮點
   function eyeMaterial(K){ const U={uIris:{value:new THREE.Color(K.eye)},uSlit:{value:.3}}, m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.06,metalness:0}); m.userData.U=U;
     m.onBeforeCompile=sh=>{ Object.assign(sh.uniforms,U); sh.vertexShader='varying vec3 vE;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvE=normalize(position);');
       sh.fragmentShader='varying vec3 vE; uniform vec3 uIris; uniform float uSlit;\n'+sh.fragmentShader.replace('#include <color_fragment>',`
-        vec2 q=vE.xy; float r=length(q), px=length(vec2(q.x/mix(.10,.62,uSlit),q.y/mix(.62,.68,uSlit))), a=atan(q.y,q.x); vec3 ir=uIris*(.72+.5*smoothstep(.1,.8,r))*(1.+.12*sin(a*31.)+.08*sin(a*57.+1.)); ir=mix(ir,ir*.35,smoothstep(.76,.90,r));
-        ir*=mix(1.15,.6,smoothstep(-.3,.6,q.y)); diffuseColor.rgb=mix(vec3(.004),ir,smoothstep(.92,1.04,px)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.01),smoothstep(.90,.96,r));`)
+        vec2 q=vE.xy; float r=length(q), px=length(vec2(q.x/mix(.10,.62,uSlit),q.y/mix(.62,.68,uSlit))), a=atan(q.y,q.x); vec3 ir=uIris*(.72+.5*smoothstep(.1,.8,r))*(1.+.12*sin(a*31.)+.08*sin(a*57.+1.)); ir=mix(ir,ir*.45,smoothstep(.84,.97,r));
+        ir*=mix(1.15,.6,smoothstep(-.3,.6,q.y)); diffuseColor.rgb=mix(vec3(.004),ir,smoothstep(.92,1.04,px)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.02),smoothstep(.0,-.25,vE.z));`)
         .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*.10+vec3(.75)*smoothstep(.17,.11,length(vE.xy-vec2(-.26,.36)))*step(0.,vE.z);'); };
     m.customProgramCacheKey=()=>'hk-cat-eye'; return m; }
 
   // --- 網格：先給一張一樣欄位的空網格（著色器可以在載入畫面時編好），cat.bin 到了再換上
   const REST=[], RINV=[]; let GEO=[], ready=false; const waiting=[];
-  const blank=()=>{ const g=new THREE.InstancedBufferGeometry(); for(const [n,k] of [['position',3],['normal',3],['aComb',4],['aAo',1],['skinIndex',4],['skinWeight',4]]) g.setAttribute(n,n==='skinIndex'?new THREE.Uint16BufferAttribute(new Uint16Array(3*k),k):new THREE.Float32BufferAttribute(new Float32Array(3*k),k)); g.setIndex([0,1,2]); g.instanceCount=1; return g; };
+  const blank=()=>{ const g=new THREE.BufferGeometry(); for(const [n,k] of [['position',3],['normal',3],['aComb',4],['aAo',1],['skinIndex',4],['skinWeight',4]]) g.setAttribute(n,n==='skinIndex'?new THREE.Uint16BufferAttribute(new Uint16Array(3*k),k):new THREE.Float32BufferAttribute(new Float32Array(3*k),k)); g.setIndex([0,1,2]); return g; };
   const BLANK=blank();
+  // 一根毛：根寬尖細的帶子（x 左右、y 從根到尖）
+  const RIB=[-1,0,0,1,0,0,-.85,.38,0,.85,.38,0,-.5,.75,0,.5,.75,0,0,1,0], RIX=[0,1,2,2,1,3,2,3,4,4,3,5,4,5,6]; let HAIRS=null;
+  const hairGeo=a=>{ const g=new THREE.InstancedBufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(RIB,3)); g.setIndex(RIX); for(const n in a) g.setAttribute(n,a[n]); g.instanceCount=0; g.boundingSphere=new THREE.Sphere(V(0,.15,0),.55); return g; };
+  const HBLANK=hairGeo(Object.fromEntries([['aRoot',3],['normal',3],['aComb',4],['aRnd',4],['aAo',1],['skinWeight',4]].map(([n,k])=>[n,new THREE.InstancedBufferAttribute(new Float32Array(k),k)]).concat([['skinIndex',new THREE.InstancedBufferAttribute(new Uint16Array(4),4)]])));
+  // 照三角形的面積撒毛根：臉上的毛短而細，撒密一點；順序是亂的，所以只畫前面幾成也是均勻的
+  function sow(p,q,c,a,SI,w,ix){ let sd=7; const rnd=()=>(sd=(sd*48271)%2147483647)/2147483647, T=ix.length/3, A=new Float32Array(T); let s=0; for(let t=0;t<T;t++){ const [i,j,k]=[ix[t*3]*3,ix[t*3+1]*3,ix[t*3+2]*3], ux=p[j]-p[i],uy=p[j+1]-p[i+1],uz=p[j+2]-p[i+2],vx=p[k]-p[i],vy=p[k+1]-p[i+1],vz=p[k+2]-p[i+2], ln=(c[i/3*4+3]+c[j/3*4+3]+c[k/3*4+3])/3; s+=ln<.0006?0:Math.hypot(uy*vz-uz*vy,uz*vx-ux*vz,ux*vy-uy*vx)*(ln<.0048?3.2:ln<.0075?2:1)*(p[i+1]>.25&&p[i+2]>.14?1.5:1); A[t]=s; }
+    const R=new Float32Array(HAIR*3),N=new Float32Array(HAIR*3),C=new Float32Array(HAIR*4),X=new Float32Array(HAIR*4),O=new Float32Array(HAIR),S=new Uint16Array(HAIR*4),W=new Float32Array(HAIR*4);
+    for(let h=0;h<HAIR;h++){ const z=rnd()*s; let lo=0,hi=T-1; while(lo<hi){ const m=(lo+hi)>>1; if(A[m]<z) lo=m+1; else hi=m; } let u=rnd(),v=rnd(); if(u+v>1){ u=1-u; v=1-v; } const e=[1-u-v,u,v], vs=[ix[lo*3],ix[lo*3+1],ix[lo*3+2]], m=new Map(); for(let r=0;r<3;r++){ const i=vs[r]; for(let k=0;k<3;k++){ R[h*3+k]+=p[i*3+k]*e[r]; N[h*3+k]+=q[i*3+k]*e[r]; } for(let k=0;k<4;k++){ C[h*4+k]+=c[i*4+k]*e[r]; const b=SI[i*4+k]; m.set(b,(m.get(b)||0)+w[i*4+k]*e[r]); } O[h]+=a[i]*e[r]; }
+      const l=Math.hypot(N[h*3],N[h*3+1],N[h*3+2])||1; for(let k=0;k<3;k++) N[h*3+k]/=l; const top=[...m].sort((x,y)=>y[1]-x[1]).slice(0,4), t=top.reduce((x,y)=>x+y[1],0); top.forEach(([b,x],k)=>{ S[h*4+k]=b; W[h*4+k]=x/t; }); for(let k=0;k<4;k++) X[h*4+k]=rnd(); }
+    // 一撮一撮：附近的毛往同一邊倒、一起翹起來（aRnd.y 是翹多高）
+    const hs=(x,y,z)=>{ const v=Math.sin(x*127.1+y*311.7+z*74.7)*43758.5453; return v-Math.floor(v); }, ns=(x,y,z)=>{ const i=Math.floor(x),j=Math.floor(y),k=Math.floor(z), f=x-i,g=y-j,h=z-k, sm=t=>t*t*(3-2*t), a=sm(f),b=sm(g),d=sm(h); let r=0; for(let n=0;n<8;n++) r+=hs(i+(n&1),j+(n>>1&1),k+(n>>2))*(n&1?a:1-a)*(n&2?b:1-b)*(n&4?d:1-d); return r-.5; };
+    for(let h=0;h<HAIR;h++){ const x=R[h*3],y=R[h*3+1],z=R[h*3+2], cl=[0,31,67].map(o=>ns(x*150+o,y*150+o,z*150+o)), v=[0,1,2].map(k=>C[h*4+k]+cl[k]*.85+ns(x*38+5+k*40,y*38+5+k*40,z*38+5+k*40)*.6+(X[h*4+k]-.5)*.5), l=Math.hypot(...v)||1; for(let k=0;k<3;k++) C[h*4+k]=v[k]/l; X[h*4+1]+=cl[0]*1.33; }
+    const I=(d,k)=>new THREE.InstancedBufferAttribute(d,k); return {aRoot:I(R,3),normal:I(N,3),aComb:I(C,4),aRnd:I(X,4),aAo:I(O,1),skinIndex:I(S,4),skinWeight:I(W,4)}; }
   function parse(b){ const [n,m0,m1,nb]=new Uint32Array(b,0,4); let o=16; const take=(T,c)=>{ const a=new T(b,o,c); o+=a.byteLength; return a; }; const bn=take(Float32Array,nb*6), PO=take(Int16Array,n*4), NO=take(Int8Array,n*4), CO=take(Int8Array,n*4), SI=take(Uint8Array,n*4), SW=take(Uint8Array,n*4), I0=take(Uint16Array,m0), I1=take(Uint16Array,m1);
     for(let i=0;i<nb;i++){ REST.push([V(bn[i*6],bn[i*6+1],bn[i*6+2]),V(bn[i*6+3],bn[i*6+4],bn[i*6+5])]); RINV.push(frame(new THREE.Matrix4(),REST[i][0],REST[i][1],V(1,0,0)).invert()); }
-    const p=new Float32Array(n*3), q=new Float32Array(n*3), c=new Float32Array(n*4), a=new Float32Array(n), w=new Float32Array(n*4); for(let i=0;i<n;i++){ for(let k=0;k<3;k++){ p[i*3+k]=PO[i*4+k]/32767*.5; q[i*3+k]=NO[i*4+k]/127; c[i*4+k]=CO[i*4+k]/127; } c[i*4+3]=CO[i*4+3]/127*.016; a[i]=NO[i*4+3]/127; let s=0; for(let k=0;k<4;k++) s+=SW[i*4+k]; for(let k=0;k<4;k++) w[i*4+k]=SW[i*4+k]/s; }
+    const p=new Float32Array(n*3), q=new Float32Array(n*3), c=new Float32Array(n*4), a=new Float32Array(n), w=new Float32Array(n*4); for(let i=0;i<n;i++){ for(let k=0;k<3;k++){ p[i*3+k]=PO[i*4+k]/32767*.5; q[i*3+k]=NO[i*4+k]/127; c[i*4+k]=CO[i*4+k]/127; } c[i*4+3]=CO[i*4+3]/127*.024; a[i]=NO[i*4+3]/127; let s=0; for(let k=0;k<4;k++) s+=SW[i*4+k]; for(let k=0;k<4;k++) w[i*4+k]=SW[i*4+k]/s; }
     const at={position:new THREE.BufferAttribute(p,3),normal:new THREE.BufferAttribute(q,3),aComb:new THREE.BufferAttribute(c,4),aAo:new THREE.BufferAttribute(a,1),skinIndex:new THREE.BufferAttribute(new Uint16Array(SI),4),skinWeight:new THREE.BufferAttribute(w,4)};
-    GEO=[I0,I1].map(ix=>()=>{ const g=new THREE.InstancedBufferGeometry(); for(const k in at) g.setAttribute(k,at[k]); g.setIndex(new THREE.BufferAttribute(new Uint16Array(ix),1)); g.boundingSphere=new THREE.Sphere(V(0,.15,0),.55); return g; });
-    ready=true; for(const f of waiting) f(); }
+    GEO=[I0,I1].map(ix=>()=>{ const g=new THREE.BufferGeometry(); for(const k in at) g.setAttribute(k,at[k]); g.setIndex(new THREE.BufferAttribute(new Uint16Array(ix),1)); g.boundingSphere=new THREE.Sphere(V(0,.15,0),.55); return g; });
+    HAIRS=sow(p,q,c,a,SI,w,I0); ready=true; for(const f of waiting) f(); }
   // 一節骨頭的座標框：z 沿骨頭，x 靠近給定的側軸
   const _x=V(), _y=V(), _z=V(); function frame(M,a,b,side,k=1){ _z.subVectors(b,a).normalize(); _y.crossVectors(_z,side).normalize(); _x.crossVectors(_y,_z); M.makeBasis(_x,_y,_z.multiplyScalar(k)); M.setPosition(a); return M; }
 
@@ -100,7 +137,7 @@ const CAT=(()=>{
   const FIELDS=[['H',3],['hd',3],['N',3],['nd',3],['T',1],['K',3],['kd',3],['fl',5],['fr',5],['bl',5],['br',5],['t',4],['o',1],['e',1]], OFF={}; let LEN=0; for(const [k,n] of FIELDS){ OFF[k]=LEN; LEN+=n; }
   const BASE={H:[0,.200,-.155],hd:[0,0,0],N:[0,.200,.090],nd:[0,0,0],T:[.245],K:[0,.266,.150],kd:[0,-3,0],fl:[.033,0,.094,65,0],fr:[-.033,0,.094,65,0],bl:[.037,0,-.131,64,0],br:[-.037,0,-.131,64,0],t:[-38,9,0,3],o:[1],e:[0]};
   const pose=(o={},from=BASE)=>{ const p=new Float32Array(LEN), q=Object.assign({},from.src||from,o); for(const [k,n] of FIELDS) for(let i=0;i<n;i++) p[OFF[k]+i]=q[k][i]; p.src=q; return p; };
-  const SIT={H:[0,.068,-.080],hd:[0,40,0],N:[0,.205,.036],nd:[0,62,0],T:[.27],K:[0,.292,.062],kd:[0,-4,0],fl:[.023,0,.074,78,3],fr:[-.023,0,.074,78,-3],bl:[.055,0,.006,3,14],br:[-.055,0,.006,3,-14],t:[-46,8,36,22],o:[.9],e:[0]};
+  const SIT={H:[0,.068,-.080],hd:[0,40,0],N:[0,.205,.036],nd:[0,62,0],T:[.27],K:[0,.292,.062],kd:[0,-4,0],fl:[.020,0,.074,78,3],fr:[-.020,0,.074,78,-3],bl:[.046,0,.004,3,9],br:[-.046,0,.004,3,-9],t:[-46,8,36,22],o:[.9],e:[0]};
   const LOAF={H:[0,.074,-.112],hd:[0,8,0],N:[0,.088,.082],nd:[0,12,0],T:[.27],K:[0,.158,.122],kd:[0,-6,0],fl:[.030,.002,.066,3,-14],fr:[-.030,.002,.066,3,14],bl:[.050,0,-.040,2,4],br:[-.050,0,-.040,2,-4],t:[-24,4,40,21],o:[.42],e:[0]};
   // 蜷成一圈：脊椎是一段圓弧，背朝外，腳收在中間，頭枕在後腳上，尾巴從外面圍過來
   const ring=(r,a0,a1,y)=>{ const P=a=>[Math.sin(a*D)*r,y,Math.cos(a*D)*r]; return {H:P(a0),hd:[a0+90,0,0],N:P(a1),nd:[a1+90,0,0],T:[4*r*Math.tan((a1-a0)*D/4)]}; };
@@ -113,17 +150,29 @@ const CAT=(()=>{
     wash:pose({N:[0,.196,.046],nd:[8,50,0],K:[.010,.256,.090],kd:[30,-30,26],fl:[.040,.262,.118,-60,0],o:[0],e:[16]},SIT),
     stretch:pose({H:[0,.216,-.120],hd:[0,-30,0],N:[0,.092,.080],nd:[0,2,0],T:[.28],K:[0,.168,.142],kd:[0,14,0],fl:[.034,0,.222,8,0],fr:[-.034,0,.214,8,0],bl:[.037,0,-.125,68,0],br:[-.037,0,-.125,68,0],t:[52,8,0,0],o:[.15],e:[10]}),
     crouch:pose({H:[0,.128,-.125],hd:[0,14,0],N:[0,.140,.085],nd:[0,10,0],T:[.27],K:[0,.222,.142],kd:[0,14,0],fl:[.033,0,.092,55,0],fr:[-.033,0,.092,55,0],bl:[.042,0,-.100,30,0],br:[-.042,0,-.100,30,0],t:[-20,4,0,2]}),
+    // 起跳（後腿蹬直）、收腿、落地（前腳先到）
+    launch:pose({H:[0,.205,-.120],hd:[0,16,0],N:[0,.262,.120],nd:[0,20,0],T:[.27],K:[0,.330,.190],kd:[0,4,0],fl:[.030,.165,.205,-30,0],fr:[-.030,.155,.195,-30,0],bl:[.037,.004,-.255,80,0],br:[-.037,.004,-.262,80,0],t:[-30,6,0,0]}),
+    tuck:pose({H:[0,.205,-.140],hd:[0,20,0],N:[0,.215,.088],nd:[0,-8,0],T:[.26],K:[0,.280,.160],kd:[0,-6,0],fl:[.030,.095,.150,-20,0],fr:[-.030,.090,.140,-20,0],bl:[.037,.085,-.085,20,0],br:[-.037,.080,-.095,20,0],t:[14,4,0,0]}),
+    land:pose({H:[0,.225,-.150],hd:[0,-10,0],N:[0,.185,.090],nd:[0,2,0],K:[0,.245,.158],kd:[0,-14,0],fl:[.030,.010,.175,40,0],fr:[-.030,.006,.160,40,0],bl:[.037,.085,-.120,10,0],br:[-.037,.080,-.130,10,0],t:[30,4,0,0]}),
+    // 被摸背（拱起來）、摸屁股（翹起來）、站起來討、仰頭舔
+    arch:pose({H:[0,.206,-.128],hd:[0,24,0],N:[0,.206,.070],nd:[0,-20,0],T:[.30],K:[0,.262,.134],kd:[0,4,0],bl:[.037,0,-.110,64,0],br:[-.037,0,-.110,64,0],fl:[.030,0,.080,70,0],fr:[-.030,0,.080,70,0],t:[46,6,0,2],o:[.3]}),
+    butt:pose({H:[0,.222,-.140],hd:[0,-14,0],N:[0,.160,.088],nd:[0,6,0],K:[0,.232,.146],kd:[0,2,0],fl:[.034,0,.120,50,0],fr:[-.034,0,.112,50,0],t:[72,4,0,2],o:[.3]}),
+    beg:pose({H:[0,.092,-.070],hd:[0,70,0],N:[0,.296,.000],nd:[0,74,0],T:[.27],K:[0,.376,.030],kd:[0,14,0],fl:[.028,.205,.092,-35,0],fr:[-.028,.190,.086,-35,0],bl:[.048,0,-.010,14,12],br:[-.048,0,-.010,14,-12],t:[-60,10,14,8],o:[1]},SIT),
+    lick:pose({N:[0,.208,.044],nd:[0,58,0],K:[0,.298,.078],kd:[0,20,0],o:[.45]},SIT),
     air:pose({H:[0,.200,-.165],hd:[0,4,0],N:[0,.200,.092],nd:[0,6,0],K:[0,.270,.165],kd:[0,-8,0],fl:[.033,.090,.200,10,0],fr:[-.033,.085,.190,10,0],bl:[.037,.075,-.255,-20,0],br:[-.037,.070,-.265,-20,0],t:[-6,5,0,0]}) };
 
-  function make(kind){ const K=KIND[kind], root=new THREE.Group(), fur=furMaterial(kind), U=fur.userData.U, face=new THREE.Group(); root.scale.setScalar(K.size); root.rotation.order='YXZ'; face.matrixAutoUpdate=false; root.add(face);
+  function make(kind){ const K=KIND[kind], root=new THREE.Group(), U={uKind:{value:kind},uFat:{value:K.fat},uNose:{value:new THREE.Color(K.nose)},uHit:{value:new THREE.Vector4(0,0,0,9)},uGlow:{value:0},uBare:{value:1},uWide:{value:.0004},uTint:{value:null}}, fur=skinMaterial(kind,U), face=new THREE.Group(); root.scale.setScalar(K.size); root.rotation.order='YXZ'; face.matrixAutoUpdate=false; root.add(face);
     const bones=[...Array(NB)].map(()=>{ const b=new THREE.Bone(); b.matrixAutoUpdate=false; return b; }), sk=new THREE.Skeleton(bones,bones.map(()=>new THREE.Matrix4())), body=new THREE.SkinnedMesh(BLANK,fur); body.bindMode='detached'; body.bind(sk,new THREE.Matrix4()); body.boundingSphere=new THREE.Sphere(V(0,.15,0),.55); body.raycast=()=>{}; body.receiveShadow=true; root.add(body);
-    let G=null; const fill=()=>{ G=GEO.map(f=>f()); body.geometry=G[0]; draw(); }; 
+    const hair=new THREE.SkinnedMesh(HBLANK,hairMaterial(kind,U)); hair.bindMode='detached'; hair.bind(sk,new THREE.Matrix4()); hair.boundingSphere=body.boundingSphere; hair.raycast=()=>{}; hair.receiveShadow=true; hair.onBeforeRender=r=>{ if(!U.uTint.value&&HAIRS) U.uTint.value=tint(r,kind); }; root.add(hair);
+    let G=null; const fill=()=>{ G=GEO.map(f=>f()); body.geometry=G[0]; hair.geometry=hairGeo(HAIRS); draw(); }; 
     // 眼睛與眼皮、鬍鬚
-    const eyeM=eyeMaterial(K), lidA=new THREE.MeshStandardMaterial({color:K.lid,roughness:.8}), lidB=K.lid2?new THREE.MeshStandardMaterial({color:K.lid2,roughness:.8}):lidA, eg=new THREE.SphereGeometry(.0101,22,16), ug=new THREE.SphereGeometry(.0107,20,10,0,Math.PI*2,0,Math.PI/2), lids=[];
-    for(const s of [1,-1]){ const g=new THREE.Group(); g.position.set(s*.0187,.2940,.2086); g.rotation.set(-.04,s*.20,0,'YXZ'); face.add(g); g.add(new THREE.Mesh(eg,eyeM)); const lidM=s>0?lidA:lidB, u=new THREE.Mesh(ug,lidM), l=new THREE.Mesh(ug,lidM); g.add(u,l); lids.push([u,l,s]); }
+    const eyeM=eyeMaterial(K), lidA=new THREE.MeshStandardMaterial({color:K.lid,roughness:.8}), lidB=K.lid2?new THREE.MeshStandardMaterial({color:K.lid2,roughness:.8}):lidA, eg=new THREE.SphereGeometry(.0120,28,20), ug=new THREE.SphereGeometry(.01222,20,10,0,Math.PI*2,0,Math.PI/2), lids=[];
+    for(const s of [1,-1]){ const g=new THREE.Group(); g.position.set(s*EYE[0],EYE[1],EYE[2]); g.rotation.set(-.02,s*.24,0,'YXZ'); face.add(g); g.add(new THREE.Mesh(eg,eyeM)); const lidM=s>0?lidA:lidB, u=new THREE.Mesh(ug,lidM), l=new THREE.Mesh(ug,lidM); g.add(u,l); lids.push([u,l,s]); }
     { const P=[], r=(k=>()=>(k=(k*48271)%2147483647)/2147483647)(kind*991+17); const hair=(a,b,c)=>{ for(let i=0;i<6;i++) for(const t of [i/6,(i+1)/6]) P.push(...[0,1,2].map(j=>(1-t)*(1-t)*a[j]+2*t*(1-t)*b[j]+t*t*c[j])); };
       for(const s of [1,-1]){ for(let i=0;i<9;i++){ const row=i%3, q=(i/3|0), y=.2745-row*.0032, L=.040+r()*.018, up=.010-row*.009+(r()-.5)*.006; hair([s*(.0125+q*.002),y,.2325-q*.004],[s*(.012+L*.5),y+up*.8,.2335-q*.005],[s*(.012+L),y+up*.6-.006,.222-q*.009]); } for(let i=0;i<3;i++) hair([s*(.014+i*.003),.306,.214],[s*(.017+i*.005),.322,.219],[s*(.022+i*.008),.333+r()*.004,.214]); }
       const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); const w=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:K.wh,transparent:true,opacity:.55})); w.raycast=()=>{}; face.add(w); face.userData.wh=w; }
+    // 舌頭：舔的時候才伸出來
+    const tongue=new THREE.Mesh(new THREE.SphereGeometry(.0052,12,8).scale(1,.32,1.7),new THREE.MeshStandardMaterial({color:0xd98486,roughness:.45})); tongue.position.set(0,.2668,.226); tongue.visible=false; face.add(tongue);
     // 腳下的影子
     const sh=new THREE.Mesh(new THREE.PlaneGeometry(1,1),shadowM()); sh.rotation.x=-Math.PI/2; sh.position.y=.004; sh.renderOrder=1; sh.raycast=()=>{}; root.add(sh);
 
@@ -140,40 +189,54 @@ const CAT=(()=>{
       for(let i=0;i<5;i++){ side.set(1,0,0).applyQuaternion(qa.copy(qH).slerp(qN,(i+.5)/5)); setB(i,S[i],S[i+1],side); if(i>0&&i<4){ const k=1+X.breath*.016; bones[i].matrixWorld.multiply(Mc.makeScale(k,1,1)); } }
       // 頭：看的方向加上轉頭
       Q('kd',qK,X.hy,X.hp,X.hr); g3('K',0,pK); side.set(1,0,0).applyQuaternion(qa.copy(qN).slerp(qK,.5)); setB(5,S[5],a.copy(pK).addScaledVector(b.set(0,-.012,0).applyQuaternion(qK),1),side);
-      M.compose(pK,qK,b.set(1,1,1)); bones[6].matrixWorld.copy(M).multiply(Mc.makeTranslation(-REST[6][0].x,-REST[6][0].y,-REST[6][0].z)); face.matrix.copy(bones[6].matrixWorld); face.matrixWorldNeedsUpdate=true;
+      M.compose(pK,qK,b.set(HS,HS,HS)); bones[6].matrixWorld.copy(M).multiply(Mc.makeTranslation(-REST[6][0].x,-REST[6][0].y,-REST[6][0].z)); face.matrix.copy(bones[6].matrixWorld); face.matrixWorldNeedsUpdate=true;
       for(const [i,s,tw] of [[7,1,X.earL],[8,-1,X.earR]]){ const r=REST[i][0], back=(cur[OFF.e]+tw*18)*D; bones[i].matrixWorld.copy(bones[6].matrixWorld).multiply(Mc.makeTranslation(r.x,r.y,r.z)).multiply(M.makeRotationFromEuler(qe.set(-back*.7,s*back*1.2,-s*back*.6))).multiply(Mc.makeTranslation(-r.x,-r.y,-r.z)); }
       // 腿
       for(const [k,s,i,front] of [['fl',1,9,1],['fr',-1,13,1],['bl',1,17,0],['br',-1,21,0]]){ const o=OFF[k], an=cur[o+3]*D, qq=front?qN:qH, base=front?S[5]:S[0], J=REST[i][0]; g3(k,0,a); a.y+=.013; const yaw=(front?cur[OFF.nd]:cur[OFF.hd])*D+cur[o+4]*D; b.set(Math.sin(yaw),0,Math.cos(yaw));   // b 腳尖朝向
         const l3=REST[i+2][0].distanceTo(REST[i+2][1]); c.copy(a).addScaledVector(b,-Math.cos(an)*l3); c.y+=Math.sin(an)*l3;                 // c 腕或踝
         d.set(J.x,J.y-.2,J.z-(front?.090:-.155)); if(front) d.z+=clamp((cur[o+2]-.094)*.16,-.014,.016); d.applyQuaternion(qq).add(base);
-        if(front) pole.set(s*.25,-.15,-1).applyQuaternion(qq); else pole.set(s*.35,.25,1).applyQuaternion(qq); pole.y+=front?0:.35; side.set(1,0,0).applyQuaternion(qq);
+        if(front) pole.set(s*.25,-.15,-1).applyQuaternion(qq); else pole.set(s*.12,.25,1).applyQuaternion(qq); pole.y+=front?0:.35; side.set(1,0,0).applyQuaternion(qq);
         const kn=ik(d,c,front?LF[0]:LB[0],front?LF[1]:LB[1],pole,V()); setB(i,d,kn,side); setB(i+1,kn,c,side); side.set(Math.cos(yaw),0,-Math.sin(yaw)); if(Math.abs(cur[OFF[front?'nd':'hd']+2])>30) side.lerp(f.set(1,0,0).applyQuaternion(qq),.5); setB(i+2,c,a,side);
         const l4=REST[i+3][0].distanceTo(REST[i+3][1]); b.y=an<0?Math.sin(an):0; setB(i+3,a,d.copy(a).addScaledVector(b,l4).add(f.set(0,-.002,0)),side); }
       // 尾：一節一節轉；碰到地就貼著地
       { const o=OFF.t; a.set(0,.018,-.011).applyQuaternion(qH).add(pH); let y=(cur[OFF.hd]+180+cur[o+2])*D, p=(cur[o]-cur[OFF.hd+1]*.0)*D; for(let i=0;i<7;i++){ const L=.0406; p+=cur[o+1]*D*(i?1:0); y+=(cur[o+3]+X.wagA*Math.sin(X.wag-i*.62)*(.4+i*.25))*D; b.set(Math.sin(y)*Math.cos(p),Math.sin(p),Math.cos(y)*Math.cos(p)); c.copy(a).addScaledVector(b,L); const lo=.0135-.0006*i; if(c.y<lo){ c.y=lo; const hx=Math.hypot(c.x-a.x,c.z-a.z), w=Math.sqrt(Math.max(1e-6,L*L-(c.y-a.y)**2)); c.x=a.x+Math.sin(y)*w; c.z=a.z+Math.cos(y)*w; } side.set(-Math.cos(y),0,Math.sin(y)); setB(25+i,a,c,side); a.copy(c); } }
       // 眼皮
-      const op=clamp(cur[OFF.o]*(1-X.blink),0,1); for(const [u,l,s] of lids){ u.rotation.set(lerp(.36,-.46,op),0,-s*.10); l.rotation.set(Math.PI+lerp(.30,.60,op),0,-s*.20); } eyeM.userData.U.uSlit.value=X.slit;
+      const op=1-Math.pow(1-clamp(cur[OFF.o]*(1-X.blink),0,1),1.6); for(const [u,l,s] of lids){ u.rotation.set(lerp(.22,-.95,op),0,s*.20); l.rotation.set(Math.PI+lerp(.22,.95,op),0,s*.20); } eyeM.userData.U.uSlit.value=X.slit;
       // 影子跟著身體的長寬
       a.copy(S[0]).add(S[5]).multiplyScalar(.5); sh.position.x=a.x; sh.position.z=a.z; const lx=Math.abs(S[5].x-S[0].x), lz=Math.abs(S[5].z-S[0].z); sh.scale.set(.27+lx*.9,.30+lz*.95,1); }
     // 遠近：毛的層數與網格
-    function detail(dist){ if(!G) return; const n=dist<1.6?SHELLS:dist<3?10:dist<5?6:dist<8?3:1, g=G[dist<6?0:1]; if(body.geometry!==g) body.geometry=g; if(g.instanceCount!==n){ g.instanceCount=n; } U.uN.value=n; U.uNear.value=clamp(1.6-dist/3,0,1); face.userData.wh.visible=dist<7; }
+    function detail(dist,many=1){ if(!G) return; const g=G[dist<5?0:1]; if(body.geometry!==g) body.geometry=g; const f=thick(dist)*many, n=Math.round(HAIR*f/500)*500; hair.visible=n>0; if(hair.geometry.instanceCount!==n) hair.geometry.instanceCount=n; U.uWide.value=.00024/Math.sqrt(Math.max(f,.05)); U.uBare.value=n?.85*(1-Math.sqrt(Math.min(1,f))):1; const wh=face.userData.wh; wh.visible=dist<4; wh.material.opacity=.55*Math.min(1,.55/dist); }
     if(ready) fill(); else waiting.push(fill);
-    return {K,kind,root,body,face,cur,X,draw,detail,shadow:sh}; }
+    return {K,kind,root,body,hair,face,cur,X,draw,detail,shadow:sh,U,bones,tongue}; }
+  const thick=d=>d<.9?1:d<9?Math.max(.05,Math.pow(.9/d,1.25)):0;   // 離多遠畫幾成的毛
   let SHM=null; function shadowM(){ if(SHM) return SHM; const c=document.createElement('canvas'); c.width=c.height=64; const g=c.getContext('2d'), q=g.createRadialGradient(32,32,2,32,32,31); q.addColorStop(0,'rgba(0,0,0,.62)'); q.addColorStop(.45,'rgba(0,0,0,.36)'); q.addColorStop(1,'rgba(0,0,0,0)'); g.fillStyle=q; g.fillRect(0,0,64,64); return SHM=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}); }
 
-  // 走路：phase 0–1 一個循環；四拍（左後、左前、右後、右前），跑起來變成對角兩拍
-  function gait(cat,ph,step,run){ const P=cat.cur, duty=lerp(.66,.5,run), off={bl:0,fl:lerp(.25,.5,run),br:.5,fr:lerp(.75,0,run)};
-    for(const k of ['fl','fr','bl','br']){ const u=(ph+off[k])%1, o=OFF[k], z0=P[o+2], front=k[0]==='f'; let z,y=0,an=P[o+3]; const s=step*duty; if(u<duty){ z=s*(.5-u/duty); an+=ss(.6,1,u/duty)*(front?18:14); } else { const w=(u-duty)/(1-duty); z=s*(ss(0,1,w)-.5); y=Math.sin(w*Math.PI)*(front?.026:.022)*(1+run*.6); an+=front?lerp(-62,0,ss(.3,1,w))*Math.sin(Math.min(1,w*1.4)*Math.PI*.5+.0)*(1-ss(.75,1,w)):-26*Math.sin(w*Math.PI); } P[o+2]=z0+z*(front?.95:1); P[o+1]+=y; P[o+3]=an; P[o]*=front?.72:.80; }
-    const b=Math.sin(ph*Math.PI*4), sw=Math.sin(ph*Math.PI*2); P[OFF.H+1]+=b*.0035-.006*run; P[OFF.N+1]-=b*.003+.008*run; P[OFF.H]+=sw*.005; P[OFF.hd]+=sw*4; P[OFF.nd]-=sw*3; P[OFF.hd+2]+=sw*3; P[OFF.K+1]-=b*.0015+.022+.012*run; P[OFF.K+2]+=.016+.012*run; }
+  /* 走路：phase 0–1 一個循環，step 一個循環走多遠。慢走四拍（左後、左前、右後、右前），小跑對角兩拍，快跑先後腳一起蹬、再換前腳，背一弓一伸。
+     腳踩著的時候往後退的速度剛好等於身體往前的速度，所以不會滑步；turn 是轉彎（弧度／秒），身體跟著彎，頭先轉 */
+  const STRIDE=[[0,.24],[.55,.40],[1.3,.60],[2.4,.98],[4.5,1.25]], stride=v=>{ for(let i=1;i<STRIDE.length;i++) if(v<STRIDE[i][0]){ const [a,p]=STRIDE[i-1], [b,q]=STRIDE[i]; return lerp(p,q,(v-a)/(b-a)); } return 1.25; };
+  function gait(cat,ph,step,run,gal=0,turn=0){ const P=cat.cur, TAU=Math.PI*2, duty=lerp(lerp(.64,.47,run),.29,gal), off={bl:0,fl:lerp(lerp(.25,.5,run),.47,gal),br:lerp(.5,.12,gal),fr:lerp(lerp(.75,1,run),.60,gal)}, travel=step*duty;
+    for(const k of ['fl','fr','bl','br']){ const u=(ph+off[k])%1, o=OFF[k], z0=P[o+2], front=k[0]==='f', mid=front?.004:.010; let z,y=0,an=P[o+3];
+      if(u<duty){ const q=u/duty; z=travel*(.5-q); an+=ss(.55,1,q)*(front?20:16)-(1-ss(0,.14,q))*(front?8:3); }
+      else { const w=(u-duty)/(1-duty), e=w*w*(3-2*w), l=Math.sin(Math.PI*Math.pow(w,.8)); z=travel*(e-.5)+Math.sin(w*Math.PI)*.012*(1-gal); y=l*lerp(front?.024:.019,front?.055:.050,Math.max(run*.45,gal)); an+=front?lerp(20,-8,w)-72*Math.sin(Math.PI*Math.pow(w,.62))*(1-w*.55):lerp(16,-3,w)-30*Math.sin(Math.PI*w); }
+      P[o+2]=z0+mid+z; P[o+1]+=y; P[o+3]=an; P[o]*=front?.62:.72; }
+    const s1=Math.sin(ph*TAU), c1=Math.cos(ph*TAU), b2=Math.cos((ph-.08)*TAU*2), w=1-gal, sw=1-run*.6;
+    // 骨盆和肩膀一左一右地擺，後腿那邊先沉下去；頭幾乎不動，只輕輕點
+    P[OFF.H]+=.0075*s1*w*sw; P[OFF.H+1]+=(.0045*b2-.003)*w; P[OFF.hd]+=6*c1*w*sw; P[OFF.hd+2]+=6.5*s1*w*sw; const sf=Math.sin((ph+.25)*TAU), cf=Math.cos((ph+.25)*TAU);
+    P[OFF.N]+=.0060*sf*w*sw; P[OFF.N+1]+=(-.0050*Math.cos((ph+.17)*TAU*2)-.004)*w-.010*run*w; P[OFF.nd]+=5*cf*w*sw; P[OFF.nd+2]+=6*sf*w*sw; P[OFF.K]+=.0015*sf*w; P[OFF.K+1]+=-.020*w-.0022*Math.cos((ph+.10)*TAU*2)*w-.030*gal-.008*run*w; P[OFF.K+2]+=.014+.020*Math.max(run*.5,gal)+.0030*Math.sin((ph+.10)*TAU*2)*w; P[OFF.kd+1]+=2*Math.cos((ph+.05)*TAU*2)*w;
+    if(gal>.01){ const f=Math.cos((ph-.93)*TAU), h=Math.sin((ph-.05)*TAU); P[OFF.hd+1]+=(4+24*f)*gal; P[OFF.nd+1]+=(-2-15*f)*gal; P[OFF.H+2]+=.030*f*gal; P[OFF.N+2]-=.016*f*gal; P[OFF.H+1]+=(.012*h-.012)*gal; P[OFF.N+1]+=(-.014*h-.012)*gal; P[OFF.K+1]+=-.006*h*gal; P[OFF.t]+=(20-8*f)*gal; }
+    P[OFF.nd]+=turn*9; P[OFF.N]+=turn*.007; P[OFF.K]+=turn*.022; P[OFF.kd]+=turn*17; P[OFF.hd]-=turn*6; P[OFF.t+2]-=turn*8; }
   const load=u=>fetch(u).then(r=>r.arrayBuffer()).then(parse);
-  return {make,KIND,POSES,OFF,LEN,gait,load,pose,SIT,LOAF}; })();
+  return {make,thick,KIND,POSES,OFF,LEN,REST,gait,stride,load,pose,SIT,LOAF}; })();
 
 /* ---------- 牠們的一天 ---------- */
-CAT.load('cat.bin').catch(e=>console.warn('cat',e));
+CAT.load('cat.bin?v=2').catch(e=>console.warn('cat',e));
 (function(){
   const V=(x,y,z)=>new THREE.Vector3(x,y,z), lerp=(a,b,t)=>a+(b-a)*t, clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), ss=(a,b,v)=>{ const t=clamp((v-a)/(b-a),0,1); return t*t*(3-2*t); }, R=Math.random, wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)), OFF=CAT.OFF;
   for(const [key,title,body] of [['cat1','柑仔','橘貓，最胖的一隻，哪裡有吃的就往哪裡坐。誰來都給摸。'],['cat2','虎仔','虎斑貓，愛在院子裡巡，走累了就揣著手趴下來。'],['cat3','火炭','黑貓，怕生，你走太急牠就跑。晚上只看得到兩隻眼睛。'],['cat4','襪仔','賓士貓，白手套、白圍兜，臉上一道倒 V。坐得很端正。'],['cat5','毛筆','一身白，只有尾巴是黑的，像剛蘸過墨。老一輩叫「雪裡拖槍」。'],['cat6','花布','三花貓，白底上有橘有黑。最小隻，最愛睡椅子。'],
-    ['catpet','摸貓','瞇起眼睛，呼嚕呼嚕。'],['catshy','貓走開了','看了你一眼，走開了。'],['cataim','摸摸牠','摸摸牠']]) if(!VRT[key]||!String(VRT[key].body||'').trim()) VRT[key]={key,title,body};
+    ['catpet','摸貓','瞇起眼睛，呼嚕呼嚕。'],['catshy','貓走開了','看了你一眼，走開了。'],['cataim','摸摸{貓}','摸摸{貓}'],
+    ['catback','摸背','背拱起來，往你手心頂。'],['catrump','摸尾巴根','屁股翹得高高的。'],['catpaw','摸腳','把腳縮回去了。'],['cattail','摸尾巴','甩了一下尾巴。'],['catsleep','摸睡著的貓','耳朵動了一下，沒醒。'],['catbelly','摸肚子','抱住你的手，輕輕踢了兩下。'],
+    ['churu','貓泥','蛋黃和羊奶打成的，給貓吃。'],['churujar','貓泥罐','拿一條貓泥，附近的貓就會過來。'],['churutake','拿起貓泥','貓都看過來了。點貓可以餵，按 Z 蹲下來牠們會輪流舔。'],['catfeed','餵貓','餵{貓}'],['churudone','貓泥吃完了','一條吃完了，貓還在舔嘴巴。'],['churunone','附近沒有貓','貓還沒走過來。']]) if(!VRT[key]||!String(VRT[key].body||'').trim()) VRT[key]={key,title,body};
+  const CH=SNACKS.findIndex(q=>q[2]==='churu');   // 貓泥
   const ground=(x,z)=>{ for(const b of window.__SLABS||[]) if(Math.abs(x-b[0])<b[2]&&Math.abs(z-b[1])<b[3]) return b[4]; return floorY(x,z); };   // 二進的石板比草地高四公分多
   // 牠們會待的地方：[x, z, 臉朝哪(弧度), 適合的姿勢]；椅子另外從 SEATS 找。放不下的自動略過
   const FLOOR=[
@@ -192,9 +255,10 @@ CAT.load('cat.bin').catch(e=>console.warn('cat',e));
     [28.1,18.25,1.18,28.58,18.25,'t'],[41.2,3.8,.84,40.96,3.21,'t'],[37.4,3.8,.83,37.4,3.24,'t']], PP={t:['sit','sit','loaf','sphinx'],b:['curl','side','loaf']}, CHAIR=['lounge','taishi','rattan','chaise','ntsofa','kissa'];
   // 貓的脾氣：shy 怕生、near 喜歡靠近人、chair 愛睡椅子、climb 愛往高處跳；home 從哪裡開始
   const WHO=[{shy:0,near:.5,chair:.35,climb:.35},{shy:.15,near:.2,chair:.15,climb:.9},{shy:.9,near:0,chair:.3,climb:1},{shy:.1,near:.25,chair:.3,climb:.6},{shy:.3,near:.15,chair:.35,climb:.75},{shy:.05,near:.35,chair:.7,climb:.55}];
+  SNACKS[CH][0]=VRT.churu.title; SNACKS[CH][1]=VRT.churu.body;
   const HIT=new THREE.MeshBasicMaterial({visible:false}), hitG=new THREE.BoxGeometry(.24,.32,.46), SPOT=[];
-  const cats=WHO.map((W,k)=>{ const c=CAT.make(k); scene.add(c.root); ZL_DYN.push(c.root); c.root.visible=false; const h=new THREE.Mesh(hitG,HIT); h.position.y=.16; h.userData={type:'cat',cat:k,aim:()=>VRT.cataim.body}; c.root.add(h); pickables.push(h);
-    return Object.assign(c,W,{hit:h,x:0,y:0,z:0,yaw:0,v:0,ph:R(),gk:0,run:0,st:'rest',pose:'sit',B:new Float32Array(CAT.POSES.sit),rate:3,t:0,until:20+R()*40,path:[],spot:null,look:0,ly:0,lp:0,ear:1,blk:R()*4,sw:0,pet:0,said:0,stuck:0,fr:k}); });
+  const cats=WHO.map((W,k)=>{ const c=CAT.make(k); scene.add(c.root); ZL_DYN.push(c.root); c.root.visible=false; const h=new THREE.Mesh(hitG,HIT); h.position.y=.16; h.userData={type:'cat',cat:k,aim:()=>{ const c=cats[k], n=VRT[c.K.key].title; return reachable(c)?String(mySnack===CH?VRT.catfeed.body:VRT.cataim.body).replace('{貓}',n):n; }}; c.root.add(h); pickables.push(h);
+    return Object.assign(c,W,{hit:h,x:0,y:0,z:0,yaw:0,v:0,ph:R(),gk:0,run:0,st:'rest',pose:'sit',B:new Float32Array(CAT.POSES.sit),BV:new Float32Array(CAT.LEN),ft:{},wr:0,fed:0,nose:0,tap:0,rate:3,t:0,until:20+R()*40,path:[],spot:null,look:0,ly:0,lp:0,ear:1,blk:R()*4,sw:0,pet:0,said:0,stuck:0,fr:k}); });
   window.__CATS={cats,SPOT,tick};
   const asCat=f=>{ const a=MY_WAY; MY_WAY=false; CAT_WAY=true; try{ return f(); } finally{ CAT_WAY=false; MY_WAY=a; } };
   // 廳門的門檻有二十幾公分高，貓要跳過去；門的範圍裡不算障礙
@@ -223,61 +287,162 @@ CAT.load('cat.bin').catch(e=>console.warn('cat',e));
     if(L.length&&clk-lastGo>.15){ lastGo=clk; const s=L[0].s; if(walk(c,s.ap||s,opt.run)){ if(c.spot) c.spot.by=null; c.spot=s; s.by=c; return true; } (s.no||(s.no={}))[c.kind]=clk+240; } return false; }   // 一次只找一條路，走不到的先記著
   function walk(c,to,run){ const from=c.up?c.up:{x:c.x,z:c.z}; const r=findWay(from,to); if(!r) return false; c.path=r.map(q=>({x:q.x,z:q.z})); c.run=run?1:0; c.goal=to; c.stuck=0; if(c.up) jump(c,c.up,ground(c.up.x,c.up.z),'walk'); else { c.st='walk'; c.t=0; } return true; }
   function jump(c,to,h,then){ c.st='jump'; c.t=0; c.j={x0:c.x,y0:c.y,z0:c.z,x1:to.x,y1:h,z1:to.z,d:.34+.16*Math.max(.38,Math.abs(h-c.y)),yaw:Math.atan2(to.x-c.x,to.z-c.z),then}; }
-  function rest(c,pose,sec){ c.st='rest'; c.t=0; c.pose=pose; c.until=sec; c.act=null; c.rate=pose==='curl'||pose==='side'?1.5:2.6; }
-  const HOW={sit:()=>18+R()*45,loaf:()=>60+R()*150,sphinx:()=>40+R()*90,curl:()=>150+R()*260,side:()=>90+R()*150};
+  function rest(c,pose,sec){ c.st='rest'; c.t=0; c.pose=pose; c.until=sec; c.act=null; c.rate=pose==='curl'||pose==='side'?1.6:3; c.low=(pose==='curl'||pose==='side'||pose==='loaf'||pose==='sphinx')&&c.B[OFF.H+1]>.12?(pose==='curl'&&!c.up?2.3:.75):0; }
+  const HOW={stand:()=>5,sit:()=>18+R()*45,loaf:()=>60+R()*150,sphinx:()=>40+R()*90,curl:()=>150+R()*260,side:()=>90+R()*150};
   function settle(c){ const s=c.spot, night=SKY_DAY<.35; let p=s?s.poses[Math.floor(R()*s.poses.length)]:'sit'; if(night&&R()<.5) p=p==='sit'?'loaf':'curl'; rest(c,p,HOW[p]()*(night?1.6:1)*(s&&s.high?.45:1)); }
-  // 摸：近的才摸得到；怕生的醒著會走開
-  ACTION_TYPES.add('cat'); window.__catAct=u=>{ const c=cats[u.cat], T=VRT[c.K.key], far=Math.hypot(ME.x-c.x,ME.z-c.z)>2.4, say=(k,s=4000)=>toast(T.title+'：'+(VRT[k].body||''),s);
-    if(!c.said||far){ c.said=1; toast(T.title+'：'+T.body,5500); if(far) return; }
-    if(c.shy>.6&&c.st!=='jump'&&c.pose!=='curl'&&R()<c.shy){ if(go(c,{away:true,run:true})) say('catshy'); return; }
-    if(c.st==='walk'&&!c.up){ c.path=[]; c.goal=null; rest(c,'sit',20+R()*20); } if(c.st==='rest'){ c.pet=5.5; c.until=Math.max(c.until,c.t+16); if(c.said>1) say('catpet'); c.said++; } };
+  const awake2=n=>n!=='curl'&&n!=='side';
+  /* 姿勢過渡：每個數字用彈簧靠過去（起步和停下都是慢的）。腳踩在地上的時候不能拖著滑，要挪位置就一隻一隻抬起來踏過去 */
+  const FEET=['bl','fr','br','fl'], CHAN=[]; for(let i=0;i<CAT.LEN;i++) CHAN.push(FEET.some(k=>i>=OFF[k]&&i<OFF[k]+5)?1:0);
+  const spring=(c,i,T,w,dt)=>{ const y=c.B[i]-T, e=Math.exp(-w*dt), q=(c.BV[i]+w*y)*dt; c.B[i]=T+(y+q)*e; c.BV[i]=(c.BV[i]-w*q)*e; };
+  function ease(c,T,rt,dt){ const w=rt*1.75, step=c.st==='rest'&&c.gk<.3; for(let i=0;i<T.length;i++) if(!CHAN[i]||!step) spring(c,i,T[i],w,dt); if(!step){ c.ft={}; return; }
+    let busy=0; for(const k of FEET) if(c.ft[k]) busy++;
+    for(const k of FEET){ const o=OFF[k], f=c.ft[k], far=Math.hypot(T[o]-c.B[o],T[o+2]-c.B[o+2]);
+      if(f){ f.t+=dt/f.d; const u=Math.min(1,f.t), e=u*u*(3-2*u); for(let j=0;j<5;j++) c.B[o+j]=lerp(f.a[j],T[o+j],e); c.B[o+1]+=Math.sin(Math.PI*u)*f.h; c.B[o+3]-=Math.sin(Math.PI*u)*18; if(u>=1){ c.ft[k]=null; for(let j=0;j<5;j++) c.BV[o+j]=0; } }
+      else if(T[o+1]<.02&&c.B[o+1]<.02&&far>.012){ spring(c,o+3,T[o+3],w,dt); if(busy<(far>.09?2:1)){ busy++; c.ft[k]={t:0,d:.17+far*.7,h:.010+Math.min(.022,far*.16),a:[...c.B.subarray(o,o+5)]}; } }
+      else for(let j=0;j<5;j++) spring(c,o+j,T[o+j],w,dt); } }
 
+  /* ---------- 有人走過來 ----------
+     WK：正在走的人（自己、別的訪客、傭人）。快踩到了就起身往旁邊讓；人這邊也會繞開，或停一下等牠起來 */
+  const WK=[], onFloor=c=>c.root.visible&&!c.up&&c.st!=='jump'&&c.st!=='hop';
+  function walkers(){ WK.length=0; if(ME.seat<0&&!ME.fly&&!(ME.jy>.25)) WK.push({me:true,x:ME.x,z:ME.z,vx:ME.vx||0,vz:ME.vz||0});
+    for(const [,o] of others){ const g=o.av.g.position, vx=num(o.p.vx), vz=num(o.p.vz); if(num(o.p.s,-1)<0) WK.push({x:g.x,z:g.z,vx,vz}); }
+    for(const id in NPC){ const n=NPC[id]; if(!n||n.lie||n.seated||n.away||!n.g.visible||n.act!=='walk'||!n.path.length) continue; const t=n.path[0], d=Math.hypot(t.x-n.x,t.z-n.z)||1, v=Math.max(n.v||0,.7); WK.push({x:n.x,z:n.z,vx:(t.x-n.x)/d*v,vz:(t.z-n.z)/d*v,n}); }
+    for(const w of WK) w.v=Math.hypot(w.vx,w.vz); }
+  // 貓身體的中線到一點的距離（長約三十公分）
+  const bodyGap=(c,x,z)=>{ const L=c.st==='rest'&&(c.pose==='curl'||c.pose==='sit')?.06:.15, s=Math.sin(c.yaw), k=Math.cos(c.yaw), t=clamp((x-c.x)*s+(z-c.z)*k,-L,L); return Math.hypot(x-c.x-s*t,z-c.z-k*t); };
+  const clear=(a,b)=>{ const L=Math.hypot(b.x-a.x,b.z-a.z), n=Math.ceil(L/.1); return asCat(()=>{ for(let i=1;i<=n;i++) if(!walkable(a.x+(b.x-a.x)*i/n,a.z+(b.z-a.z)*i/n)) return false; return true; }); };
+  function dodge(c){ if(c.dgt>0||!onFloor(c)) return false; const deep=c.st==='rest'&&!awake2(c.pose), T=deep?1.5:1.05;
+    for(const w of WK){ const dx=c.x-w.x, dz=c.z-w.z, d=Math.hypot(dx,dz); if(w.v<.25||d>2.6||d<1e-3) continue; const ux=w.vx/w.v, uz=w.vz/w.v, al=dx*ux+dz*uz, sd=dx*-uz+dz*ux; if(al<-.05||al>(w.me?.45+w.v*.12:Math.max(.5,w.v*T))||Math.abs(sd)>.40) continue;
+      // 往路的外側讓；那邊過不去就換另一邊，再不行就往前跑開
+      const s0=sd>=0?1:-1; for(const [s,off] of [[s0,.62],[s0,.48],[-s0,.62],[-s0,.5]]) for(const f of [.15,.4,-.1]){ const q=off-(s===s0?Math.abs(sd):-Math.abs(sd)), to={x:c.x-uz*s*q+ux*f,z:c.z+ux*s*q+uz*f}; if(!clear(c,to)) continue;
+        if(c.spot){ c.spot.by=null; (c.spot.no||(c.spot.no={}))[c.kind]=clk+60; c.spot=null; } c.path=[to]; c.goal=to; c.st='walk'; c.t=0; c.dg=1; c.run=0; c.act=null; c.pet=0; c.dgt=.7; c.stuck=0; return true; }
+      if(!c.fol&&go(c,{away:true,run:true})){ c.dgt=1.2; return true; } c.dgt=.4; }
+    return false; }
+  // 傭人往前看：前面地上有貓就繞，太近就等牠起來（最多等兩秒）
+  window.__catAhead=(n,ux,uz)=>{ let x=0,z=0,wait=false,any=false; for(const c of cats){ if(!onFloor(c)) continue; const rx=c.x-n.x, rz=c.z-n.z, al=rx*ux+rz*uz, sd=rx*-uz+rz*ux; if(al<0||al>.95||Math.abs(sd)>.42) continue; any=true; const s=sd>=0?-1:1; x+=-uz*s; z+=ux*s; if(al<.6&&Math.abs(sd)<.32) wait=true; }
+    if(!any){ n.catT=0; return null; } if(wait){ n.catT=(n.catT||0)+1; if(n.catT>6) wait=false; } return {x,z,wait}; };
+  // 自己走路碰到貓：貼著繞過去；牠一時讓不開，半秒後放行
+  let hitAt=0; catStop=(x,z)=>{ for(const c of cats){ if(!onFloor(c)||c.fol&&c.st==='walk') continue; const g=bodyGap(c,x,z); if(g>.27||g>=bodyGap(c,ME.x,ME.z)) continue; const t=performance.now(); if(t-hitAt>1400) hitAt=t; if(t-hitAt<600) return true; } return false; };
+
+  /* ---------- 摸 ----------
+     準心或滑鼠指著，毛會亮一點；點下去那個地方的毛壓下去、泛開一圈，手伸過去。摸頭、背、尾巴根、腳、肚子反應不同 */
+  let hov=null; const reachable=c=>Math.hypot(ME.x-c.x,ME.z-c.z)<2.4; window.__catHover=u=>{ const c=u&&u.type==='cat'?cats[u.cat]:null; hov=c&&reachable(c)?c:null; };
+  window.__catTap=()=>{ const h=pickAt(innerWidth/2,innerHeight/2), u=h&&h.object.userData; if(!u||u.type!=='cat'||!reachable(cats[u.cat])) return false; act(h); return true; };
+  const REST=CAT.REST, _a=V(), _b=V(), _m=new THREE.Matrix4(), TP=V();
+  // 滑鼠那條線最靠近哪一節骨頭：就是摸到哪裡
+  function touched(c){ let best=-1, bd=9; const R0=ray.ray; c.root.updateMatrixWorld(); for(let i=0;i<REST.length;i++){ _a.addVectors(REST[i][0],REST[i][1]).multiplyScalar(.5).applyMatrix4(c.bones[i].matrixWorld).applyMatrix4(c.root.matrixWorld); const d=R0.distanceToPoint(_a)-(i<5?.055:i===6?.045:i>=25?.012:.018)+R0.origin.distanceTo(_a)*.05; if(d<bd){ bd=d; best=i; } }
+    if(best<0) return {i:3,part:'back'}; _a.addVectors(REST[best][0],REST[best][1]).multiplyScalar(.5).applyMatrix4(c.bones[best].matrixWorld).applyMatrix4(c.root.matrixWorld); R0.closestPointToPoint(_a,_b); const k=best<5?.05:best<9?.035:.014, L=_b.distanceTo(_a); TP.copy(_a).addScaledVector(_b.sub(_a),L>k?k/L:1).addScaledVector(R0.direction,-(best<9?.035:.01));
+    _b.copy(TP); c.root.worldToLocal(_b); _b.applyMatrix4(_m.copy(c.bones[best].matrixWorld).invert()); c.U.uHit.value.set(_b.x,_b.y,_b.z,0);
+    return {i:best,part:best===0?'rump':best<5?'back':best<9?'head':best<25?'paw':best<27?'rump':'tail',leg:['fl','fr','bl','br'][(best-9)>>2]}; }
+  // 伸出去的手：摸一秒，餵的時候一直伸著；地上的貓要蹲下來才摸得到，摸完自己站起來
+  const PET={t:9,k:0,c:null,feed:0,stoop:0}; window.__petHand=g=>{ const fp=g===FPV.g; if(fp) g.position.set(0,-1.57,0); const on=PET.t<1.6||PET.feed>0&&!!PET.c; PET.k+=((on?1:0)-PET.k)*.2; if(PET.k<.02||!PET.c) return null; if(PET.feed>0) mouth(PET.c,TP);
+    g.updateWorldMatrix(true,false); _a.copy(TP); if(!(PET.feed>0)){ _a.y+=.05; _a.x+=.018*Math.sin(PET.t*9)*Math.cos(ME.yaw); _a.z-=.018*Math.sin(PET.t*9)*Math.sin(ME.yaw); } g.worldToLocal(_a);
+    if(fp){ _b.set(.17,1.38,0); const L=_a.distanceTo(_b), q=clamp(L-.47,0,.2)*PET.k; _b.subVectors(_a,_b).multiplyScalar(q/L); _a.sub(_b); g.position.add(_b); }   // 往前傾，手才到得了
+    return {p:_a.clone(),k:PET.k,hold:mySnack===CH}; };
+  const mouth=(c,out)=>out.set(0,.268,.252).applyMatrix4(c.bones[6].matrixWorld).applyMatrix4(c.root.matrixWorld);
+  function reachFor(c,sec){ PET.t=0; PET.c=c; if(c.y-floorY(ME.x,ME.z)<.5&&ME.seat<0&&!ME.fly&&Math.hypot(ME.x-c.x,ME.z-c.z)<1.7){ if(!ME.crouch){ ME.crouch=true; PET.auto=true; pushPresence(); } PET.stoop=sec; PET.aim=1.1; } }
+  function tapEvery(c,k,txt){ if(c.last!==k||clk-(c.lastT||0)>7){ c.last=k; toast(VRT[c.K.key].title+'：'+(VRT[txt].body||''),2600); } c.lastT=clk; }
+  ACTION_TYPES.add('cat'); window.__catAct=u=>{ const c=cats[u.cat], T=VRT[c.K.key];
+    if(!reachable(c)){ toast(T.title+'：'+T.body,5500); c.said=1; return; }
+    if(mySnack===CH){ feed(c); return; }
+    const q=touched(c); reachFor(c,2.4); myEmote=['give',Date.now()]; pushPresence(true); c.tap+=1;
+    if(!c.said){ c.said=1; c.lastT=clk; c.last='x'; toast(T.title+'：'+T.body,5500); }
+    if(c.shy>.6&&c.fed<1&&onFloor(c)&&awake2(c.pose)&&c.tap>1+R()*2||c.tap>9){ c.tap=0; if(go(c,{away:true,run:c.shy>.6})) tapEvery(c,'shy','catshy'); return; }
+    if(c.st==='walk'&&!c.up){ c.path=[]; c.goal=null; c.dg=0; if(c.spot){ c.spot.by=null; c.spot=null; } rest(c,'stand',10+R()*8); } if(c.st!=='rest') return; c.until=Math.max(c.until,c.t+14);
+    const deep=!awake2(c.pose), act=(k,s)=>{ c.pet=0; c.act={k,end:c.t+s}; }, room=!c.up||c.y-ground(c.up.x,c.up.z)>.6;
+    if(deep){ if(q.part==='paw'||q.part==='back'&&c.pose==='side'&&R()<.5){ c.kick=1.3; tapEvery(c,'belly',c.pose==='side'?'catbelly':'catpaw'); } else { c.eL=c.eR=1.6; if(q.part==='head') c.pet=3; tapEvery(c,'sleep','catsleep'); } }
+    else if(q.part==='head'){ if(c.act&&c.act.k!=='arch') c.act=null; c.pet=5.5; tapEvery(c,'head','catpet'); }
+    else if(q.part==='back'){ if(room) act('arch',2.4); c.sw=1.5; tapEvery(c,'back','catback'); }
+    else if(q.part==='rump'){ if(room) act('butt',2.6); tapEvery(c,'rump','catrump'); }
+    else if(q.part==='tail'){ c.sw=2.2; c.X.wagA=22; c.look=1.2; c.ly=c.K?((R()<.5?-1:1)*80):0; c.eyeU=0; tapEvery(c,'tail','cattail'); }
+    else { c.paw=.7; c.pk=q.leg||'fl'; tapEvery(c,'paw','catpaw'); } };
+
+  /* ---------- 貓泥 ----------
+     誰手上拿著，附近的貓就聞過去：先近的，怕生的最後；人走牠們跟著走，停下來就圍在前面坐著等、站起來討。點貓是餵牠（人會蹲下來），蹲著不動牠們輪流舔。一條大約舔四十秒 */
+  let HOLD=[], left=1; const ring=[[.06,.60],[.72,.62],[-.66,.62],[1.40,.68],[-1.32,.68],[2.0,.8]], side=[[1.15,.75],[-1.15,.75],[1.75,.95],[-1.75,.95],[2.5,1.05],[-2.5,1.05]];
+  function treat(dt){ HOLD.length=0; PET.t+=dt; PET.feed-=dt; PET.aim-=dt;
+    if(mySnack===CH&&!ME.fly) HOLD.push({me:true,x:ME.x,z:ME.z,yaw:ME.yaw,low:ME.crouch,v:Math.hypot(ME.vx||0,ME.vz||0),vx:ME.vx||0,vz:ME.vz||0,hy:floorY(ME.x,ME.z)+(ME.crouch?.55:1.05)}); else { left=1; if(PET.feed>0) PET.feed=0; }
+    for(const [,o] of others) if(num(o.p.sn,-1)===CH&&!o.p.fy){ const g=o.av.g; HOLD.push({x:g.position.x,z:g.position.z,yaw:g.rotation.y,low:!!o.p.cr,v:Math.hypot(num(o.p.vx),num(o.p.vz)),vx:num(o.p.vx),vz:num(o.p.vz),hy:g.position.y+(o.p.cr?.55:1.05)}); }
+    // 蹲下與站起來
+    const moving=keys.has('w')||keys.has('a')||keys.has('s')||keys.has('d')||ME.path.length; if(PET.auto&&((PET.stoop-=dt)<0||moving||!ME.crouch)){ if(ME.crouch){ ME.crouch=false; pushPresence(); } PET.auto=false; }
+    ME.dip=ME.crouch&&(PET.auto||PET.feed>0)?.38:0; if(PET.auto&&PET.aim>0&&PET.c&&!moving){ const dx=PET.c.x-ME.x, dz=PET.c.z-ME.z, L=Math.hypot(dx,dz); if(L>.64) tryMove(dx/L*Math.min(L-.64,dt*1.3),dz/L*Math.min(L-.64,dt*1.3),true); }   // 挪近一步
+    if(PET.aim>0&&PET.c){ if(PET.feed>0) mouth(PET.c,TP); const e=TP, dx=e.x-ME.x, dz=e.z-ME.z, L=Math.hypot(dx,dz); if(L>.25){ ME.targetYaw=Math.atan2(-dx,-dz); ME.targetPitch=Math.max(-1.1,Math.atan2(e.y-ME.eye,L)); } }
+    // 舔
+    for(const c of cats) c.lk=0; const h=HOLD[0]; if(!h||!h.me) return; const near=cats.filter(c=>c.fol&&c.st==='rest'&&Math.hypot(c.x-ME.x,c.z-ME.z)<1.15);
+    if(PET.feed<=0&&ME.crouch&&h.v<.2&&near.length&&(!PET.auto||PET.stoop>1)){ const c=near.map(c=>[c,c.fed+Math.abs(wrap(Math.atan2(ME.x-c.x,ME.z-c.z)-ME.yaw))*1.2]).sort((a,b)=>a[1]-b[1])[0][0]; PET.c=c; PET.feed=3.6; }
+    const c=PET.c; if(PET.feed>0&&c){ if(c.st!=='rest'||Math.hypot(c.x-ME.x,c.z-ME.z)>1.7){ if(c.st!=='walk') PET.feed=0; return; } if(PET.k>.8){ c.lk=1; c.act={k:'lick',end:c.t+.4}; c.fed+=dt/4; c.nose=9; left-=dt/40; if(left<=0){ for(const q of cats) if(q.fol&&q.fed>.4){ q.wash=1; q.near=Math.min(.9,q.near+.12); } setSnack(-1); toast(VRT.churudone.body,3200); PET.feed=0; } } } }
+  function feed(c){ if(!c.fol){ c.nose=9; c.fol=1; } reachFor(c,5.2); PET.feed=4.4; if(c.st==='rest') c.act=null; }
+  window.__churu=()=>({name:VRT.churu.title+(left<.98?' '+Math.ceil(left*100)+'%':''),verb:VRT.catfeed.title,give:true,eat:()=>{ const L=cats.filter(c=>c.fol&&Math.hypot(c.x-ME.x,c.z-ME.z)<1.6).sort((a,b)=>a.fed-b.fed); if(L[0]) feed(L[0]); else toast(VRT.churunone.body,2400); },put:()=>setSnack(-1)});
+  // 貓泥罐：學鳩齋的矮櫃上、帳房的櫃檯上各一個（知了間的矮櫃裡也有）
+  { const P=[[0,0],[.036,0],[.041,.012],[.040,.060],[.034,.082],[.037,.086],[.033,.084],[.034,.020],[0,.016]].map(q=>new THREE.Vector2(...q)), glaze=new THREE.MeshStandardMaterial({color:0x7d9a94,roughness:.35}); ACTION_TYPES.add('churujar');
+    for(const [x,y,z] of [[3.30,.78,3.95],[21.70,.86,22.02]]){ const g=new THREE.Group(), u={type:'churujar',aim:()=>VRT.churujar.title}; g.position.set(x,y,z); g.add(new THREE.Mesh(new THREE.LatheGeometry(P,28),glaze)); for(let i=0;i<6;i++){ const t=FIG.food('churu',[0x7fa08a,0xc98a5e,0xd9b25a][i%3]), a=i*1.05; t.rotation.set(0,0,-Math.PI/2+.16); const w=new THREE.Group(); w.add(t); w.rotation.y=a; w.position.set(.011*Math.cos(a),.078,-.011*Math.sin(a)); g.add(w); }
+      const h=new THREE.Mesh(new THREE.BoxGeometry(.15,.2,.15),HIT); h.position.y=.09; g.add(h); g.traverse(o=>{ if(o.isMesh){ o.userData=u; } }); pickables.push(h); scene.add(g); } }
+  window.__catJar=()=>{ if(mySnack===CH){ setSnack(-1); return; } if(mySnack>=0||(window.__cineBt??-1)>=0) window.__cineDrink?.put?.(); setSnack(CH); };
+  let had=-1; function follow(c,dt){ if(c===cats[0]&&had!==mySnack){ if(mySnack===CH) toast(VRT.churutake.body,6500); had=mySnack; }
+    let h=null, hd=99; for(const q of HOLD){ const d=Math.hypot(q.x-c.x,q.z-c.z); if(d<hd){ hd=d; h=q; } }
+    if(!h||hd>34){ if(c.fol){ c.fol=0; c.fh=null; c.nose=0; if(c.st==='rest'){ const w=c.wash; c.wash=0; rest(c,'sit',9+R()*14); if(w) c.act={k:'wash',end:4+R()*4}; } else if(c.st==='walk'&&!c.dg){ c.path=[]; } } return; }
+    if(!c.fol){ if(c.fno>clk) return; c.nose+=dt*(hd<6?1.1:hd<16?.55:.16)*(c.shy>.6?.4:1)*(awake2(c.pose)?1:.7); if(c.nose<1+c.kind*.22||c.st==='jump'||c.st==='hop') return; if(c.up){ if(clk-lastGo<.15) return; lastGo=clk; if(!walk(c,h,false)){ c.fno=clk+9; c.nose=.6; return; } } c.fol=1; if(c.spot){ c.spot.by=null; c.spot=null; } c.pet=0; c.act=null; c.ff=0; }
+    c.fh=h; c.fv=h.v; if(c.st==='jump'||c.st==='hop'||c.dg) return;
+    // 每隻自己的位置：停著圍在前面，走動時跟在兩旁
+    const F=cats.filter(q=>q.fol&&q.fh===h||q===c), i=Math.max(0,F.sort((a,b)=>(a.fo??a.kind)-(b.fo??b.kind)).indexOf(c)), go2=h.v>.35; c.mv=go2?1:Math.max(0,(c.mv||0)-dt*1.6); const [a,rd]=(c.mv>0?side:ring)[i%6], sh=(c.shy>.6&&c.fed<1?.35:0)+(c.mv>0||h.low?0:.42), ang=h.yaw+a*(c.mv>0||h.low?1:.66), lead=go2?.45:0; let tx=h.x-Math.sin(ang)*(rd+sh)+h.vx*lead, tz=h.z-Math.cos(ang)*(rd+sh)+h.vz*lead;
+    if(!asCat(()=>walkable(tx,tz))){ let ok=false; for(const q of [.35,-.35,.8,-.8,1.4,-1.4,2.2,-2.2]){ const x=h.x-Math.sin(ang+q)*(rd+sh), z=h.z-Math.cos(ang+q)*(rd+sh); if(asCat(()=>walkable(x,z))&&!F.some(o=>o!==c&&Math.hypot(o.x-x,o.z-z)<.3)){ tx=x; tz=z; ok=true; break; } } if(!ok){ tx=c.x; tz=c.z; } }
+    const d=Math.hypot(tx-c.x,tz-c.z); c.fd=Math.max(0,d-.05); if(PET.feed>0&&PET.c===c&&c.st==='rest'&&hd<1.3) return;
+    if(c.st==='rest'){ if(d>(go2?.35:.30)){ c.act=null; c.path=[]; c.ff=0; c.st='walk'; c.t=0; } else { if(c.pose!=='sit'&&c.pose!=='stand'||c.pose==='stand'&&c.t>.6) rest(c,'sit',999); if(!c.act&&c.t>1&&R()<dt/(i<3?6:14)) c.act={k:'beg',end:c.t+1.6+R()*2.2}; return; } }
+    if(c.st==='walk'){ if(d<.09&&!go2){ c.path=[]; rest(c,'sit',999); return; } if((c.ff-=dt)<0||!c.path.length){ const to={x:tx,z:tz}; if(d<3.5&&clear(c,to)){ c.path=[to]; c.ff=.12; } else if(clk-lastGo>.12){ lastGo=clk; const P=findWay(c,to); if(P){ c.path=P; c.ff=.7+R()*.4; } else { c.fol=0; c.nose=0; c.fno=clk+8; c.path=[]; } } else c.ff=.05; c.stuck=0; } } }
    const tmp=new Float32Array(CAT.LEN);
-  function tick(dt){ if(!(dt>0)||!SOLID.ready) return; dt=Math.min(dt,.08); if(!set){ set=true; setup(); } clk+=dt; scan(250); const day=SKY_DAY>.4, prun=Math.hypot(ME.vx||0,ME.vz||0);
-    for(const c of cats){ if(!c.root.visible) continue; c.t+=dt; c.fr++; const dx=ME.x-c.x, dz=ME.z-c.z, md=Math.hypot(dx,dz); let tv=0, name=c.pose, turn=null, lift=0;
+  function tick(dt){ if(!(dt>0)||!SOLID.ready) return; dt=Math.min(dt,.08); if(!set){ set=true; setup(); } clk+=dt; scan(250); const day=SKY_DAY>.4, prun=Math.hypot(ME.vx||0,ME.vz||0); walkers(); treat(dt);
+    const crowd=Math.min(1,2/cats.reduce((s,c)=>s+(c.root.visible?CAT.thick(c.md??99):0),.001));   // 好幾隻一起圍過來時，每隻少畫一點毛
+    for(const c of cats){ if(!c.root.visible) continue; c.t+=dt; c.fr++; const dx=ME.x-c.x, dz=ME.z-c.z, md=Math.hypot(dx,dz); let tv=0, name=c.pose, turn=null, lift=0; c.dgt=(c.dgt||0)-dt; c.tap=Math.max(0,c.tap-dt/3); if(!dodge(c)) follow(c,dt);
       if(c.st==='rest'){ const awake=!(c.pose==='curl'||c.pose==='side');
         // 有人跑過身邊、有人要坐這張椅子
         if(prun>3.2&&md<(c.shy>.6?2.6:1.1)&&c.t>2&&(awake||c.shy>.6)&&go(c,{away:true,run:true})) continue; if(c.spot&&taken(c.spot)&&(go(c,{run:false})||hop(c))) continue;
-        if(c.pet>0){ c.pet-=dt; if(c.pose==='curl'||c.pose==='side') name=c.pose; else if(c.pose==='loaf') name='loaf'; }
+        if(c.t<c.low){ name=c.low>1&&c.t<c.low-.6?'stand':'crouch'; }
+        else if(c.fol){ name=c.act?c.act.k:c.pose; if(c.act&&c.t>c.act.end) c.act=null; }
+        else if(c.pet>0&&!c.act){ c.pet-=dt; if(c.pose==='curl'||c.pose==='side') name=c.pose; else if(c.pose==='loaf') name='loaf'; }
         else if(c.act){ name=c.act.k; if(c.t>c.act.end) c.act=null; }
         else if(c.pose==='sit'&&R()<dt/14){ const k=R()<.6?'groom':'wash'; c.act={k,end:c.t+5+R()*7}; }
-        if(c.t>c.until&&!(c.pet>0)){ if(!c.woke&&!awake){ c.woke=1; rest(c,'loaf',4+R()*4); } else if(c.woke!==2&&R()<.65){ c.woke=2; rest(c,'stretch',2.4); }
+        if(c.t>c.until&&!(c.pet>0)&&!c.fol){ if(!c.woke&&!awake){ c.woke=1; rest(c,'loaf',4+R()*4); } else if(c.woke!==2&&R()<.65){ c.woke=2; rest(c,'stretch',2.4); }
           else { c.woke=0; if(c.near>R()*1.6&&md<7&&md>1&&day&&visit(c)){} else if(!go(c)) rest(c,c.pose==='stretch'?'sit':c.pose,1.5+R()*3); } } }
-      else if(c.st==='hop'){ const H=c.hp, u=(c.t-.16)/.48; name=u<0||u>=1?'crouch':'air'; if(u>0){ const k=Math.min(1,u); c.x=H.x+Math.sin(H.yaw)*.86*k; c.z=H.z+Math.cos(H.yaw)*.86*k; c.y=lerp(H.y,H.y1,k)+1.42*k*(1-k); lift=clamp((.5-k)*.9,-.45,.45); c.v=.6; } turn=H.yaw;
+      else if(c.st==='hop'){ const H=c.hp, u=(c.t-.16)/.48; name=u<0||u>=1?'crouch':u<.3?'launch':u<.62?'tuck':'land'; if(u>0){ const k=Math.min(1,u); c.x=H.x+Math.sin(H.yaw)*.86*k; c.z=H.z+Math.cos(H.yaw)*.86*k; c.y=lerp(H.y,H.y1,k)+1.42*k*(1-k); lift=clamp((.5-k)*.8,-.4,.4); c.v=.6; } turn=H.yaw;
         if(c.t>.74){ c.st='walk'; c.t=1; while(c.path.length>1&&(c.path[0].x-c.x)*Math.sin(H.yaw)+(c.path[0].z-c.z)*Math.cos(H.yaw)<.05) c.path.shift(); } }
       else if(c.st==='walk'&&c.path[0]&&leap(c)){ name='crouch'; }
-      else if(c.st==='walk'){ const q=c.path[0]; if(!q){ arrive(c); } else { const ex=q.x-c.x, ez=q.z-c.z, d=Math.hypot(ex,ez), last=c.path.length===1; if(d<(last?.05:.16)){ c.path.shift(); } else { turn=Math.atan2(ex,ez); const off=Math.abs(wrap(turn-c.yaw)); tv=(c.run?2.1:.52)*(1-ss(.35,1.4,off)); if(last) tv=Math.min(tv,.12+d*2.2); }
+      else if(c.st==='walk'){ const q=c.path[0]; if(!q){ arrive(c); } else { const ex=q.x-c.x, ez=q.z-c.z, d=Math.hypot(ex,ez), last=c.path.length===1; if(d<(last?.05:.16)){ c.path.shift(); } else { turn=Math.atan2(ex,ez); const off=Math.abs(wrap(turn-c.yaw)); tv=(c.fol?clamp(.30+c.fd*1.7,.45,c.fv>3?4.3:3):c.dg?1.5:c.run?2.3:.52)*(1-ss(.35,1.4,off)); if(last&&!c.fol) tv=Math.min(tv,.12+d*2.6); }
           if(c.fr%4===0&&d>.2&&!asCat(()=>walkable(c.x+Math.sin(c.yaw)*.12,c.z+Math.cos(c.yaw)*.12))&&(c.stuck+=1)>14){ c.path=[]; c.stuck=0; if(c.spot){ c.spot.by=null; c.spot=null; } if(!go(c)) rest(c,'sit',15); continue; }
-          // 差點踩到：停一下讓人先走
-          if(!c.run&&md<.55&&(dx*Math.sin(c.yaw)+dz*Math.cos(c.yaw))>0&&prun>.4) tv=0; }
+          // 前面有人走過來：停一下讓人先走
+          if(!c.dg&&!c.fol&&WK.some(w=>w.v>.4&&(w.x-c.x)*Math.sin(c.yaw)+(w.z-c.z)*Math.cos(c.yaw)>0&&Math.hypot(w.x-c.x,w.z-c.z)<.6)) tv=0; }
         name='stand'; }
-      else if(c.st==='jump'){ const J=c.j, u=(c.t-.42)/J.d; if(c.t<.42){ name='crouch'; turn=J.yaw; } else if(u<1){ name='air'; const k=clamp(u,0,1); c.x=lerp(J.x0,J.x1,k); c.z=lerp(J.z0,J.z1,k); const top=Math.max(J.y0,J.y1)+.10; c.y=(1-k)*(1-k)*J.y0+2*k*(1-k)*(2*top-(J.y0+J.y1)/2)+k*k*J.y1; lift=clamp((J.y1-J.y0)*(1-2*k)*.9+(.5-k)*.5,-.6,.8); }
+      else if(c.st==='jump'){ const J=c.j, u=(c.t-.42)/J.d; if(c.t<.42){ name='crouch'; turn=J.yaw; } else if(u<1){ name=u<.26?'launch':u<.60?'tuck':'land'; const k=clamp(u,0,1); c.x=lerp(J.x0,J.x1,k); c.z=lerp(J.z0,J.z1,k); const top=Math.max(J.y0,J.y1)+.10; c.y=(1-k)*(1-k)*J.y0+2*k*(1-k)*(2*top-(J.y0+J.y1)/2)+k*k*J.y1; const vy=2*(1-k)*(2*top-(J.y0+J.y1)/2-J.y0)+2*k*(J.y1-(2*top-(J.y0+J.y1)/2)); lift=clamp(Math.atan2(vy,Math.max(.3,Math.hypot(J.x1-J.x0,J.z1-J.z0)*1.4))*.62,-.7,.85); }
         else { c.x=J.x1; c.z=J.z1; c.y=J.y1; name='crouch'; if(c.t>.68+J.d){ if(J.then==='walk'){ c.up=null; c.st='walk'; c.t=0; } else { c.up=c.spot&&c.spot.ap; settle(c); } } } }
       // 走路的速度、轉身
-      c.v+=(tv-c.v)*Math.min(1,dt*(tv>c.v?4:8)); if(c.st==='walk'&&c.v>.004){ c.x+=Math.sin(c.yaw)*c.v*dt; c.z+=Math.cos(c.yaw)*c.v*dt; const q=c.path[0]; if(q&&Math.abs(wrap(Math.atan2(q.x-c.x,q.z-c.z)-c.yaw))<.6){ const w=wrap(Math.atan2(q.x-c.x,q.z-c.z)-c.yaw); c.x+=Math.cos(c.yaw)*w*c.v*dt*.6; c.z-=Math.sin(c.yaw)*w*c.v*dt*.6; } c.y+=(ground(c.x,c.z)-c.y)*Math.min(1,dt*9); }
+      c.v+=(tv-c.v)*Math.min(1,dt*(tv>c.v?(c.dg?9:3.5):7)); if(c.st==='walk'&&c.v>.004){ c.x+=Math.sin(c.yaw)*c.v*dt; c.z+=Math.cos(c.yaw)*c.v*dt; const q=c.path[0]; if(q&&Math.abs(wrap(Math.atan2(q.x-c.x,q.z-c.z)-c.yaw))<.6){ const w=wrap(Math.atan2(q.x-c.x,q.z-c.z)-c.yaw); c.x+=Math.cos(c.yaw)*w*c.v*dt*.35; c.z-=Math.sin(c.yaw)*w*c.v*dt*.35; } c.y+=(ground(c.x,c.z)-c.y)*Math.min(1,dt*9); }
       if(c.st==='rest'&&c.spot&&c.t<3&&c.pose!=='stretch') turn=c.spot.yaw+(c.spot.ap&&c.pose==='curl'?.6:0);
-      let w=0; if(turn!=null){ const a=wrap(turn-c.yaw), m=(c.st==='jump'?9:c.run?6:3.4)*dt; w=clamp(a*Math.min(1,dt*7),-m,m); c.yaw+=w; }
-      const stepL=lerp(.30,.62,c.run*ss(.6,1.8,c.v)), move=c.v+Math.abs(w)/dt*.055; c.ph+=dt*move/(stepL)*1.0; const gk=c.st==='walk'||c.st==='rest'&&c.t<3&&Math.abs(w)/dt>.25?ss(.03,.22,move):0; c.gk+=(gk-c.gk)*Math.min(1,dt*7);
+      if(c.st==='rest'){ if(c.fol&&c.fh) turn=Math.atan2(c.fh.x-c.x,c.fh.z-c.z); else if(c.low>1&&c.t<c.low-.6) turn=c.yaw+1.2; }   // 睡下以前先轉一圈
+      let w=0; if(turn!=null){ const a=wrap(turn-c.yaw), m=(c.st==='jump'?9:c.run||c.dg||c.fol?5.5:c.st==='rest'?2.4:2.9)*dt; w=clamp(a*Math.min(1,dt*6),-m,m); if(c.st==='rest'&&Math.abs(a)<.12) w=0; w=c.wv=(c.wv||0)+(w-(c.wv||0))*Math.min(1,dt*10); c.yaw+=w; } else c.wv=0; c.wr+=(clamp(w/dt,-3,3)-c.wr)*Math.min(1,dt*6);
+      const move=c.v+Math.abs(c.wr)*.075, stepL=CAT.stride(move); c.ph+=dt*move/stepL; const gk=c.st==='walk'||c.st==='rest'&&!(c.pose==='curl'||c.pose==='side')&&Math.abs(c.wr)>.3||c.st==='rest'&&c.t<c.low&&Math.abs(c.wr)>.3?ss(.03,.16,move):0; c.gk+=(gk-c.gk)*Math.min(1,dt*7);
       c.root.position.set(c.x,c.y,c.z); c.root.rotation.set(-lift,c.yaw,0); c.shadow.visible=c.st==='jump'?c.t<.42||c.t>.42+c.j.d:c.st!=='hop'||c.t<.16||c.t>.64;
       // 姿勢往目標靠
-      const T=CAT.POSES[name]||CAT.POSES.sit, rt=c.st==='jump'||c.st==='hop'?(name==='air'?14:9):c.st==='walk'?(c.t<.8?5:8):c.act?4:c.rate, e=1-Math.exp(-dt*rt); for(let i=0;i<T.length;i++) c.B[i]+=(T[i]-c.B[i])*e;
-      if(md>34) continue; c.detail(md*(camera.fov/50)); const slow=md>12?4:md>6&&c.st==='rest'?2:1; if(c.fr%slow) continue;
-      const P=c.cur, X=c.X; P.set(c.B); const up=OFF.t; if(c.gk>.01){ tmp.set(P); CAT.gait(c,((c.ph%1)+1)%1,stepL*Math.min(1,.35+move*1.6),c.run*ss(.7,1.6,c.v)); for(let i=0;i<P.length;i++) P[i]=lerp(tmp[i],P[i],c.gk); }
+      const T=CAT.POSES[name]||CAT.POSES.sit, rt=c.st==='jump'||c.st==='hop'?(name==='crouch'?8:13):c.st==='walk'?(c.dg?9:c.t<.8?5:7):c.act||c.fol||c.t<c.low+.1?4.2:c.rate; ease(c,T,rt,dt);
+      if(md>34) continue; c.md=md*(camera.fov/50); c.detail(c.md,crowd); const slow=md>12?4:md>6&&c.st==='rest'?2:1; if(c.fr%slow) continue;
+      const P=c.cur, X=c.X; P.set(c.B); const up=OFF.t; if(c.gk>.01){ tmp.set(P); CAT.gait(c,((c.ph%1)+1)%1,stepL,ss(.75,1.15,c.v),ss(1.6,2.1,c.v),clamp(c.wr*.55,-1.2,1.2)); for(let i=0;i<P.length;i++) P[i]=lerp(tmp[i],P[i],c.gk); }
       // 尾巴：走向你的時候豎起來；坐著偶爾甩一下
-      const glad=c.friend&&c.st==='walk'||c.pet>0&&(name==='sit'||name==='stand'); c.tu=(c.tu||0)+((glad?1:0)-(c.tu||0))*Math.min(1,dt*3); if(c.st==='walk'&&!glad){ P[up]+=8*c.gk; P[up+1]+=5*c.gk; } if(c.tu>.01&&c.st==='walk'){ P[up]=lerp(P[up],72,c.tu); P[up+1]=lerp(P[up+1],2,c.tu); }
+      const glad=(c.friend||c.fol)&&c.st==='walk'||c.pet>0&&(name==='sit'||name==='stand'); c.tu=(c.tu||0)+((glad?1:0)-(c.tu||0))*Math.min(1,dt*3); if(c.st==='walk'&&!glad){ P[up]+=8*c.gk; P[up+1]+=5*c.gk; } if(c.tu>.01&&c.st==='walk'){ P[up]=lerp(P[up],72,c.tu); P[up+1]=lerp(P[up+1],2,c.tu); }
       X.wag+=dt*(c.st==='walk'?4:c.pet>0?3:1.7); const wa=c.st==='walk'?5:name==='curl'?0:c.sw>0?16:1.5; if((c.sw-=dt)<-6-R()*10) c.sw=1.5+R()*2.5; X.wagA+=(wa-X.wagA)*Math.min(1,dt*2.5);
       X.breath=Math.sin(clk*(name==='curl'||name==='side'?1.9:2.6)+c.kind*2)*(c.pet>0?1.6:1);
-      if(name==='groom'||name==='wash'){ const s=Math.sin(clk*(name==='groom'?9.5:5.5)); X.hp0=s*(name==='groom'?5:3); if(name==='wash'){ P[OFF.fl+1]-=.020*s; P[OFF.fl+2]+=.010*s; } } else X.hp0=0;
+      if(name==='groom'||name==='wash'){ const s=Math.sin(clk*(name==='groom'?9.5:5.5)); X.hp0=s*(name==='groom'?5:3); if(name==='wash'){ P[OFF.fl+1]-=.020*s; P[OFF.fl+2]+=.010*s; } } else if(c.lk>0){ X.hp0=5*Math.sin(clk*17); } else X.hp0=0; c.tongue.visible=c.lk>0&&Math.sin(clk*17+.6)>-.2; if(c.tongue.visible) c.tongue.position.z=.2255+.011*Math.sin(clk*17+.6);
       // 頭：看你、看別處；耳朵、眨眼
-      const awake=['stand','sit','loaf','sphinx'].includes(name); if((c.look-=dt)<0){ c.look=.8+R()*3.2; if(awake&&md<4.5&&R()<.6) c.eyeU=1; else { c.eyeU=0; c.ly=(R()-.5)*(c.st==='walk'?30:100); c.lp=(R()-.55)*22; } }
+      const awake=['stand','sit','loaf','sphinx','lick','beg','arch','butt'].includes(name); if((c.look-=dt)<0){ c.look=.8+R()*3.2; if(awake&&md<4.5&&R()<.6) c.eyeU=1; else { c.eyeU=0; c.ly=(R()-.5)*(c.st==='walk'?30:100); c.lp=(R()-.55)*22; } }
       let ly=awake?c.ly:0, lp=awake?c.lp:0; if(awake&&(c.eyeU||c.pet>0)&&md<5){ const a=wrap(Math.atan2(dx,dz)-c.yaw)*180/Math.PI; if(Math.abs(a)<115){ ly=clamp(a,-78,78); lp=clamp(Math.atan2((ME.eye||1.6)-c.y-.3+floorY(ME.x,ME.z),Math.max(.4,md))*180/Math.PI,-10,c.pet>0?26:48); } } if(c.pet>0&&awake) lp+=6*Math.sin(clk*2.2);
+      if(c.fol&&c.fh&&awake2(name)){ const h=c.fh, a=wrap(Math.atan2(h.x-c.x,h.z-c.z)-c.yaw)*180/Math.PI; ly=clamp(a,-75,75); lp=name==='lick'||name==='beg'?8:clamp(Math.atan2(h.hy-c.y-.28,Math.max(.3,Math.hypot(h.x-c.x,h.z-c.z)-.35))*180/Math.PI,-8,50); }
       const hq=Math.min(1,dt*(c.st==='walk'?4:5.5)); X.hy+=(ly-X.hy)*hq; X.hp+=(lp+(X.hp0||0)-X.hp)*Math.min(1,dt*(X.hp0?22:5)); X.hr+=((c.pet>0&&awake?12*Math.sin(clk*1.1):0)-X.hr)*hq;
       if((c.ear-=dt)<0){ c.ear=1.2+R()*5; if(R()<.5) c.eL=R()*1.6; else c.eR=R()*1.6; } c.eL=(c.eL||0)*(1-Math.min(1,dt*2.2)); c.eR=(c.eR||0)*(1-Math.min(1,dt*2.2)); X.earL+=(c.eL-X.earL)*Math.min(1,dt*18); X.earR+=(c.eR-X.earR)*Math.min(1,dt*18);
-      if((c.blk-=dt)<0) c.blk=2.5+R()*5; const cl=c.pet>0?1:c.blk<.14?1:0; X.blink+=(cl-X.blink)*Math.min(1,dt*(c.pet>0?3:26)); X.slit+=((day?.12:.85)+(md<2?.12:0)-X.slit)*Math.min(1,dt*2);
+      if((c.blk-=dt)<0) c.blk=2.5+R()*5; const cl=c.pet>0?1:c.lk>0?.55:c.blk<.14?1:0; X.blink+=(cl-X.blink)*Math.min(1,dt*(c.pet>0?3:26)); X.slit+=((day?.12:.85)+(md<2?.12:0)-X.slit)*Math.min(1,dt*2);
+      if(c.kick>0){ c.kick-=dt; const q=Math.sin(clk*22)*.022*ss(0,.2,c.kick); P[OFF.fl]-=.03*ss(0,.3,c.kick); P[OFF.fl+1]+=.03*ss(0,.3,c.kick); P[OFF.bl]+=q; P[OFF.br]-=q; P[OFF.bl+1]+=.02+q; }
+      if(c.paw>0){ c.paw-=dt; const q=Math.sin(Math.PI*clamp(1-c.paw/.7,0,1)); P[OFF[c.pk]+1]+=.045*q; P[OFF[c.pk]+2]-=.03*q; P[OFF[c.pk]+3]-=50*q; }
+      c.U.uHit.value.w+=dt; c.U.uGlow.value+=((hov===c?1:0)-c.U.uGlow.value)*Math.min(1,dt*9);
       c.draw(); } }
   // 前面是門檻：正對著門跳過去
   function leap(c){ const s=Math.sin(c.yaw), k=Math.cos(c.yaw); if(!low(c.x+s*.26,c.z+k*.26)||!sill(c.x+s*.26,c.z+k*.26)||low(c.x,c.z)) return false; let yaw=Math.round(c.yaw/(Math.PI/2))*Math.PI/2; const x1=c.x+Math.sin(yaw)*.86, z1=c.z+Math.cos(yaw)*.86; if(low(x1,z1)||!walkable(x1,z1)) return false; c.st='hop'; c.t=0; c.hp={x:c.x,z:c.z,y:c.y,y1:ground(x1,z1),yaw}; return true; }
-  function arrive(c){ c.v=0; const s=c.spot; c.friend=false; if(!s){ rest(c,'sit',15+R()*20); return; } if(s.ap){ if(taken(s)){ s.by=null; c.spot=null; if(!go(c)) rest(c,'sit',15); return; } jump(c,s,s.h,'rest'); } else settle(c); }
+  function arrive(c){ const s=c.spot; c.friend=false; if(c.dg){ c.dg=0; c.run=0; rest(c,c.fol?'sit':R()<.5?'stand':'sit',c.fol?999:4+R()*14); return; } if(c.fol){ rest(c,'sit',999); return; } c.v=0; if(!s){ rest(c,'sit',15+R()*20); return; } if(s.ap){ if(taken(s)){ s.by=null; c.spot=null; if(!go(c)) rest(c,'sit',15); return; } jump(c,s,s.h,'rest'); } else settle(c); }
   // 走到你腳邊坐下
   function visit(c){ const a=Math.atan2(c.x-ME.x,c.z-ME.z)+(R()-.5)*.8, to={x:ME.x+Math.sin(a)*.7,z:ME.z+Math.cos(a)*.7}; if(!asCat(()=>walkable(to.x,to.z))||!walk(c,to)) return false; if(c.spot){ c.spot.by=null; c.spot=null; } c.friend=true; return true; }
   function hop(c){ if(!c.up) return false; const s=c.spot; c.path=[{x:c.up.x,z:c.up.z}]; if(s) s.by=null; c.spot=null; jump(c,c.up,ground(c.up.x,c.up.z),'walk'); return true; }

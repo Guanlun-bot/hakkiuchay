@@ -426,8 +426,44 @@ texts:
     title: 貓走開了
     body: 看了你一眼，走開了。
   - key: cataim
-    title: 對著貓時的提示
-    body: 摸摸牠
+    title: 對著貓時的提示（{貓} 會換成名字）
+    body: 摸摸{貓}
+  - key: catback
+    title: 摸貓的背
+    body: 背拱起來，往你手心頂。
+  - key: catrump
+    title: 摸貓的尾巴根
+    body: 屁股翹得高高的。
+  - key: catpaw
+    title: 摸貓的腳
+    body: 把腳縮回去了。
+  - key: cattail
+    title: 摸貓的尾巴
+    body: 甩了一下尾巴。
+  - key: catsleep
+    title: 摸睡著的貓
+    body: 耳朵動了一下，沒醒。
+  - key: catbelly
+    title: 摸貓的肚子
+    body: 抱住你的手，輕輕踢了兩下。
+  - key: churu
+    title: 貓泥
+    body: 蛋黃和羊奶打成的，給貓吃。
+  - key: churujar
+    title: 貓泥罐
+    body: 拿一條貓泥，附近的貓就會過來。
+  - key: churutake
+    title: 拿起貓泥時
+    body: 貓都看過來了。點貓可以餵，按 Z 蹲下來，牠們會輪流舔。
+  - key: catfeed
+    title: 餵貓
+    body: 餵{貓}
+  - key: churudone
+    title: 貓泥吃完了
+    body: 一條吃完了，貓還在舔嘴巴。
+  - key: churunone
+    title: 附近沒有貓
+    body: 貓還沒走過來。
   - key: rmmac
     title: 頭家的 Mac
     body: 白天處理事情、寫文章都在這一台。同一張長桌的另一頭留給抄經。

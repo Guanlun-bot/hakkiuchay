@@ -246,7 +246,7 @@ function nameTex(name,status,color){ const w=Math.round(512), h=Math.round(150);
 
 /* ---------------- navigation ---------------- */
 const ME={x:-4.9,z:courtAxis,yaw:-Math.PI/2,pitch:-0.04,seat:-1,eye:1.6,path:[],faceTo:null,afterArrive:null,av:null};
-let CAT_WAY=false, catIn=()=>0;   // true while a cat's path is looked for: round low things too (18m)
+let CAT_WAY=false, catIn=()=>0, catStop=()=>false;   // true while a cat's path is looked for: round low things too (18m)
 let MY_WAY=false;   // true while my own path is looked for: round the chairs as well (20a)
 // where one can stand, by the plan of the house: 0 no, 1 yes, 2 yes and out on the land (no doors or furniture to mind there)
 function groundAt(x,z){ 
@@ -405,7 +405,7 @@ canvas.addEventListener('pointerdown',e=>{ canvas.focus();
     return;
   }
   if(e.pointerType==='mouse'&&e.button===0&&VIEW.mode==='walk'&&window.__entered){
-    if(locked()){ applyCamera(); camera.updateWorldMatrix(true,false); tryPunchCharacter(); return; }
+    if(locked()){ applyCamera(); camera.updateWorldMatrix(true,false); if(!window.__catTap?.()) tryPunchCharacter(); return; }
     if(ctrlMode==='fps'&&canvas.requestPointerLock){ try{ canvas.requestPointerLock()?.catch(()=>{}); return; }catch{} }
   }
   drag={id:e.pointerId,x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,t:performance.now()}; canvas.setPointerCapture(e.pointerId); });
@@ -419,18 +419,18 @@ const aimLabels={kissa:'使用',npc:'交談',seat:'入座',door:'操作門扇',s
 let nextAimCheck=0;
 function updateAimHint(){
   if(!locked()||VIEW.mode!=='walk'||utility.open||panel.classList.contains('open')||!document.getElementById('reader').classList.contains('hide')){
-    aimAction.hidden=true; return;
+    aimAction.hidden=true; if(locked()) window.__catHover?.(null); return;
   }
   const now=performance.now();
   if(now<nextAimCheck) return;
   nextAimCheck=now+100;
   camera.updateWorldMatrix(true,false);
-  const ud=pickAt(innerWidth/2,innerHeight/2)?.object.userData, type=ud&&ud.type;
+  const ud=pickAt(innerWidth/2,innerHeight/2)?.object.userData, type=ud&&ud.type; window.__catHover?.(ud);
   const label=type&&((typeof ud.aim==='function'?ud.aim():ud.aim)||aimLabels[type]||(VRT[type]?.body?'查看說明':''));
   aimAction.hidden=!label;
   if(label&&aimAction.textContent!=='按 E '+label) aimAction.textContent='按 E '+label;
 }
-function hover(e){ const h=pickAt(e.clientX,e.clientY); const t=h&&h.object.userData.type; canvas.style.cursor=(t&&t!=='block')?'pointer':'grab'; }
+function hover(e){ const h=pickAt(e.clientX,e.clientY); const t=h&&h.object.userData.type; window.__catHover?.(h&&h.object.userData); canvas.style.cursor=(t&&t!=='block')?'pointer':'grab'; }
 const marker=new THREE.Mesh(new THREE.RingGeometry(0.16,0.22,32),new THREE.MeshBasicMaterial({color:0xfff0c8,transparent:true,opacity:0,depthWrite:false})); marker.rotation.x=-Math.PI/2; scene.add(marker);
 function click(cx,cy){ const h=pickAt(cx,cy); if(!h) return;
   act(h); }
@@ -463,6 +463,7 @@ function act(h){ const u=h.object.userData; if(!ACTION_TYPES.has(u.type)&&VRT[u.
   case 'kissa': window.__kissaAct?.(u,h); break;
   case 'fotang': window.__fotangAct?.(u,h); break;
   case 'cat': window.__catAct?.(u); break;
+  case 'churujar': window.__catJar?.(); break;
   case 'koi': window.__koiAct?.(u,h); break;
   case 'alarm': toast(String(NT('alarm.msg')).replace('{now}',hhmm(taipeiNow().min)).replace('{wake}',hhmm(DAY.wake)),4000); break;
   case 'cinescreen': case 'cinefridge': case 'cineswitch': if(window.__cineAct) window.__cineAct(u); break;

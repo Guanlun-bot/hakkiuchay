@@ -390,6 +390,7 @@ function npcUnstick(n,snap){ n.stuck=0; n.unstuck=(n.unstuck||0)+1; const g=n.go
 function npcAvoid(n,ux,uz){ let sx=0,sz=0,wait=false; for(const id in NPC){ const m=NPC[id]; if(m===n||m.lie||m.seated||m.g.visible===false) continue;
     const rx=m.x-n.x, rz=m.z-n.z, d=Math.hypot(rx,rz); if(d>.7||d<1e-4) continue; if(rx*ux+rz*uz<=0) continue;
     const left=(rx*-uz+rz*ux)>0; sx+=left?uz:-uz; sz+=left?-ux:ux; if(d<.45&&m.act==='walk'&&id<n.id) wait=true; }
+  const q=window.__catAhead?.(n,ux,uz); if(q){ sx+=q.x; sz+=q.z; if(q.wait) wait=true; }   // a cat on the floor: round it, or wait until it has got up
   return (sx||sz||wait)?{x:sx,z:sz,wait}:null; }
 // at a shut door: stop, turn to it, a hand on it until it has swung most of the way open (the door itself opens because
 // npcAtDoor sees doorKey); true while waiting

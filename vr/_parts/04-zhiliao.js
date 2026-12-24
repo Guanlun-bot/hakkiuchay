@@ -41,6 +41,7 @@ const SNACKS=[
   ['柳橙汁','','juice',0xf08a24,1],
   ['木瓜牛奶','','juice',0xf0a878,1],
   ['腸粉','','cfroll',0xf3f0e8,1],
+  ['貓泥','給貓吃的','churu',0x7fa08a],   // 18n-cats.js: the cats come to whoever holds it; name and note from the back office
 ];
 let mySnack=-1;
 /* ---- eating and drinking, and what it does (everything in the house is 蛋奶素: no alcohol, meat, fish or the five pungent
@@ -70,6 +71,7 @@ const FOOD={energy:0,full:0,bites:0,biteK:'',
     if(word){ myFx=[word,n]; pushPresence(); toast(word,2200); } } };
 // the food in your hand right now, for the little panel: what it is, how many bites, eat / put down
 function heldFood(){ const n=Date.now();
+  if(mySnack>=0&&SNACKS[mySnack]?.[2]==='churu'&&window.__churu) return window.__churu();
   if(window.__cineBt>=0&&window.__cineDrink){ const nm=window.__cineDrink.names()[window.__cineBt]||''; return {name:nm,verb:NT('food.sip'),eat:()=>window.__cineDrink.sip(),put:()=>window.__cineDrink.put()}; }
   if(mySnack>=0&&SNACKS[mySnack]&&!/^cig/.test(SNACKS[mySnack][2])){ const [nm,,shape]=SNACKS[mySnack], drink=/bottle|can|pack|juice/.test(shape), N=shape==='popcorn'?12:drink?5:4;
     if(FOOD.biteK!=='s'+mySnack){ FOOD.biteK='s'+mySnack; FOOD.bites=N; }
@@ -168,6 +170,7 @@ function snackMesh(i){ const g=new THREE.Group(); if(i<0||!SNACKS[i]) return g; 
     for(let k=0;k<14;k++){ const c=new THREE.Mesh(new THREE.IcosahedronGeometry(.016,0),m); c.position.set((Math.random()-.5)*.08,.14+Math.random()*.03,(Math.random()-.5)*.08); g.add(c); } }
   else if(shape==='juice'){ const gl=new THREE.MeshStandardMaterial({color:0xffffff,transparent:true,opacity:.3,roughness:.08}); cylinder(.036,.03,.13,gl,0,.065,0,g); cylinder(.0335,.028,.105,m,0,.056,0,g); cylinder(.003,.003,.16,red,.012,.1,0,g).rotation.z=-.18; }
   else if(shape==='cfroll'){ box(.16,.012,.1,label,0,.006,0,g); for(let k=0;k<3;k++){ const c=cylinder(.014,.014,.13,m,0,.024,-.03+k*.03,g); c.rotation.z=Math.PI/2; } box(.1,.002,.05,new THREE.MeshStandardMaterial({color:0x6a4a2a,roughness:.3}),0,.039,0,g); }
+  else if(shape==='churu'){ const t=FIG.food('churu',col); t.position.y=.006; t.rotation.x=Math.PI/2; g.add(t); }
   else if(shape==='cig2'){ box(.1,.02,.08,m,0,.01,0,g); for(let k=0;k<2;k++){ const c=cylinder(.006,.006,.1,new THREE.MeshStandardMaterial({color:0x5a3218,roughness:.8}),-.02+k*.025,.026,0,g); c.rotation.x=Math.PI/2; } }
   return g; }
 let mySnackMesh=new THREE.Group(); scene.add(mySnackMesh);

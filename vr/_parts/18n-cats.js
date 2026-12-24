@@ -275,7 +275,7 @@ CAT.load('cat.bin?v=5').catch(e=>console.warn('cat',e));
   // 廳門的門檻有二十幾公分高，貓要跳過去；門的範圍裡不算障礙
   const A=courtAxis, sill=(x,z)=>{ if(x>CAT_HOLE.x0-.05&&x<CAT_HOLE.x1+.1&&z>CAT_HOLE.z0-.1&&z<CAT_HOLE.z1+.1) return false; const a=Math.abs(x), b=Math.abs(z-A); if(a>5&&a<6.3&&b<1.3||b>5&&b<6.3&&a<1.3) return true; for(const d of DOOR_BLOCKS) if(x>d.x0-.3&&x<d.x1+.3&&z>d.z0-.3&&z<d.z1+.3) return true; return false; }, low=(x,z)=>solidAt(SOLID.body,x,z)&2;
   // 低矮的東西也算障礙（花盆、石頭、桌腳），貓比人矮，走路時看離地 20 到 40 公分；門檻跨得過去
-  catIn=(x,z)=>{ const S=SOLID; if(!S.ready||sill(x,z)) return 0; const lo=Math.max(0,Math.floor((floorY(x,z)+.09)*5)), m=2<<lo; return solidAt(S.body,x,z)&m||solidAt(S.body,x+.07,z)&m||solidAt(S.body,x-.07,z)&m||solidAt(S.body,x,z+.07)&m||solidAt(S.body,x,z-.07)&m; };
+  catIn=(x,z)=>{ for(const G of CAT_GATE) if(Math.abs(z-G.z)<.12&&x>G.x0&&x<G.x1&&Math.abs(x-G.x)>G.w) return 1; const S=SOLID; if(!S.ready||sill(x,z)) return 0; const lo=Math.max(0,Math.floor((floorY(x,z)+.09)*5)), m=2<<lo; return solidAt(S.body,x,z)&m||solidAt(S.body,x+.07,z)&m||solidAt(S.body,x-.07,z)&m||solidAt(S.body,x,z+.07)&m||solidAt(S.body,x,z-.07)&m; };
   /* 找路：全宅一張 15 公分的格子，每一格畫面重看幾百格（幾秒看完一輪，門開門關自己會跟上），不必每次重量；連不到的地方先標出來，不去找 */
   const GD={h:.15,x0:-15,z0:-4.6,nx:454,nz:192,at:0,ok:null,lab:null,ready:false}; { const n=GD.nx*GD.nz; GD.ok=new Uint8Array(n); GD.lab=new Int32Array(n); GD.g=new Float32Array(n); GD.from=new Int32Array(n); GD.done=new Uint8Array(n); GD.q=new Int32Array(n); }
   function scan(count){ const G=GD, n=G.nx*G.nz; asCat(()=>{ for(let c=0;c<count;c++){ const k=G.at; G.ok[k]=walkable(G.x0+(k%G.nx)*G.h,G.z0+Math.floor(k/G.nx)*G.h)?1:0; if(++G.at>=n){ G.at=0; label(); break; } } }); }

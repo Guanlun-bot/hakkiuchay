@@ -217,7 +217,7 @@ const TASKS={
   下午茶:{tea:true}, 洗澡:{bath:true},
   唸經:{spots:[P(-11.0,9.8)],act:'bai',dur:60000,face:P(-13.8,9.8)},
   清貓砂:{spots:[P(8.75,20.5),P(8.75,21.3),P(8.75,22.1)],act:'tie',dur:45000,face:k=>P(k.x-1,k.z),hold:'scoop'},   // 貓房（18la-guoshui.js）
-  開罐頭:{spots:[P(8.6,18.4),P(8.6,19.4)],act:'prep',dur:60000,face:k=>P(k.x-1,k.z),hold:'can'},
+  開罐頭:{spots:[P(9.8,22.85),P(9.1,22.85)],act:'prep',dur:60000,face:k=>P(k.x,k.z+1),hold:'can'},
   揀茶:{spots:[P(8.2,-3.15)],act:'prep',dur:60000,face:P(8.2,-3.8),hold:'sieve'},
   教寫字:{dine:true}, 學寫字:{dine:true,at:10},
   插花:{spots:[()=>NP.garden,P(-4.71,20.52)],act:'prune',dur:20000},

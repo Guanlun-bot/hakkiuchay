@@ -217,7 +217,7 @@ ZL_ANIM.push(dt=>{ dt=dt||.016; const w=performance.now()/1000, k=Math.min(1,dt*
     // the urinal's stall: standing still at it shuts the door; turning to go opens it again
     const still=(!ME.path||!ME.path.length)&&!['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].some(c=>keys.has(c));
     for(const D of WC.doors){ if(D.uri){ const inS=Math.abs(ME.x-D.uri)<.5&&ME.z>22.55&&ME.z<23.6; D.still=inS&&still?(D.still||0)+dt:0; }
-      const busy=sitting(D.si)||(D.still||0)>.6; if(D.ind){ D.busy=busy; } const nr=!D.near||Math.hypot(ME.x-D.near[0],ME.z-D.near[1])<D.near[2]; const want=(D.open&&!busy&&nr)?-D.side*1.3:0; D.pv.rotation.y+=(want-D.pv.rotation.y)*k; if(D.ind){ const red=D.busy||!D.open; D.ind.color.setHex(red?0xb8322f:0x2f8a4a); D.ind.emissive.setHex(red?0x8a1a14:0x1a6a30); } }
+      const busy=sitting(D.si)||(D.still||0)>.6; if(D.ind){ D.busy=busy; } const nr=!D.near||Math.hypot(ME.x-D.near[0],ME.z-D.near[1])<D.near[2]||!!D.staff&&Object.values(NPC).some(n=>n.g&&n.g.visible&&!n.away&&Math.hypot(n.x-D.near[0],n.z-D.near[1])<D.near[2]); const want=(D.open&&!busy&&nr)?-D.side*1.3:0; D.pv.rotation.y+=(want-D.pv.rotation.y)*k; if(D.ind){ const red=D.busy||!D.open; D.ind.color.setHex(red?0xb8322f:0x2f8a4a); D.ind.emissive.setHex(red?0x8a1a14:0x1a6a30); } }
     for(const S3 of WC.slides){ const want=S3.z0+.88*S3.open; S3.g.position.z+=(want-S3.g.position.z)*k; }
     // the mirror reflects only while you stand near it: the scene drawn again from the far side of the glass
     for(const Mi of WC.mirrors) if(VIEW.mode==='walk'&&Mi.room(ME)){ Mi.t=(Mi.t||0)+dt; if(Mi.t>.05){ Mi.t=0;

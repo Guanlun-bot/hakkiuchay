@@ -370,7 +370,7 @@ const NANGUAN={};
         ZL_ANIM.push(()=>{ const t=performance.now(), dt=Math.min(.1,(t-last)/1000); last=t; let want=near(ME); if(!want) for(const k in NPC) if(near(NPC[k])){ want=true; break; } if(!want&&typeof others!=='undefined') for(const [,o] of others) if(o&&o.p&&near({x:+o.p.x,z:+o.p.z})){ want=true; break; }
           const G=HERB.gate; G.k+=((want?1:0)-G.k)*Math.min(1,dt*5); for(const {pv,dir} of leaves) pv.rotation.y=-dir*Math.PI/2*.92*G.k; }); } } }
 
-  /* ---- the tea roaster (箱型電焙茶機), in the 西 過水 beyond the side door, which is to be 許龍江's tea-making room, the ten-tray size: 76 by 70 by 152 cm, brushed steel on castors, a glazed door on the trays, the thermostat and timer over it,
+  /* ---- the tea roaster (箱型電焙茶機), in the 西 過水 beyond the side door, 許龍江's tea-making room, the ten-tray size: 76 by 70 by 152 cm, brushed steel on castors, a glazed door on the trays, the thermostat and timer over it,
    the damper on top */
   { const w=.76, d=.66, h=1.4, yb=.12, RX=7.86, RZ=17.6, q=grp(RX+d/2,RZ,Math.PI/2), zf=d/2, st=m(0xb8b1a4,.5,{metalness:.2}), st2=m(0x8f8a81,.4,{metalness:.6}), blk=m(0x24211e,.55), S=(...a)=>B(...a,q);
     for(const a of [-1,1]) for(const b of [-1,1]){ const o=C(.045,.045,.03,blk,a*.3,.045,b*.25,q,16); o.rotation.z=Math.PI/2; S(.05,.04,.05,st2,a*.3,.1,b*.25); }

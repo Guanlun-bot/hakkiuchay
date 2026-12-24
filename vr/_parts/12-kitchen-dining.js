@@ -15,7 +15,13 @@
    carries the dishes in, calls everyone, and they eat for twenty minutes; then he washes up. Menu and words: back office. */
 const DINE={x:39.2,z:-2.5,r:.72,top:.77,bo:1.05,bl:1.65,bh:.46};
 const KIT={x0:41.92,x1:46.56,z0:-4.0,z1:4.0, run:{x0:45.94,z0:-3.58,z1:2.66}, tall:{z0:2.7,z1:3.98}};
-const MEAL_DYN=[], KGAS=[], KTAP={taps:[]}, KWOK={g:new THREE.Group(),r:.21,h:.1}, KFIRE={on:false,fl:[]}, KNOOD={on:false,bub:[]}, KBASIN={on:false}, WC={doors:[],seats:[],slides:[],spout:{on:false},incense:[],vases:[],mirror:null}, BATH={seats:[],sseats:[],wseats:[],steam:[],glows:[],lights:[],tubC:null,door:null,sdoor:null,shower:null,water:null,pour:null,mist:null,tray:null,wash:false}; var KITCHEN_STRIP=null; const NOODLE_STEAM={at:null,s:[]};
+const MEAL_DYN=[], KGAS=[], KTAP={taps:[]}, KWOK={g:new THREE.Group(),r:.21,h:.1}, KFIRE={on:false,fl:[]}, KNOOD={on:false,bub:[]}, KBASIN={on:false}, WC={doors:[],seats:[],slides:[],spouts:[],incense:[],vases:[],mirrors:[]}, BATH={seats:[],sseats:[],wseats:[],steam:[],glows:[],lights:[],tubC:null,door:null,sdoor:null,shower:null,water:null,pour:null,mist:null,tray:null,wash:false}; var KITCHEN_STRIP=null; const NOODLE_STEAM={at:null,s:[]};
+// a mirror on a wall whose room lies toward −z; it reflects while room(ME) is true (16-talk.js draws it)
+WC.addMirror=({x,y,z,w,h,room})=>{ const rt=new THREE.WebGLRenderTarget(384,384), mat=new THREE.ShaderMaterial({uniforms:{map:{value:rt.texture},tm:{value:new THREE.Matrix4()}},
+    vertexShader:'uniform mat4 tm; varying vec4 vU; void main(){ vU=tm*modelMatrix*vec4(position,1.); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+    fragmentShader:'uniform sampler2D map; varying vec4 vU; void main(){ vec4 c=texture2DProj(map,vU); gl_FragColor=vec4(c.rgb*1.18+vec3(.035,.033,.03),1.); \n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'});
+  const mesh=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mat); mesh.position.set(x,y,z); mesh.rotation.y=Math.PI; scene.add(mesh); ZL_DYN.push(mesh);
+  WC.mirrors.push({mesh,rt,cam:new THREE.PerspectiveCamera(),mat,z,room,clip:[new THREE.Plane(new THREE.Vector3(0,0,-1),z-.004)]}); };
 Object.assign(NP,{noodle:{x:45.62,z:1.78},hob:{x:45.62,z:-2.62},sink:{x:45.62,z:-.05},pass:{x:45.62,z:-1.6},dineDoor:{x:41.25,z:-.3},tableDrop:{x:40.62,z:-1.3}});
 // click texts: back office (_data/vr.yml › texts) first, these when it is blank
 for(const [key,title,body] of [
@@ -487,7 +493,7 @@ for(const sp of (NPCP.steam||[])) sp.material.map=SOFT_TEX;
     for(const [lx,lz] of [[37.0,21.5],[41.4,21.5],[cx,22.6]]){ const wl=new THREE.PointLight(0xffd8a6,.32,2.2,2); wl.position.set(lx,LH-.1,lz); scene.add(wl); }
     // the corridor end: a granite stand straight on the floor, a rough stone bowl, one bamboo spout over its centre;
     // a wall-mounted soap pump beside it; the mirror above
-    { const tag={type:'wcspout'}, bz=zb-.36, rough=mat(0xffffff,.95,{map:T.granite,color:0x8f8b84});
+    { const tag={type:'wcspout',i:WC.spouts.length}, bz=zb-.36, rough=mat(0xffffff,.95,{map:T.granite,color:0x8f8b84});
       B(.46,.62,.42,stone,cx,.31,bz,scene,{type:'wcbowl'}); L([[0,0],[.22,0],[.27,.06],[.28,.16],[.26,.2],[.2,.2],[.18,.12],[0,.1]],rough,cx,.62,bz,scene,{type:'wcbowl'});
       const wpool=new THREE.Mesh(new THREE.CircleGeometry(.19,28),mat(0x9eb4b8,.05,{transparent:true,opacity:.75})); wpool.rotation.x=-Math.PI/2; wpool.position.set(cx,.8,bz); scene.add(wpool);
       const reach=zb-bz; const pipe=C(.024,.024,reach,bamboo,cx,1.1,zb-reach/2,scene,12,tag); pipe.rotation.x=Math.PI/2; for(const z of [zb-.08,zb-.24]){ const n=new THREE.Mesh(new THREE.TorusGeometry(.025,.005,5,12),bambooDk); n.position.set(cx,1.1,z); scene.add(n); }
@@ -497,16 +503,11 @@ for(const sp of (NPCP.steam||[])) sp.material.map=SOFT_TEX;
       const wM=new THREE.MeshStandardMaterial({color:0xeaf4f8,roughness:.05,transparent:true,opacity:.8,emissive:0x8aa8b8,emissiveIntensity:.25});
       const st=new THREE.Mesh(new THREE.CylinderGeometry(.006,.009,.24,8,1,true),wM); st.position.set(cx,.92,bz+.02); st.visible=false; scene.add(st);
       const rip=[]; for(let k=0;k<3;k++){ const rr=new THREE.Mesh(new THREE.RingGeometry(.03,.036,24),new THREE.MeshBasicMaterial({color:0xf2f8fa,transparent:true,opacity:0,depthWrite:false})); rr.rotation.x=-Math.PI/2; rr.position.set(cx,.802,bz+.02); scene.add(rr); rip.push(rr); }
-      Object.assign(WC.spout,{st,rip}); MEAL_DYN.push(st,...rip); OB(cx-.3,cx+.3,bz-.25,zb);
+      WC.spouts.push({on:false,st,rip}); MEAL_DYN.push(st,...rip); OB(cx-.3,cx+.3,bz-.25,zb);
       // the mirror: plain, frameless; it reflects when you stand near it; a lamp above
-      const mz=zb-.05, my=1.7, mw=.5, mh=.7, rt=new THREE.WebGLRenderTarget(384,384), mcam=new THREE.PerspectiveCamera();
-      const mm=new THREE.ShaderMaterial({uniforms:{map:{value:rt.texture},tm:{value:new THREE.Matrix4()}},
-        vertexShader:'uniform mat4 tm; varying vec4 vU; void main(){ vU=tm*modelMatrix*vec4(position,1.); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-        fragmentShader:'uniform sampler2D map; varying vec4 vU; void main(){ vec4 c=texture2DProj(map,vU); gl_FragColor=vec4(c.rgb*1.18+vec3(.035,.033,.03),1.); \n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'});
-      const mirror=new THREE.Mesh(new THREE.PlaneGeometry(mw,mh),mm); mirror.position.set(cx,my,mz); mirror.rotation.y=Math.PI; scene.add(mirror); MEAL_DYN.push(mirror);
+      const mz=zb-.05; WC.addMirror({x:cx,y:1.7,z:mz,w:.5,h:.7,room:p=>Math.hypot(p.x-cx,p.z-mz)<3.6});
       const fl2=new THREE.PointLight(0xffe8cc,.55,2.2,2); fl2.position.set(cx,1.75,zb-.75); scene.add(fl2);
       const ml=new THREE.SpotLight(0xffe6c8,1.5,2.4,.6,.8,2); ml.position.set(cx,2.7,zb-.6); ml.target.position.set(cx,.85,bz); scene.add(ml,ml.target);
-      WC.mirror={mesh:mirror,rt,cam:mcam,mat:mm,z:mz,clip:[new THREE.Plane(new THREE.Vector3(0,0,-1),mz-.004)]};
       // towels on a pale oak shelf on the corridor wall
       B(.2,.025,.34,oak,cw0+.1,1.18,22.55); for(let i=0;i<5;i++) B(.16,.022,.26,mat(0xf6f3ee,.95),cw0+.1,1.205+i*.024,22.55); }
   }

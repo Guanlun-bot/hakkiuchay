@@ -2,11 +2,14 @@
 // ---- 閩南合院 fill: 東大房、西大房 flank the 正廳 so the 正身 is one full row; 東、西過水間 flank the 南廳 between
 //      the two 進. With them the whole compound is one clean rectangle in plan. Left empty for now, with doors.
 // cut a doorway into one end wall of a cloned range; (wx,wz) is a point on that wall, in world space
-function cutDoor(g,wx,wz,width=1.3,height=2.75){ g.updateMatrixWorld(true); const L=g.worldToLocal(new THREE.Vector3(wx,0,wz)), side=Math.sign(L.x), mats=[];
+// 貓洞：南廳到東過水那面牆腳，w0–w1 是洞寬、h 洞高；x0…z1 是貓找路時當作通的範圍（06-gate-controls-ui.js 的 walkable）
+const CAT_HOLE={w0:10.58,w1:10.86,h:.36,x0:10.6,x1:10.84,z0:4.05,z1:5.32};
+function cutDoor(g,wx,wz,width=1.3,height=2.75,cat=null){ g.updateMatrixWorld(true); const L=g.worldToLocal(new THREE.Vector3(wx,0,wz)), side=Math.sign(L.x), mats=[];
   const gone=[]; g.children.forEach(m=>{ const p=m.geometry&&m.geometry.parameters; if(m.isMesh&&p&&Math.abs(p.depth-8.6)<.01&&Math.abs(p.width-.3)<.01&&Math.abs(m.position.x-side*8.15)<.05) gone.push(m); });
   let brick=null, white=null; for(const m of gone){ if(m.geometry.parameters.height<1) brick=m.material; else white=m.material; g.remove(m); const i=pickables.indexOf(m); if(i>=0) pickables.splice(i,1); }
   brick=brick||mBrick(4,.9); white=white||mWhite(2,1.7); const x=side*8.15, a=L.z-width/2, b=L.z+width/2;
-  for(const [z0,z1] of [[-4.3,a],[b,4.3]]) if(z1-z0>.01){ box(.3,.9,z1-z0,brick,x,.45,(z0+z1)/2,g,BLOCK); box(.3,2.78,z1-z0,white,x,2.29,(z0+z1)/2,g,BLOCK); }
+  const c=cat&&[cat.w0,cat.w1].map(v=>g.worldToLocal(new THREE.Vector3(v,0,wz)).z).sort((p,q)=>p-q);
+  for(const [z0,z1] of [[-4.3,a],[b,4.3]]) if(z1-z0>.01){ if(c&&c[0]>z0&&c[1]<z1){ for(const [p,q] of [[z0,c[0]],[c[1],z1]]) box(.3,.9,q-p,brick,x,.45,(p+q)/2,g,BLOCK); box(.3,.9-cat.h,c[1]-c[0],mBrick(.28,.54),x,(.9+cat.h)/2,(c[0]+c[1])/2,g,BLOCK); for(const v of c) box(.34,cat.h,.022,M.woodDark,x,cat.h/2,v,g); box(.34,.022,c[1]-c[0]+.022,M.woodDark,x,cat.h,(c[0]+c[1])/2,g); } else box(.3,.9,z1-z0,brick,x,.45,(z0+z1)/2,g,BLOCK); box(.3,2.78,z1-z0,white,x,2.29,(z0+z1)/2,g,BLOCK); }
   box(.3,3.68-height,width,white,x,(height+3.68)/2,L.z,g,BLOCK);
   for(const z of [a,b]) box(.36,height,.1,M.woodDark,x,height/2,z,g); box(.36,.1,width+.1,M.woodDark,x,height,L.z,g); box(.34,.16,width,M.woodDark,x,.08,L.z,g); }   // wooden frame and threshold (門檻)
 const SIDE_ROOMS=[];
@@ -41,7 +44,7 @@ const LDRY={door:{x0:27.92,x1:28.92,h:2.4,z:23.75}, yard:{x0:25.2,x1:33.8,z0:26.
     // close the slits where a long range's end wall stops short of the side hall's end wall
     for(const x of [-7.5,7.5,12.1,27.1,31.7]) box(.28,3.92,.2,mBrick(.2,3.92),x,1.96,Z(4.394),scene,BLOCK);
     // doors: 正廳 to 大房, 南廳 to 過水, 過廳 to 前過水 (the 過水 no longer open into the wing rooms: walled up)
-    cutDoor(hallW,-10.87,Z(4.584)); cutDoor(hallE,9.8,Z(4.584)); cutDoor(gateHall,29.4,Z(4.584)); } }
+    cutDoor(hallW,-10.87,Z(4.584)); cutDoor(hallE,9.8,Z(4.584),1.3,2.75,s>0?CAT_HOLE:null); cutDoor(gateHall,29.4,Z(4.584)); } }
 // 前庭 in front of the 第一進, closed by a low brick wall (矮牆) with an opening and two square posts, as in front of a 大厝
 const GATE_LAMP_MATERIAL=new THREE.MeshStandardMaterial({color:0xfff6e6,emissive:0xffd18a,emissiveIntensity:.08,roughness:.24,metalness:0});
 const GATE_LAMP_BASE=new THREE.MeshStandardMaterial({color:0x252724,metalness:.68,roughness:.38});

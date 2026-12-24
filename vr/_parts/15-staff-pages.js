@@ -294,7 +294,7 @@ addEventListener('keydown',e=>{ if(e.repeat||e.target.tagName==='INPUT'||e.targe
   if(k==='f'){ e.preventDefault(); callKid('fu'); } else if(k==='r'){ e.preventDefault(); callKid('lai'); } });
 function teaRun(){ const n=NPC.lai; if(!n.follow) return; n.teaRun=true; say2('lai','lai.teaGo'); n.path=[]; npcGo(n,{x:10.4,z:-2.2},k=>{ npcFace(k,{x:10.4,z:-4.5}); k.act='load'; k.busyUntil=Infinity; setTimeout(()=>{ k.carry=null; k.teaBack=true; k.path=[]; },4000); }); renderKidUI(); }
 // where the followers stand: a step behind, one each side; outside the bath or the toilets; at the pictures, on the front sofa
-const inBath=()=>ME.x>41.85&&ME.x<46.6&&ME.z>15.6&&ME.z<23.6, inWC=()=>ME.x>36.62&&ME.x<41.78&&ME.z>20.9&&ME.z<23.6;
+const inBath=()=>ME.x>41.85&&ME.x<46.6&&ME.z>15.6&&ME.z<23.6, inWC2=()=>ME.x>7.7&&ME.x<10.55&&ME.z>-.3&&ME.z<2.9, inWC=()=>ME.x>36.62&&ME.x<41.78&&ME.z>20.9&&ME.z<23.6||inWC2();
 ZL_ANIM.push(dt=>{ if(!window.__entered) return; const now=Date.now(); const ks=['fu','lai'].map(id=>NPC[id]).filter(n=>n.follow);
   // a lantern for 阿恩 after dark while he is with you
   const L=NPC.lai; if(L.lantern){ const want=!!L.follow&&SKY_DAY<.35; if(L.lantern.visible!==want) L.lantern.visible=want; }
@@ -306,7 +306,7 @@ ZL_ANIM.push(dt=>{ if(!window.__entered) return; const now=Date.now(); const ks=
     if(n.teaRun){ if(n.teaBack&&!n.path.length&&Math.hypot(n.x-ME.x,n.z-ME.z)>1.3){ npcGo(n,{x:ME.x+rx*side*.7,z:ME.z+rz*side*.7},k=>{ k.teaRun=false; k.teaBack=false; k.busyUntil=Infinity; npcFace(k,ME); say2('lai','lai.tea'); }); } else if(n.teaBack&&Math.hypot(n.x-ME.x,n.z-ME.z)<=1.3){ n.teaRun=false; n.teaBack=false; say2('lai','lai.tea'); } return; }
     if(cine){ if(n.sSi<0){ const si=seatsOf('cine').find(j=>j!==ME.seat&&!occupied(j)); if(si!=null) seatAt(n,si,'bedsit',Infinity); } return; }
     if(n.sSi>=0&&!cine){ npcStand(n,SEATS[n.sSi].ap); }
-    let t; if(inBath()) t={x:40.9,z:19.0+i*.6}; else if(inWC()) t={x:38.9+i*.6,z:20.3}; else t={x:ME.x-fx*1.1+rx*side*.45,z:ME.z-fz*1.1+rz*side*.45};
+    let t; if(inBath()) t={x:40.9,z:19.0+i*.6}; else if(inWC2()) t={x:9.4+i*.6,z:3.75}; else if(inWC()) t={x:38.9+i*.6,z:20.3}; else t={x:ME.x-fx*1.1+rx*side*.45,z:ME.z-fz*1.1+rz*side*.45};
     if((inBath()||inWC())&&!n.waitSaid){ n.waitSaid=true; if(i===0) say2(n.id,'kid.wait'); } if(!inBath()&&!inWC()) n.waitSaid=false;
     if(!walkable(t.x,t.z)) t={x:ME.x-fx*.9,z:ME.z-fz*.9};
     const d=Math.hypot(n.x-t.x,n.z-t.z), moved=!n.fT||Math.hypot(n.fT.x-t.x,n.fT.z-t.z)>.7;

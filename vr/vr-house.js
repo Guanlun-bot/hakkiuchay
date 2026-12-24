@@ -50,6 +50,7 @@
 {% include_relative _parts/18j-rooms.js %}
 {% include_relative _parts/18k-staff-rooms.js %}
 {% include_relative _parts/18l-nanting.js %}
+{% include_relative _parts/18la-guoshui.js %}
 {% include_relative _parts/18m-music.js %}
 {% include_relative _parts/18n-kitchen-pro.js %}
 {% include_relative _parts/18n-cats.js %}

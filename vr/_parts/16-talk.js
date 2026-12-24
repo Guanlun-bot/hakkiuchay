@@ -216,7 +216,7 @@ ZL_ANIM.push(dt=>{ dt=dt||.016; const w=performance.now()/1000, k=Math.min(1,dt*
       const busy=sitting(D.si)||(D.still||0)>.6; if(D.ind){ D.busy=busy; } const want=(D.open&&!busy)?-D.side*1.3:0; D.pv.rotation.y+=(want-D.pv.rotation.y)*k; if(D.ind){ const red=D.busy||!D.open; D.ind.color.setHex(red?0xb8322f:0x2f8a4a); D.ind.emissive.setHex(red?0x8a1a14:0x1a6a30); } }
     for(const S3 of WC.slides){ const want=S3.z0+.88*S3.open; S3.g.position.z+=(want-S3.g.position.z)*k; }
     // the mirror reflects only while you stand near it: the scene drawn again from the far side of the glass
-    const Mi=WC.mirror; if(Mi&&VIEW.mode==='walk'&&Math.hypot(ME.x-39.2,ME.z-Mi.z)<3.6){ Mi.t=(Mi.t||0)+dt; if(Mi.t>.05){ Mi.t=0;
+    for(const Mi of WC.mirrors) if(VIEW.mode==='walk'&&Mi.room(ME)){ Mi.t=(Mi.t||0)+dt; if(Mi.t>.05){ Mi.t=0;
       camera.updateMatrixWorld(); const P=new THREE.Vector3().setFromMatrixPosition(camera.matrixWorld), Dv=new THREE.Vector3(0,0,-1).transformDirection(camera.matrixWorld), U=new THREE.Vector3(0,1,0).transformDirection(camera.matrixWorld);
       P.z=2*Mi.z-P.z; Dv.z=-Dv.z; U.z=-U.z; const c=Mi.cam; c.fov=60; c.aspect=1; c.near=.05; c.far=40; c.position.copy(P); c.up.copy(U); c.lookAt(P.clone().add(Dv)); c.updateProjectionMatrix(); c.updateMatrixWorld();
       Mi.mat.uniforms.tm.value.set(.5,0,0,.5, 0,.5,0,.5, 0,0,.5,.5, 0,0,0,1).multiply(c.projectionMatrix).multiply(c.matrixWorldInverse);
@@ -224,7 +224,7 @@ ZL_ANIM.push(dt=>{ dt=dt||.016; const w=performance.now()/1000, k=Math.min(1,dt*
       const clip=renderer.clippingPlanes, prev=renderer.getRenderTarget(); Mi.mesh.visible=false; renderer.clippingPlanes=Mi.clip; renderer.setRenderTarget(Mi.rt); renderer.render(scene,c); renderer.setRenderTarget(prev); renderer.clippingPlanes=clip; Mi.mesh.visible=true;
       if(av&&!avVis) av.g.visible=false; } }
     for(const S2 of WC.seats){ const up=S2.open||sitting(S2.si); S2.lid.rotation.x+=((up?1.45:0)-S2.lid.rotation.x)*k; S2.led.emissiveIntensity=up?1.2:0; }
-    const sp=WC.spout; if(sp.st){ sp.st.visible=sp.on; sp.rip.forEach((r,i)=>{ const ph=(w*.8+i/3)%1; r.scale.setScalar(1+ph*4); r.material.opacity=sp.on?(1-ph)*.6:0; }); }
+    for(const sp of WC.spouts){ sp.st.visible=sp.on; sp.rip.forEach((r,i)=>{ const ph=(w*.8+i/3)%1; r.scale.setScalar(1+ph*4); r.material.opacity=sp.on?(1-ph)*.6:0; }); }
     for(const P of smk){ const ph=(w*.25+P.ph)%1; P.s.position.set(P.I.x+Math.sin(w*1.3+P.ph*6)*.02*ph,P.I.y+ph*.45,P.I.z+Math.cos(w+P.ph*5)*.02*ph); P.s.material.opacity=(1-ph)*.25*Math.min(1,ph*4); P.s.scale.setScalar(.03+ph*.12); } }); }
 window.__kitchenAct=u=>{ if(u.type==='kgas'){ const G=KGAS[u.i||0]; G.on=!G.on; toast(NT('act.gas',G.on?0:1)); return true; }
   if(u.type==='ktap'){ const t=KTAP.taps[u.i||0]; t.on=!t.on; toast(NT('act.tap',t.on?0:1)); return true; }
@@ -240,7 +240,7 @@ window.__kitchenAct=u=>{ if(u.type==='kgas'){ const G=KGAS[u.i||0]; G.on=!G.on; 
   if(u.type==='bathsdoor'){ const D=BATH.sdoor; if(Object.values(NPC).some(n=>n.inSauna)){ toast(NT('sauna.busy')); return true; } if(D.locked){ toast(NT('sauna.lock',0)); return true; } D.open=!D.open; toast(NT('act.sdoor',D.open?0:1)); return true; }
   if(u.type==='bathlatch'){ const D=BATH.sdoor, Sa=BATH.sauna, meIn=ME.x>Sa.x0&&ME.x<Sa.x1&&ME.z>Sa.z0&&ME.z<Sa.z1; if(!meIn){ toast(NT('sauna.lock',1)); return true; } D.locked=!D.locked; if(D.locked) D.open=false; toast(NT('sauna.bolt',D.locked?0:1)); return true; }
   if(u.type==='wcuri'){ goTo(u.x,23.6-.62,{faceTo:{x:u.x,z:24},after:()=>setTimeout(()=>toast(NT('act.urinal')),3500)}); return true; }
-  if(u.type==='wcspout'){ WC.spout.on=!WC.spout.on; toast(NT('act.spout',WC.spout.on?0:1)); return true; } return false; };
+  if(u.type==='wcspout'){ const sp=WC.spouts[u.i||0]; sp.on=!sp.on; toast(NT('act.spout',sp.on?0:1)); return true; } return false; };
 // the calendar page for today in Taipei: 民國 year and 干支, the lunar month and day, the big date, the weekday
 function calPage(){ const C=DINE.cal; if(!C) return; const T=taipeiNow(); if(C.day===T.day) return; C.day=T.day;
   const [Y,Mo,D]=T.day.split('-').map(Number), g=C.c.getContext('2d'), W=300, H=420, _sc=C.c.width/300; g.setTransform(_sc,0,0,_sc,0,0); const wk='日一二三四五六'[T.dow%7], mon=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'][Mo-1];

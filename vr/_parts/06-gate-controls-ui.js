@@ -291,7 +291,7 @@ function groundCode(x,z){ const S=GROUND, posts=PATH_POSTS?PATH_POSTS.length:0;
   let G=S.maps.get(key); if(!G) S.maps.set(key,G=new Int8Array(S.nx*S.nz).fill(-1));
   const at=(a,b)=>{ const q=b*S.nx+a; let c=G[q]; if(c<0) c=G[q]=groundAt(S.x0+a*S.h,S.z0+b*S.h); return c; };
   const c=at(i,j); return at(i+1,j)===c&&at(i,j+1)===c&&at(i+1,j+1)===c?c:groundAt(x,z); }
-function walkable(x,z){ const c=groundCode(x,z); if(c!==1) return c===2;
+function walkable(x,z){ if(CAT_WAY&&x>CAT_HOLE.x0&&x<CAT_HOLE.x1&&z>CAT_HOLE.z0&&z<CAT_HOLE.z1) return true; const c=groundCode(x,z); if(c!==1) return c===2;
   for(const o of GROUND.moving) if(x>o.x0-0.22&&x<o.x1+0.22&&z>o.z0-0.22&&z<o.z1+0.22) return false;
   if(!NPC_WALK) for(const b of DOOR_BLOCKS){ const d=DOORS[b.key]; if(d&&!d.open&&x>b.x0-.12&&x<b.x1+.12&&z>b.z0-.12&&z<b.z1+.12) return false; }
   return !(MY_WAY&&bodyIn(x,z)||CAT_WAY&&catIn(x,z)); }

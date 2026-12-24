@@ -229,7 +229,12 @@ const TASKS={
   點燈:{spots:[P(39.2,13.9),P(20,13.9),P(0,5.6),P(-3,19.9)],act:'blind',dur:9000} };
 // the old six keep their own rounds, with a few windows of other work (back office plan.<id>: "08:30-08:50 送信、…")
 const OPLAN={}; for(const id of ['yu','xu','chun','shui','huo','cai']){ OPLAN[id]=String(NT('plan.'+id)).split(/[、,，;；\n]+/).map(x=>{ const m=/(\d{1,2})[:：](\d{2})\s*[-–~～至]\s*(\d{1,2})[:：](\d{2})\s*(.+)/.exec(x.trim()); return m?{a:+m[1]*60+ +m[2],b:+m[3]*60+ +m[4],k:m[5].trim()}:null; }).filter(Boolean); }
-window.__oplan=(n,m)=>{ const L=OPLAN[n.id]; if(!L) return false; const e=L.find(e=>m>=e.a&&m<e.b&&!(TASKS[e.k]&&TASKS[e.k].when&&!TASKS[e.k].when())); if(e){ if(mealState().phase==='eat') return false; return runTask(n,e.k,m); } if(n.task&&TASKS[n.task]&&!n.errand){ leaveSpot(n); n.task=null; } return false; };
+// what is really done at this minute: rain, a guest in the room, free time (18q-chores.js)
+const taskKey=(n,k,m)=>window.__taskKey?window.__taskKey(n,k,m):k;
+window.__oplan=(n,m)=>{ const L=OPLAN[n.id]; if(!L) return false; const e=L.find(e=>m>=e.a&&m<e.b&&!(TASKS[e.k]&&TASKS[e.k].when&&!TASKS[e.k].when())), k=e&&taskKey(n,e.k,m);
+  if(e&&!(TASKS[k]&&TASKS[k].base)){ if(mealState().phase==='eat') return false; if(n.seated&&typeof mealStand==='function') mealStand(n); if(window.__cutIn&&window.__cutIn(n,k)) return true; return runTask(n,k,m); }
+  if(e&&window.__cutIn&&mealState().phase!=='eat'&&window.__cutIn(n,k)) return true;   // a base job: they do as they always do (npcPlan)
+  if(n.task&&TASKS[n.task]&&!n.errand){ leaveSpot(n); n.task=null; } return false; };
 const DINE_SEAT2={fu:6,lai:7,he:22,li:17};
 function seatAt(n,si,pose,until,then){ n.sSi=si; const s=SEATS[si]; npcGo(n,s.ap,m=>{ npcPlace(m,{x:s.x,z:s.z},s.yaw); m.pose=pose; m.act='staff'; m.busyUntil=until; if(then) then(m); }); }
 // at a task where they stand quietly (TASKS › still): nobody stops off with them, and people passing get a turn of the head, not of the feet
@@ -238,7 +243,8 @@ function leaveSpot(n){ if(n.away){ n.away=false; if(n.g) n.g.visible=true; }
   if(n.lie||n.pose||n.atBed){ const p=n.sSi>=0?SEATS[n.sSi].ap:n.atBed||n.lie?bedAp(bedOf(n)):null; npcStand(n,p); }   // sitting or lying: stand up beside it
   else if(n.sSi>=0) n.sSi=-1; }   // only on the way to a seat: give the booking up where they are, no jump
 function runTask(n,key,m){ const T=TASKS[key]||TASKS.休息, now=Date.now(); if(n.task!==key){ leaveSpot(n); if(n.away){ n.away=false; n.g.visible=true; n.carry=null; } n.task=key; n.ti=0; }
-  if(T.run) return T.run(n,m);   // looks after itself: 18p-yard.js
+  if(T.run) return T.run(n,m);   // looks after itself: 18p-yard.js, the carrying in 18q-chores.js
+  if(T.pre&&T.pre(n)) return true;   // something to do first, once a day
   if(T.bath){ if(n.away){ n.busyUntil=now+30000; return true; } n.carry='basin'; npcGo(n,P(43.2,18.2),k=>{ k.carry=null; k.away=true; k.g.visible=false; k.act='away'; k.busyUntil=Date.now()+30000; }); return true; }
   if(T.out){ if(n.away){ n.busyUntil=now+30000; return true; } leaveSpot(n); npcGo(n,T.out,k=>{ k.away=true; k.g.visible=false; k.act='away'; k.busyUntil=Date.now()+30000; }); return true; }
   if(T.tea){ const mine=n.sSi>=0&&SEATS[n.sSi]&&SEATS[n.sSi].kind==='kissa'; if(mine&&n.pose==='tea'){ n.busyUntil=now+30000; return true; }
@@ -258,9 +264,9 @@ function runTask(n,key,m){ const T=TASKS[key]||TASKS.休息, now=Date.now(); if(
   if(T.errand) return errand(n);
   // standing quietly at one spot: already there, so stay, no setting off again every minute
   if(T.still&&n.act===T.act&&n.goal&&Math.hypot(n.x-n.goal.x,n.z-n.goal.z)<.1){ if(T.face) npcFace(n,T.face); n.busyUntil=now+T.dur; return true; }
-  leaveSpot(n); let si=0; if(!T.by){ const L=T.spots.length; si=Math.floor(Math.random()*L); if(L>1&&si===n.lastSi) si=(si+1+Math.floor(Math.random()*(L-1)))%L; n.lastSi=si; }   // a different spot each time, in no fixed order
-  const sp=T.by?T.by[n.id]:T.spots[si], p=typeof sp==='function'?sp():sp;
-  npcGo(n,p,k=>{ if(T.face) npcFace(k,typeof T.face==='function'?T.face():T.face); k.act=T.act; k.busyUntil=Date.now()+T.dur*(.8+Math.random()*.4); if(T.hum&&near(k,8)&&Math.random()<.5) npcSay(k.id,NT('he.hum')); });
+  leaveSpot(n); const SP=typeof T.spots==='function'?T.spots():T.spots; let si=0; if(!T.by){ const L=SP.length; if(!L){ n.act='idle'; n.busyUntil=now+15000; return true; } si=Math.floor(Math.random()*L); if(L>1&&si===n.lastSi) si=(si+1+Math.floor(Math.random()*(L-1)))%L; n.lastSi=si; }   // a different spot each time, in no fixed order
+  const sp=T.by?T.by[n.id]:SP[si], p=typeof sp==='function'?sp():sp;
+  npcGo(n,p,k=>{ const f=p.f||(typeof T.face==='function'?T.face():T.face); if(f) npcFace(k,f); k.fp=f||null; k.wh=p.h||T.h||null; k.act=window.__workAct?window.__workAct(k,p.act||T.act):T.act; k.busyUntil=Date.now()+T.dur*(.8+Math.random()*.4); if(T.hum&&near(k,8)&&Math.random()<.5) npcSay(k.id,NT('he.hum')); });
   return true; }
 // 許總管 sends 阿恩 (or 阿睿) off with something: to him, then to the gate, the store or the kitchen, and back to work
 function errand(n){ const xu=NPC.xu, to=[NP.gate,NP.store,NP.kitchenIn,NP.tea][Math.floor(Math.random()*4)];
@@ -271,7 +277,7 @@ window.__dayPlan=(n,m)=>{ const M=mealState(); if(M.phase==='eat'){ leaveSpot(n)
   if(n.seated&&typeof mealStand==='function') mealStand(n);
   let key=planNow(n.id,m); if(key==='早課'&&n.id==='he'&&!heZK()) key='掃地';
   if(n.id==='he'&&(M.phase==='cook'||M.phase==='serve')&&(M.k==='l'||M.k==='d')&&isViet(menuOf(M.dow,M.k))) key='越南菜';
-  return runTask(n,key,m); };
+  return runTask(n,taskKey(n,key,m),m); };
 // 阿玲 comes to 早課 some days (about every other day, the same all day for everyone)
 function heZK(){ const d=taipeiNow().day; let h=7; for(const c of d) h=(h*31+c.charCodeAt(0))%1000; return h%2===0; }
 window.__kidPlan=(n,m)=>{ if(kidAsleep(m)){ if(n.task!=='sleep'){ leaveSpot(n); n.task='sleep'; } if(!n.lie){ const late=minsSince(m,KIDS.sleep)>20&&m>KIDS.sleep-1||m<KIDS.wake; goLie(n,late||Math.hypot(ME.x-n.x,ME.z-n.z)>30); } else { n.act='lie'; n.busyUntil=Date.now()+30000; } return true; }

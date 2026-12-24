@@ -482,9 +482,12 @@ function caiVia(n,pts,then){ if(!pts.length) return then(n); npcGo(n,pts[0],m=>c
 function caiRound(n){ const C=CAI;
   npcGo(n,C.dock,m=>{ npcFace(m,{x:m.x+5,z:m.z}); m.act='draw'; m.busyUntil=Date.now()+6000; m.next=()=>{ m.carry='water';
     caiVia(m,[C.road,C.tree],k=>{ k.carry=null; npcFace(k,C.stump); k.act='chop'; k.busyUntil=Date.now()+22000; k.next=()=>{ k.carry='both';
-      caiVia(k,[C.road],j=>npcGo(j,NP.woodDrop,i=>{ npcFace(i,{x:i.x,z:-4.5}); i.carry=null; i.act='unload'; i.busyUntil=Date.now()+2500;
-        if(NS.cake.st===0){ if(near(i,9)){ npcSay('cai',npcLine('cai.wood')); npcSay('huo',npcLine('huo.wood')); } cakeSet(1); NPC.huo.busyUntil=0; setTimeout(()=>{ if(NS.cake.st===1) cakeSet(2); },8000); }
-        else if(near(i,9)) npcSay('cai',npcLine('cai.water')); })); }; }); }; }); }
+      caiVia(k,[C.road],caiDrop); }; }); }; }); }
+function caiDrop(n){ npcGo(n,NP.woodDrop,i=>{ npcFace(i,{x:i.x,z:-4.5}); i.carry=null; i.act='unload'; i.busyUntil=Date.now()+2500;
+  if(NS.cake.st===0){ if(near(i,9)){ npcSay('cai',npcLine('cai.wood')); npcSay('huo',npcLine('huo.wood')); } cakeSet(1); NPC.huo.busyUntil=0; setTimeout(()=>{ if(NS.cake.st===1) cakeSet(2); },8000); }
+  else if(near(i,9)) npcSay('cai',npcLine('cai.water')); }); }
+// only the split wood waiting by the stump: when the stove runs out in the middle of his other work (18q-chores.js)
+function caiWood(n){ npcGo(n,CAI.tree,m=>{ npcFace(m,CAI.stump); m.act='load'; m.busyUntil=Date.now()+3000; m.next=()=>{ m.carry='wood'; caiDrop(m); }; }); }
 function caiTea(n){ npcGo(n,{x:NP.stool.x-.3,z:NP.stool.z-.2},m=>{ if(near(m,8)) npcSay('cai',npcLine('cai.tea')); teaSet('carrying'); m.carry='tea'; npcGo(m,NP.store,k=>{ k.carry=null; teaSet('stored'); k.act='unload'; k.busyUntil=Date.now()+2000; }); }); }
 function chunFetch(n){ npcGo(n,{x:NP.stove.x+.6,z:-2.6},m=>{ npcFace(m,{x:m.x,z:-4}); if(near(m,9)) npcSay('huo',npcLine('huo.handoff'));
   cakeSet(4); m.carry='cake'; NPC.huo.busyUntil=0;
@@ -702,6 +705,7 @@ function tickNPC1(dt){ const now=performance.now(), nowMs=Date.now();
     if(n.seated&&talking){ P.F.position.y=-.33; P.legs[0].rotation.x=P.legs[1].rotation.x=1.5; aL=.55; eL=1.0; aR=.5; eR=1.1; }
     if(n.id==='huo'&&!moving&&!talking&&window.__cookPose){ const o={lean,turn,headX,y:0}; if(window.__cookPose(n,o)){ lean=o.lean; turn=o.turn; headX=o.headX; P.F.position.y+=o.y; } }
     if((n.id==='huo'||n.id==='cai')&&!moving&&!talking&&window.__yardPose){ const o={lean,turn,headX,y:0}; if(window.__yardPose(n,o)){ lean=o.lean; turn=o.turn; headX=o.headX; P.F.position.y+=o.y; } }
+    if(!moving&&!talking&&!posed&&window.__chorePose){ const o={lean,turn,headX,y:0}; if(window.__chorePose(n,o)){ lean=o.lean; turn=o.turn; headX=o.headX; P.F.position.y+=o.y; } }   // 18q-chores.js
     // small things people do when there is nothing in their hands: look round, stretch (one arm up, never both), put their hands behind their back
     if(!moving&&!talking&&n.act==='idle'&&!posed&&!n.scene&&!n.dp){ const o=n.ioff??(n.ioff=Math.random()*54), k=Math.floor((w+o)/9)%6, f=((w+o)%9)/9;
       if(k===1){ headY=Math.sin(f*Math.PI*2)*.6; turn=headY*.3; }

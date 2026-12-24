@@ -431,9 +431,11 @@
     window.__koiAct=(u,hit)=>{ const p=hit&&hit.point;
       if(u&&u.fish!=null){ const k=VRT['vgkoi'+(u.fish+1)]; const f=fish[u.fish]; f.pause=1.5; toast(k?(k.title+'：'+k.body):'錦鯉',5000); return; }
       if(!p) return; if(Math.hypot(ME.x-p.x,ME.z-p.z)>4){ toast((VRT.vgfeedfar&&VRT.vgfeedfar.body)||'走近池邊才撒得到。'); return; }
-      const [fx,fz]=clampW(p.x,p.z); FEED.until=performance.now()+30000;
-      for(let i=0;i<12;i++){ const [x,z]=clampW(fx+(rnd()-.5)*.4,fz+(rnd()-.5)*.4); const m=new THREE.Mesh(new THREE.SphereGeometry(.009,5,3),pelM); m.position.set(x,P.wy+.004,z); scene.add(m); FEED.pellets.push({m,vx:0,vz:0}); ripple(x,z,.04,.35,.8); }
+      window.__koiFeed(p.x,p.z);
       toast((VRT.vgfeed&&VRT.vgfeed.body)||'撒了一把飼料，錦鯉都游過來了。',3000); };
+    // a handful on the water: from the guest, or from 來哥 and 阿恩 (18q-chores.js)
+    window.__koiFeed=(x0,z0)=>{ const [fx,fz]=clampW(x0,z0); FEED.until=performance.now()+30000; if(FEED.pellets.length>40) return;
+      for(let i=0;i<12;i++){ const [x,z]=clampW(fx+(rnd()-.5)*.4,fz+(rnd()-.5)*.4); const m=new THREE.Mesh(new THREE.SphereGeometry(.009,5,3),pelM); m.position.set(x,P.wy+.004,z); scene.add(m); FEED.pellets.push({m,vx:0,vz:0}); ripple(x,z,.04,.35,.8); } };
     ACTION_TYPES.add('koi');
 
     // the waterfall is silent (the owner's choice, 2026-12-23)

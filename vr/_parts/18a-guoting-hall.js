@@ -13,8 +13,8 @@
        square to the fire, a velvet wingback reading chair in the corner with its lamp, a round table.
      東北: two vitrines and a long-case clock (a swinging pendulum, ticking, striking the hours: 18b) on the end wall, the
        poker table with four chairs (playable: 18c-guoting-poker.js) under a green lamp.
-     東南: the camelback sofa on the end wall facing the room, two carved-frame armchairs, the coffee table, the gramophone
-       (GRAMO, 18-snacks-gramophone.js) in the corner by the sofa, a newspaper rack. By the door from court 1: a 觀音棕竹,
+     東南: the camelback sofa on the end wall facing the room, two carved-frame armchairs, the coffee table,
+       a newspaper rack. By the door from court 1: a 觀音棕竹,
        a coat stand with a Panama hat.
    The red brick floor with a round carpet of majolica tiles (花磚) under the chandelier (antique bronze, six frosted tulip
    shades and a bowl); all the lamps are frosted glass, no stained glass; bronze wall lights in pairs; a dark wainscot all

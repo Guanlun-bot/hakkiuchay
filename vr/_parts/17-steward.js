@@ -12,14 +12,14 @@ const PLACES=[
   // id, group, where, {door: room rect for guests, boss: master only, notour}
   ['gate',1,P(50.2,9.8)],['well',1,P(44,6.6)],['dine',1,P(39.2,-.6)],['kit',1,P(44,1.2)],['bath',1,P(43.2,18.2)],['wc',1,P(39,21.6)],
   ['r22',1,P(35.35,-1.35),{door:[31.56,36.62,-4.3,4.3],notour:1}],['r26',1,P(35.35,20.95),{door:[31.56,36.62,15.3,23.9],notour:1}],
-  ['gt',2,P(29.4,9.8)],['gramo',2,P(32.3,7.15)],['kids',2,P(29.4,-.6),{door:[27.24,31.56,-4.3,4.49],notour:1}],
+  ['gt',2,P(29.4,9.8)],['kids',2,P(29.4,-.6),{door:[27.24,31.56,-4.3,4.49],notour:1}],
   ['court2',3,P(20.4,9.8)],['garden',3,P(18.8,11.4)],['rl',3,P(19.6,0),{notour:1}],['rg',3,P(14.6,-.7),{notour:1}],['rp',3,P(24.6,-.5),{notour:1}],['cls',3,P(23,19.6)],['cine',3,P(14.56,20.5)],['nt',3,P(9.8,9.8)],['prep',3,P(9.8,-.6)],['store',3,P(10.4,20.4),{notour:1}],
   ['court3',4,P(.4,9.8)],['lib',4,P(0,0)],['mid3',4,P(0,19.6)],['tea',4,P(-5,19.6)],['wa',4,P(5,19.6)],
   ['zt',4,P(-10.6,9.8)],['dfE',4,P(-11,2.3),{boss:1,notour:1}],['dfB',4,P(-11.4,-.9),{boss:1,notour:1}],['dfW',4,P(-11,19.6),{boss:1,notour:1}],
   ['road',5,P(67,3.8),{notour:1}],['dock',5,P(108,3.8),{notour:1}],
 ].map(([id,g,p,o])=>Object.assign({id,g,x:p.x,z:p.z},o||{}));
 const PL=Object.fromEntries(PLACES.map(p=>[p.id,p]));
-const TOUR=['gate','well','dine','kit','bath','gt','gramo','court2','garden','cls','cine','nt','prep','court3','zt','lib','mid3','tea','wa'];
+const TOUR=['gate','well','dine','kit','bath','gt','court2','garden','cls','cine','nt','prep','court3','zt','lib','mid3','tea','wa'];
 const plName=id=>HT2('pl.'+id,0)||id, plIntro=id=>HT2('pl.'+id,1);
 // a walkable point near a place
 function plSpot(p){ for(let r=0;r<3;r+=.2) for(let a=0;a<Math.PI*2;a+=Math.PI/8){ const x=p.x+Math.cos(a)*r, z=p.z+Math.sin(a)*r; if(walkable(x,z)) return {x,z}; } return {x:p.x,z:p.z}; }
@@ -33,12 +33,12 @@ function tourStart(){ closePanel(); npcSay('xu',HF('h.tour.start')); setTimeout(
 function tourNext(n){ const T=n.lead&&n.lead.tour; if(!T) return; T.i++; n.lead=null; if(T.i>=TOUR.length){ npcSay('xu',HF('h.tour.end')); n.act='idle'; n.busyUntil=Date.now()+8000; return; } leadTo(TOUR[T.i],T); }
 
 /* ---- the shared part: one state, versioned, handed to whoever comes in ---- */
-const HOUSE={v:0,id:'',show:null,sched:{sl:0,slU:0,wk:0,wkU:0},movr:{},gather:null,orders:[],gmeal:null,gramo:null,kfire:0,kq:[],poker:null,inc:0,incK:0,gx:0,chant:null,zlamp:null,lset:null,mural:1,mus:null};
+const HOUSE={v:0,id:'',show:null,sched:{sl:0,slU:0,wk:0,wkU:0},movr:{},gather:null,orders:[],gmeal:null,kfire:0,kq:[],poker:null,inc:0,incK:0,gx:0,chant:null,zlamp:null,lset:null,mural:1,mus:null};
 const DAY0={wake:DAY.wake,sleep:DAY.sleep};
 const hSend=(d,to)=>{ try{ return !!(NET.bcast&&NET.bcast(Object.assign({k:'house'},d),to)); }catch{ return false; } };
-const hPack=()=>({o:'st',v:HOUSE.v,id:HOUSE.id,show:HOUSE.show,sched:HOUSE.sched,movr:HOUSE.movr,gather:HOUSE.gather,orders:HOUSE.orders,gmeal:HOUSE.gmeal,gramo:HOUSE.gramo,kfire:HOUSE.kfire,kq:HOUSE.kq,poker:HOUSE.poker,inc:HOUSE.inc,incK:HOUSE.incK,gx:HOUSE.gx,chant:HOUSE.chant,zlamp:HOUSE.zlamp,lset:HOUSE.lset,mural:HOUSE.mural,mus:HOUSE.mus});
+const hPack=()=>({o:'st',v:HOUSE.v,id:HOUSE.id,show:HOUSE.show,sched:HOUSE.sched,movr:HOUSE.movr,gather:HOUSE.gather,orders:HOUSE.orders,gmeal:HOUSE.gmeal,kfire:HOUSE.kfire,kq:HOUSE.kq,poker:HOUSE.poker,inc:HOUSE.inc,incK:HOUSE.incK,gx:HOUSE.gx,chant:HOUSE.chant,zlamp:HOUSE.zlamp,lset:HOUSE.lset,mural:HOUSE.mural,mus:HOUSE.mus});
 function hTake(d){ const prevG=HOUSE.gather&&HOUSE.gather.t0, prevS=HOUSE.show&&HOUSE.show.at;
-  Object.assign(HOUSE,{v:d.v|0,id:d.id||'',show:d.show||null,sched:Object.assign({sl:0,slU:0,wk:0,wkU:0},d.sched||{}),movr:d.movr||{},gather:d.gather||null,orders:Array.isArray(d.orders)?d.orders.slice(0,8):[],gmeal:d.gmeal||null,gramo:d.gramo||null,kfire:+d.kfire||0,kq:Array.isArray(d.kq)?d.kq.slice(0,6):[],poker:d.poker&&Array.isArray(d.poker.seats)&&d.poker.seats.length===4?d.poker:null,inc:+d.inc||0,incK:+d.incK||0,gx:+d.gx||0,chant:d.chant&&typeof d.chant==='object'?d.chant:null,zlamp:d.zlamp&&typeof d.zlamp==='object'?d.zlamp:null,lset:d.lset&&typeof d.lset==='object'?d.lset:null,mus:d.mus&&typeof d.mus==='object'&&+d.mus.t0?d.mus:null});
+  Object.assign(HOUSE,{v:d.v|0,id:d.id||'',show:d.show||null,sched:Object.assign({sl:0,slU:0,wk:0,wkU:0},d.sched||{}),movr:d.movr||{},gather:d.gather||null,orders:Array.isArray(d.orders)?d.orders.slice(0,8):[],gmeal:d.gmeal||null,kfire:+d.kfire||0,kq:Array.isArray(d.kq)?d.kq.slice(0,6):[],poker:d.poker&&Array.isArray(d.poker.seats)&&d.poker.seats.length===4?d.poker:null,inc:+d.inc||0,incK:+d.incK||0,gx:+d.gx||0,chant:d.chant&&typeof d.chant==='object'?d.chant:null,zlamp:d.zlamp&&typeof d.zlamp==='object'?d.zlamp:null,lset:d.lset&&typeof d.lset==='object'?d.lset:null,mus:d.mus&&typeof d.mus==='object'&&+d.mus.t0?d.mus:null});
   HOUSE.mural=d.mural===0?0:1;                                                         // 正廳 wall drawings: on unless someone turned them off
   if(window.__lsetTake) window.__lsetTake(HOUSE.lset);
   hApplySched(); if((HOUSE.gather&&HOUSE.gather.t0)!==prevG){ HOUSE.gather?gatherRun(HOUSE.gather):gatherEnd(); } if((HOUSE.show&&HOUSE.show.at)!==prevS&&!HOUSE.show) showEnd(); if(bIsOpen()&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#bpane'))) bRender(); }

@@ -33,7 +33,7 @@ GitHub Desktop 上方先按 **Fetch origin**（拿最新版），再按 **Curren
 | 電影院 | `14-cinema.js` |
 | 對話 | `16-talk.js` |
 | 許總管面板 | `17-steward.js` |
-| 茶點、留聲機 | `18-snacks-gramophone.js` |
+| 茶點、客飯 | `18-snacks-gramophone.js` |
 | 宅外稻田、山、河、船 | `19-land.js` |
 | 竹簾 | `20-blinds.js` |
 

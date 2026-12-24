@@ -6,7 +6,7 @@
    鋼琴: 小穎 plays at the hours in piano.times (甲 = from-to, several with 、; 乙 = every how many days), or when the steward asks her
    (list: piano). Whoever has nothing better to do comes and listens; meals come first.
    If a meal (not the late one) is on, or begins within music.near minutes of the end of the playing, the five stay for it: they wait on
-   the stage, eat at the outer table (EATAT) and then go home; if the master has not yet been asked, they come back and ask.
+   the stage, eat at the small table (EATAT) and then go home; if the master has not yet been asked, they come back and ask.
    What is going on is HOUSE.mus = {k:'nan'|'pno'|'off', t0, end, q}; the hours of 小穎 follow the clock, so every visitor sees the
    same. A list without sound files is played in silence for music.len minutes (甲 = 南管, 乙 = 鋼琴).
    To see it at once, in a TEST- room: &nanguan=1 or &piano=1. */
@@ -53,11 +53,11 @@
   const via=(n,pts,then)=>npcGo(n,pts[0],m=>pts.length>1?via(m,pts.slice(1),then):then(m));
   const say=(n,key)=>{ if(near(n,14)) sayK(n.id,key); };
   TR.forEach((n,i)=>{ n.i=i; hide(n); });
-  // at table: the outer one, next to each other; if visitors sit there, any other free place but the master's
-  const EATAT=[12,13,14,15,16,20,23,3,4,5,8,11], plate=()=>{ const T=new Set(Object.values(DINE_SEAT)); return EATAT.map(i=>DINE.seats[i].si).find(si=>!T.has(si)&&ME.seat!==si&&!occupied(si)); };
+  // at table: the small one, brought out for them, next to each other; if visitors sit there, the free place at the big one
+  const EATAT=[12,13,14,15,16,17,18,19,3], plate=()=>{ const T=new Set(Object.values(DINE_SEAT)); return EATAT.map(i=>DINE.seats[i].si).find(si=>!T.has(si)&&ME.seat!==si&&!occupied(si)); };
   function dines(n,ph){ const M=mealState(), eat=M.phase==='eat'&&M.k!=='n';
     if(DINE_SEAT[n.id]!=null){ if(eat) return window.__mealPlan(n); if(n.seated) mealStand(n); delete DINE_SEAT[n.id]; return false; }
-    if(!eat||n.away||n.pose!=='nanguan'||(ph!=='ready'&&ph!=='stay')||n.meal===M.id||M.endMs-Date.now()<SHORT||M.r*60<(4-n.i)*1.7) return false;
+    if(!eat||!DINE.out||n.away||n.pose!=='nanguan'||(ph!=='ready'&&ph!=='stay')||n.meal===M.id||M.endMs-Date.now()<SHORT||M.r*60<(4-n.i)*1.7) return false;
     const si=plate(); if(si==null) return false; n.pose=null; npcPlace(n,DECK[n.troupe]); DINE_SEAT[n.id]=si; return window.__mealPlan(n); }
   function troupe(n){ const now=Date.now(), nan=S&&S.k==='nan', ph=nan?S.ph:'off';
     if(dines(n,ph)) return;

@@ -1,49 +1,62 @@
 // {% raw %}
 /* ================= 第三進院子的菩提樹 =================
-   西南角花台裡的老菩提樹（Ficus religiosa）：灰褐的樹幹有一道道稜，根往外張；離地兩公尺多分岔，樹冠伸過院子、高過屋簷；
-   心形的葉子拖著長長的尾尖，垂在細長的葉柄上，有一點風就抖。
-   做法：樹冠分成高低遠近不同的幾層（TIER，改樹形就改這裡），先有枝伸到每一層，再撒下枝梢，每一個接到最近的枝上，枝的粗細由它撐著多少枝梢決定。整棵樹只有兩個網格（木頭、葉子）
-   加一片地上的影子。樹幹不動，分岔以上掛在 crown 這個支點上，由 02 的 treeStep 隨風擺。 */
+   西南角花台裡的老菩提樹（Ficus religiosa）：樹幹像好幾股合抱長成一根，根往外張；離地兩公尺散成五根大枝，彎彎地往上往外伸，越分越細；
+   樹冠是大小不一、互相交疊的幾團，伸過院子、高過屋簷；心形的葉子拖著長長的尾尖，有一點風就抖。
+   做法：LOBE 是樹冠要佔的地方（改樹形就改這裡），LIMB 是五根大枝。枝子自己往 LOBE 裡的空處長，長到就分岔，粗細由它撐著多少枝梢決定；
+   葉子只長在細枝上，亮暗看它上面還壓著多少葉子。整棵樹只有兩個網格（木頭、葉子）加樹幹和一片地上的影子。
+   樹幹不動，分岔以上掛在 crown 這個支點上，由 02 的 treeStep 隨風擺。 */
 {
   const tree=new THREE.Group(); BODHI=tree; tree.position.set(TREE.x,.02,TREE.z); scene.add(tree);
-  const R=rnd(73), V=(x,y,z)=>new THREE.Vector3(x,y,z), FORK=V(-.12,2.25,-.1);
-  // the crown is not one ball but tiers: flattish clouds of leaves at different heights and reaches, with sky and bare limbs between them. [x,y,z, radius across, half its height]
-  const TIER=[[-3.0,3.95,-.8,1.2,.5],[-.4,4.4,-3.3,1.2,.55],[-3.8,5.55,-2.8,1.1,.5],[-.9,5.6,1.4,1.15,.55],[1.8,5.6,-1.1,1.2,.55],[-1.5,6.2,-2.1,1.15,.6],[.9,7.0,-2.6,.85,.45],[-2.8,7.1,.2,1.15,.6],[.7,7.5,.5,1.05,.55],[-1.9,8.2,-1.7,.85,.5],[-.5,8.75,-.5,1.0,.6]].map(([x,y,z,r,h])=>({c:V(x,y,z),r,h}));
+  const R=rnd(73), V=(x,y,z)=>new THREE.Vector3(x,y,z), FORK=V(0,2,0), smooth=THREE.MathUtils.smoothstep;
+  // the masses the crown fills, from the foot of the tree: [x,y,z, radius across, half its height]. They overlap and differ in size, so the outline is neither a ball nor a stack of plates
+  const LOBE=[[-4.1,4.7,-1.5,1.35,.7],[-1.6,4.9,-4.6,1.4,.75],[2.2,6.0,-1.7,1.45,.8],[-1.6,6.2,1.7,1.45,.8],[-3.9,6.0,-3.7,1.4,.8],[-3.7,7.0,-.3,1.45,.8],[.4,7.0,-3.4,1.55,.85],[-1.5,7.8,-1.3,1.8,.95],[1.2,7.5,.5,1.25,.75],[-1.7,6.1,-2.0,1.5,.7]];
+  // the five great limbs, each a line of points from where it leaves the trunk
+  const LIMB=[[[-.55,2.55,-.2],[-1.15,3.0,-.2],[-1.75,3.65,-.75],[-2.4,4.0,-.95]],[[-.12,2.6,-.5],[-.42,3.1,-1.15],[-.35,3.75,-1.85],[-.75,4.2,-2.6]],[[-.38,2.75,-.32],[-.62,3.55,-.62],[-1.2,4.35,-.85],[-1.35,5.3,-1.45]],[[.16,2.75,-.24],[.1,3.5,-.52],[.32,4.3,-.62],[.3,5.2,-1.05]],[[-.16,2.8,.16],[-.42,3.6,.2],[-.4,4.45,.3],[-.75,5.25,.55]]];
   // where wood and leaves may be (a ball of radius m round p, from the foot of the tree): the open court, and above the tiles
   const clear=(p,m)=>{ const x=p.x+TREE.x, z=p.z+TREE.z, d=Math.max(x-3.6,-3.6-x,z-13.3,6.3-z)+m; return d<=0||p.y-m>3.75+2.7*Math.min(1,d/5.6)**1.26; };
 
-  /* ---- the skeleton: twig ends scattered through the crown, each joined to the nearest wood already there */
-  const stem=new THREE.CatmullRomCurve3([V(0,-.06,0),V(.03,.5,.01),V(.05,1.15,.03),V(-.02,1.75,-.02),FORK.clone()]);
-  const nodes=[{p:FORK.clone(),up:null,len:0,n:0,d:stem.getTangent(1)}], tips=[], limbs=[];
-  { // first a limb to the heart of each tier, then its twigs
-    const goal=TIER.map(L=>({g:L.c.clone().add(V(0,-L.h*.8,0)),L})).sort((a,b)=>a.g.distanceTo(FORK)-b.g.distanceTo(FORK));
-    for(const L of TIER){ const own=[]; for(let k=0;k<400&&own.length<10;k++){ const a=R()*6.283, q=Math.sqrt(R()), p=V(L.c.x+Math.cos(a)*q*L.r,L.c.y+(R()*1.5-.75)*L.h*(1-.5*q),L.c.z+Math.sin(a)*q*L.r); if(clear(p,.35)&&!own.some(o=>o.g.distanceTo(p)<.5)) own.push({g:p,L}); } own.sort((a,b)=>a.g.distanceTo(L.c)-b.g.distanceTo(L.c)); goal.push(...own); }
-    for(const {g,L} of goal){ let best=null, bs=1e9; for(const o of nodes){ const l=o.p.distanceTo(g), to=g.clone().sub(o.p).normalize(), s=l*(1.25-.45*to.dot(o.d))+o.len*.28; if(s<bs){ bs=s; best=o; } }
-      const l=best.p.distanceTo(g), m1=best.p.clone().addScaledVector(best.d,l*.34), m2=g.clone().add(V((R()-.5)*l*.16,-l*.2,(R()-.5)*l*.16)), cv=new THREE.CubicBezierCurve3(best.p,m1,m2,g), K=Math.max(3,Math.round(l/.28)), line=[best]; let up=best;
-      for(let i=1;i<=K;i++){ const o={p:cv.getPoint(i/K),d:cv.getTangent(i/K),up,len:up.len+l/K,n:0}; nodes.push(o); line.push(o); up=o; }
-      up.L=L; tips.push(up); limbs.push(line); for(let o=up;o;o=o.up) o.n++; } }
-  const thick=n=>.013*Math.pow(n,.64)+.004;
+  /* ---- the skeleton: the limbs, then growth. Points are scattered through the lobes; every step, each point pulls the nearest wood towards it, and is used up when wood arrives */
+  const nodes=[], add=(p,up)=>{ const o={p,up,kids:[],n:0,d:up?p.clone().sub(up.p).normalize():V(0,1,0)}; if(up) up.kids.push(o); nodes.push(o); return o; };
+  const stems=LIMB.map(L=>{ const b=Math.atan2(L[0][2],L[0][0]), foot=[[-.08,.52],[.05,.4],[.28,.28],[.75,.205],[1.4,.18],[1.95,.18]].map(([y,q])=>V(Math.cos(b+.3*(1.95-y))*q,y,Math.sin(b+.3*(1.95-y))*q)), cv=new THREE.CatmullRomCurve3([...foot,...L.map(p=>V(...p))],false,'centripetal'), K=Math.round(cv.getLength()/.11), low=[]; let up=null;
+    for(const p of cv.getSpacedPoints(K)){ if(p.y<FORK.y) low.push(p); else if(!up||p.distanceTo(up.p)>.19) up=add(p,up); } return low; });
+  const roots=nodes.filter(o=>!o.up), fixed=nodes.length;
+  { let want=[]; for(const [x,y,z,r,h] of LOBE) for(let i=0,k=0;i<Math.round(r*r*h*66)&&k<4000;k++){ const a=R()*6.283, c=R()*2-1, q=Math.pow(R(),.42), s=Math.sqrt(1-c*c)*q, p=V(x+Math.cos(a)*s*r,y+c*q*h,z+Math.sin(a)*s*r); if(clear(p,.3)){ want.push({p,o:null,l:1e9}); i++; } }
+    let from=0; for(let it=0;it<90&&want.length;it++){ for(const w of want) for(let i=from;i<nodes.length;i++){ const l=w.p.distanceToSquared(nodes[i].p); if(l<w.l){ w.l=l; w.o=nodes[i]; } }
+      want=want.filter(w=>w.l>.13); from=nodes.length; const pull=new Map(); for(const w of want){ const v=pull.get(w.o)||pull.set(w.o,V(0,0,0)).get(w.o); v.add(w.p.clone().sub(w.o.p).normalize()); }
+      for(const [o,v] of pull){ if(o.kids.length>2) continue; const d=v.normalize().addScaledVector(o.d,.7).add(V((R()-.5)*.5,(R()-.5)*.4+.06,(R()-.5)*.5)).normalize(), p=o.p.clone().addScaledVector(d,.2); if(!clear(p,.1)){ p.copy(o.p).add(V(d.x*.06,.19,d.z*.06)); if(!clear(p,.1)) continue; } if(!o.kids.some(c=>c.p.distanceTo(p)<.1)) add(p,o); }
+      if(nodes.length===from) break; } }
+  for(let i=nodes.length-1;i>=0;i--){ const o=nodes[i]; if(!o.kids.length) o.n=1; o.kids.sort((a,b)=>b.n-a.n); if(o.up) o.up.n+=o.n; }
+  for(let it=0;it<3;it++) for(let i=fixed;i<nodes.length;i++){ const o=nodes[i]; if(o.kids.length) o.p.multiplyScalar(.5).addScaledVector(o.up.p,.25).addScaledVector(o.kids[0].p,.25); }
+  const thick=n=>.0105*Math.pow(n,.6)+.003;
 
   /* ---- wood */
   const barkT=ctex(256,512,(g,w,h)=>{ g.fillStyle='#8b8073'; g.fillRect(0,0,w,h); const q=rnd(17);
     for(let i=0;i<70;i++){ const X=q()*w, Y=q()*h, r=14+q()*38, c=['168,160,144','112,100,86','134,136,112'][i%3]; for(const x of [X-w,X,X+w]) for(const y of [Y-h,Y,Y+h]){ const a=g.createRadialGradient(x,y,0,x,y,r); a.addColorStop(0,`rgba(${c},.45)`); a.addColorStop(1,`rgba(${c},0)`); g.fillStyle=a; g.fillRect(x-r,y-r,r*2,r*2); } }   // drawn past the edges too, so the picture repeats without a seam
-    for(let i=0;i<210;i++){ let x=q()*w, y=q()*h; const l=20+q()*110; g.strokeStyle=q()<.6?`rgba(62,52,42,${.12+q()*.3})`:`rgba(190,182,166,${.1+q()*.22})`; g.lineWidth=.7+q()*1.8; const path=[[x,y]]; for(let k=0;k<l;k+=10) path.push([x+=(q()-.5)*4,y+k]); for(const o of [0,-h]){ g.beginPath(); path.forEach(([a,b],n)=>n?g.lineTo(a,b+o):g.moveTo(a,b+o)); g.stroke(); } } });
-  const barkM=new THREE.MeshStandardMaterial({map:barkT,bumpMap:barkT,bumpScale:1.2,roughness:.95});
-  // a tube through pts; rad(i) the radius, ridge(i,a) swells it in one direction (the flutes and roots of the trunk)
-  const tube=(pts,rad,seg,ridge)=>{ const P=[],U=[],I=[], N=pts.length; let x=V(1,0,0), run=0; for(let i=0;i<N;i++){ const t=pts[Math.min(N-1,i+1)].clone().sub(pts[Math.max(0,i-1)]).normalize(); x.addScaledVector(t,-x.dot(t)).normalize(); const y=t.clone().cross(x), r=rad(i); if(i) run+=pts[i].distanceTo(pts[i-1]);
-      for(let j=0;j<=seg;j++){ const a=j/seg*6.28318, k=r*(ridge?ridge(i,a):1), c=Math.cos(a)*k, s=Math.sin(a)*k; P.push(pts[i].x+x.x*c+y.x*s,pts[i].y+x.y*c+y.y*s,pts[i].z+x.z*c+y.z*s); U.push(j/seg*Math.max(1,Math.round(r*6)),run*.6); } }
-    for(let i=0;i<N-1;i++) for(let j=0;j<seg;j++){ const a=i*(seg+1)+j, b=a+seg+1; I.push(a,a+1,b,b,a+1,b+1); }
-    const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2)); g.setIndex(I); g.computeVertexNormals();
-    { const n=g.attributes.normal; for(let i=0;i<N;i++){ const a=i*(seg+1), b=a+seg, q=V(n.getX(a)+n.getX(b),n.getY(a)+n.getY(b),n.getZ(a)+n.getZ(b)).normalize(); n.setXYZ(a,q.x,q.y,q.z); n.setXYZ(b,q.x,q.y,q.z); } } return g; };
-  const wood=(geos,p,at)=>{ const g=mergeGeos(geos); g.translate(-at.x,-at.y,-at.z); const m=new THREE.Mesh(g,barkM); m.castShadow=m.receiveShadow=true; p.add(m); return m; };
+    for(let i=0;i<420;i++){ let x=q()*w, y=q()*h; const l=12+q()*60; g.strokeStyle=q()<.6?`rgba(62,52,42,${.12+q()*.26})`:`rgba(190,182,166,${.08+q()*.2})`; g.lineWidth=.7+q()*1.8; const path=[[x,y]]; for(let k=0;k<l;k+=10) path.push([x+=(q()-.5)*4,y+k]); for(const o of [0,-h]){ g.beginPath(); path.forEach(([a,b],n)=>n?g.lineTo(a,b+o):g.moveTo(a,b+o)); g.stroke(); } } });
+  const barkM=new THREE.MeshStandardMaterial({map:barkT,bumpMap:barkT,bumpScale:1.4,roughness:.95,vertexColors:true});
+  // tubes gathered into one mesh. rad[i] the radius at pts[i]; the first skip points only lead in, so a limb cut in two meets itself exactly; dark(p,out) the shade at a point of the bark whose outward direction is out
+  const wood=(at,dark)=>{ const P=[],N=[],U=[],K=[],I=[]; return {
+    tube(pts,rad,seg,s0,skip=0){ const b=P.length/3, n=pts.length, x=V(1,0,.01), rep=Math.max(1,Math.round(rad[0]*13)), out=V(), t=V(), y=V(); let run=s0;
+      for(let i=0;i<n;i++){ t.subVectors(pts[Math.min(n-1,i+1)],pts[Math.max(0,i-1)]).normalize(); x.addScaledVector(t,-x.dot(t)).normalize(); y.crossVectors(t,x); if(i) run+=pts[i].distanceTo(pts[i-1]); if(i<skip) continue; const big=smooth(rad[i],.03,.09);
+        for(let j=0;j<=seg;j++){ const a=j/seg*6.28318, r=rad[i]*(1+big*(.09*Math.sin(2*a+run*1.7+s0)+.06*Math.sin(3*a-run*2.6)+.05*Math.sin(run*5+s0))); out.set(0,0,0).addScaledVector(x,Math.cos(a)).addScaledVector(y,Math.sin(a)); const p=pts[i].clone().addScaledVector(out,r), c=dark(p,out);
+          P.push(p.x-at.x,p.y-at.y,p.z-at.z); N.push(out.x,out.y,out.z); U.push(j/seg*rep,run*.9); K.push(c,c*.985,c*.96); } }
+      for(let i=0;i<n-1-skip;i++) for(let j=0;j<seg;j++){ const a=b+i*(seg+1)+j, c=a+seg+1; I.push(a,a+1,c,c,a+1,c+1); } },
+    done(p){ const g=new THREE.BufferGeometry(); for(const [k,a,s] of [['position',P,3],['normal',N,3],['uv',U,2],['color',K,3]]) g.setAttribute(k,new THREE.Float32BufferAttribute(a,s)); g.setIndex(I); const m=new THREE.Mesh(g,barkM); m.castShadow=m.receiveShadow=true; p.add(m); return m; } }; };
   const crown=new THREE.Group(); crown.position.copy(FORK); tree.add(crown); tree.userData.crown=crown;
-  // the trunk ends in a plain round of the radius the leader starts with, so the two read as one stem; every other limb starts thin, inside its parent
-  { const N=30, pts=stem.getSpacedPoints(N), top=thick(tips.length);
-    const flute=(i,a)=>{ const y=pts[i].y, root=Math.exp(-Math.max(0,y)*3.4), s=Math.pow(.5+.5*Math.cos(a*5+.9*Math.sin(a*2+1)+y*.35),2.2), up=1-THREE.MathUtils.smoothstep(y,1.1,2.2); return 1+(.13+root*.75)*s*up+.05*Math.sin(a*3+y*2.1)*up+root*.18; };
-    const trunk=wood([tube(pts,i=>top+(.35-top)*Math.pow(1-i/N,.85),40,flute)],tree,V(0,0,0)); trunk.userData={type:'bodhi'}; pickables.push(trunk);
-    const lead=limbs.filter(l=>l[0]===nodes[0]).sort((a,b)=>b[1].n-a[1].n)[0];
-    lead.unshift({p:stem.getPointAt(.9),n:0});   // and it reaches down into the trunk, so no gap opens when the crown sways
-    wood(limbs.map(l=>tube(l.map(o=>o.p),i=>l===lead&&i<2?top*(i?1.01:.9):i?thick(l[i].n):thick(l[1].n)*.55,l===lead?20:l[1].n>12?14:l[1].n>3?9:6)),crown,FORK); }
+  { // the trunk: the five limbs run on down to the ground side by side, with three more that only climb part of the way, round a core; the creases between them are dark
+    const dark=(p,o)=>{ const l=Math.hypot(p.x,p.z)||1, f=(o.x*p.x+o.z*p.z)/l; return THREE.MathUtils.lerp((.28+.72*smooth(f,-.1,.85))*(.72+.28*smooth(p.y,0,.5)),.8+.2*smooth(o.y,-1,.5),smooth(p.y,1.9,2.9)); }, low=wood(V(0,0,0),dark), high=wood(FORK,dark);
+    const girth=y=>y<.05?.075+.35*Math.max(0,y+.08):y<.3?.12+.02*smooth(y,.05,.3):.14;
+    const limb=k=>{ const pts=[], rad=[]; for(const p of stems[k]){ pts.push(p); rad.push(THREE.MathUtils.lerp(girth(p.y),thick(roots[k].n),smooth(p.y,1.0,1.95))); } return [pts,rad]; };
+    stems.forEach((_,k)=>{ const [pts,rad]=limb(k), o=roots[k]; for(const q of [o,o.kids[0]]){ pts.push(q.p); rad.push(thick(q.n)); } low.tube(pts,rad,14,k*1.9); });
+    for(const [b,h,q] of [[.35,1.75,.47],[1.25,1.9,.5],[2.35,1.5,.45]]){ const pts=new THREE.CatmullRomCurve3([[-.08,q],[.05,q-.11],[.28,.255],[.75,.18],[h*.8,.13],[h,.05]].map(([y,d])=>V(Math.cos(b-.2*y)*d,y,Math.sin(b-.2*y)*d))).getSpacedPoints(20); low.tube(pts,pts.map(p=>girth(p.y)*(1-.55*smooth(p.y,h*.55,h))),12,b*3); }
+    low.tube([0,.7,1.4,1.9,2.12].map(y=>V(0,y,0)),[.22,.2,.17,.13,.05],10,0);
+    const trunk=low.done(tree); trunk.userData={type:'bodhi'}; pickables.push(trunk);
+    // the crown's wood: from every fork the thickest child carries the line on, the others start inside it with a swollen collar
+    const line=(o,from)=>{ const k=roots.indexOf(o), [pts,rad]=from?[[],[]]:limb(k), skip=pts.length; if(from){ const r=thick(o.n), c=Math.min(thick(from.n)*.85,r*1.7); pts.push(from.p); rad.push(c); }
+      for(let q=o,i=0;q;q=q.kids[0],i++){ for(const c of q.kids.slice(1)) line(c,q); if(q.n<4&&i%2&&q.kids.length) continue; pts.push(q.p); rad.push(q.kids.length?thick(q.n):.003); }
+      for(let k=0;k<3;k++) for(let i=skip+1;i<rad.length-1;i++) rad[i]=(rad[i-1]+2*rad[i]+rad[i+1])/4;
+      if(pts.length>1) high.tube(pts,rad,!from||rad[0]>.09?14:rad[0]>.035?8:rad[0]>.016?5:4,from?o.p.x*7:k*1.9,skip); };
+    for(const o of roots) line(o,null); high.done(crown); }
 
   /* ---- leaves: one picture of a twig with its hanging leaves, twice over, on slightly cupped cards */
   const leafT=ctex(1024,512,(g,w,h)=>{ g.clearRect(0,0,w,h); const q=rnd(29);
@@ -59,15 +72,16 @@
   // each leaf trembles by itself, most at the tip
   leafM.onBeforeCompile=sh=>{ sh.uniforms.uT=uT; sh.uniforms.uW=uW; sh.vertexShader='uniform float uT, uW;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
     { float k=1.-uv.y, f=dot(position,vec3(7.3,5.1,6.7)); transformed+=vec3(sin(uT*5.3+f),.5*sin(uT*6.1+f*1.7),cos(uT*4.7+f*1.3))*k*uW; }`); };
-  { const P=[],N=[],U=[],K=[],I=[], S=2, q=new THREE.Quaternion(), e=new THREE.Euler(), v=V(), col=new THREE.Color();
-    const card=(at,s,yaw,tilt,roll,c,L)=>{ q.setFromEuler(e.set(tilt,yaw,roll,'YXZ')); const b=P.length/3, cell=R()<.5?0:.5, flip=R()<.5, nn=at.clone().sub(L.c).divide(V(L.r,L.h*1.6,L.r)).normalize().add(V(0,.45,0)).normalize();
-      for(let j=0;j<=S;j++) for(let i=0;i<=S;i++){ const u=i/S, w=j/S; v.set((u-.5)*s,-w*s,-.22*s*(2*u-1)**2-.16*s*w*w).applyQuaternion(q).add(at); P.push(v.x-FORK.x,v.y-FORK.y,v.z-FORK.z); N.push(nn.x,nn.y,nn.z); U.push(cell+(flip?1-u:u)*.5,1-w); K.push(c.r,c.g,c.b); }
-      for(let j=0;j<S;j++) for(let i=0;i<S;i++){ const a=b+j*(S+1)+i; I.push(a,a+S+1,a+1,a+1,a+S+1,a+S+2); } };
-    const hang=(o,n,r,L)=>{ for(let k=0;k<n;k++){ const a=R()*6.283, d=r*Math.sqrt(R()), at=o.p.clone().add(V(Math.cos(a)*d,(R()-.3)*r*.6,Math.sin(a)*d)), s=.42+R()*.18; if(!clear(at.clone().add(V(0,-s*.45,0)),s*.6)) continue;
-        // darker inside the crown and underneath
-        // the top of a tier catches the light, its underside is dark: that is what sets one tier off from the next
-        const lit=THREE.MathUtils.clamp((at.y-L.c.y)/(L.h*2)+.5,0,1); col.setHSL(.24-.06*lit-.03*R(),.12+.16*R(),.25+.6*lit+.12*R()); card(at,s,R()*6.283,R()<.6?-1.25+R()*.55:-.55+R()*.75,(R()-.5)*.6,col,L); } };
-    for(const t of tips){ hang(t,15,.4,t.L); }
+  { const at=[], C=.45, box=new Map(), key=(x,y,z)=>(x+40)*10000+(y+40)*100+(z+40), cell=p=>[Math.floor(p.x/C),Math.floor(p.y/C),Math.floor(p.z/C)], many=(x,y,z)=>box.get(key(x,y,z))||0;
+    for(let i=fixed;i<nodes.length;i++){ const o=nodes[i]; if(o.n>2) continue; for(let k=o.kids.length?3:6;k--;){ const p=o.p.clone().add(V((R()-.5)*.42,(R()-.35)*.2,(R()-.5)*.42)), s=.34+R()*.17; if(!clear(p.clone().add(V(0,-s*.45,0)),s*.6)) continue; at.push({p,s,d:o.d}); const c=key(...cell(p)); box.set(c,(box.get(c)||0)+1); } }
+    const P=[],N=[],U=[],K=[],I=[], S=2, q=new THREE.Quaternion(), e=new THREE.Euler(), v=V(), nn=V(), col=new THREE.Color();
+    for(const {p,s,d} of at){ const [x,y,z]=cell(p); nn.set(0,0,0); let over=0;
+      // a leaf faces away from where the leaves are thickest, and is darker the more of them hang above it: that is what rounds out each mass and sets it off from the next
+      for(let i=-1;i<2;i++) for(let j=-1;j<2;j++) for(let k=-1;k<2;k++){ const c=many(x+i,y+j,z+k); nn.x-=i*c; nn.y-=j*c; nn.z-=k*c; } for(let j=1;j<5;j++) over+=many(x,y+j,z)+.5*(many(x+1,y+j,z)+many(x-1,y+j,z)+many(x,y+j,z+1)+many(x,y+j,z-1));
+      nn.normalize().add(V(0,.5,0)).normalize(); const lit=Math.exp(-over*.03), young=R()<.04*lit; col.setHSL(young?.13:.235-.045*lit-.03*R(),.14+.16*R(),.2+.68*lit+.1*R());
+      const yaw=R()<.6?Math.atan2(d.x,d.z)+(R()-.5)*1.6:R()*6.283; q.setFromEuler(e.set(R()<.6?-1.0+R()*.6:-.35+R()*.6,yaw,(R()-.5)*.7,'YXZ')); const b=P.length/3, half=R()<.5?0:.5, flip=R()<.5;
+      for(let j=0;j<=S;j++) for(let i=0;i<=S;i++){ const u=i/S, w=j/S; v.set((u-.5)*s,-w*s,-.22*s*(2*u-1)**2-.16*s*w*w).applyQuaternion(q).add(p); P.push(v.x-FORK.x,v.y-FORK.y,v.z-FORK.z); N.push(nn.x,nn.y,nn.z); U.push(half+(flip?1-u:u)*.5,1-w); K.push(col.r,col.g,col.b); }
+      for(let j=0;j<S;j++) for(let i=0;i<S;i++){ const a=b+j*(S+1)+i; I.push(a,a+S+1,a+1,a+1,a+S+1,a+S+2); } }
     const g=new THREE.BufferGeometry(); for(const [n,a,s] of [['position',P,3],['normal',N,3],['uv',U,2],['color',K,3]]) g.setAttribute(n,new THREE.Float32BufferAttribute(a,s)); g.setIndex(I);
     const m=new THREE.Mesh(g,leafM); m.castShadow=m.receiveShadow=true; crown.add(m); }
   tree.userData.tick=t=>{ uT.value=t; uW.value=.006+.0035*Math.min(9,windAt(t,.7)); leafM.emissiveIntensity=.02+.13*Math.min(1,SKY_DAY); };

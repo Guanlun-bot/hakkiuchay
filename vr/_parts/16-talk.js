@@ -112,7 +112,7 @@ function mealTick(dt){ if(!window.__entered) return; const now=performance.now()
   const GMon=!!(window.__guestMealOn&&window.__guestMealOn()&&!S.phase), showK=GMon?'d':(S.phase==='serve'||S.phase==='eat')?S.k:null, laid=!!showK&&(GMon||S.phase==='eat'||S.r>-9.8);
   DINE.sets.x.visible=!laid; if(TABLEFUL.places) TABLEFUL.places.visible=laid;
   // the lamp: on for meals and after dark
-  const on=!!showK||SKY_DAY<.35; DINE.shade.material.emissiveIntensity=on?.55:0; DINE.bulb.material.emissiveIntensity=on?1.4:0; DINE.lamp.intensity=on?1.6:0;
+  const on=!!showK||SKY_DAY<.35; for(const s of DINE.shades) s.material.emissiveIntensity=on?.55:0; for(const b of DINE.bulbs) b.material.emissiveIntensity=on?1.4:0; for(const l of DINE.lamps) l.intensity=on?1.6:0;
   if(KITCHEN_STRIP) KITCHEN_STRIP.emissiveIntensity=(S.phase||SKY_DAY<.35)?1.1:0;
   // the menu board for today
   { const m=DINE.menu, T=S.T; if(m.day!==T.day+NT('meal.b')){ m.day=T.day+NT('meal.b'); const g=m.c.getContext('2d'); g.setTransform(2,0,0,2,0,0); g.fillStyle='#2f3a33'; g.fillRect(0,0,240,360); g.strokeStyle='#c9b48a'; g.lineWidth=6; g.strokeRect(6,6,228,348);

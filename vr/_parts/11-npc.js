@@ -659,6 +659,8 @@ function tickNPC1(dt){ const now=performance.now(), nowMs=Date.now();
     else if(n.act==='walk'&&n.path.length){ walked=true; npcWalk(n,dt,now,nowMs,dist); }
     else if(n.act!=='walk'&&!n.lead&&nowMs>(n.busyUntil||0)){ const f=n.next; n.next=null; if(f) f(); else npcPlan(n); }
     if(!walked) n.v=0;
+    // at the table the body stays turned to the table, whoever is spoken to; only the head turns (below)
+    { const S=n.seated?SEATS[n.mealSi??DINE_SEAT[n.id]]:n.pose==='dsit'&&n.sSi>=0&&SEATS[n.sSi].kind==='dine'?SEATS[n.sSi]:null; if(S) n.yaw=S.yaw; }
     // animate: walking legs and arms, work motions, a breath when still
     // stand on the floor that is there (the 知了間 tatami, the classroom dais, a step, the ground outside the walls) while
     // walking or standing; seated and lying poses keep their own heights
@@ -696,6 +698,8 @@ function tickNPC1(dt){ const now=performance.now(), nowMs=Date.now();
       case 'stir': aR=.6+Math.sin(w*4.6)*.15; zR=.05+Math.cos(w*4.6)*.1; eR=1.0; aL=.45; eL=.9+Math.sin(w*3)*.06; headX=.25; lean=.12; break;
       case 'bai': { const f=(w/7+(n.ioff||0))%1, bow=f>.74?Math.sin((f-.74)/.26*Math.PI):0; aL=aR=.45; eL=eR=1.7; zL=.32; zR=-.32; headX=.1+bow*.3; lean=bow*.62; break; }
       case 'idle': case 'blind': case 'staff': break; } }
+    // talking at the table: still sitting, the hands resting by the bowl
+    if(n.seated&&talking){ P.F.position.y=-.33; P.legs[0].rotation.x=P.legs[1].rotation.x=1.5; aL=.55; eL=1.0; aR=.5; eR=1.1; }
     if(n.id==='huo'&&!moving&&!talking&&window.__cookPose){ const o={lean,turn,headX,y:0}; if(window.__cookPose(n,o)){ lean=o.lean; turn=o.turn; headX=o.headX; P.F.position.y+=o.y; } }
     if((n.id==='huo'||n.id==='cai')&&!moving&&!talking&&window.__yardPose){ const o={lean,turn,headX,y:0}; if(window.__yardPose(n,o)){ lean=o.lean; turn=o.turn; headX=o.headX; P.F.position.y+=o.y; } }
     // small things people do when there is nothing in their hands: look round, stretch (one arm up, never both), put their hands behind their back

@@ -500,9 +500,6 @@ const NANGUAN={};
   { const v=new THREE.Vector3(), b=new THREE.Box3(); scene.updateMatrixWorld(true); scene.traverse(o=>{ if(!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh||!o.geometry.attributes.position||o.geometry.attributes.position.count<200) return; let ge=o.geometry; if(!ge.boundingBox) ge.computeBoundingBox(); b.copy(ge.boundingBox).applyMatrix4(o.matrixWorld);
     if(!(b.min.x<13.8&&b.max.x>14.3&&b.min.x+b.max.x>28&&b.max.x<27.5&&b.max.z>4.4&&b.min.z<15.2&&b.max.y<9)) return; const p=ge.attributes.position, I=ge.index, n=I?I.count:p.count, out=[], X=i=>v.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld);
     for(let i=0;i<n;i+=3){ let mx=9e9, y=0; const t=[0,1,2].map(k=>I?I.getX(i+k):i+k); for(const k of t){ X(k); mx=Math.min(mx,v.x); y+=v.y/3; } if(mx>13.86||y>roof(mx)+.2) out.push(...t); } if(out.length<n){ ge=o.geometry=ge.clone(); ge.setIndex(out); } }); }
-  // the old pine of the 第三進, whose lowest pads reach through the other wall
-  if(PINE&&PINE.userData.foliage){ const f=PINE.userData.foliage, M4=new THREE.Matrix4(), v=new THREE.Vector3(), q=new THREE.Quaternion(), c=new THREE.Vector3(); PINE.updateMatrixWorld(true);
-    for(let i=0;i<f.count;i++){ f.getMatrixAt(i,M4); M4.decompose(v,q,c); const w=v.clone().applyMatrix4(f.matrixWorld); if(w.x+c.x*.8>5.45&&w.y<3.75){ c.setScalar(0); M4.compose(v,q,c); f.setMatrixAt(i,M4); } } f.instanceMatrix.needsUpdate=true; }
 
   /* ---- what one can sit on and what one can ask about (undrawn boxes, as in 18j) */
   { const HITM=new THREE.MeshBasicMaterial({visible:false}), hit=(w,h,d,x,y,z,u)=>{ const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),HITM); o.position.set(x,y,z); o.userData=u; scene.add(o); pickables.push(o); };

@@ -4,6 +4,7 @@
 ---
 {% include_relative _parts/01-core.js %}
 {% include_relative _parts/02-compound-lights.js %}
+{% include_relative _parts/02a-bodhi-tree.js %}
 {% include_relative _parts/03-xuejiu-furniture.js %}
 {% include_relative _parts/03z-teaware.js %}
 {% include_relative _parts/04-zhiliao.js %}
@@ -50,6 +51,7 @@
 {% include_relative _parts/18l-nanting.js %}
 {% include_relative _parts/18m-music.js %}
 {% include_relative _parts/18n-kitchen-pro.js %}
+{% include_relative _parts/18n-cats.js %}
 {% include_relative _parts/18z-township.js %}
 {% include_relative _parts/19-land.js %}
 {% include_relative _parts/19a-zhang-phone.js %}

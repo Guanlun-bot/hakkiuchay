@@ -401,6 +401,33 @@ texts:
   - key: vgmacaw2
     title: 緋紅金剛鸚鵡
     body: 一身紅，翅膀中間一道黃，飛羽是深藍色。天黑以後就停在枝上睡。
+  - key: cat1
+    title: 柑仔
+    body: 橘貓，最胖的一隻，哪裡有吃的就往哪裡坐。誰來都給摸。
+  - key: cat2
+    title: 虎仔
+    body: 虎斑貓，愛在院子裡巡，走累了就揣著手趴下來。
+  - key: cat3
+    title: 火炭
+    body: 黑貓，怕生，你走太急牠就跑。晚上只看得到兩隻眼睛。
+  - key: cat4
+    title: 襪仔
+    body: 賓士貓，白手套、白圍兜，臉上一道倒 V。坐得很端正。
+  - key: cat5
+    title: 毛筆
+    body: 一身白，只有尾巴是黑的，像剛蘸過墨。老一輩叫「雪裡拖槍」。
+  - key: cat6
+    title: 花布
+    body: 三花貓，白底上有橘有黑。最小隻，最愛睡椅子。
+  - key: catpet
+    title: 摸貓
+    body: 瞇起眼睛，呼嚕呼嚕。
+  - key: catshy
+    title: 貓走開了
+    body: 看了你一眼，走開了。
+  - key: cataim
+    title: 對著貓時的提示
+    body: 摸摸牠
   - key: rmmac
     title: 頭家的 Mac
     body: 白天處理事情、寫文章都在這一台。同一張長桌的另一頭留給抄經。
@@ -500,6 +527,9 @@ texts:
   - key: rmnight
     title: 床頭櫃
     body: 兩張床中間共用一座，放檯燈和兩個茶杯。
+  - key: bodhi
+    title: 菩提樹
+    body: 宅裡最老的樹。葉子是心形，尾巴拖得很長，有一點風就抖。樹下的石凳可以坐。
   - key: vgmango
     title: 芒果
     body: 一株老芒果，樹冠伸到石板路上。底下陰涼，觀音就在樹下。
@@ -3775,7 +3805,7 @@ npc:
   - key: pl.court3
     when: "地點：第三進院子"
     a: "第三進院子"
-    b: "第三進的埕，西南角那棵松是宅裡最老的樹。"
+    b: "第三進的埕，西南角那棵菩提樹是宅裡最老的樹。"
   - key: pl.lib
     when: "地點：學鳩齋"
     a: "學鳩齋"

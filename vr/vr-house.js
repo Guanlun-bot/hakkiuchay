@@ -56,6 +56,7 @@
 {% include_relative _parts/18n-kitchen-pro.js %}
 {% include_relative _parts/18n-cats.js %}
 {% include_relative _parts/18o-cooking.js %}
+{% include_relative _parts/18p-yard.js %}
 {% include_relative _parts/18z-township.js %}
 {% include_relative _parts/19-land.js %}
 {% include_relative _parts/19a-zhang-phone.js %}

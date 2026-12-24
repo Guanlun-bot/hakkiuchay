@@ -14,7 +14,7 @@
   const lathe=(pts,m,x,y,z,tag,p=scene,seg=24)=>add(new THREE.Mesh(new THREE.LatheGeometry(pts.map(([a,b])=>new THREE.Vector2(a,b)),seg),m),x,y,z,tag,p);
   let rndS=4242; const rnd=()=>(rndS=(rndS*16807)%2147483647)/2147483647;
   const V3=(x,y,z)=>new THREE.Vector3(x,y,z);
-  const month=()=>Number(new Date().toLocaleString('en-US',{timeZone:'Asia/Taipei',month:'numeric'}));
+  const month=taipeiMonth;
   const lumpy=(g,a0,a1)=>{ const a=g.attributes.position, K=new Map(); for(let i=0;i<a.count;i++){ const key=a.getX(i).toFixed(3)+','+a.getY(i).toFixed(3)+','+a.getZ(i).toFixed(3); if(!K.has(key)) K.set(key,a0+rnd()*(a1-a0)); const k=K.get(key); a.setXYZ(i,a.getX(i)*k,a.getY(i)*k,a.getZ(i)*k); } g.computeVertexNormals(); return g; };
   const BED_Y=.17;   // soil level of the low brick beds
   const TAG={}; const tag=k=>TAG[k]||(TAG[k]={type:k});
@@ -317,10 +317,10 @@
         [20.95,12.75,[[0,0,.19,.62,3.3,.55,.3],[.24,.12,.16,.65,2.3,.6,1.4],[-.14,.26,.14,.8,1.4,.7,2.5],[.1,-.27,.13,1.4,.7,1,.6]]],  // 竹前石筍
         [22.45,11.2,[[0,0,.22,.95,1.7,.75,2.6],[.3,.1,.17,1.3,.9,.9,.8],[-.22,-.14,.12,1.4,.7,1,1.9]]]]){ for(const [a,b,r,sx,sy,sz,ry] of S) stone(X+a,r*sy*.72,Z+b,r,sx,sy,sz,ry,1); OB(X-.35,X+.35,Z-.3,Z+.3); }
       // 觀音像：掃描模型（公開授權）精簡成四萬五千面；guanyin.bin 依序是座標、貼圖座標、頂點色（把拍攝時的明暗拉勻）、面、法線；放進 ZL_DYN，免得合併網格時被併壞
-      (async()=>{ const b=await (await fetch('guanyin.bin')).arrayBuffer(), [n,m]=new Uint32Array(b,0,2); let o=8; const F=(T,k,c=n)=>{ const a=new T(b,o,c*k); o+=a.byteLength; return a; }, g=new THREE.BufferGeometry(), A=(a,k)=>new THREE.BufferAttribute(a,k,true);
+      LATE.push((async()=>{ const b=await (await fetch('guanyin.bin')).arrayBuffer(), [n,m]=new Uint32Array(b,0,2); let o=8; const F=(T,k,c=n)=>{ const a=new T(b,o,c*k); o+=a.byteLength; return a; }, g=new THREE.BufferGeometry(), A=(a,k)=>new THREE.BufferAttribute(a,k,true);
         g.setAttribute('position',A(F(Int16Array,3),3)); g.setAttribute('uv',A(F(Uint16Array,2),2)); g.setAttribute('color',A(F(Uint16Array,3),3)); g.setIndex(new THREE.BufferAttribute(F(Uint16Array,1,m),1)); g.setAttribute('normal',A(F(Int8Array,3),3));
         const tx=await new THREE.TextureLoader().loadAsync('guanyin.jpg'); tx.colorSpace=THREE.SRGBColorSpace; tx.anisotropy=8; const s=new THREE.Mesh(g,GLAMP.on(new THREE.MeshStandardMaterial({map:tx,vertexColors:true,color:new THREE.Color(12.15,11.97,11.52),roughness:.72,envMapIntensity:.6,side:THREE.DoubleSide})));
-        s.scale.setScalar(1.22); s.position.set(GYP[0],.535,GYP[1]); s.rotation.y=GYP[2]; s.castShadow=s.receiveShadow=true; ZL_DYN.push(s); scene.add(s); renderer.shadowMap.needsUpdate=true; })().catch(e=>console.warn('guanyin',e));
+        s.scale.setScalar(1.22); s.position.set(GYP[0],.535,GYP[1]); s.rotation.y=GYP[2]; s.castShadow=s.receiveShadow=true; ZL_DYN.push(s); scene.add(s); renderer.shadowMap.needsUpdate=true; })().catch(e=>console.warn('guanyin',e)));
       rndS=keepS; }
     // water lilies in the open water
     const padM=M(0x3d6b2f,.6,{side:THREE.DoubleSide}); const LILY=[[17.55,12.2,.09],[15.3,12.15,.08],[17.65,13.1,.075],[16.6,12.3,.065],[17.7,14.3,.07]];

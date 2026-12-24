@@ -282,14 +282,14 @@ window.__ZT=ZT; window.__inZT=p=>p.x>-13.8&&p.x<-5.8&&p.z>4.68&&p.z<14.92;
      colours, 32-bit indices). Its own front faces +x after a turn of 0.97 rad. */
   const BUD={h:.72,x:SX,z:ZC};
   { const g=G(BUD.x,TOP,BUD.z); g.rotation.y=Math.PI/2-.6; BUD.g=g;
-    fetch('buddha-gilt.bin').then(r=>r.ok?r.arrayBuffer():Promise.reject(r.status)).then(buf=>{ const dv=new DataView(buf), nv=dv.getUint32(4,true), nf=dv.getUint32(8,true), f=i=>dv.getFloat32(12+i*4,true);
+    LATE.push(fetch('buddha-gilt.bin').then(r=>r.ok?r.arrayBuffer():Promise.reject(r.status)).then(buf=>{ const dv=new DataView(buf), nv=dv.getUint32(4,true), nf=dv.getUint32(8,true), f=i=>dv.getFloat32(12+i*4,true);
       let o=36; const qp=new Uint16Array(buf,o,nv*3); o+=nv*6; const qc=new Uint8Array(buf,o,nv*3); o+=nv*3; o=(o+3)&~3; const ix=new Uint32Array(buf,o,nf*3);
       const k=BUD.h/f(5), pos=new Float32Array(nv*3), col=new Float32Array(nv*3), c=new THREE.Color(), cx=f(0)+f(3)/2, cy=f(1)+f(4)/2;
       for(let i=0;i<nv;i++){ const x=f(0)+qp[i*3]/65535*f(3), y=f(1)+qp[i*3+1]/65535*f(4), z=f(2)+qp[i*3+2]/65535*f(5);
         pos[i*3]=(x-cx)*k; pos[i*3+1]=(z-f(2))*k; pos[i*3+2]=-(y-cy)*k;                                                        // the scan is z-up
         c.setRGB(qc[i*3]/255,qc[i*3+1]/255,qc[i*3+2]/255,THREE.SRGBColorSpace); col[i*3]=c.r; col[i*3+1]=c.g; col[i*3+2]=c.b; }
       const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.BufferAttribute(pos,3)); geo.setAttribute('color',new THREE.BufferAttribute(col,3)); geo.setIndex(new THREE.BufferAttribute(ix,1)); geo.computeVertexNormals();
-      const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,metalness:.3,roughness:.42})); m.castShadow=true; g.add(m); tag(g,'buddha'); }).catch(e=>console.warn('buddha',e)); }
+      const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,metalness:.3,roughness:.42})); m.castShadow=true; g.add(m); tag(g,'buddha'); }).catch(e=>console.warn('buddha',e))); }
 
   /* ---------- on the 八仙桌: a low stand with three cups of water ---------- */
   { const Tp=TOP, g=G(X0+.03+.6,Tp,ZC);

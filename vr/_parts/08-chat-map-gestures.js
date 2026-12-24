@@ -97,12 +97,15 @@ const mapUI=(()=>{ const tr=$('#hud-tr'), W=140, H=296, DPR=2; tr.innerHTML=`<ca
   // drawn in a corner of the screen itself just before the frame that covers it, then copied: the same shaders as the house
   // (a separate target, a clipping plane or no haze would each need a second set), and no waiting for the card to hand back pixels.
   // The roofs are cut by starting the view at 2.35 m; the haze is only pushed out of sight.
-  cam.near=r-2.35; cam.updateProjectionMatrix();
-  function shoot(){ const k=renderer.getPixelRatio(), size=renderer.getSize(v2), f=Math.min(1,size.x*k/(W*DPR),size.y*k/(H*DPR)), w=Math.floor(W*DPR*f), h=Math.floor(H*DPR*f), fog=scene.fog, n=fog.near, m=fog.far, fi=planFill.intensity;
+  // The whole house in one go held the picture up each time, so it is taken in STRIPS from top to bottom, one every few
+  // frames, on a second canvas that takes the place of the first when the last strip is on it: as often as before, for a fraction of the work at a time.
+  cam.near=r-2.35; cam.updateProjectionMatrix(); const STRIPS=8; let strip=-1, next=null, wait=0;
+  function shoot(s){ const y0=Math.round(H*DPR*s/STRIPS), sh=Math.round(H*DPR*(s+1)/STRIPS)-y0, whole=H*DPR; const k=renderer.getPixelRatio(), size=renderer.getSize(v2), f=Math.min(1,size.x*k/(W*DPR),size.y*k/sh), w=Math.floor(W*DPR*f), h=Math.floor(sh*f), fog=scene.fog, n=fog.near, m=fog.far, fi=planFill.intensity;
     fog.near=1e6; fog.far=2e6; planFill.intensity=1.1; renderer.setViewport(0,0,w/k,h/k); renderer.setScissor(0,0,w/k,h/k); renderer.setScissorTest(true);
-    renderer.render(scene,cam);
+    cam.setViewOffset(W*DPR,whole,0,y0,W*DPR,sh); renderer.render(scene,cam); cam.clearViewOffset();
     renderer.setScissorTest(false); renderer.setViewport(0,0,size.x,size.y); renderer.setScissor(0,0,size.x,size.y); fog.near=n; fog.far=m; planFill.intensity=fi;
-    if(!base){ base=document.createElement('canvas'); base.width=W*DPR; base.height=H*DPR; } const b=base.getContext('2d'), el=renderer.domElement; b.clearRect(0,0,base.width,base.height); b.drawImage(el,0,el.height-h,w,h,0,0,base.width,base.height); return true; }
+    if(!next){ next=document.createElement('canvas'); next.width=W*DPR; next.height=H*DPR; } const b=next.getContext('2d'), el=renderer.domElement; b.clearRect(0,y0,next.width,sh); b.drawImage(el,0,el.height-h,w,h,0,y0,next.width,sh); if(s===STRIPS-1) [base,next]=[next,base]; }
+  function shootAll(){ for(let s=0;s<STRIPS;s++) shoot(s); }
   const v=new THREE.Vector3(); const at=(x,z)=>{ v.set(x,0,z).project(cam); return [(v.x+1)/2*W*DPR,(1-v.y)/2*H*DPR]; };
   function marks(){ g.drawImage(base,0,0); const rr=3.2*DPR;
     for(const [,o] of others){ const p=o.av.g.position, [X,Y]=at(p.x,p.z); g.fillStyle=/^#[0-9a-f]{6}$/i.test(o.p.c)?o.p.c:'#888'; g.beginPath(); g.arc(X,Y,rr,0,Math.PI*2); g.fill(); g.lineWidth=1.5; g.strokeStyle='#fff'; g.stroke(); }
@@ -115,9 +118,9 @@ const mapUI=(()=>{ const tr=$('#hud-tr'), W=140, H=296, DPR=2; tr.innerHTML=`<ca
     if(!best){ toast('那裡走不進去'); return; } ME.x=best.x; ME.z=best.z; ME.path=[]; ME.targetYaw=null; if(VIEW.mode!=='walk') setView('walk'); pushPresence(true); }
   let t=9, mt=0;
   function tick(dt){ if(!window.__entered) return; const away=typeof TWP!=='undefined'&&TWP.fieldOut(ME.x,ME.z)>60, hide=tr.classList.contains('mmoff')||VIEW.mode==='plan'||away; tr.style.visibility=VIEW.mode==='plan'||away?'hidden':''; if(hide) return;   /* far out in the township the house's plan means nothing: N shows the whole map */
-    t+=dt; mt+=dt; if(t>20||!base){ t=0; shoot(); }   /* the plan hardly changes; a full render plus a pixel read stalls the frame */ if(base&&mt>.1){ mt=0; marks(); } }
+    t+=dt; mt+=dt; if(!base){ t=0; shootAll(); } else if(strip<0){ if(t>20){ t=0; strip=0; wait=0; } } else if(++wait>=5){ wait=0; shoot(strip); if(++strip===STRIPS) strip=-1; } if(base&&mt>.1){ mt=0; marks(); } }
   function toggle(){ tr.classList.toggle('mmoff'); LS.set('hk-map',tr.classList.contains('mmoff')?'off':'on'); }
-  return {tick,toggle,teleport}; })();
+  return {tick,toggle,teleport,ready(){ if(!base) shootAll(); }}; })();
 ZL_ANIM.push(dt=>mapUI.tick(dt||.016));
 addEventListener('keydown',e=>{ if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT'||e.repeat) return; const k=e.key.toLowerCase();
   if(k==='h'){ e.preventDefault(); helpUI.toggle(); } else if(k==='n'){ e.preventDefault(); mapUI.toggle(); } else if(k==='escape'){ $('#helpbox')?.classList.remove('on'); } });

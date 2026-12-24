@@ -9,6 +9,7 @@
                getting-up comes round, then the room goes back to these hours. HOUSE.lsw, shared with everyone.
    LGAIN: [lamps, daylight, the sky's own fill by day] for each room, measured so that all rooms look about equally bright (white walls need
    less, dark wood more). After building in a room, look at it at 12:00 and 21:00 and correct its line.
+   Brightness and colour temperature of each room on top of this: the sliders in the panel, or the wheel over its wall switch (LSET, 18f).
    Fires, screens, incense and the like are not lamps and are left alone. */
 const HALLS=new Set(['H-zt','H-nt','H-gt']), HALL_NIGHT=.42;
 const LGAIN={'S':[1.35,1.7],'NM':[2.4,2.4,1.35],'NR':[2.4,2.4,1.2],'NL':[1,.3,.72],
@@ -44,6 +45,7 @@ const LAMP_OF=new Map();   // light → {P, f, day}
   // the room's daylight comes from where its main lights are
   for(const id in LPLAN){ const P=LPLAN[id]; if(id==='W2Wa'){ P.main=[]; continue; } if(id==='H-zt'){ const L=LAMP_OF.get(ZT.MAIN); if(L) L.day=16; continue; }
     const top=Math.max(0,...P.main.map(L=>L.f&&L.y>1.6?L.f.power:0)); for(const L of P.main) if(L.f&&L.y>1.6&&L.f.power>=top*.5) L.day=L.f.power*.45; } }
+window.__lampRoom=l=>{ const L=LAMP_OF.get(l); return L?L.P.id:null; };
 const DAY_TINT=kelvin(5600), planTint=new THREE.Color();
 // what the light pool (20-blinds.js) gives each lamp now: its strength, and its colour between lamplight and daylight
 function lampKof(L){ const f=L.f; if(f&&f.solo) return f.solo>L.P.since?Math.max(L.P.k,1):L.P.k; return L.P.k; }
@@ -70,7 +72,7 @@ const GLOWS=[], BLIND_LIT=[];
     const key=m.uuid+id; let c=made.get(key); if(!c){ c=m.clone(); made.set(key,c); ZL_LIVE.push(c); const f=byMat.get(m), L=f&&f.light&&LAMP_OF.get(f.light); GLOWS.push({m,c,P:LPLAN[id],L:L||null,k:-1}); }
     o.material=c; }); }
 function glowStep(){ for(const G of GLOWS){ const k=Math.max(0,G.L?lampKof(G.L):G.P.k), {m,c}=G;
-    if(m.isMeshStandardMaterial){ c.emissive.copy(m.emissive); c.emissiveIntensity=m.emissiveIntensity*k; c.opacity=m.opacity; }
+    if(m.isMeshStandardMaterial){ const t=window.__roomK(G.P.id); c.emissive.copy(m.emissive); if(t&&!m.emissiveMap) c.emissive.copy(t); c.emissiveIntensity=m.emissiveIntensity*k*Math.min(1.5,__roomMul(G.P.id)); c.opacity=m.opacity; }
     else if(m.transparent) c.opacity=m.opacity*k; else c.color.copy(m.color).multiplyScalar(.3+.7*k); }
   for(const B of BLIND_LIT){ let k=SKY_DAY; for(const P of B.rs) k=Math.max(k,P.k*.8); B.m.emissiveIntensity=.02+.3*k; } }
 // spot lights that belong to a room (the mirror of the washroom); the 正廳's own take __planK in 18d
@@ -81,13 +83,13 @@ const PLAN_SPOTS=[]; scene.traverse(o=>{ if(o.isSpotLight&&o.intensity>0){ const
   ZL_ANIM.push(dt=>{ dt=Math.min(dt||.016,.1); const now=performance.now(), day=Math.min(1,Math.max(0,SKY_DAY)), slow=now>at; if(slow) at=now+500;
     for(const id in LPLAN){ const P=LPLAN[id]; if(slow||P.k<0){ const H=planHours(P); P.night=H.night; P.since=H.since; } P.want=planWant(P,day); P.sun=day;
       if(P.k<0) P.k=P.want; else P.k+=Math.max(-dt*1.6,Math.min(dt*1.6,P.want-P.k)); }
-    glowStep(); for(const S of PLAN_SPOTS) S.o.intensity=S.b*S.P.k;
+    glowStep(); for(const S of PLAN_SPOTS) S.o.intensity=S.b*S.P.k*__roomMul(S.P.id);
     // the light that has no direction follows the room you stand in: less of the sky indoors, almost none in a dark room at night
-    const P=VIEW.mode!=='plan'&&LPLAN[planRoomAt()], lit=P?Math.max(day,P.k):1, e=Math.min(1,dt*2.5);
+    const P=VIEW.mode!=='plan'&&LPLAN[planRoomAt()], lit=P?Math.max(day,P.k):1, e=Math.min(1,dt*2.5), mul=P?.25+.75*Math.min(1.6,__roomMul(P.id)):1;   // the room's own brightness (18f) reaches this too
     sky+=((P?(P.id[0]==='N'?.65:1)*(1.15-.15*lit)*(1+((LGAIN[P.id]||[])[2]-1||0)*day):1)-sky)*e; fk+=((P?.62+.38*lit:1)-fk)*e;
     GDOOR.glass.emissiveIntensity=paneE*(.12+.88*lit);   // the ribbed panes of the doors
-    ambientSky.userData.k=sky; if(ambientSky.userData.base!==undefined) ambientSky.intensity=ambientSky.userData.base*sky;
-    if(fill){ const a=Number(lightLevel.value)/100; fill.light.intensity=fill.power*(P?a*lit+.45*(1-lit):a)*fk*(P&&P.id[0]==='N'?.77:1); fill.light.color.copy(warm.copy(kelvin(+ctemp.value))).lerp(moonC,1-lit); } }); }
+    ambientSky.userData.k=sky; if(ambientSky.userData.base!==undefined) ambientSky.intensity=ambientSky.userData.base*sky*mul;
+    if(fill){ const a=Number(lightLevel.value)/100; fill.light.intensity=fill.power*(P?a*lit+.45*(1-lit):a)*fk*(P&&P.id[0]==='N'?.77:1)*mul; fill.light.color.copy(warm.copy(P&&__roomK(P.id)||kelvin(+ctemp.value))).lerp(moonC,1-lit); } }); }
 function planRoomAt(){ const r=roomOf(ME); return LPLAN[r]?r:null; }
 
 /* ---- the switches ---- */
@@ -98,12 +100,16 @@ const LSWITCH=(()=>{ const E=Math.PI/2, W=-E; return [
   ['W2Ea',16.88,0.8,W],['W2Ec',22.32,0.8,E],['H-dfB',-10.09,0.14,Math.PI],['H-dfD',-9.76,-0.91,E],['H-kstore',30.28,0.26,0],['H-kids',30.18,0.14,Math.PI],
   ['S',3,4,Math.PI],['W1Ec',41.92,.8,E],['W1Wc',42,18.6,E]]; })();   // [room, x, z, turn]: on the wall beside the door, 1.25 m up
 { const plate=new THREE.MeshStandardMaterial({color:0xb08d57,metalness:.7,roughness:.35}), key=new THREE.MeshStandardMaterial({color:0xf4efe4,roughness:.4}), pg=new THREE.BoxGeometry(.075,.12,.008), kg=new THREE.BoxGeometry(.026,.05,.012);
-  for(const [id,x,z,r,y=1.25] of LSWITCH){ const g=new THREE.Group(); g.position.set(x,y,z); g.rotation.y=r; scene.add(g); const u={type:'roomsw',id,aim:()=>HT2('lt.sw.aim',planLit(id)?1:0)};
+  for(const [id,x,z,r,y=1.25] of LSWITCH){ const g=new THREE.Group(); g.position.set(x,y,z); g.rotation.y=r; scene.add(g); const u={type:'roomsw',id,aim:()=>HT2('lt.sw.aim',planLit(id)?1:0)+(isBoss()?HT2('lt.sw.tip'):'')};
     const a=new THREE.Mesh(pg,plate), b=new THREE.Mesh(kg,key), hit=new THREE.Mesh(new THREE.BoxGeometry(.16,.22,.03),new THREE.MeshBasicMaterial({visible:false})); a.position.z=.004; b.position.z=.012; hit.position.z=.01; for(const m of [a,b,hit]){ m.userData=u; g.add(m); pickables.push(m); }
     LPLAN[id].key=b; ZL_DYN.push(b); }
   ZL_ANIM.push(()=>{ for(const id in LPLAN){ const b=LPLAN[id].key; if(b) b.rotation.x=planLit(id)?-.16:.16; } }); }
 { const n={}; for(const p of PLACES){ const r=roomOf({x:p.x,z:p.z}); if(LPLAN[r]&&!n[r]) n[r]=plName(p.id); } for(const id in LPLAN) LPLAN[id].name=n[id]||''; }
 window.__roomSw=u=>planToggle(u.id);
+// the wheel over a wall switch: brighter, dimmer; with Shift, whiter, warmer (the master's, like the panel)
+canvas.addEventListener('wheel',e=>{ if(VIEW.mode!=='walk'||isRightMouseDown||!isBoss()) return; const h=locked()?pickAt(innerWidth/2,innerHeight/2):pickAt(e.clientX,e.clientY), u=h&&h.object.userData; if(!u||u.type!=='roomsw') return;
+  e.preventDefault(); const up=(e.deltaY||e.deltaX)<0?1:-1, R=roomSet(u.id)||{}; if(e.shiftKey) roomTune(u.id,'k',(R.k||houseK())+up*100); else roomTune(u.id,'v',(R.v!=null?R.v:100)+up*5);
+  const N=roomSet(u.id)||{}; toast(HT2('lt.sw.set').replace('{房}',roomName(u.id)).replace('{亮}',N.v!=null?N.v:100).replace('{溫}',N.k||houseK()),1600); },{passive:false});
 addEventListener('keydown',e=>{ if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)||!window.__entered||e.key.toLowerCase()!=='l') return;
   const id=planRoomAt(); if(!id){ toast(HT2('lt.swOut'),2500); return; } planToggle(id); });
 
@@ -112,9 +118,16 @@ window.__lightRooms=pane=>{ const all=Object.keys(LPLAN), done=()=>bRender(), L=
   blk(pane,HT2('lt.all'),[[HT2('lt.allBtn',0),()=>{ planSet(all,1); done(); }],[HT2('lt.allBtn',1),()=>{ planSet(all,0); done(); }],[HT2('lt.auto'),()=>{ planSet(all,null); done(); }]],
     HT2('lt.hours').replace('{熄}',hhmm(DAY.sleep%1440)).replace('{起}',hhmm(DAY.wake)));
   const cx=id=>{ if(/^(S|N.)$/.test(id)) return 0; const R=ROOMS.find(r=>r.id===id); return (R.x0+R.x1)/2; };
-  const G=[[],[],[]]; for(const id of all){ const x=cx(id); G[x>31.5?0:x>5.9?1:2].push(id); }
-  G.forEach((ids,i)=>{ const h=document.createElement('h4'); h.textContent=wing[i]||''; pane.append(h);
-    for(const id of ids.sort((a,b)=>roomName(a).localeCompare(roomName(b),'zh-Hant'))){ const P=LPLAN[id], hand=planHand(P), on=planLit(id);
-      const d=row(pane,roomName(id),`${esc(on?L[0]:L[1])}<small style="opacity:.6">　${esc(hand==null?L[2]:L[3])}</small>`,[[HT2('lt.btn',on?1:0),()=>{ planSet([id],on?0:1); done(); }],...(hand==null?[]:[[HT2('lt.auto'),()=>{ planSet([id],null); done(); }]])]); d.dataset.room=id; } }); };
+  // the house's own two sliders are those of the corner of the screen
+  const shows=[], put=(el,v)=>{ el.value=v; el.dispatchEvent(new Event('input')); };
+  const rng=el=>[+el.min,+el.max,+el.step||1]; shows.push(tunePair(pane,rng(lightLevel),rng(ctemp),()=>[+lightLevel.value,houseK()],(k,v)=>{ put(k==='v'?lightLevel:ctemp,v); shows.forEach(f=>f()); }));
+  const line=id=>{ const P=LPLAN[id], hand=planHand(P), on=planLit(id);
+      const d=row(pane,roomName(id),`${esc(on?L[0]:L[1])}<small style="opacity:.6">　${esc(hand==null?L[2]:L[3])}</small>`,[[HT2('lt.tuneBack'),()=>{ roomTune(id,null); show(); }],...(hand==null?[]:[[HT2('lt.auto'),()=>{ planSet([id],null); done(); }]]),[HT2('lt.btn',on?1:0),()=>{ planSet([id],on?0:1); done(); }]]); d.dataset.room=id;
+      const back=d.querySelector('[data-b="0"]'), pair=tunePair(pane,LT_V,LT_K,()=>{ const R=roomSet(id)||{}; return [R.v!=null?R.v:100,R.k||houseK()]; },(k,v)=>{ roomTune(id,k,v); back.hidden=!roomTuned(id); });
+      const show=()=>{ pair(); back.hidden=!roomTuned(id); }; show(); shows.push(show); };
+  const title=s=>{ const h=document.createElement('h4'); h.textContent=s; pane.append(h); }, here=planRoomAt();
+  if(here){ title(HT2('lt.here')); line(here); }
+  const G=[[],[],[]]; for(const id of all){ if(id===here) continue; const x=cx(id); G[x>31.5?0:x>5.9?1:2].push(id); }
+  G.forEach((ids,i)=>{ title(wing[i]||''); for(const id of ids.sort((a,b)=>roomName(a).localeCompare(roomName(b),'zh-Hant'))) line(id); }); };
 window.__lightPlan={LPLAN,LGAIN,GLOWS,LAMP_OF,planSet,planLit,planHand,BLIND_LIT};
 // {% endraw %}

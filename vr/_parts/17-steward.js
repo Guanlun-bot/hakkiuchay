@@ -13,7 +13,7 @@ const PLACES=[
   ['gate',1,P(50.2,9.8)],['well',1,P(44,6.6)],['dine',1,P(39.2,-.6)],['kit',1,P(44,1.2)],['bath',1,P(43.2,18.2)],['wc',1,P(39,21.6)],
   ['r22',1,P(35.35,-1.35),{door:[31.56,36.62,-4.3,4.3],notour:1}],['r26',1,P(35.35,20.95),{door:[31.56,36.62,15.3,23.9],notour:1}],
   ['gt',2,P(29.4,9.8)],['kids',2,P(29.4,-.6),{door:[27.24,31.56,-4.3,4.49],notour:1}],
-  ['court2',3,P(20.4,9.8)],['garden',3,P(18.8,11.4)],['rl',3,P(19.6,0),{notour:1}],['rg',3,P(14.6,-.7),{notour:1}],['rp',3,P(24.6,-.5),{notour:1}],['cls',3,P(23,19.6)],['cine',3,P(14.56,20.5)],['nt',3,P(9.8,9.8)],['prep',3,P(10.5,-1.3)],['wc2',3,P(9.7,1.5),{notour:1}],['store',3,P(10.1,20.4)],
+  ['court2',3,P(20.4,9.8)],['garden',3,P(18.8,11.4)],['rl',3,P(19.6,0),{notour:1}],['rg',3,P(14.6,-.7),{notour:1}],['rp',3,P(24.6,-.5),{notour:1}],['cls',3,P(23,19.6)],['cine',3,P(14.56,20.5)],['nt',3,P(9.8,9.8)],['prep',3,P(9.1,20.9)],['wc2',3,P(9.9,18.1),{notour:1}],['store',3,P(9.5,-.8)],
   ['court3',4,P(.4,9.8)],['lib',4,P(0,0)],['mid3',4,P(0,19.6)],['tea',4,P(-5,19.6)],['wa',4,P(5,19.6)],
   ['zt',4,P(-10.6,9.8)],['dfE',4,P(-11,2.3),{boss:1,notour:1}],['dfB',4,P(-11.4,-.9),{boss:1,notour:1}],['dfW',4,P(-11,19.6),{boss:1,notour:1}],
   ['road',5,P(67,3.8),{notour:1}],['dock',5,P(108,3.8),{notour:1}],
@@ -231,7 +231,7 @@ function teaRoom(){ errandSay('chun'); doErrand(NPC.chun,[{to:P(10.4,-2.2),face:
 
 /* ---- 宅務 ---- */
 window.__blindAll=on=>{ try{ BLINDS.forEach((b,i)=>{ if(b.cine&&window.__cine&&window.__cine.S.p) return; const want=on?1:0; b.on=want; b.v++; b.id=MY_PID; b.at=wallNow(); b.ok=false; NET.bcast&&NET.bcast({k:'blind',o:'set',i,on:want,v:b.v,id:b.id,at:b.at}); }); }catch(e){ console.warn(e); } };
-const PATROL=[P(50.2,9.8),P(39.2,9.8),P(29.4,9.8),P(20,9.8),P(9.8,9.8),P(.4,9.8),P(-3,19.9),P(10.6,21.4),P(9.8,-.6),P(39.2,9.8)];
+const PATROL=[P(50.2,9.8),P(39.2,9.8),P(29.4,9.8),P(20,9.8),P(9.8,9.8),P(.4,9.8),P(-3,19.9),P(9.0,-1.8),P(9.4,20.9),P(39.2,9.8)];
 function patrolNow(){ const n=NPC.xu; if(n.lead) leadEnd(false); n.butler=0; npcSay('xu',HF('h.h.patrol')); doErrand(n,PATROL.map(p=>({to:p,act:'idle',dur:5000}))); }
 PANES.house=(pane)=>{ const done=()=>{ sayK('xu','h.h.ok'); bRender(); };
   row(pane,HT2('h.h.blind'),'',[[HT2('h.h.up'),()=>{ window.__blindAll(0); done(); }],[HT2('h.h.down'),()=>{ window.__blindAll(1); done(); }]]);

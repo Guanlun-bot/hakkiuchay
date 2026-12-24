@@ -32,7 +32,7 @@ const ORDERS={
   shui:()=>[[NT('ui.o.flower'),()=>{ errandSay('shui'); doErrand(NPC.shui,[{to:NP.garden,act:'prune',dur:4000},{to:P(-4.5,21.5),prop:'flowers',act:'unload',drop:true,dur:3000}]); }]],
   cai:()=>[[NT('ui.o.blind'),()=>{ errandSay('cai'); const bs=BLINDS.map((b,i)=>({i,d:b.g.getWorldPosition(new THREE.Vector3()).distanceTo(new THREE.Vector3(ME.x,1.5,ME.z))})).filter(o=>o.d<6).sort((a,b)=>a.d-b.d); if(!bs.length) return;
       const c=BLINDS[bs[0].i].g.getWorldPosition(new THREE.Vector3()); doErrand(NPC.cai,[{to:()=>{ const p={x:c.x+(ME.x-c.x)*.25,z:c.z+(ME.z-c.z)*.25}; return walkable(p.x,p.z)?p:{x:ME.x,z:ME.z}; },face:{x:c.x,z:c.z},act:'blind',dur:2500,on:()=>bs.forEach(o=>window.__blindAct&&window.__blindAct({i:o.i}))}]); }],
-           [NT('ui.o.fix'),()=>{ errandSay('cai'); doErrand(NPC.cai,[{to:P(10.6,21.4),prop:'tools',act:'prep',dur:25000}]); }]],
+           [NT('ui.o.fix'),()=>{ errandSay('cai'); doErrand(NPC.cai,[{to:P(9.0,-1.8),prop:'tools',act:'prep',dur:25000}]); }]],
   li:()=>[[NT('ui.o.sheet'),()=>{ errandSay('li'); doErrand(NPC.li,[{to:P(34.17,18.25),act:'load',dur:12000},{to:P(35.35,20.95),act:'load',dur:12000}]); }]],
   he:()=>[[NT('ui.o.sweep'),()=>{ errandSay('he'); const p=nearMe(1.4); doErrand(NPC.he,[{to:p,act:'sweep',dur:30000}]); }]],
   fu:()=>[[NT('ui.o.ink'),()=>{ errandSay('fu'); doErrand(NPC.fu,[{to:P(3,1),face:P(3,-1),act:'write',dur:60000}]); }]],
@@ -214,7 +214,7 @@ ZL_ANIM.push(dt=>{ dt=dt||.016; const w=performance.now()/1000, k=Math.min(1,dt*
     if(WC.lastSeat!==ME.seat){ const was=WC.lastSeat; WC.lastSeat=ME.seat; if(was>=0&&SEATS[was]&&SEATS[was].kind==='wc') toast(NT('act.flush')); }
     // the urinal's stall: standing still at it shuts the door; turning to go opens it again
     const still=(!ME.path||!ME.path.length)&&!['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].some(c=>keys.has(c));
-    for(const D of WC.doors){ if(D.uri){ const inS=Math.abs(ME.x-D.uri)<.5&&ME.z>22.55&&ME.z<23.6; D.still=inS&&still?(D.still||0)+dt:0; }
+    for(const D of WC.doors){ if(D.uri){ const inS=Math.abs(ME.x-D.uri)<.5&&ME.z>(D.uz?D.uz[0]:22.55)&&ME.z<(D.uz?D.uz[1]:23.6); D.still=inS&&still?(D.still||0)+dt:0; }
       const busy=sitting(D.si)||(D.still||0)>.6; if(D.ind){ D.busy=busy; } const want=(D.open&&!busy)?-D.side*1.3:0; D.pv.rotation.y+=(want-D.pv.rotation.y)*k; if(D.ind){ const red=D.busy||!D.open; D.ind.color.setHex(red?0xb8322f:0x2f8a4a); D.ind.emissive.setHex(red?0x8a1a14:0x1a6a30); } }
     for(const S3 of WC.slides){ const want=S3.z0+.88*S3.open; S3.g.position.z+=(want-S3.g.position.z)*k; }
     // the mirror reflects only while you stand near it: the scene drawn again from the far side of the glass
@@ -226,6 +226,7 @@ ZL_ANIM.push(dt=>{ dt=dt||.016; const w=performance.now()/1000, k=Math.min(1,dt*
       const clip=renderer.clippingPlanes, prev=renderer.getRenderTarget(); Mi.mesh.visible=false; renderer.clippingPlanes=Mi.clip; renderer.setRenderTarget(Mi.rt); renderer.render(scene,c); renderer.setRenderTarget(prev); renderer.clippingPlanes=clip; Mi.mesh.visible=true;
       if(av&&!avVis) av.g.visible=false; } }
     for(const S2 of WC.seats){ const up=S2.open||sitting(S2.si); S2.lid.rotation.x+=((up?1.45:0)-S2.lid.rotation.x)*k; S2.led.emissiveIntensity=up?1.2:0; }
+    if(WC.dryer){ const Dr=WC.dryer; Dr.t=Math.max(0,Dr.t-dt); const on=Math.min(1,Dr.t*2); Dr.led.emissiveIntensity=on*1.4; Dr.air.material.opacity=on*(.07+Math.sin(w*23)*.015); }
     for(const sp of WC.spouts){ sp.st.visible=sp.on; sp.rip.forEach((r,i)=>{ const ph=(w*.8+i/3)%1; r.scale.setScalar(1+ph*4); r.material.opacity=sp.on?(1-ph)*.6:0; }); }
     for(const P of smk){ const ph=(w*.25+P.ph)%1; P.s.position.set(P.I.x+Math.sin(w*1.3+P.ph*6)*.02*ph,P.I.y+ph*.45,P.I.z+Math.cos(w+P.ph*5)*.02*ph); P.s.material.opacity=(1-ph)*.25*Math.min(1,ph*4); P.s.scale.setScalar(.03+ph*.12); } }); }
 window.__kitchenAct=u=>{ if(u.type==='kgas'){ const G=KGAS[u.i||0]; G.on=!G.on; toast(NT('act.gas',G.on?0:1)); return true; }
@@ -241,7 +242,8 @@ window.__kitchenAct=u=>{ if(u.type==='kgas'){ const G=KGAS[u.i||0]; G.on=!G.on; 
   if(u.type==='bathdoor'){ BATH.door.open=!BATH.door.open; toast(NT('act.bdoor',BATH.door.open?0:1)); return true; }
   if(u.type==='bathsdoor'){ const D=BATH.sdoor; if(Object.values(NPC).some(n=>n.inSauna)){ toast(NT('sauna.busy')); return true; } if(D.locked){ toast(NT('sauna.lock',0)); return true; } D.open=!D.open; toast(NT('act.sdoor',D.open?0:1)); return true; }
   if(u.type==='bathlatch'){ const D=BATH.sdoor, Sa=BATH.sauna, meIn=ME.x>Sa.x0&&ME.x<Sa.x1&&ME.z>Sa.z0&&ME.z<Sa.z1; if(!meIn){ toast(NT('sauna.lock',1)); return true; } D.locked=!D.locked; if(D.locked) D.open=false; toast(NT('sauna.bolt',D.locked?0:1)); return true; }
-  if(u.type==='wcuri'){ goTo(u.x,23.6-.62,{faceTo:{x:u.x,z:24},after:()=>setTimeout(()=>toast(NT('act.urinal')),3500)}); return true; }
+  if(u.type==='wcuri'){ goTo(u.x,u.z||23.6-.62,{faceTo:{x:u.x,y:1.1,z:u.fz||24},after:()=>setTimeout(()=>toast(NT('act.urinal')),3500)}); return true; }
+  if(u.type==='wcdry'){ WC.dryer.t=5; for(let i=0;i<5;i++) noiseBurst(1.5,620,.7,.05,i*.85); toast(NT('act.dryer')); return true; }
   if(u.type==='wcspout'){ const sp=WC.spouts[u.i||0]; sp.on=!sp.on; toast(NT('act.spout',sp.on?0:1)); return true; } return false; };
 // the calendar page for today in Taipei: 民國 year and 干支, the lunar month and day, the big date, the weekday
 function calPage(){ const C=DINE.cal; if(!C) return; const T=taipeiNow(); if(C.day===T.day) return; C.day=T.day;

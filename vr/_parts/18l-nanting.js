@@ -370,9 +370,9 @@ const NANGUAN={};
         ZL_ANIM.push(()=>{ const t=performance.now(), dt=Math.min(.1,(t-last)/1000); last=t; let want=near(ME); if(!want) for(const k in NPC) if(near(NPC[k])){ want=true; break; } if(!want&&typeof others!=='undefined') for(const [,o] of others) if(o&&o.p&&near({x:+o.p.x,z:+o.p.z})){ want=true; break; }
           const G=HERB.gate; G.k+=((want?1:0)-G.k)*Math.min(1,dt*5); for(const {pv,dir} of leaves) pv.rotation.y=-dir*Math.PI/2*.92*G.k; }); } } }
 
-  /* ---- the tea roaster (箱型電焙茶機), in the 西 過水 beyond the side door, 許龍江's tea-making room, the ten-tray size: 76 by 70 by 152 cm, brushed steel on castors, a glazed door on the trays, the thermostat and timer over it,
+  /* ---- the tea roaster (箱型電焙茶機), in the 過水 (z -4.0 to 4.4) beyond the side door, 許龍江's tea-making room, the ten-tray size: 76 by 70 by 152 cm, brushed steel on castors, a glazed door on the trays, the thermostat and timer over it,
    the damper on top */
-  { const w=.76, d=.66, h=1.4, yb=.12, RX=7.86, RZ=17.6, q=grp(RX+d/2,RZ,Math.PI/2), zf=d/2, st=m(0xb8b1a4,.5,{metalness:.2}), st2=m(0x8f8a81,.4,{metalness:.6}), blk=m(0x24211e,.55), S=(...a)=>B(...a,q);
+  { const w=.76, d=.66, h=1.4, yb=.12, RX=11.74, RZ=2.0, q=grp(RX-d/2,RZ,-Math.PI/2), zf=d/2, st=m(0xb8b1a4,.5,{metalness:.2}), st2=m(0x8f8a81,.4,{metalness:.6}), blk=m(0x24211e,.55), S=(...a)=>B(...a,q);
     for(const a of [-1,1]) for(const b of [-1,1]){ const o=C(.045,.045,.03,blk,a*.3,.045,b*.25,q,16); o.rotation.z=Math.PI/2; S(.05,.04,.05,st2,a*.3,.1,b*.25); }
     // the carcass is a shell, open to the front behind the door
     const dh=1.06, dy=yb+.04+dh/2; S(w,h,.03,st,0,yb+h/2,-zf+.015); for(const e of [-1,1]) S(.05,h,d,st,e*(w/2-.025),yb+h/2,0); S(w-.1,.04,d,st,0,yb+.02,0); S(w-.1,h-dh-.04,d,st,0,yb+.04+dh+(h-dh-.04)/2,0);
@@ -385,7 +385,7 @@ const NANGUAN={};
     C(.05,.05,.07,st2,0,yb+h+.035,-.18,q,20); C(.066,.066,.012,st2,0,yb+h+.085,-.18,q,20);
     // a bamboo sieve of leaf waiting on the top
     { const bm=m(0xb28a50,.75), k=grp(.02,.1,0,yb+h,q); L([[0,.004],[.2,.004],[.215,.04],[.222,.04],[.208,0],[0,0]],bm,0,0,0,k,36); C(.18,.19,.012,tea,0,.011,0,k,28); }
-    OB(RX-.05,RX+d+.07,RZ-w/2,RZ+w/2); }
+    OB(RX-d-.07,RX+.05,RZ-w/2,RZ+w/2); }
 
   /* ---- 許合發, an old shop board over the door to the 第三進, leaning out a little */
   { const tx=textCanvas(1024,320,()=>{}), q=tx.image.getContext('2d'), draw=()=>{ q.fillStyle='#2b211a'; q.fillRect(0,0,1024,320); const R=rnd(77); for(let i=0;i<150;i++){ q.strokeStyle=`rgba(${R()<.5?'14,9,6':'104,74,48'},${.12+R()*.22})`; q.lineWidth=1+R()*2.4; const Y=R()*320; q.beginPath(); q.moveTo(0,Y); q.bezierCurveTo(340,Y+R()*8,680,Y-R()*8,1024,Y); q.stroke(); }
@@ -505,6 +505,6 @@ const NANGUAN={};
     N('ntchest',2.7,1.4,.52,7.17,.72,Z0+.28); N('nttea',2.7,.5,.32,7.17,1.67,Z0+.2); N('ntcounter',2.66,.3,.5,7.17,1.02,Z0+.012+1.932+.27);
     N('ntnanguan',1.9,1.05,2.3,CX,.55+DH,CZ); N('ntbanner',.06,.95,1.5,X0+.06,2.36,CZ); N('ntsoc',.2,1.6,.74,6.12,1.85+DH,CZ+1.12); N('ntsoc',.56,1.5,.56,6.13,1.85+DH,CZ-1.14);
     N('ntmen',2.4,.9,.16,7.17,2.55,Z0+.09); N('ntwomen',2.4,.9,.16,7.17,2.55,Z1-.09); N('ntmap',1.4,.95,.06,SX,1.95,Z1-.05); N('ntpole',.4,2.9,.16,SX-1.39,1.5,Z1-.1); N('ntpole',.36,.6,.12,SX+1.02,1.9,Z1-.08);
-    N('ntcoat',.2,1.75,.9,X1-.12,2.0,12.77); N('nttools',.12,1.3,1.6,X1-.08,2.11,6.85); N('ntplaquesw',.14,.66,1.96,X1-.14,3.3,ZC+2.97); N('ntplaquese',.14,.66,1.96,X1-.14,3.3,ZC-2.97); N('ntphoto',1.8,.72,.06,SX,2.2,Z0+.05); N('ntfamily',.06,.78,1.3,X0+.05,1.72,ZC-2.97); N('ntpiano',1.5,1.0,1.9,PIX,.52+PH,PIZ-.93); N('ntalbum',.6,.12,.84,11.84,.48,12.77); N('ntoven',.76,1.52,.76,8.2,.8,17.6); }
+    N('ntcoat',.2,1.75,.9,X1-.12,2.0,12.77); N('nttools',.12,1.3,1.6,X1-.08,2.11,6.85); N('ntplaquesw',.14,.66,1.96,X1-.14,3.3,ZC+2.97); N('ntplaquese',.14,.66,1.96,X1-.14,3.3,ZC-2.97); N('ntphoto',1.8,.72,.06,SX,2.2,Z0+.05); N('ntfamily',.06,.78,1.3,X0+.05,1.72,ZC-2.97); N('ntpiano',1.5,1.0,1.9,PIX,.52+PH,PIZ-.93); N('ntalbum',.6,.12,.84,11.84,.48,12.77); N('ntoven',.76,1.52,.76,11.4,.8,2.0); }
 }
 // {% endraw %}

@@ -2,8 +2,8 @@
 // ---- 閩南合院 fill: 東大房、西大房 flank the 正廳 so the 正身 is one full row; 東、西過水間 flank the 南廳 between
 //      the two 進. With them the whole compound is one clean rectangle in plan. Left empty for now, with doors.
 // cut a doorway into one end wall of a cloned range; (wx,wz) is a point on that wall, in world space
-// 貓洞：南廳到東過水那面牆腳，w0–w1 是洞寬、h 洞高；x0…z1 是貓找路時當作通的範圍（06-gate-controls-ui.js 的 walkable）
-const CAT_HOLE={w0:10.58,w1:10.86,h:.36,x0:10.6,x1:10.84,z0:4.05,z1:5.32};
+// 貓洞：南廳到貓房那間過水的牆腳，w0–w1 是洞寬、h 洞高；x0…z1 是貓找路時當作通的範圍（06-gate-controls-ui.js 的 walkable）
+const CAT_HOLE={w0:8.74,w1:9.02,h:.36,x0:8.76,x1:9.0,z0:14.28,z1:15.55};
 function cutDoor(g,wx,wz,width=1.3,height=2.75,cat=null){ g.updateMatrixWorld(true); const L=g.worldToLocal(new THREE.Vector3(wx,0,wz)), side=Math.sign(L.x), mats=[];
   const gone=[]; g.children.forEach(m=>{ const p=m.geometry&&m.geometry.parameters; if(m.isMesh&&p&&Math.abs(p.depth-8.6)<.01&&Math.abs(p.width-.3)<.01&&Math.abs(m.position.x-side*8.15)<.05) gone.push(m); });
   let brick=null, white=null; for(const m of gone){ if(m.geometry.parameters.height<1) brick=m.material; else white=m.material; g.remove(m); const i=pickables.indexOf(m); if(i>=0) pickables.splice(i,1); }
@@ -44,7 +44,7 @@ const LDRY={door:{x0:27.92,x1:28.92,h:2.4,z:23.75}, yard:{x0:25.2,x1:33.8,z0:26.
     // close the slits where a long range's end wall stops short of the side hall's end wall
     for(const x of [-7.5,7.5,12.1,27.1,31.7]) box(.28,3.92,.2,mBrick(.2,3.92),x,1.96,Z(4.394),scene,BLOCK);
     // doors: 正廳 to 大房, 南廳 to 過水, 過廳 to 前過水 (the 過水 no longer open into the wing rooms: walled up)
-    cutDoor(hallW,-10.87,Z(4.584)); cutDoor(hallE,9.8,Z(4.584),1.3,2.75,s>0?CAT_HOLE:null); cutDoor(gateHall,29.4,Z(4.584)); } }
+    cutDoor(hallW,-10.87,Z(4.584)); cutDoor(hallE,9.8,Z(4.584),1.3,2.75,s<0?CAT_HOLE:null); cutDoor(gateHall,29.4,Z(4.584)); } }
 // 前庭 in front of the 第一進, closed by a low brick wall (矮牆) with an opening and two square posts, as in front of a 大厝
 const GATE_LAMP_MATERIAL=new THREE.MeshStandardMaterial({color:0xfff6e6,emissive:0xffd18a,emissiveIntensity:.08,roughness:.24,metalness:0});
 const GATE_LAMP_BASE=new THREE.MeshStandardMaterial({color:0x252724,metalness:.68,roughness:.38});

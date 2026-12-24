@@ -16,12 +16,12 @@
 const DINE={x:39.2,z:-2.5,r:.72,top:.77,bo:1.05,bl:1.65,bh:.46};
 const KIT={x0:41.92,x1:46.56,z0:-4.0,z1:4.0, run:{x0:45.94,z0:-3.58,z1:2.66}, tall:{z0:2.7,z1:3.98}};
 const MEAL_DYN=[], KGAS=[], KTAP={taps:[]}, KWOK={g:new THREE.Group(),r:.21,h:.1}, KFIRE={on:false,fl:[]}, KNOOD={on:false,bub:[]}, KBASIN={on:false}, WC={doors:[],seats:[],slides:[],spouts:[],incense:[],vases:[],mirrors:[]}, BATH={seats:[],sseats:[],wseats:[],steam:[],glows:[],lights:[],tubC:null,door:null,sdoor:null,shower:null,water:null,pour:null,mist:null,tray:null,wash:false}; var KITCHEN_STRIP=null; const NOODLE_STEAM={at:null,s:[]};
-// a mirror on a wall whose room lies toward −z; it reflects while room(ME) is true (16-talk.js draws it)
-WC.addMirror=({x,y,z,w,h,room})=>{ const rt=new THREE.WebGLRenderTarget(384,384), mat=new THREE.ShaderMaterial({uniforms:{map:{value:rt.texture},tm:{value:new THREE.Matrix4()}},
+// a mirror on a wall whose room lies toward −z (back: toward +z); it reflects while room(ME) is true (16-talk.js draws it)
+WC.addMirror=({x,y,z,w,h,room,back=false,geo=null})=>{ const rt=new THREE.WebGLRenderTarget(384,384), mat=new THREE.ShaderMaterial({uniforms:{map:{value:rt.texture},tm:{value:new THREE.Matrix4()}},
     vertexShader:'uniform mat4 tm; varying vec4 vU; void main(){ vU=tm*modelMatrix*vec4(position,1.); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
     fragmentShader:'uniform sampler2D map; varying vec4 vU; void main(){ vec4 c=texture2DProj(map,vU); gl_FragColor=vec4(c.rgb*1.18+vec3(.035,.033,.03),1.); \n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'});
-  const mesh=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mat); mesh.position.set(x,y,z); mesh.rotation.y=Math.PI; scene.add(mesh); ZL_DYN.push(mesh);
-  WC.mirrors.push({mesh,rt,cam:new THREE.PerspectiveCamera(),mat,z,room,clip:[new THREE.Plane(new THREE.Vector3(0,0,-1),z-.004)]}); };
+  const mesh=new THREE.Mesh(geo||new THREE.PlaneGeometry(w,h),mat); mesh.position.set(x,y,z); mesh.rotation.y=back?0:Math.PI; scene.add(mesh); ZL_DYN.push(mesh);
+  WC.mirrors.push({mesh,rt,cam:new THREE.PerspectiveCamera(),mat,z,room,clip:[back?new THREE.Plane(new THREE.Vector3(0,0,1),-z-.004):new THREE.Plane(new THREE.Vector3(0,0,-1),z-.004)]}); };
 Object.assign(NP,{noodle:{x:45.62,z:1.78},hob:{x:45.62,z:-2.62},sink:{x:45.62,z:-.05},pass:{x:45.62,z:-1.6},dineDoor:{x:41.25,z:-.3},tableDrop:{x:40.62,z:-1.3}});
 // click texts: back office (_data/vr.yml › texts) first, these when it is blank
 for(const [key,title,body] of [
@@ -88,7 +88,7 @@ const MEAL_TXT={
   'meal.b':['早餐',''],'meal.l':['午餐',''],'meal.d':['晚餐',''],'meal.n':['宵夜',''],
   'wc.f':['女',''],'wc.m':['男',''],
   'act.fire':['生火','熄火'],'act.gas':['點火','關火'],'act.tap':['開水','關水'],'act.noodle':['煮麵爐加熱','煮麵爐關掉'],'act.basin':['開水','關水'],
-  'act.door':['門開了','門關上（有人）'],'act.seat':['馬桶蓋掀起：沖洗、烘乾','沖水，蓋子闔上'],'act.spout':['竹筒出水','水停了'],'act.slide':['拉門拉開','拉門關上'],'act.flush':['沖水',''],'act.urinal':['感應沖水',''],'wc.seat':['馬桶',''],'bath.seat':['浴缸',''],'bath.full':['浴缸四個位子都有人了，等一下再來。',''],'wash.seat':['洗身處',''],'wash.hello':['坐下洗身。',''],'sauna.seat':['烤箱',''],'bath.hello':['泡進檜木浴缸。',''],'sauna.hello':['在烤箱坐下，沙漏開始走。',''],'bath.status':['在浴室',''],'act.shower':['淋浴出水','淋浴關水'],'act.wash':['水龍頭打開','水龍頭關上'],'act.bdoor':['玻璃門拉開','玻璃門關上'],'act.sdoor':['烤箱門打開','烤箱門關上'],'wc.hello':['坐下了，門已關上。',''],'wc.status':['在廁所',''],
+  'act.door':['門開了','門關上（有人）'],'act.seat':['馬桶蓋掀起：沖洗、烘乾','沖水，蓋子闔上'],'act.spout':['竹筒出水','水停了'],'act.slide':['拉門拉開','拉門關上'],'act.flush':['沖水',''],'act.dryer':['暖風吹乾雙手',''],'act.urinal':['感應沖水',''],'wc.seat':['馬桶',''],'bath.seat':['浴缸',''],'bath.full':['浴缸四個位子都有人了，等一下再來。',''],'wash.seat':['洗身處',''],'wash.hello':['坐下洗身。',''],'sauna.seat':['烤箱',''],'bath.hello':['泡進檜木浴缸。',''],'sauna.hello':['在烤箱坐下，沙漏開始走。',''],'bath.status':['在浴室',''],'act.shower':['淋浴出水','淋浴關水'],'act.wash':['水龍頭打開','水龍頭關上'],'act.bdoor':['玻璃門拉開','玻璃門關上'],'act.sdoor':['烤箱門打開','烤箱門關上'],'wc.hello':['坐下了，門已關上。',''],'wc.status':['在廁所',''],
   'cal.head':['學鳩齋',''],'cal.foot':['學鳩齋','hakkiuchay.space'],
   'dine.title':['飯桌',''],'dine.intro':['圓桌配四條長凳，一條坐三人。開飯時空位都可以坐，按 E 或點長凳入座。宅裡吃蛋奶素，不用酒、不放五辛。',''],
   'dine.next':['下一餐：{餐}　{時間}',''],'dine.now':['正在吃{餐}',''],'dine.today':['今日菜單',''],

@@ -207,7 +207,7 @@ const TASKS={
   跑腿:{errand:true},
   送信:{spots:[P(3,1),()=>NP.gate],act:'unload',dur:30000,hold:'mail'},
   點門燈:{spots:[()=>({x:NP.gate.x-.6,z:NP.gate.z+.4})],act:'blind',dur:20000},
-  巡宅:{spots:[P(39.2,9.8),P(20,9.8),P(0,5.6),P(-3,19.9),P(10.6,21.4)],act:'idle',dur:9000},
+  巡宅:{spots:[P(39.2,9.8),P(20,9.8),P(0,5.6),P(-3,19.9),P(9.0,-1.8)],act:'idle',dur:9000},
   對菜單:{spots:[P(44.2,-1.6)],act:'book',dur:60000,face:()=>NPC.huo},
   考背書:{spots:[P(1.6,2.0)],act:'book',dur:60000,face:P(0,2.8)},
   // free time: out of the gate along the dikes to the river and back; round the courts and the garden; tea in
@@ -216,16 +216,16 @@ const TASKS={
   散步園子:{spots:[P(20.4,9.8),P(18.8,11.4),P(10,9.8),P(.4,9.8),P(-4.71,20.52),P(20,13.9),P(17.36,8.38),P(18,11.2),P(22.8,6.4),P(22.8,13.2),P(36.2,9.8),P(5.5,9.8)],act:'idle',dur:18000},   // the courts, the 二進 garden (the pool, the banyan, the shelves)
   下午茶:{tea:true}, 洗澡:{bath:true},
   唸經:{spots:[P(-11.0,9.8)],act:'bai',dur:60000,face:P(-13.8,9.8)},
-  揀茶:{spots:[P(11.4,22.75)],act:'prep',dur:60000,face:P(11.4,23.4),hold:'sieve'},
+  揀茶:{spots:[P(8.2,-3.15)],act:'prep',dur:60000,face:P(8.2,-3.8),hold:'sieve'},
   教寫字:{dine:true}, 學寫字:{dine:true},
   插花:{spots:[()=>NP.garden,P(-4.71,20.52)],act:'prune',dur:20000},
   餵魚:{spots:[P(-4.71,20.52)],act:'prep',dur:30000},
   石階:{by:{shui:P(15.35,11.74),cai:P(16.45,11.74)},act:'idle',still:true,dur:60000,face:P(16.4,13.5)},
   醃菜脯:{spots:[()=>COOK.at('cut')],act:'cut',dur:60000,face:P(44.2,-1.0)}, 泡豆子:{spots:[()=>NP.sink],act:'wash',dur:60000},
-  修門:{spots:[P(10.6,21.4)],act:'prep',dur:60000,hold:'tools'},
+  修門:{spots:[P(9.0,-1.8)],act:'prep',dur:60000,hold:'tools'},
   巡院:{spots:[P(39.2,9.8),P(20,9.8),P(0,10.2),P(51.0,12.6)],act:'idle',dur:7000},
   換床單:{spots:[P(34.17,18.25),P(35.35,20.95),P(34.17,1.35),P(35.35,-1.35)],act:'load',dur:20000},
-  巡夜:{spots:[P(50.2,9.8),P(39.2,9.8),P(29.4,9.8),P(20,9.8),P(9.8,9.8),P(.4,9.8),P(-3,19.9),P(10.6,21.4)],act:'idle',dur:12000},
+  巡夜:{spots:[P(50.2,9.8),P(39.2,9.8),P(29.4,9.8),P(20,9.8),P(9.8,9.8),P(.4,9.8),P(-3,19.9),P(9.0,-1.8)],act:'idle',dur:12000},
   點燈:{spots:[P(39.2,13.9),P(20,13.9),P(0,5.6),P(-3,19.9)],act:'blind',dur:9000} };
 // the old six keep their own rounds, with a few windows of other work (back office plan.<id>: "08:30-08:50 送信、…")
 const OPLAN={}; for(const id of ['yu','xu','chun','shui','huo','cai']){ OPLAN[id]=String(NT('plan.'+id)).split(/[、,，;；\n]+/).map(x=>{ const m=/(\d{1,2})[:：](\d{2})\s*[-–~～至]\s*(\d{1,2})[:：](\d{2})\s*(.+)/.exec(x.trim()); return m?{a:+m[1]*60+ +m[2],b:+m[3]*60+ +m[4],k:m[5].trim()}:null; }).filter(Boolean); }
@@ -301,7 +301,7 @@ addEventListener('keydown',e=>{ if(e.repeat||e.target.tagName==='INPUT'||e.targe
   if(k==='f'){ e.preventDefault(); callKid('fu'); } else if(k==='r'){ e.preventDefault(); callKid('lai'); } });
 function teaRun(){ const n=NPC.lai; if(!n.follow) return; n.teaRun=true; say2('lai','lai.teaGo'); n.path=[]; npcGo(n,{x:10.4,z:-2.2},k=>{ npcFace(k,{x:10.4,z:-4.5}); k.act='load'; k.busyUntil=Infinity; setTimeout(()=>{ k.carry=null; k.teaBack=true; k.path=[]; },4000); }); renderKidUI(); }
 // where the followers stand: a step behind, one each side; outside the bath or the toilets; at the pictures, on the front sofa
-const inBath=()=>ME.x>41.85&&ME.x<46.6&&ME.z>15.6&&ME.z<23.6, inWC2=()=>ME.x>7.7&&ME.x<10.55&&ME.z>-.3&&ME.z<2.9, inWC=()=>ME.x>36.62&&ME.x<41.78&&ME.z>20.9&&ME.z<23.6||inWC2();
+const inBath=()=>ME.x>41.85&&ME.x<46.6&&ME.z>15.6&&ME.z<23.6, inWC2=()=>ME.x>9.05&&ME.x<11.9&&ME.z>16.7&&ME.z<19.9, inWC=()=>ME.x>36.62&&ME.x<41.78&&ME.z>20.9&&ME.z<23.6||inWC2();
 ZL_ANIM.push(dt=>{ if(!window.__entered) return; const now=Date.now(); const ks=['fu','lai'].map(id=>NPC[id]).filter(n=>n.follow);
   // a lantern for 阿恩 after dark while he is with you
   const L=NPC.lai; if(L.lantern){ const want=!!L.follow&&SKY_DAY<.35; if(L.lantern.visible!==want) L.lantern.visible=want; }
@@ -313,7 +313,7 @@ ZL_ANIM.push(dt=>{ if(!window.__entered) return; const now=Date.now(); const ks=
     if(n.teaRun){ if(n.teaBack&&!n.path.length&&Math.hypot(n.x-ME.x,n.z-ME.z)>1.3){ npcGo(n,{x:ME.x+rx*side*.7,z:ME.z+rz*side*.7},k=>{ k.teaRun=false; k.teaBack=false; k.busyUntil=Infinity; npcFace(k,ME); say2('lai','lai.tea'); }); } else if(n.teaBack&&Math.hypot(n.x-ME.x,n.z-ME.z)<=1.3){ n.teaRun=false; n.teaBack=false; say2('lai','lai.tea'); } return; }
     if(cine){ if(n.sSi<0){ const si=seatsOf('cine').find(j=>j!==ME.seat&&!occupied(j)); if(si!=null) seatAt(n,si,'bedsit',Infinity); } return; }
     if(n.sSi>=0&&!cine){ npcStand(n,SEATS[n.sSi].ap); }
-    let t; if(inBath()) t={x:40.9,z:19.0+i*.6}; else if(inWC2()) t={x:9.4+i*.6,z:3.75}; else if(inWC()) t={x:38.9+i*.6,z:20.3}; else t={x:ME.x-fx*1.1+rx*side*.45,z:ME.z-fz*1.1+rz*side*.45};
+    let t; if(inBath()) t={x:40.9,z:19.0+i*.6}; else if(inWC2()) t={x:10.2-i*.6,z:15.85}; else if(inWC()) t={x:38.9+i*.6,z:20.3}; else t={x:ME.x-fx*1.1+rx*side*.45,z:ME.z-fz*1.1+rz*side*.45};
     if((inBath()||inWC())&&!n.waitSaid){ n.waitSaid=true; if(i===0) say2(n.id,'kid.wait'); } if(!inBath()&&!inWC()) n.waitSaid=false;
     if(!walkable(t.x,t.z)) t={x:ME.x-fx*.9,z:ME.z-fz*.9};
     const d=Math.hypot(n.x-t.x,n.z-t.z), moved=!n.fT||Math.hypot(n.fT.x-t.x,n.fT.z-t.z)>.7;

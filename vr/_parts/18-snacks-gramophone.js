@@ -40,7 +40,9 @@ const oTimes=o=>{ const s=SNKI[o.sk]||{min:3}; const cook=o.t0+60000, ready=cook
 const KGEAR={};
 // the morning soy milk: 鴻師 is at the stone mill from 65 to 40 minutes before breakfast (then he goes in to cook)
 const MILL={c:{x:44.72,z:4.85}, at:{x:44.72,z:5.6}, run:null, milk:null, stream:null};
-const millTime=()=>{ const T=taipeiNow(), B=MEALS[0].at, r=T.min-B; return r>=-65&&r<-40&&!asleepAt(T.min)?(r+65)/25:-1; };
+const millTime=()=>{ const T=taipeiNow(), B=MEALS[0].at, r=T.min-B; return r>=-65&&r<-40&&!asleepAt(T.min)?(r+65)/25:afternoonMilk(T.min); };
+// and once more in the afternoon (plan.huo: 磨豆漿)
+const afternoonMilk=m=>{ const e=(OPLAN.huo||[]).find(e=>e.k==='磨豆漿'); return e&&m>=e.a&&m<e.b?(m-e.a)/(e.b-e.a):-1; };
 { const M=(c,r=.6,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:r},o)), x0=KIT.run.x0;
   const put=(geo,m,x,y,z,par=scene,tag)=>{ const o=new THREE.Mesh(geo,m); o.position.set(x,y,z); par.add(o); if(tag){ o.userData=tag; pickables.push(o); } return o; };
   const bx=(w,h,d,m,x,y,z,par,tag)=>put(new THREE.BoxGeometry(w,h,d),m,x,y,z,par,tag), cy=(rt,rb,h,m,x,y,z,par,seg=20,tag)=>put(new THREE.CylinderGeometry(rt,rb,h,seg),m,x,y,z,par,tag);
@@ -80,8 +82,8 @@ const millTime=()=>{ const T=taipeiNow(), B=MEALS[0].at, r=T.min-B; return r>=-6
     g.traverse(c=>{ if(c.isMesh){ c.userData=tag; pickables.push(c); } }); OB(ix-.3,ix+.3,iz-.3,iz+.3); }
   // 6 the stone mortar outside under the eaves, a wooden mallet leaning on it
   { const mx=43.4, mz=4.85; cy(.3,.34,.42,granite,mx,.21,mz,scene,24,TG('mortar')); const bowl=put(new THREE.CircleGeometry(.22,24),M(0x6e6a64,.95),mx,.422,mz); bowl.rotation.x=-Math.PI/2;
-    const g=new THREE.Group(); g.position.set(mx+.36,0,mz+.08); g.rotation.z=.32; scene.add(g); put(new THREE.CylinderGeometry(.02,.022,.9,8),wood,0,.45,0,g); const hd=put(new THREE.CylinderGeometry(.075,.075,.26,14),wood,0,.92,0,g); hd.rotation.z=Math.PI/2;
-    OB(mx-.36,mx+.48,mz-.36,mz+.36); KGEAR.mortar={x:mx,y:.5,z:mz}; }
+    const g=new THREE.Group(); g.position.set(mx+.57,0,mz+.08); g.rotation.z=.32; scene.add(g); put(new THREE.CylinderGeometry(.02,.022,.9,8),wood,0,.45,0,g); const hd=put(new THREE.CylinderGeometry(.075,.075,.26,14),wood,0,.92,0,g); hd.rotation.z=Math.PI/2;
+    OB(mx-.36,mx+.6,mz-.36,mz+.36); KGEAR.mortar={x:mx,y:.5,z:mz,mallet:g}; NPC_DYN.push(g); g.traverse(o=>NPC_DYN.push(o)); }
   // 7 the stone mill between the mortar and the woodpile, on a low wooden stand: a granite bed with a channel round it and a
   //   spout, the runner stone on top with a feed hole and an upright wooden handle; a pail under the spout for the soy milk.
   //   鴻師 grinds the soaked beans here every morning before breakfast (MILL), the runner turning as he works it.

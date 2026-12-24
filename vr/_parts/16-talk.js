@@ -93,9 +93,9 @@ function mealTick(dt){ if(!window.__entered) return; const now=performance.now()
   DINE.smoke.forEach((s,i)=>{ const ph=(w*.18+i/8)%1; s.position.set(46.25+Math.sin(i*2.3+w*.3)*.2+ph*.5*WIND.speed*.08,6.85+ph*2.2,-3.79-ph*.4); s.material.opacity=fire?(1-ph)*.32:0; s.scale.setScalar(.35+ph*1.2); });
   calPage();
   // gas flames flicker, the taps run; 鴻師 lights a ring when he stirs and runs the tap when he washes
-  const hu=NPC.huo, autoGas=hu.act==='stir', autoTap=hu.act==='wash';
+  const hu=NPC.huo, autoGas=hu.act==='stir'||hu.act==='wok', autoTap=hu.act==='wash';
   // the stove fire: lit by hand, for the cake, or when 鴻師 cooks at it
-  { const on=KFIRE.on||fire||(Math.hypot(hu.x-NP.stove.x,hu.z-NP.stove.z)<.5&&['cook','steam','fire'].includes(hu.act)&&cooking);
+  { const on=KFIRE.on||fire||hu.act==='pot'||hu.act==='basket'||(Math.hypot(hu.x-NP.stove.x,hu.z-NP.stove.z)<.5&&['cook','steam','fire'].includes(hu.act)&&cooking);
     for(const F of KFIRE.fl){ if(F.f){ F.f.visible=on; if(on){ const k=Math.sin(w*9+F.ph)*.5+Math.sin(w*17+F.ph*2)*.3; F.f.scale.set(.9+k*.15,1+k*.35,1); F.f.position.y=F.base+.02*(1+k*.35); } }
       if(F.glow) F.glow.material.opacity=on?.35+Math.sin(w*7)*.08:0; if(F.end) F.end.material.emissiveIntensity=on?1.2+Math.sin(w*5+F.end.position.x*40)*.4:0; }
     if(on){ NPCP.fire.intensity=1.5+Math.sin(w*11)*.35+Math.sin(w*23)*.2; KFIRE.lit=true; } else if(KFIRE.lit){ KFIRE.lit=false; NPCP.fire.intensity=0; } }
@@ -109,9 +109,8 @@ function mealTick(dt){ if(!window.__entered) return; const now=performance.now()
   MEALRUN.t+=dt; if(MEALRUN.t<.5) return; MEALRUN.t=0;
   const S=mealState(); MEALRUN.M=S;
   // the table: dishes come in during the last ten minutes, stay through the meal; then the cover and the teapot
-  const sets=DINE.sets, GMon=!!(window.__guestMealOn&&window.__guestMealOn()&&!S.phase); const showK=GMon?'d':(S.phase==='serve'||S.phase==='eat')?S.k:null;
-  for(const k of ['b','l','d','n']) sets[k].visible=k===showK&&(GMon||S.phase==='eat'||S.r>-7);
-  sets.x.visible=!(showK&&(GMon||S.phase==='eat'||S.r>-7)); DINE.places.visible=!!showK&&(GMon||S.phase==='eat'||S.r>-8);
+  const GMon=!!(window.__guestMealOn&&window.__guestMealOn()&&!S.phase), showK=GMon?'d':(S.phase==='serve'||S.phase==='eat')?S.k:null, laid=!!showK&&(GMon||S.phase==='eat'||S.r>-9.8);
+  DINE.sets.x.visible=!laid; if(TABLEFUL.places) TABLEFUL.places.visible=laid;
   // the lamp: on for meals and after dark
   const on=!!showK||SKY_DAY<.35; DINE.shade.material.emissiveIntensity=on?.55:0; DINE.bulb.material.emissiveIntensity=on?1.4:0; DINE.lamp.intensity=on?1.6:0;
   if(KITCHEN_STRIP) KITCHEN_STRIP.emissiveIntensity=(S.phase||SKY_DAY<.35)?1.1:0;

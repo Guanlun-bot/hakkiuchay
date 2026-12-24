@@ -166,8 +166,7 @@ const NPCP={};
     for(const dx of [-.5,.45]){ const m=new THREE.Mesh(new THREE.CircleGeometry(.13,16),new THREE.MeshBasicMaterial({color:0x140c08})); m.position.set(S.x+dx,.26,-3.32); scene.add(m); }
     cyl(.34,.26,.16,iron,S.x-.45,.94,-3.72); cyl(.3,.3,.18,bamboo,S.x-.45,1.08,-3.72); cyl(.3,.3,.18,bamboo,S.x-.45,1.27,-3.72);
     const lid=new THREE.Group(); lid.position.set(S.x-.45,1.37,-3.72); scene.add(lid); cyl(.31,.31,.05,bamboo,0,.025,0,lid); cyl(.04,.04,.05,wood,0,.07,0,lid); NPCP.lid=lid; NPC_DYN.push(lid);
-    cyl(.28,.24,.2,iron,S.x+.5,.95,-3.72);  // the second mouth: a kettle pot
-    box(.5,.05,.32,wood,S.x+.5,.9,-3.4);   // chopping board
+    cyl(.28,.24,.2,iron,S.x+.5,.95,-3.72);  // the second mouth: the stewing pot (what is in it: 18o-cooking.js)
     // fire glow and steam
     const fire=new THREE.PointLight(0xff8a3a,0,3,2); fire.position.set(S.x-.45,.35,-3.2); scene.add(fire); NPCP.fire=fire;
     const st=[]; const sm=new THREE.SpriteMaterial({color:0xffffff,transparent:true,opacity:0,depthWrite:false});
@@ -462,6 +461,7 @@ function npcPlan(n){
     if(NS.tea.st==='arrived') return caiTea(n);
     return caiRound(n); }
   if(n.id==='huo'&&typeof millTime==='function'&&millTime()>=0) return npcGo(n,MILL.at,m=>{ npcFace(m,MILL.c); m.act='mill'; m.busyUntil=Date.now()+15000; });
+  if(n.id==='huo'&&!(c>=1&&c<=3)&&window.__cookIdle) return window.__cookIdle(n);
   if(n.id==='huo'){ if(Math.hypot(n.x-NP.stove.x,n.z-NP.stove.z)>.4){ n.carry=null; return npcGo(n,NP.stove,m=>{ m.yaw=0; m.act='cook'; m.busyUntil=Date.now()+1500; }); } npcPlace(n,NP.stove,0); n.act=c===2?'steam':c===1?'fire':'cook'; n.busyUntil=now+4000; return; }
   if(n.id==='chun'){ if(c===3) return chunFetch(n); n.act=n.writeUntil>now?'write':'prep'; npcGo(n,NP.prep,m=>{ npcFace(m,{x:25.6,z:m.z}); m.act=m.writeUntil>Date.now()?'write':'prep'; m.busyUntil=Date.now()+8000; }); return; }
   if(n.id==='shui'){ const R=NP.gardenRound, s=R[(n.round=(n.round||0)+1)%R.length]; npcGo(n,s.p,m=>{ npcFace(m,s.f); m.act=s.act; m.tend=s.k||null; m.busyUntil=Date.now()+(s.dur||14000); }); return; }   // a round of the courtyard: 含笑, the pool, the potted trees, the areca
@@ -693,12 +693,13 @@ function tickNPC1(dt){ const now=performance.now(), nowMs=Date.now();
       case 'stir': aR=.6+Math.sin(w*4.6)*.15; zR=.05+Math.cos(w*4.6)*.1; eR=1.0; aL=.45; eL=.9+Math.sin(w*3)*.06; headX=.25; lean=.12; break;
       case 'bai': { const f=(w/7+(n.ioff||0))%1, bow=f>.74?Math.sin((f-.74)/.26*Math.PI):0; aL=aR=.45; eL=eR=1.7; zL=.32; zR=-.32; headX=.1+bow*.3; lean=bow*.62; break; }
       case 'idle': case 'blind': case 'staff': break; } }
+    if(n.id==='huo'&&!moving&&!talking&&window.__cookPose){ const o={lean,turn,headX,y:0}; if(window.__cookPose(n,o)){ lean=o.lean; turn=o.turn; headX=o.headX; P.F.position.y+=o.y; } }
     // small things people do when there is nothing in their hands: look round, stretch, put their hands behind their back
     if(!moving&&!talking&&n.act==='idle'&&!posed&&!n.scene&&!n.dp){ const o=n.ioff??(n.ioff=Math.random()*54), k=Math.floor((w+o)/9)%6, f=((w+o)%9)/9;
       if(k===1){ headY=Math.sin(f*Math.PI*2)*.6; turn=headY*.3; }
       else if(k===3&&f<.45){ const u=Math.sin(f/.45*Math.PI); aL=aR=u*2.9; eL=eR=.15; headX=-u*.3; lean=-u*.12; }
       else if(k===4||(n.id==='xu'&&k!==3)){ n._behind=n.id!=='chun'&&!n.fem0; n._clasp=!n._behind; } }
-    if(n.id==='huo'){ n.act=n.act==='steam'&&NS.cake.st!==2?'cook':n.act; NPCP.lid.position.y=1.37+(NS.cake.st===2&&aR>1.1?.12:0); }
+    if(n.id==='huo'){ n.act=n.act==='steam'&&NS.cake.st!==2?'cook':n.act; NPCP.lid.position.y=1.37+(NS.cake.st===2&&aR>1.1?.12:0)+(window.__lidUp||0); }
     // carrying in both hands (the tray, a dish, the basin): forearms level under it
     const hold=()=>{ aL=aR=-.05; eL=eR=1.45; };
     if(n.id==='chun'){ const tray=n.toolG; tray.visible=n.carry==='cake'; if(tray.visible){ hold(); if(!tray.userData.cake){ const c=NPCP.cake.clone(); c.position.set(0,.02,0); c.visible=true; tray.add(c); tray.userData.cake=c; } } }

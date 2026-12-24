@@ -247,13 +247,7 @@ window.__mealPlan=n=>{ const M=mealState();
   if(M.phase==='eat'){ if(n.meal!==M.id){ mealSend(n,M); return true; } if(n.seated){ n.act='eat'; n.busyUntil=M.endMs; return true; } }
   if(n.id!=='huo'||!M.phase||M.phase==='eat') return false;
   // 鴻師: cooking, carrying in, washing up
-  const now=Date.now();
-  if(M.phase==='cook'){ n.carry=null;
-    if(M.k==='l'||M.k==='n'){ npcGo(n,NP.noodle,m=>{ npcFace(m,{x:47,z:m.z}); m.act='noodle'; m.busyUntil=Date.now()+9000; }); return true; }
-    if(M.k==='d'&&(n.round=(n.round||0)+1)%2===0){ npcGo(n,NP.hob,m=>{ npcFace(m,{x:47,z:m.z}); m.act='stir'; m.busyUntil=Date.now()+9000; }); return true; }
-    npcGo(n,NP.stove,m=>{ npcFace(m,{x:m.x,z:-4.5}); m.act=M.k==='b'?'steam':'cook'; m.busyUntil=Date.now()+9000; }); return true; }
-  if(M.phase==='serve'){ if(n.carry==='dish'){ npcGo(n,NP.tableDrop,m=>{ npcFace(m,DINE); m.carry=null; m.act='unload'; m.busyUntil=Date.now()+1500; }); return true; }
-    npcGo(n,NP.pass,m=>{ npcFace(m,{x:47,z:m.z}); m.carry='dish'; m.act='load'; m.busyUntil=Date.now()+1500; }); return true; }
+  if(M.phase==='cook'||M.phase==='serve') return window.__cookPlan(n,M);   // one dish after the other: 18o-cooking.js
   if(M.phase==='clear'){ n.carry=null; npcGo(n,NP.sink,m=>{ npcFace(m,{x:47,z:m.z}); m.act='wash'; m.busyUntil=Date.now()+12000; }); return true; }
   return false; };
 

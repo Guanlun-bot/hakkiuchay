@@ -181,7 +181,7 @@ collections:
               - { name: title, label: 名稱, widget: string }
               - { name: file, label: 音檔（mp3）, widget: file }
           - name: nanguan
-            label: 南廳的南管曲目（許總管請遏雲軒來時照順序奏）
+            label: 南廳的南管曲目（遏雲軒開演前拿來問頭家要聽哪一首）
             widget: list
             required: false
             summary: "{{fields.title}}"

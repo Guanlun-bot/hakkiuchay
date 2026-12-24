@@ -682,8 +682,20 @@ chants:
   - title: 南無地藏王菩薩（聖號，十分鐘）
     file: 地藏王菩薩聖號.mp3
 
-# 南廳的南管：許總管面板請遏雲軒來時，照這個順序奏（上傳 mp3）
-nanguan: []
+# 南廳的南管：遏雲軒開演前拿這份曲目問頭家要聽哪一首（上傳 mp3）
+nanguan:
+  - title: 水月耀光
+    file: /assets/uploads/nanguan/水月耀光.mp3
+  - title: 直入花園
+    file: /assets/uploads/nanguan/直入花園.mp3
+  - title: 南海觀音讚
+    file: /assets/uploads/nanguan/南海觀音讚.mp3
+  - title: 三更鼓
+    file: /assets/uploads/nanguan/三更鼓.mp3
+  - title: 三千兩金
+    file: /assets/uploads/nanguan/三千兩金.mp3
+  - title: 秀才郎
+    file: /assets/uploads/nanguan/秀才郎.mp3
 
 # 小穎在南廳彈的鋼琴曲（上傳 mp3）；每天從不同的一首開始
 piano: []
@@ -4014,6 +4026,18 @@ npc:
     when: "南管班走進大門時，領頭的人說"
     a: "{稱呼}，打擾了。我們直接到南廳。"
     b: ""
+  - key: music.which
+    when: "南管班開演前問頭家（甲＝第一次問，乙＝奏完一回再問）"
+    a: "{稱呼}，今天想聽哪一首？"
+    b: "接著想聽哪一首？"
+  - key: music.pick
+    when: "問要聽哪一首時，曲名以外的兩個選項（甲＝全部奏，乙＝不用再奏）"
+    a: "從頭奏一遍"
+    b: "今天到這裡就好"
+  - key: music.go
+    when: "頭家選好之後南管班說（甲＝選了一首，{曲}＝曲名；乙＝全部奏）"
+    a: "好，〈{曲}〉。"
+    b: "好，我們一首一首來。"
   - key: music.bye
     when: "南管班奏完時，領頭的人說"
     a: "今天就奏到這裡。多謝{稱呼}。"

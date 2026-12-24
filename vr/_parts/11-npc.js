@@ -421,7 +421,7 @@ npcBox.style.display='none';   // its looks: 16a-drama.js
 document.body.append(npcBox);
 let boxFor=null;
 // a choice: [words, what it does, a small word on the right (the tone of an answer)]
-function npcChoices(id,list){ boxFor=list.length?id:null; npcBox.innerHTML=''; list.forEach(([label,fn,tone],i)=>{ const b=document.createElement('button'); b.type='button'; b.innerHTML=`<kbd>${i+1}</kbd><span>${esc(label)}</span>${tone?`<i>${esc(tone)}</i>`:''}`;
+function npcChoices(id,list){ boxFor=list.length?id:null; npcBox._far=5; npcBox.innerHTML=''; list.forEach(([label,fn,tone],i)=>{ const b=document.createElement('button'); b.type='button'; b.innerHTML=`<kbd>${i+1}</kbd><span>${esc(label)}</span>${tone?`<i>${esc(tone)}</i>`:''}`;
     b.onclick=e=>{ e.stopPropagation(); closeChoices(); if(window.__dPick) window.__dPick(); fn(); }; npcBox.append(b); }); npcBox.style.display=list.length?'block':'none'; npcBox._list=list; if(list.length&&window.__dOpen) window.__dOpen(id); }
 function closeChoices(){ npcBox.style.display='none'; boxFor=null; npcBox._list=null; }
 addEventListener('keydown',e=>{ if(!npcBox._list||e.target.tagName==='INPUT') return; const k=Number(e.key); if(k>=1&&k<=npcBox._list.length){ e.preventDefault(); e.stopImmediatePropagation(); const f=npcBox._list[k-1][1]; closeChoices(); if(window.__dPick) window.__dPick(); f(); } else if(e.key==='Escape') closeChoices(); },true);
@@ -731,7 +731,7 @@ function tickNPC1(dt){ const now=performance.now(), nowMs=Date.now();
     if(n.g.visible&&dist<2.6){ const dot=((n.x-ME.x)*fx+(n.z-ME.z)*fz)/Math.max(.01,dist); if(dot>.8&&dist<bestD){ best=id; bestD=dist; } }
     npcProximity(n,dist,now); }
   hintFor=best; if(best&&!panel.classList.contains('open')){ const t=NT('ui.hint').replace('{稱呼}',npcName(best))+(NT('ui.hint',1)&&!NPC[best].scene&&!NPC[best].ext?'　　'+NT('ui.hint',1):''); if(npcHint.textContent!==t) npcHint.textContent=t; npcHint.style.display=window.__dTalking&&window.__dTalking()?'none':'block'; } else npcHint.style.display='none';
-  if(boxFor&&Math.hypot(ME.x-NPC[boxFor].x,ME.z-NPC[boxFor].z)>5) closeChoices(); }
+  if(boxFor&&Math.hypot(ME.x-NPC[boxFor].x,ME.z-NPC[boxFor].z)>(npcBox._far||5)) closeChoices(); }
 // first plans, and where everyone stands at the start
 for(const id in NPC){ const n=NPC[id]; npcFace(n,{x:n.x-1,z:9.8}); n.busyUntil=Date.now()+1500+Math.random()*2000; }
 if(NS.cake.st===4||NS.cake.st===5){ npcPlace(NPC.chun,NP.prep); }

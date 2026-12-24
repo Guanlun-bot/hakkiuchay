@@ -1,10 +1,11 @@
 // {% raw %}
 /* ================= 南廳的音樂：竹石南管班、小穎的鋼琴 =================
    南管: the steward's panel (今天) sends for the society. The five of them come up the road, are at the gate a minute later, walk
-   to the little stage in the 南廳, take up the instruments and play the list in the back office (nanguan), then go home.
+   to the little stage in the 南廳, take up the instruments and ask the master what to play from the list in the back office
+   (nanguan); after it they ask again, until he has heard enough.
    鋼琴: 小穎 plays at the hours in piano.times (甲 = from-to, several with 、; 乙 = every how many days), or when the steward asks her
    (list: piano). Whoever has nothing better to do comes and listens; meals come first.
-   What is going on is HOUSE.mus = {k:'nan'|'pno'|'off', t0, end}; the hours of 小穎 follow the clock, so every visitor sees the
+   What is going on is HOUSE.mus = {k:'nan'|'pno'|'off', t0, end, q}; the hours of 小穎 follow the clock, so every visitor sees the
    same. A list without sound files is played in silence for music.len minutes (甲 = 南管, 乙 = 鋼琴).
    To see it at once, in a TEST- room: &nanguan=1 or &piano=1. */
 { const GATE_S=60, WALK=1.05, ROAD=P(67,3.8), GATE=P(52.6,9.8), OUT=P(108,3.8), HALL=P(14.9,9.8), HX=[5.8,13.8], HZ=[4.68,14.92];
@@ -24,12 +25,19 @@
   const auto=()=>{ if(dayNo()%EVERY) return null; const m=taipeiNow().min, w=HOURS.find(([a,b])=>m>=a&&m<b); return w?{k:'pno',t0:Date.now()-(m-w[0])*60000,cap:(w[1]-w[0])*60,auto:true}:null; };
   const cur=()=>{ const m=HOUSE.mus; if(!m) return auto(); if(m.k!=='off') return m; return Date.now()-m.t0<40*60000?null:auto(); };
   // the programme: [file, seconds, starts at], from the first note. 小穎 begins further down her list each day and stops in time
-  const programme=m=>{ let L=list(m.k); if(m.k==='pno'&&L.length>1){ const r=dayNo()%L.length; L=L.slice(r).concat(L.slice(0,r)); }
+  const programme=m=>{ let L=list(m.k); if(m.f&&m.f!=='*') L=L.filter(c=>c.file===m.f); if(m.k==='pno'&&L.length>1){ const r=dayNo()%L.length; L=L.slice(r).concat(L.slice(0,r)); }
     const cap=m.k==='pno'?(m.cap||20*60)-LEAD.pno:Infinity, out=[]; let t=0; for(const c of L){ const d=lenOf(c.file)??240; if(!d) continue; if(out.length&&t+d>cap) break; out.push([c.file,d,t]); t+=d+GAP; }
     if(!out.length) t=Math.min(cap,Math.max(1,parseFloat(NT('music.len',m.k==='nan'?0:1))||5)*60); return {out,total:t}; };
-  const state=()=>{ const m=cur(); if(!m) return null; const pr=programme(m), s=m.t0+LEAD[m.k]*1000, end=m.end||s+pr.total*1000, now=Date.now(), at=(now-s)/1000, el=(now-m.t0)/1000;
-    const ph=now>=end?'leave':at>=0?'play':m.k==='nan'&&el<COME?'call':'come', song=ph==='play'?pr.out.find(p=>at>=p[2]&&at<p[2]+p[1]):null;
-    return {m,k:m.k,ph,el,at,end,song,sound:ph==='play'&&(!!song||!pr.out.length)}; };
+  const state=()=>{ const m=cur(); if(!m) return null; const now=Date.now(), el=(now-m.t0)/1000; if(m.k==='nan') return stateNan(m,now,el);
+    const pr=programme(m), s=m.t0+LEAD.pno*1000, end=m.end||s+pr.total*1000, at=(now-s)/1000, ph=now>=end?'leave':at>=0?'play':'come', song=ph==='play'?pr.out.find(p=>at>=p[2]&&at<p[2]+p[1]):null;
+    return {m,k:'pno',ph,el,at,end,song,sound:ph==='play'&&(!!song||!pr.out.length)}; };
+  // the society plays nothing unasked: m.q = {f: the file, or '*' for the whole list; at: when it was chosen}. Seated ('ready') they wait for
+  // the word, play it, and wait again; after ASK seconds without an answer they go home
+  const ASK=600, BREATH=4;
+  function stateNan(m,now,el){ const L=list('nan'), q=m.q; for(const c of L) lenOf(c.file);
+    let s=m.t0+LEAD.nan*1000, free=s, out=[], none=false; if(q){ s=q.at+BREATH*1000; const pr=programme({k:'nan',f:q.f}); out=pr.out; none=!out.length; free=s+pr.total*1000; }
+    const end=m.end||free+ASK*1000, at=(now-s)/1000, ph=now>=end?'leave':q&&now>=s&&now<free?'play':el>=LEAD.nan?'ready':el>=COME?'come':'call', song=ph==='play'?out.find(p=>at>=p[2]&&at<p[2]+p[1]):null;
+    return {m,k:'nan',ph,el,at,end,song,round:q?q.at:0,open:ph==='ready'&&!(q&&now<s),sound:ph==='play'&&(!!song||none)}; }
   let S=null;
 
   /* ---- the five of 遏雲軒 ---- */
@@ -40,9 +48,9 @@
   const say=(n,key)=>{ if(near(n,14)) sayK(n.id,key); };
   TR.forEach((n,i)=>{ n.i=i; hide(n); });
   function troupe(n){ const now=Date.now(), nan=S&&S.k==='nan', ph=nan?S.ph:'off';
-    if(ph==='come'||ph==='play'){
+    if(ph==='come'||ph==='ready'||ph==='play'){
       if(n.pose==='nanguan'){ n.busyUntil=now+1000; return; }
-      if(n.away){ if(ph==='play') { show(n,DECK[n.troupe]); sit(n); return; }
+      if(n.away){ if(ph!=='come'){ show(n,DECK[n.troupe]); sit(n); return; }
         if(S.el<COME+25){ show(n,{x:ROAD.x+n.i*1.15,z:ROAD.z}); return via(n,[{x:50.4+n.i*.25,z:9.8},DECK[n.troupe]],sit); }     // in at the gate, one behind the other
         show(n,{x:HALL.x+n.i*.7,z:HALL.z}); }
       npcGo(n,DECK[n.troupe],sit); return; }
@@ -79,7 +87,7 @@
     if(!on){ for(const id in NPC) release(NPC[id]); return; }
     if(S.k==='pno'&&!CH.mus&&free(CH)&&seatFree(BENCH)){ take(CH,'play'); CH.musK='pno'; chair(CH,BENCH,'piano',byPiano(.07,0)); }
     // the others hear it and come, one after the other
-    if(S.k==='pno'?CH.pose!=='piano':S.at<-25) return; if(now<hear) return; hear=now+3500;
+    if(S.k==='pno'?CH.pose!=='piano':S.el<LEAD.nan-25) return; if(now<hear) return; hear=now+3500;
     const L=PLACES[S.k]; for(const q of L) if(spots[q.p?q.p.x+','+q.p.z:q.si]&&!Object.values(NPC).some(n=>n.mus==='hear'&&n.spot===q)) spots[q.p?q.p.x+','+q.p.z:q.si]=0;
     for(const id of ORDER){ const n=NPC[id]; if(!free(n)) continue; const q=L.find(q=>!!q.kid===!!n.kid&&!spots[q.p?q.p.x+','+q.p.z:q.si]&&(q.p||seatFree(q.si))); if(!q) continue;
       take(n,'hear'); n.musK=S.k; n.spot=q; spots[q.p?q.p.x+','+q.p.z:q.si]=1; if(q.p) npcGo(n,q.p,m=>{ if(!m.mus) return; npcFace(m,SRC[m.musK]); m.myaw=m.yaw; m.act='idle'; m.busyUntil=Infinity; }); else chair(n,q.si,'dsit'); return; } }
@@ -139,21 +147,30 @@
     a.volume=(inside?Math.max(.5,Math.min(1,1.12-d*.07)):Math.max(0,Math.min(.4,.5-(d-4)*.021)))*(window.__cine&&window.__cine.L.inRoom&&window.__cine.S.p?0:1);
     if(a.readyState>=1&&Math.abs(a.currentTime-at)>1.5&&at<a.duration) a.currentTime=Math.max(0,at); if(a.paused&&!a.ended) a.play().catch(()=>{}); }
 
-  let t1=0, said=0, bye=0, asked=false;
+  /* ---- what shall it be? asked of the master before anything is played, by the one who sings; whoever walks off and comes back can ask them for the list again */
+  const inHall=()=>ME.x>HX[0]&&ME.x<HX[1]&&ME.z>HZ[0]&&ME.z<HZ[1];
+  function which(){ const L=list('nan'), id=TR[0].id, tell=(t,f)=>{ if(!HOUSE.mus||HOUSE.mus.k!=='nan'||!S||!S.open) return; npcSay(id,t); hAct({mus:{...HOUSE.mus,q:{f,at:Date.now()}}}); };
+    npcSay(id,HF('music.which',{},S.round?1:0));
+    npcChoices(id,L.slice(0,7).map(c=>[c.title||c.file,()=>tell(HF('music.go',{曲:c.title||''},0),c.file)]).concat([[NT('music.pick',0),()=>tell(NT('music.go',1),'*')],[NT('music.pick',1),()=>{ if(HOUSE.mus&&HOUSE.mus.k==='nan') hAct({mus:{...HOUSE.mus,end:Date.now()}}); }]]));
+    npcBox._far=11; }
+  let t1=0, said=0, bye=0, asked=false, asked2=null;
   ZL_ANIM.push(()=>{ if(!window.__entered) return; const t=performance.now();
     for(const n of TR){ if(n.pose==='nanguan'&&!n.away) hold(n,n.troupe); else putBack(n.troupe); if(n.pose&&n.myaw!=null) n.yaw=n.myaw; }
     for(const id in NPC){ const n=NPC[id]; if(n.mus&&n.myaw!=null&&n.act!=='walk') n.yaw=n.myaw; }
     if(t<t1) return; t1=t+400; S=state(); people(); sound();
     if(!asked){ asked=true; const q=/[?&](nanguan|piano)=1/.exec(location.search); if(q&&/^TEST/.test(playRoom)) hAct({mus:{k:q[1]==='piano'?'pno':'nan',t0:Date.now()}}); }
     if(S&&S.k==='nan'){ const L=TR[0], id=S.m.t0;
-      if(S.ph==='play'&&S.at>25) for(const n of TR) if(!n.pose&&!near(n,9)){ n.away=false; n.g.visible=true; sit(n); }     // held up on the way, and nobody there to see
+      if((S.ph==='ready'||S.ph==='play')&&S.el>LEAD.nan+25) for(const n of TR) if(!n.pose&&!near(n,9)){ n.away=false; n.g.visible=true; sit(n); }     // held up on the way, and nobody there to see
+      if(!inHall()) asked2=null;
+      if(S.open&&L.pose==='nanguan'&&asked2!==S.round+id&&isBoss()&&inHall()&&!npcBox._list&&!panel.classList.contains('open')&&t>=subUntil){ asked2=S.round+id; which(); }     // he comes into the hall, or a piece has ended
+      if(!S.open&&boxFor===L.id) closeChoices();
       if(said!==id&&S.ph==='come'&&!L.away&&L.x<53){ said=id; say(L,'music.come'); }
       if(bye!==id&&S.ph==='leave'&&Date.now()-S.end<8000&&L.pose){ bye=id; say(L,'music.bye'); } }
     // the one who keeps the shared state clears it when they are well down the road
     const m=HOUSE.mus; if(m&&hRank()===0&&(m.k==='off'?Date.now()-m.t0>40*60000:S&&S.ph==='leave'&&Date.now()-S.end>(m.k==='nan'?100000:3000))) hAct({mus:null}); });
 
   /* ---- talking: not while they play ---- */
-  const talkD=window.__dTalk; window.__dTalk=id=>{ const n=NPC[id]; if(n.pose==='nanguan'||n.pose==='piano'){ toast(NT('music.hush',0),2600); return true; } if(n.mus==='hear'&&n.act!=='walk'){ npcSay(id,NT('music.hush',1)); return true; } return talkD?talkD(id):false; };
+  const talkD=window.__dTalk; window.__dTalk=id=>{ const n=NPC[id]; if(n.pose==='nanguan'&&S&&S.open&&isBoss()){ which(); return true; } if(n.pose==='nanguan'||n.pose==='piano'){ toast(NT('music.hush',0),2600); return true; } if(n.mus==='hear'&&n.act!=='walk'){ npcSay(id,NT('music.hush',1)); return true; } return talkD?talkD(id):false; };
   const talk0=window.__npcTalk2; window.__npcTalk2=id=>{ if(!NPC[id].troupe) return talk0?talk0(id):false; sayK(id,'mt.'+id); return true; };
 
   /* ---- the steward's buttons ---- */

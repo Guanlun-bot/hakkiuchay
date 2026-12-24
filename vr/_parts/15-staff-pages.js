@@ -216,6 +216,8 @@ const TASKS={
   散步園子:{spots:[P(20.4,9.8),P(18.8,11.4),P(10,9.8),P(.4,9.8),P(-4.71,20.52),P(20,13.9),P(17.36,8.38),P(18,11.2),P(22.8,6.4),P(22.8,13.2),P(36.2,9.8),P(5.5,9.8)],act:'idle',dur:18000},   // the courts, the 二進 garden (the pool, the banyan, the shelves)
   下午茶:{tea:true}, 洗澡:{bath:true},
   唸經:{spots:[P(-11.0,9.8)],act:'bai',dur:60000,face:P(-13.8,9.8)},
+  清貓砂:{spots:[P(8.75,20.5),P(8.75,21.3),P(8.75,22.1)],act:'tie',dur:45000,face:k=>P(k.x-1,k.z),hold:'scoop'},   // 貓房（18la-guoshui.js）
+  開罐頭:{spots:[P(8.6,18.4),P(8.6,19.4)],act:'prep',dur:60000,face:k=>P(k.x-1,k.z),hold:'can'},
   揀茶:{spots:[P(8.2,-3.15)],act:'prep',dur:60000,face:P(8.2,-3.8),hold:'sieve'},
   教寫字:{dine:true}, 學寫字:{dine:true},
   插花:{spots:[()=>NP.garden,P(-4.71,20.52)],act:'prune',dur:20000},
@@ -258,7 +260,7 @@ function runTask(n,key,m){ const T=TASKS[key]||TASKS.休息, now=Date.now(); if(
   if(T.still&&n.act===T.act&&n.goal&&Math.hypot(n.x-n.goal.x,n.z-n.goal.z)<.1){ if(T.face) npcFace(n,T.face); n.busyUntil=now+T.dur; return true; }
   leaveSpot(n); let si=0; if(!T.by){ const L=T.spots.length; si=Math.floor(Math.random()*L); if(L>1&&si===n.lastSi) si=(si+1+Math.floor(Math.random()*(L-1)))%L; n.lastSi=si; }   // a different spot each time, in no fixed order
   const sp=T.by?T.by[n.id]:T.spots[si], p=typeof sp==='function'?sp():sp;
-  npcGo(n,p,k=>{ if(T.face) npcFace(k,typeof T.face==='function'?T.face():T.face); k.act=T.act; k.busyUntil=Date.now()+T.dur*(.8+Math.random()*.4); if(T.hum&&near(k,8)&&Math.random()<.5) npcSay(k.id,NT('he.hum')); });
+  npcGo(n,p,k=>{ if(T.face) npcFace(k,typeof T.face==='function'?T.face(k):T.face); k.act=T.act; k.busyUntil=Date.now()+T.dur*(.8+Math.random()*.4); if(T.hum&&near(k,8)&&Math.random()<.5) npcSay(k.id,NT('he.hum')); });
   return true; }
 // 許總管 sends 阿恩 (or 阿睿) off with something: to him, then to the gate, the store or the kitchen, and back to work
 function errand(n){ const xu=NPC.xu, to=[NP.gate,NP.store,NP.kitchenIn,NP.tea][Math.floor(Math.random()*4)];

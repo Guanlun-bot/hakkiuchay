@@ -208,44 +208,4 @@ FOOD_EXTRA.push((pane,boss)=>{ const G=HOUSE.gmeal, d=document.createElement('di
   d.querySelector('#bgmgo').onclick=()=>{ const m=/^(\d{1,2}):(\d{2})/.exec(d.querySelector('#bgmt').value); if(!m) return; let dm=(+m[1]*60+ +m[2])-taipeiNow().min; if(dm<0) dm+=1440; go(Date.now()+Math.max(8,dm)*60000); };
   d.querySelector('#bgmnow').onclick=()=>go(Date.now()+8*60000); pane.append(d); });
 window.__food={SNK,KST,orderSnack,snackMenu,snMesh,RUN,oTimes};
-
-/* ================= 過廳的留聲機：西北角，大家聽到同一張 =================
-   A horn gramophone on a small cabinet in the 過廳's north-west corner. Click it for the records (back office: records,
-   title and the R2 address of each file); what is on and from when is shared by everyone in the house (relay {k:'house'},
-   state gramo) and handed to whoever comes in; the sound is loud by it and fades across the hall and the courts. */
-const GRAMO={x:33.0,z:5.14,yaw:Math.atan2(-(31.6-33.0),-(6.6-5.14))};   // the 過廳's south-east corner, by the sofa
-const RECS=(Array.isArray(VRD.records)?VRD.records:[]).filter(r=>r&&String(r.url||'').trim()).map(r=>({t:String(r.title||'').trim()||String(r.url).split('/').pop(),a:String(r.artist||'').trim(),u:String(r.url).trim()}));
-{ const g=new THREE.Group(); g.position.set(GRAMO.x,0,GRAMO.z); g.rotation.y=GRAMO.yaw; scene.add(g); GRAMO.g=g;
-  const wood=new THREE.MeshStandardMaterial({map:T.wood,color:0x8a5a34,roughness:.55}), dark=new THREE.MeshStandardMaterial({color:0x2a1c14,roughness:.5}),
-    brass=new THREE.MeshStandardMaterial({color:0xc9a050,metalness:.85,roughness:.32,side:THREE.DoubleSide}), felt=new THREE.MeshStandardMaterial({color:0x5a1e1e,roughness:.95}), gold=new THREE.MeshStandardMaterial({color:0xe6bf52,metalness:1,roughness:.16,side:THREE.DoubleSide}), blk=new THREE.MeshStandardMaterial({color:0x111111,roughness:.35});
-  const add=(geo,m,x,y,z)=>{ const o=new THREE.Mesh(geo,m); o.position.set(x,y,z); g.add(o); o.userData={type:'gramo'}; pickables.push(o); return o; };
-  // the cabinet: legs, a body with two doors, a lid
-  for(const [x,z] of [[-.24,-.2],[.24,-.2],[-.24,.2],[.24,.2]]) add(new THREE.BoxGeometry(.05,.3,.05),dark,x,.15,z);
-  add(new THREE.BoxGeometry(.56,.48,.48),wood,0,.54,0); for(const x of [-.135,.135]) add(new THREE.BoxGeometry(.25,.36,.01),wood,x,.54,.245);
-  for(const x of [-.03,.03]) add(new THREE.SphereGeometry(.012,8,6),brass,x,.54,.255);
-  add(new THREE.BoxGeometry(.6,.03,.52),dark,0,.795,0);
-  // the turntable and a record, the tone arm, the crank
-  add(new THREE.CylinderGeometry(.17,.17,.02,28),felt,-.05,.82,0); const rec=add(new THREE.CylinderGeometry(.155,.155,.006,28),blk,-.05,.834,0); GRAMO.rec=rec;
-  add(new THREE.CylinderGeometry(.04,.04,.008,16),new THREE.MeshStandardMaterial({color:0xb03a2a,roughness:.6}),-.05,.839,0);
-  add(new THREE.CylinderGeometry(.018,.022,.06,10),brass,.2,.84,.16); const arm=add(new THREE.CylinderGeometry(.008,.008,.24,8),brass,.1,.87,.08); arm.rotation.z=Math.PI/2; arm.rotation.y=.7;
-  const ck=add(new THREE.CylinderGeometry(.008,.008,.16,8),brass,.3,.6,.0); ck.rotation.z=Math.PI/2;
-  // the horn: a polished gold tulip rising from behind and opening forward
-  const pts=[]; for(let i=0;i<=24;i++){ const t=i/24; pts.push(new THREE.Vector2(.018+.29*Math.pow(t,2.6),t*.62)); }
-  const horn=add(new THREE.LatheGeometry(pts,28),gold,0,0,0); horn.position.set(.2,.86,.16); horn.rotation.set(-Math.PI/2+.55,0,0); horn.translateY(0);
-  const neck=add(new THREE.TorusGeometry(.06,.012,8,16,Math.PI),gold,.2,.9,.16); neck.rotation.y=Math.PI/2;
-  OB(GRAMO.x-.36,GRAMO.x+.36,GRAMO.z-.36,GRAMO.z+.36); ZL_DYN.push(rec); }
-const AU=new Audio(); AU.preload='auto'; let auWant=false, auBlocked=false, auSrc='';
-function gramoState(){ const G=HOUSE.gramo; if(!G||!RECS[G.i]) return null; return G; }
-function gramoSync(){ const G=gramoState(); if(!G){ if(!AU.paused) AU.pause(); auWant=false; return; } const r=RECS[G.i]; if(auSrc!==r.u){ auSrc=r.u; AU.src=r.u; }
-  auWant=true; const pos=(Date.now()-G.t0)/1000; if(AU.readyState>=1&&isFinite(AU.duration)&&AU.duration>0){ if(pos>AU.duration+1){ if(hRank()===0) hAct({gramo:{i:(G.i+1)%RECS.length,t0:Date.now()}}); return; } if(Math.abs(AU.currentTime-pos)>2) AU.currentTime=Math.max(0,pos); }
-  if(AU.paused) AU.play().then(()=>{ auBlocked=false; }).catch(()=>{ if(!auBlocked){ auBlocked=true; if(Math.hypot(ME.x-GRAMO.x,ME.z-GRAMO.z)<14) toast(NT('gramo.tap'),5000); } }); }
-setInterval(()=>{ if(!window.__entered) return; gramoSync(); const d=Math.hypot(ME.x-GRAMO.x,ME.z-GRAMO.z); AU.volume=Math.max(0,Math.min(1,d<3?1:1-(d-3)/16))*(window.__cine&&window.__cine.L.inRoom&&window.__cine.S.p?0:1); },400);
-addEventListener('pointerdown',()=>{ if(auBlocked&&auWant) AU.play().then(()=>{ auBlocked=false; }).catch(()=>{}); });
-ZL_ANIM.push(dt=>{ if(GRAMO.rec&&gramoState()) GRAMO.rec.rotation.y-=(dt||.016)*8.2; });
-function gramoPanel(){ const G=gramoState();
-  const body=openPanel(NT('gramo.title'),`<div class="bp">`+(RECS.length?`<p>${G?esc(String(NT('gramo.now')).replace('{曲}',RECS[G.i].t)):esc(NT('gramo.idle'))}</p><div class="bl">`+RECS.map((r,i)=>`<button type="button" data-r="${i}">${esc(r.t)}${r.a?'　<span class="meta">'+esc(r.a)+'</span>':''}</button>`).join('')+`</div>`+(G?`<div class="bl"><button type="button" id="grs">${esc(NT('gramo.stop'))}</button></div>`:''):`<p class="meta">${esc(NT('gramo.none'))}</p>`)+`</div>`);
-  body.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{ hAct({gramo:{i:+b.dataset.r,t0:Date.now()}}); auBlocked=false; gramoSync(); toast(String(NT('gramo.put')).replace('{曲}',RECS[+b.dataset.r].t),2600); gramoPanel(); });
-  const s=body.querySelector('#grs'); if(s) s.onclick=()=>{ hAct({gramo:null}); gramoSync(); gramoPanel(); }; }
-window.__gramoAct=()=>gramoPanel();
-
 // {% endraw %}

@@ -35,7 +35,6 @@ const SNACKS=[
   ['香菸','一包，附打火機','cig',0xf3efe6],
   ['小雪茄','一盒','cig2',0x6a3e22],
   ['爆米花','電影院外的爆米花機，奶油香','popcorn',0xf3e3b0,1],
-  ['芒果','剛從樹上摘下來的','mango',0xf2b33a,1],
   // from the kitchen (18n): fresh juice from the blender, a rice roll from the drawer steamer; names from the back office
   ['芒果汁','','juice',0xf2a62e,1],
   ['芭樂汁','','juice',0xb9cf86,1],
@@ -45,7 +44,7 @@ const SNACKS=[
 ];
 let mySnack=-1;
 /* ---- eating and drinking, and what it does (everything in the house is 蛋奶素: no alcohol, meat, fish or the five pungent
-   plants). Whatever is in your hand — a bottle from the cooler, popcorn, a mango, a snack from the cabinet, the meal at the
+   plants). Whatever is in your hand — a bottle from the cooler, popcorn, a snack from the cabinet, the meal at the
    table, a dish in the tea room — can be eaten or drunk a bite or a sip at a time; the effects: tea and coffee put a spring
    in your step for a few minutes, a full meal slows you a little, something hot warms you when it is cold out and
    something iced cools you when it is hot, sweet things cheer you; a word over your head shows it to everyone. */
@@ -72,7 +71,7 @@ const FOOD={energy:0,full:0,bites:0,biteK:'',
 // the food in your hand right now, for the little panel: what it is, how many bites, eat / put down
 function heldFood(){ const n=Date.now();
   if(window.__cineBt>=0&&window.__cineDrink){ const nm=window.__cineDrink.names()[window.__cineBt]||''; return {name:nm,verb:NT('food.sip'),eat:()=>window.__cineDrink.sip(),put:()=>window.__cineDrink.put()}; }
-  if(mySnack>=0&&SNACKS[mySnack]&&!/^cig/.test(SNACKS[mySnack][2])){ const [nm,,shape]=SNACKS[mySnack], drink=/bottle|can|pack|juice/.test(shape), N=shape==='popcorn'?12:shape==='mango'?4:drink?5:4;
+  if(mySnack>=0&&SNACKS[mySnack]&&!/^cig/.test(SNACKS[mySnack][2])){ const [nm,,shape]=SNACKS[mySnack], drink=/bottle|can|pack|juice/.test(shape), N=shape==='popcorn'?12:drink?5:4;
     if(FOOD.biteK!=='s'+mySnack){ FOOD.biteK='s'+mySnack; FOOD.bites=N; }
     return {name:nm,verb:NT(drink?'food.sip':'food.bite'),give:true,eat:()=>{ if(FOOD.bites<=0||!FOOD.ready(drink?2:1.3)) return; FOOD.bites--; FOOD.mark(FOOD.bites,N,'s'); const k=FOOD.kindOf(nm), first=FOOD.bites===N-1; if(shape==='popcorn') k.push('crunch');
       // the taste comes when it reaches the mouth
@@ -167,7 +166,6 @@ function snackMesh(i){ const g=new THREE.Group(); if(i<0||!SNACKS[i]) return g; 
   else if(shape==='cig'){ box(.055,.085,.022,m,0,.012,0,g).rotation.x=-Math.PI/2; box(.056,.03,.023,red,0,.013,-.02,g).rotation.x=-Math.PI/2; box(.022,.012,.06,new THREE.MeshStandardMaterial({color:0x2a4e7a,roughness:.3}),.06,.006,0,g); }
   else if(shape==='popcorn'){ const cup=new THREE.Mesh(new THREE.CylinderGeometry(.06,.045,.14,14,1,true),new THREE.MeshStandardMaterial({map:textCanvas(64,32,(gg,w,h)=>{ for(let i=0;i<8;i++){ gg.fillStyle=i%2?'#f4efe4':'#c0352c'; gg.fillRect(i*w/8,0,w/8,h); } }),side:THREE.DoubleSide,roughness:.7})); cup.position.y=.07; g.add(cup);
     for(let k=0;k<14;k++){ const c=new THREE.Mesh(new THREE.IcosahedronGeometry(.016,0),m); c.position.set((Math.random()-.5)*.08,.14+Math.random()*.03,(Math.random()-.5)*.08); g.add(c); } }
-  else if(shape==='mango'){ const f=new THREE.Mesh(new THREE.SphereGeometry(.05,14,10),m); f.scale.set(1,.8,1.35); f.position.y=.04; g.add(f); const bl=new THREE.Mesh(new THREE.SphereGeometry(.03,10,8),new THREE.MeshStandardMaterial({color:0xd8582a,roughness:.5})); bl.position.set(.025,.055,.03); g.add(bl); }
   else if(shape==='juice'){ const gl=new THREE.MeshStandardMaterial({color:0xffffff,transparent:true,opacity:.3,roughness:.08}); cylinder(.036,.03,.13,gl,0,.065,0,g); cylinder(.0335,.028,.105,m,0,.056,0,g); cylinder(.003,.003,.16,red,.012,.1,0,g).rotation.z=-.18; }
   else if(shape==='cfroll'){ box(.16,.012,.1,label,0,.006,0,g); for(let k=0;k<3;k++){ const c=cylinder(.014,.014,.13,m,0,.024,-.03+k*.03,g); c.rotation.z=Math.PI/2; } box(.1,.002,.05,new THREE.MeshStandardMaterial({color:0x6a4a2a,roughness:.3}),0,.039,0,g); }
   else if(shape==='cig2'){ box(.1,.02,.08,m,0,.01,0,g); for(let k=0;k<2;k++){ const c=cylinder(.006,.006,.1,new THREE.MeshStandardMaterial({color:0x5a3218,roughness:.8}),-.02+k*.025,.026,0,g); c.rotation.x=Math.PI/2; } }

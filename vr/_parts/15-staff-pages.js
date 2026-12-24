@@ -218,7 +218,7 @@ const TASKS={
   教寫字:{dine:true}, 學寫字:{dine:true},
   插花:{spots:[()=>NP.garden,P(-4.71,20.52)],act:'prune',dur:20000},
   餵魚:{spots:[P(-4.71,20.52)],act:'prep',dur:30000},
-  石階:{by:{shui:P(15.35,11.74),cai:P(16.45,11.74)},act:'idle',dur:60000,face:P(16.4,13.5)},
+  石階:{by:{shui:P(15.35,11.74),cai:P(16.45,11.74)},act:'idle',still:true,dur:60000,face:P(16.4,13.5)},
   醃菜脯:{spots:[()=>COOK.at('cut')],act:'cut',dur:60000,face:P(44.2,-1.0)}, 泡豆子:{spots:[()=>NP.sink],act:'wash',dur:60000},
   修門:{spots:[P(10.6,21.4)],act:'prep',dur:60000,hold:'tools'},
   巡院:{spots:[P(39.2,9.8),P(20,9.8),P(0,10.2),P(51.0,12.6)],act:'idle',dur:7000},
@@ -230,6 +230,8 @@ const OPLAN={}; for(const id of ['yu','xu','chun','shui','huo','cai']){ OPLAN[id
 window.__oplan=(n,m)=>{ const L=OPLAN[n.id]; if(!L) return false; const e=L.find(e=>m>=e.a&&m<e.b); if(e){ if(mealState().phase==='eat') return false; return runTask(n,e.k,m); } if(n.task&&TASKS[n.task]&&!n.errand){ leaveSpot(n); n.task=null; } return false; };
 const DINE_SEAT2={li:3,he:5,fu:8,lai:11};
 function seatAt(n,si,pose,until,then){ n.sSi=si; const s=SEATS[si]; npcGo(n,s.ap,m=>{ npcPlace(m,{x:s.x,z:s.z},s.yaw); m.pose=pose; m.act='staff'; m.busyUntil=until; if(then) then(m); }); }
+// at a task where they stand quietly (TASKS › still): nobody stops off with them, and people passing get a turn of the head, not of the feet
+const standsStill=n=>!!(n.task&&TASKS[n.task]&&TASKS[n.task].still&&n.act!=='walk');
 function leaveSpot(n){ if(n.away){ n.away=false; if(n.g) n.g.visible=true; }
   if(n.lie||n.pose||n.atBed){ const p=n.sSi>=0?SEATS[n.sSi].ap:n.atBed||n.lie?bedAp(bedOf(n)):null; npcStand(n,p); }   // sitting or lying: stand up beside it
   else if(n.sSi>=0) n.sSi=-1; }   // only on the way to a seat: give the booking up where they are, no jump
@@ -250,6 +252,8 @@ function runTask(n,key,m){ const T=TASKS[key]||TASKS.休息, now=Date.now(); if(
     if(si===ME.seat||occupied(si)){ leaveSpot(n); npcGo(n,{x:SEATS[si].x+.7,z:SEATS[si].z},k=>{ npcFace(k,P(-13.8,9.8)); k.act='idle'; k.busyUntil=Date.now()+30000; }); return true; }
     leaveSpot(n); seatAt(n,si,'dsit',now+30000); return true; }
   if(T.errand) return errand(n);
+  // standing quietly at one spot: already there, so stay, no setting off again every minute
+  if(T.still&&n.act===T.act&&n.goal&&Math.hypot(n.x-n.goal.x,n.z-n.goal.z)<.1){ if(T.face) npcFace(n,T.face); n.busyUntil=now+T.dur; return true; }
   leaveSpot(n); let si=0; if(!T.by){ const L=T.spots.length; si=Math.floor(Math.random()*L); if(L>1&&si===n.lastSi) si=(si+1+Math.floor(Math.random()*(L-1)))%L; n.lastSi=si; }   // a different spot each time, in no fixed order
   const sp=T.by?T.by[n.id]:T.spots[si], p=typeof sp==='function'?sp():sp;
   npcGo(n,p,k=>{ if(T.face) npcFace(k,typeof T.face==='function'?T.face():T.face); k.act=T.act; k.busyUntil=Date.now()+T.dur*(.8+Math.random()*.4); if(T.hum&&near(k,8)&&Math.random()<.5) npcSay(k.id,NT('he.hum')); });

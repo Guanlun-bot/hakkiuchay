@@ -655,7 +655,7 @@ function tickNPC1(dt){ const now=performance.now(), nowMs=Date.now();
     // talking stops the work; afterwards it carries on
     const talking=now<n.talk&&!n.scene; let walked=false;
     if(n.tl&&window.__staffTL) window.__staffTL(n,dt);
-    else if(talking&&!n.scene&&!n.lie&&!n.pose&&!n.gather){ const q=n.talkTo&&now<n.talkToT?n.talkTo:ME, want=Math.atan2(-(q.x-n.x),-(q.z-n.z)); let dy=want-n.yaw; dy=Math.atan2(Math.sin(dy),Math.cos(dy)); n.yaw+=dy*Math.min(1,dt*4); }
+    else if(talking&&!n.scene&&!n.lie&&!n.pose&&!n.gather){ const q=n.talkTo&&now<n.talkToT?n.talkTo:ME, want=standsStill(n)?n.yaw:Math.atan2(-(q.x-n.x),-(q.z-n.z)); let dy=want-n.yaw; dy=Math.atan2(Math.sin(dy),Math.cos(dy)); n.yaw+=dy*Math.min(1,dt*4); }
     else if(n.act==='walk'&&n.path.length){ walked=true; npcWalk(n,dt,now,nowMs,dist); }
     else if(n.act!=='walk'&&!n.lead&&nowMs>(n.busyUntil||0)){ const f=n.next; n.next=null; if(f) f(); else npcPlan(n); }
     if(!walked) n.v=0;

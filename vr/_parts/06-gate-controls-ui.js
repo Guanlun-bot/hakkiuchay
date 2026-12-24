@@ -246,6 +246,7 @@ function nameTex(name,status,color){ const w=Math.round(512), h=Math.round(150);
 
 /* ---------------- navigation ---------------- */
 const ME={x:-4.9,z:courtAxis,yaw:-Math.PI/2,pitch:-0.04,seat:-1,eye:1.6,path:[],faceTo:null,afterArrive:null,av:null};
+let CAT_WAY=false, catIn=()=>0;   // true while a cat's path is looked for: round low things too (18m)
 let MY_WAY=false;   // true while my own path is looked for: round the chairs as well (20a)
 // where one can stand, by the plan of the house: 0 no, 1 yes, 2 yes and out on the land (no doors or furniture to mind there)
 function groundAt(x,z){ 
@@ -293,7 +294,7 @@ function groundCode(x,z){ const S=GROUND, posts=PATH_POSTS?PATH_POSTS.length:0;
 function walkable(x,z){ const c=groundCode(x,z); if(c!==1) return c===2;
   for(const o of GROUND.moving) if(x>o.x0-0.22&&x<o.x1+0.22&&z>o.z0-0.22&&z<o.z1+0.22) return false;
   if(!NPC_WALK) for(const b of DOOR_BLOCKS){ const d=DOORS[b.key]; if(d&&!d.open&&x>b.x0-.12&&x<b.x1+.12&&z>b.z0-.12&&z<b.z1+.12) return false; }
-  return !(MY_WAY&&bodyIn(x,z)); }
+  return !(MY_WAY&&bodyIn(x,z)||CAT_WAY&&catIn(x,z)); }
 const ZONE_DIR={S:[0,-1],N:[0,1],W:[-1,0],E:[1,0]};
 function zoneOf(p){ const dx=p.x, dz=p.z-courtAxis, ax=Math.abs(dx), az=Math.abs(dz);
   if(p.x>13.95||(p.x>12.2&&az>5.2)) return 'F';
@@ -460,6 +461,8 @@ function act(h){ const u=h.object.userData; if(!ACTION_TYPES.has(u.type)&&VRT[u.
   case 'snackdish': window.__snackAct?.(u); break;
   case 'kissa': window.__kissaAct?.(u,h); break;
   case 'fotang': window.__fotangAct?.(u,h); break;
+  case 'cat': window.__catAct?.(u); break;
+  case 'koi': window.__koiAct?.(u,h); break;
   case 'alarm': toast(String(NT('alarm.msg')).replace('{now}',hhmm(taipeiNow().min)).replace('{wake}',hhmm(DAY.wake)),4000); break;
   case 'cinescreen': case 'cinefridge': case 'cineswitch': if(window.__cineAct) window.__cineAct(u); break;
   case 'cooler': case 'popcorn': window.__coolerAct&&window.__coolerAct(u); break;

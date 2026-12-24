@@ -660,7 +660,8 @@
         cg.putImageData(cd,0,0); bg.putImageData(bd,0,0); const ct=new THREE.CanvasTexture(colC), bt=new THREE.CanvasTexture(bmpC); ct.colorSpace=THREE.SRGBColorSpace; ct.anisotropy=bt.anisotropy=8;
         const slabM=new THREE.MeshStandardMaterial({map:ct,bumpMap:bt,bumpScale:1.6,roughness:1,metalness:0,envMapIntensity:.25});
         GLAMP.stone=GLAMP.on(slabM); const slab=(x,z,w,d,sq,k)=>{ // 長邊 d 對貼圖的長邊；alongX 時整塊轉 90 度
-          const long=Math.max(w,d), short=Math.min(w,d), nx=Math.round(short/.035), nz=Math.round(long/.035), P=[], U=[], I=[], c=cells[sq?4+k%2:k%4], fu=(k>>2)&1, fv=(k>>3)&1, rot=w>d, top=.043+(rnd()-.5)*.012, tx=(rnd()-.5)*.012, tz=(rnd()-.5)*.012, o=rnd()*200, cut=[0,1,2,3].map(()=>.012+rnd()*rnd()*.05), row=nx+3;
+          const long=Math.max(w,d), short=Math.min(w,d), nx=Math.round(short/.035), nz=Math.round(long/.035), P=[], U=[], I=[], c=cells[sq?4+k%2:k%4], fu=(k>>2)&1, fv=(k>>3)&1, rot=w>d, top=.043+(rnd()-.5)*.012, tx=(rnd()-.5)*.012, tz=(rnd()-.5)*.012, o=rnd()*200, cut=[0,1,2,3].map(()=>.012+rnd()*rnd()*.05), row=nx+3; (window.__SLABS||=[]).push([x,z,w/2,d/2,top]);   // 貓踩得到石板面（18m）
+         
           for(let j=-1;j<=nz+1;j++) for(let i=-1;i<=nx+1;i++){ const sk=i<0||j<0||i>nx||j>nz, u=Math.min(1,Math.max(0,i/nx)), v=Math.min(1,Math.max(0,j/nz)); let a=(u-.5)*short, b=(v-.5)*long; const ex=short/2-Math.abs(a), ez=long/2-Math.abs(b), q=cut[(a>0?1:0)+(b>0?2:0)], cs=Math.max(0,q-(ex+ez)); // 缺角
               const wob=.011; if(ex<.02) a-=Math.sign(a)*(wob*vn(o+b*13,3+(a>0?9:0))+.004*vn(o+b*55,5)); if(ez<.02) b-=Math.sign(b)*(wob*vn(o+a*13,23+(b>0?9:0))+.004*vn(o+a*55,8)); a-=Math.sign(a)*cs*.5; b-=Math.sign(b)*cs*.5;
               const em=Math.min(ex,ez), y=sk?-.03:top+a*tx/short*2+b*tz/long*2+(vn(o+a*9,o+b*9)-.5)*.011+(vn(o+a*28,b*28)-.5)*.004-(em<.012?.011+.006*vn(o+a*30,b*30):em<.05?.003:0); P.push(rot?b:a,y,rot?-a:b); U.push((c[0]+3+(fu?1-u:u)*(c[2]-6))/S,1-(c[1]+3+(fv?1-v:v)*(c[3]-6))/S); }

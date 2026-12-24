@@ -68,11 +68,11 @@
   // cypress floor; brick to the dado and lime above on all four walls, the openings left for the two windows and the door
   { const W=HM.x1-HM.x0, D=HM.z1-HM.z0, xc=(HM.x0+HM.x1)/2, zc=(HM.z0+HM.z1)/2, t=floorT.clone(); t.needsUpdate=true; t.repeat.set((W+.2)/.72,2); const f=new THREE.Mesh(new THREE.PlaneGeometry(W+.2,D+.2),new THREE.MeshStandardMaterial({map:t,roughness:.5})); f.rotation.x=-Math.PI/2; f.position.set(xc,.014,zc); f.receiveShadow=true; f.userData={type:'floor'}; scene.add(f); pickables.push(f);
     // one wall: runs along local x from −len/2 to len/2, its face toward local +z; hole [centre, half width, y0, y1]
-    const wall=(x,z,yaw,len,hole,ridge,top=3.5)=>{ const g=grp(x,z,yaw), lime=new THREE.MeshStandardMaterial({map:texRep(T.white,1,1),roughness:.92}), sp=new THREE.Shape(), hl=len/2, door=hole&&hole[2]<.9; sp.moveTo(-hl,.9); if(door){ sp.lineTo(hole[0]-hole[1],.9); sp.lineTo(hole[0]-hole[1],hole[3]); sp.lineTo(hole[0]+hole[1],hole[3]); sp.lineTo(hole[0]+hole[1],.9); } sp.lineTo(hl,.9); if(ridge===undefined){ sp.lineTo(hl,top); sp.lineTo(-hl,top); } else for(let k=0;k<=24;k++){ const u=hl-2*hl*k/24; sp.lineTo(u,3.52+RISE*3.23/5.62*Math.max(0,1-Math.abs(u-ridge)/3.23)**1.26); } sp.closePath();   // the end walls carry on up into the gable
+    const wall=(x,z,yaw,len,hole,ridge,top=3.5)=>{ const g=grp(x,z,yaw), lime=new THREE.MeshStandardMaterial({map:texRep(T.white,1,1),roughness:.92}), sp=new THREE.Shape(), hl=len/2, door=hole&&hole[2]<.9; sp.moveTo(-hl,.9); if(door){ sp.lineTo(hole[0]-hole[1],.9); sp.lineTo(hole[0]-hole[1],hole[3]); sp.lineTo(hole[0]+hole[1],hole[3]); sp.lineTo(hole[0]+hole[1],.9); } sp.lineTo(hl,.9); if(ridge===undefined){ sp.lineTo(hl,top); sp.lineTo(-hl,top); } else for(let k=0;k<=24;k++){ const u=hl-2*hl*k/24; sp.lineTo(u,3.42+RISE*3.23/5.62*Math.max(0,1-Math.abs(u-ridge)/3.23)**1.26); } sp.closePath();   // the end walls carry on up into the gable
       if(hole&&!door){ const p=new THREE.Path(), [c,h,a,b]=hole; p.moveTo(c-h,a); p.lineTo(c-h,b); p.lineTo(c+h,b); p.lineTo(c+h,a); p.closePath(); sp.holes.push(p); }
       const o=new THREE.Mesh(new THREE.ExtrudeGeometry(sp,{depth:.04,bevelEnabled:false}),lime); o.position.z=-.04; o.receiveShadow=true; g.add(o);
       const runs=door?[[-hl,hole[0]-hole[1]],[hole[0]+hole[1],hl]]:[[-hl,hl]]; for(const [a,b] of runs){ B(b-a,.9,.04,mBrick((b-a)*.78,.95),(a+b)/2,.45,-.02,g); B(b-a,.05,.03,teakD,(a+b)/2,.9,.006,g); } B(len,.055,.03,teakD,0,2.72,.006,g); };
-    wall(HM.x0,zc,Math.PI/2,D+.1,[zc-HM.wz,.94,.93,2.5]); wall(HM.x1,zc,-Math.PI/2,D+.1,null); wall(xc,HM.z0,0,W+.1,[HM.dx-xc,.94,.93,2.5],HM.dx-xc); wall(xc,HM.z1,Math.PI,W+.1,[xc-HM.dx,.71,0,2.785],xc-HM.dx);
+    wall(HM.x0,zc,Math.PI/2,D+.1,[zc-HM.wz,.94,.93,2.5]); wall(HM.x1,zc,-Math.PI/2,D+.1,null,undefined,3.45); wall(xc,HM.z0,0,W+.1,[HM.dx-xc,.94,.93,2.5],HM.dx-xc); wall(xc,HM.z1,Math.PI,W+.1,[xc-HM.dx,.71,0,2.785],xc-HM.dx);
     // the partition, clear of the side window: the 書房 by the 正廳, the bedroom behind it, one window each; one glazed door on the ridge line
     const pz=.2, dw=.96, dh=2.4, T2=.12; wall(xc,pz+T2/2,0,W+.1,[HM.dx-xc,dw/2+.03,0,dh+.03],HM.dx-xc); wall(xc,pz-T2/2,Math.PI,W+.1,[xc-HM.dx,dw/2+.03,0,dh+.03],xc-HM.dx);
     const q=grp(HM.dx,pz); for(const e of [-1,1]) B(.05,dh+.05,T2+.01,teakD,e*(dw/2+.025),(dh+.05)/2,0,q); B(dw+.1,.05,T2+.01,teakD,0,dh+.025,0,q); B(dw,.012,T2,teakD,0,.02,0,q);
@@ -80,7 +80,7 @@
     GUOSHUI_DOORS.add('dboss');   // like the 過水 doors it rests shut, and shuts again behind whoever opened it
     OB(HM.x0-.1,HM.dx-dw/2,pz-T2/2,pz+T2/2); OB(HM.dx+dw/2,HM.x1+.1,pz-T2/2,pz+T2/2);
     // 更衣間: the inner end of the bedroom behind a second wall, on the wider side of the bedroom window; a sliding door hung on the bedroom side
-    const ax=-9.82, az=-1.64, aw=.86, ah=2.2, z0=HM.z0, z1=pz-T2/2, L2=z1-z0, zm=(z0+z1)/2, roof=x=>3.52+RISE*3.23/5.62*Math.max(0,1-Math.abs(x-HM.dx)/3.23)**1.26;
+    const ax=-9.82, az=-1.64, aw=.86, ah=2.2, z0=HM.z0, z1=pz-T2/2, L2=z1-z0, zm=(z0+z1)/2, roof=x=>3.42+RISE*3.23/5.62*Math.max(0,1-Math.abs(x-HM.dx)/3.23)**1.26;
     wall(ax+T2/2,zm,Math.PI/2,L2,[zm-az,aw/2+.03,0,ah+.03],undefined,roof(ax+T2/2)); wall(ax-T2/2,zm,-Math.PI/2,L2,[az-zm,aw/2+.03,0,ah+.03],undefined,roof(ax-T2/2));
     const a=grp(ax,az,Math.PI/2); for(const e of [-1,1]) B(.05,ah+.05,T2+.03,teakD,e*(aw/2+.025),(ah+.05)/2,0,a); B(aw+.1,.05,T2+.03,teakD,0,ah+.025,0,a); B(aw,.012,T2,teakD,0,.02,0,a);
     slideDoor('ddress',grp(ax,az,-Math.PI/2),aw,ah,T2,1);
@@ -179,7 +179,7 @@
   // a rush mat, woven in squares, under the chairs
   function mat(x,z,w,d){ const t=textCanvas(512,512,(c,W,H)=>{ const n=8,u=W/n; for(let i=0;i<n;i++) for(let j=0;j<n;j++){ const a=(i+j)%2; c.fillStyle=a?'#a99467':'#a08b5f'; c.fillRect(i*u,j*u,u,u); c.strokeStyle='rgba(84,66,36,.3)'; c.lineWidth=1.5; for(let k=0;k<u;k+=6){ c.beginPath(); if(a){ c.moveTo(i*u+k,j*u); c.lineTo(i*u+k,j*u+u); } else { c.moveTo(i*u,j*u+k); c.lineTo(i*u+u,j*u+k); } c.stroke(); } } });
     t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(w/1.6,d/1.6); const o=new THREE.Mesh(new THREE.BoxGeometry(w,.01,d),new THREE.MeshStandardMaterial({map:t,roughness:.95})); o.position.set(x,.021,z); o.receiveShadow=true; scene.add(o); B(w+.06,.008,d+.06,m(0x5d5238,.95),x,.018,z); }
-  { const top=3.5+RISE*3.23/5.62-.15; pendant(-11.6,-1.6,top-.12); pendant(HM.dx,2.4,top); pendant(-8.95,-1.9,3.5+RISE*3.23/5.62*(1-1.92/3.23)**1.26-.1); }
+  { const top=3.5+RISE*3.23/5.62-.15; pendant(-11.6,-1.6,3.5+RISE*3.23/5.62*(1-.73/3.23)**1.26-.1); pendant(HM.dx,2.4,top); pendant(-8.95,-1.9,3.5+RISE*3.23/5.62*(1-1.92/3.23)**1.26-.1); }
 
   /* ---------------- 南間：孝親房 ---------------- */
   // two single beds side by side with room to walk round each, the mattress top at 50 cm so it is easy to sit down and get up
@@ -259,8 +259,6 @@
   // a pleated cloth panel hanging from y1 to y0, w wide, facing local +z
   function hang(g,x,z,w,y0,y1,mt,folds=6){ const nu=folds*6, pos=[], uv=[], idx=[]; for(let j=0;j<=8;j++) for(let i=0;i<=nu;i++){ const v=j/8,u=i/nu; pos.push(x-w/2+w*u+Math.sin(v*2+u*9)*.004,y1+(y0-y1)*v,z+Math.sin(u*Math.PI*2*folds)*(.016+.012*v)); uv.push(u,v); }
     for(let j=0;j<8;j++) for(let i=0;i<nu;i++){ const a=j*(nu+1)+i; idx.push(a,a+nu+1,a+1,a+1,a+nu+1,a+nu+2); } const q=new THREE.BufferGeometry(); q.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); q.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); q.setIndex(idx); q.computeVertexNormals(); const o=new THREE.Mesh(q,mt); g.add(o); return sh(o); }
-  // linen curtains drawn to either side of the two bedroom windows
-  { const cl=(courtAxis-entryWall)/roomWidthScale; for(const [R,s,c] of [[N,-1,0x9aa088],[G,1,0xa8977a]]){ const wx=19.6+s*(cl-.57)*roomWidthScale, g=grp(wx,Z1-.13,Math.PI), mt=m(c,.97,{side:THREE.DoubleSide}); const rod=C(.012,.012,1.98,teakD,0,2.63,0,g,10); rod.rotation.z=Math.PI/2; for(const e of [-1,1]){ const k=new THREE.Mesh(new THREE.SphereGeometry(.024,12,8),teakD); k.position.set(e*.99,2.63,0); g.add(k); hang(g,e*.74,0,.4,.94,2.61,mt,5); } } }
   // 觀音棕竹 in a glazed pot
   function palm(x,z,H=1.7,seed=5,potM=m(0x4f5b52,.3)){ const g=grp(x,z), R=rnd(seed*97+3); L([[0,0],[.13,0],[.17,.06],[.2,.26],[.215,.3],[.195,.3],[.185,.25]],potM,0,0,0,g,28); const so=C(.183,.183,.02,m(0x3b2f24,1),0,.25,0,g,24); so.castShadow=false;
     const pos=[], idx=[]; const blade=(p,d,len,w)=>{ const up=new THREE.Vector3(0,1,0), sd=new THREE.Vector3().crossVectors(d,up).normalize().multiplyScalar(w), n=pos.length/3, a=p.clone().addScaledVector(d,len*.12), b=p.clone().addScaledVector(d,len*.6).add(new THREE.Vector3(0,-len*.05,0)), t=p.clone().addScaledVector(d,len).add(new THREE.Vector3(0,-len*.24,0));
@@ -323,8 +321,6 @@
       const ink2=textCanvas(1024,576,(c,w,hh)=>{ c.fillStyle='#e9e2d3'; c.fillRect(0,0,w,hh); const r=rnd(12); for(let k=0;k<4;k++){ const y0=230+k*72, gr=c.createLinearGradient(0,y0-90,0,y0+130); gr.addColorStop(0,`rgba(58,64,64,${.16+k*.12})`); gr.addColorStop(1,'rgba(58,64,64,0)'); c.fillStyle=gr; c.beginPath(); c.moveTo(0,hh); const p=r()*6; for(let q=0;q<=w;q+=8) c.lineTo(q,y0-Math.sin(q*.0042+p)*62-Math.sin(q*.011+p*2)*20-Math.sin(q*.041+p)*4); c.lineTo(w,hh); c.fill(); } });
       const f=grp(x,HM.z1-.02,Math.PI); B(1.24,.72,.025,teakD,0,1.72,0,f); B(1.2,.68,.01,m(0xefe9dc,.95),0,1.72,.011,f); const pic=new THREE.Mesh(new THREE.PlaneGeometry(1.02,.54),new THREE.MeshStandardMaterial({map:ink2,roughness:.95})); pic.position.set(0,1.72,.018); f.add(pic); }
     palm(HM.x0+.4,HM.z1-.4,1.8,47); floorLamp(HM.x0+.3,3.45); }
-  // curtains at its two windows
-  for(const [x,z,yaw] of [[HM.x0+.07,HM.wz,Math.PI/2],[HM.dx,HM.z0+.07,0]]){ const g=grp(x,z,yaw), mt=m(0x9aa088,.97,{side:THREE.DoubleSide}), rod=C(.012,.012,1.92,teakD,0,2.6,0,g,10); rod.rotation.z=Math.PI/2; for(const e of [-1,1]) hang(g,e*.8,0,.31,.95,2.58,mt,4); }
   /* ---------------- 北間：客房 ---------------- */
   // 總舖: a cypress sleeping platform from wall to wall, tatami on it, three beds' worth of bedding, a long shelf behind
   { const D=2.05, H=.42, xc=(N.x0+N.x1)/2, W=N.x1-N.x0-.02, zf=Z0+D; B(W,.05,D,cyp,xc,H-.025,Z0+D/2); B(W,.07,.05,cyp,xc,H-.015,zf-.02); B(W,H-.05,.02,cyp,xc,(H-.05)/2,zf-.05);

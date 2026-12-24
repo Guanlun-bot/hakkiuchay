@@ -87,14 +87,15 @@ const NANGUAN={};
   const CX=6.97, CZ=12.77;
   // the stage: a deck of boards two steps high, its front framed into five lacquered panels with one worn gold line in each, a broad step in the middle, and a low rail
   // down the two sides between short posts. Nothing overhead: the 御前清客 and the society's silks behind are all the backdrop it needs
+  // red lacquer panels between posts, W long in k fields under a floor H high: the skirts of the two stages
+  const pan=(a)=>{ const W=Math.round(256*a), t=ctex(W,256,(q,w,h)=>{ q.fillStyle='#5a2118'; q.fillRect(0,0,w,h); const R=rnd(17); for(let k=0;k<500;k++){ q.fillStyle=`rgba(${R()<.5?'20,6,4':'150,70,44'},.12)`; q.fillRect(R()*w,R()*h,2+R()*26,1.5); }
+    q.strokeStyle='#a98140'; q.lineWidth=5; const m=34, c=26; q.beginPath(); q.moveTo(m+c,m); q.lineTo(w-m-c,m); q.quadraticCurveTo(w-m-c,m+c,w-m,m+c); q.lineTo(w-m,h-m-c); q.quadraticCurveTo(w-m-c,h-m-c,w-m-c,h-m); q.lineTo(m+c,h-m); q.quadraticCurveTo(m+c,h-m-c,m,h-m-c); q.lineTo(m,m+c); q.quadraticCurveTo(m+c,m+c,m+c,m); q.stroke(); }); return new THREE.MeshStandardMaterial({map:t,roughness:.6}); };
+  const skirt=(g,W,k,H=DH)=>{ const h=H-.05, u=W/k, mt=pan((u-.05)/(h-.09)); B(W,.05,.03,ky,0,.025,0,g); B(W,.035,.03,ky,0,h-.0175,0,g); for(let i=0;i<=k;i++) B(.05,h-.08,.028,kyV,-W/2+.025+i*(W-.05)/k,.05+(h-.085)/2,0,g);
+    for(let i=0;i<k;i++){ const o=new THREE.Mesh(new THREE.PlaneGeometry(u-.05,h-.085),mt); o.position.set(-W/2+u*(i+.5),.05+(h-.085)/2,.002); o.receiveShadow=true; g.add(o); } };
   { const x0=X0+.02, x1=8.34, hw=1.5, n=8, w=(x1-x0)/n, xm=(x0+x1)/2, T=.035, SW=1.16, SD=.32, SH=DH/2;
     B(x1-x0-.1,DH-T,hw*2-.1,dark,xm-.05,(DH-T)/2,CZ); for(let i=0;i<n;i++) B(w-.004,T,hw*2,kyV,x0+(i+.5)*w,DH-T/2,CZ);
     B(.045,.05,hw*2+.07,kyV,x1+.01,DH-.025,CZ); for(const e of [-1,1]) B(x1-x0+.03,.05,.045,ky,xm+.015,DH-.025,CZ+e*(hw+.012));      // the edge moulding
     // the skirt, seen from the family's seats and from the two sides
-    const pan=(a)=>{ const W=Math.round(256*a), t=ctex(W,256,(q,w,h)=>{ q.fillStyle='#5a2118'; q.fillRect(0,0,w,h); const R=rnd(17); for(let k=0;k<500;k++){ q.fillStyle=`rgba(${R()<.5?'20,6,4':'150,70,44'},.12)`; q.fillRect(R()*w,R()*h,2+R()*26,1.5); }
-      q.strokeStyle='#a98140'; q.lineWidth=5; const m=34, c=26; q.beginPath(); q.moveTo(m+c,m); q.lineTo(w-m-c,m); q.quadraticCurveTo(w-m-c,m+c,w-m,m+c); q.lineTo(w-m,h-m-c); q.quadraticCurveTo(w-m-c,h-m-c,w-m-c,h-m); q.lineTo(m+c,h-m); q.quadraticCurveTo(m+c,h-m-c,m,h-m-c); q.lineTo(m,m+c); q.quadraticCurveTo(m+c,m+c,m+c,m); q.stroke(); }); return new THREE.MeshStandardMaterial({map:t,roughness:.6}); };
-    const skirt=(g,W,k)=>{ const h=DH-.05, u=W/k, mt=pan((u-.05)/(h-.09)); B(W,.05,.03,ky,0,.025,0,g); B(W,.035,.03,ky,0,h-.0175,0,g); for(let i=0;i<=k;i++) B(.05,h-.08,.028,kyV,-W/2+.025+i*(W-.05)/k,.05+(h-.085)/2,0,g);
-      for(let i=0;i<k;i++){ const o=new THREE.Mesh(new THREE.PlaneGeometry(u-.05,h-.085),mt); o.position.set(-W/2+u*(i+.5),.05+(h-.085)/2,.002); o.receiveShadow=true; g.add(o); } };
     skirt(grp(x1-.025,CZ,Math.PI/2),hw*2-.04,5); for(const e of [-1,1]) skirt(grp(xm-.02,CZ+e*(hw-.03),e>0?0:Math.PI),x1-x0-.06,4);
     // the step
     B(SD-.02,SH-.03,SW-.06,dark,x1+SD/2-.01,(SH-.03)/2,CZ); B(SD+.02,.032,SW,kyV,x1+SD/2,SH-.016,CZ);
@@ -167,24 +168,14 @@ const NANGUAN={};
 
   /* ---- the grand piano: 1.86 m, satin black. Local +z runs from the keyboard to the tail, local −x is the player's right (treble) */
   const PIX=12.1, PIZ=6.95;                                          // the middle of its keyboard end: the tail to the east wall, under the group picture; whoever plays faces that wall
-  /* its stage, after the western manner: one low platform in the corner, its free corner rounded, a tread running round it; ivory panels with a gilt line, a walnut edge, herringbone oak on top */
+  /* its stage: a low square platform in the corner, made like the one of the 南管 across the hall: boards of the same wood, red lacquer panels, one step in front of the bench */
   const PH=.24;                                                      // the height of its floor
-  { const ax=10.95, bz=8.15, rr=1.15, TR=.27, wal=m(0x4a2c1c,.45), gilt=m(0xb08d4a,.4,{metalness:.7});
-    // the free edge, o metres outside the platform's own: along the hall, round the corner, along the axis to the garden wall
-    const edge=o=>{ const P=[[ax-o,Z0+.012]], cx=ax+rr, cz=bz-rr, r=rr+o; for(let i=0;i<=28;i++){ const a=Math.PI-i/28*Math.PI/2; P.push([cx+Math.cos(a)*r,cz+Math.sin(a)*r]); } P.push([X1-.012,bz+o]); return P; };
-    const plate=(o,y,t,mt)=>{ const S=new THREE.Shape(), P=edge(o); S.moveTo(X1-.012,Z0+.012); for(const p of P) S.lineTo(p[0],p[1]); S.closePath(); const q=new THREE.ExtrudeGeometry(S,{depth:t,bevelEnabled:false}); q.rotateX(Math.PI/2); const e=new THREE.Mesh(q,mt); e.position.y=y; scene.add(e); return sh(e); };   // its top at y
-    const oak=ctex(1000,1000,(q,w,h)=>{ const R=rnd(88), n=5, u=100, col=['#9a6c3f','#a67747','#8f6238','#ad7f4e','#96693c'], pl=(x,y,a,b,c,sd)=>{ for(const X of [x,x-w]) for(const Y of [y,y-h]){ q.fillStyle=c; q.fillRect(X,Y,a,b); const G=rnd(sd); q.strokeStyle='rgba(66,38,16,.2)'; q.lineWidth=1.5; for(let i=0;i<7;i++){ const t=G()*u; q.beginPath(); if(a>b){ q.moveTo(X,Y+t); q.lineTo(X+a,Y+t+G()*8-4); } else { q.moveTo(X+t,Y); q.lineTo(X+t+G()*8-4,Y+b); } q.stroke(); } q.strokeStyle='rgba(40,22,10,.6)'; q.lineWidth=2.5; q.strokeRect(X,Y,a,b); } };
-      for(let y=0;y<2*n;y++){ pl(y*u,y*u,n*u,u,col[Math.floor(R()*5)],y+1); pl(y*u,((y+1)%(2*n))*u,u,n*u,col[Math.floor(R()*5)],y+31); } });
-    oak.wrapS=oak.wrapT=THREE.RepeatWrapping; oak.repeat.set(1/.9,1/.9); oak.anisotropy=8;
-    // a riser: the panels follow the bend, k of them to its length
-    const riser=(o,y0,y1,pw)=>{ const P=edge(o), H=y1-y0, D=[0]; for(let i=1;i<P.length;i++) D.push(D[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1])); const k=Math.round(D[D.length-1]/pw)/D[D.length-1], pos=[], uv=[], ix=[];
-      P.forEach((p,i)=>{ pos.push(p[0],y0,p[1],p[0],y1,p[1]); uv.push(D[i]*k,0,D[i]*k,1); if(i) ix.push(2*i-2,2*i,2*i-1,2*i-1,2*i,2*i+1); }); const q=new THREE.BufferGeometry(); q.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); q.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); q.setIndex(ix); q.computeVertexNormals();
-      const px=1200, t=ctex(Math.round(pw*px),Math.round(H*px),(c,w,h)=>{ c.fillStyle='#d8ccb0'; c.fillRect(0,0,w,h); const a=h*.2, b=h*.22; c.fillStyle='#cfc2a3'; c.fillRect(a,b,w-2*a,h-2*b); c.lineWidth=5; c.strokeStyle='#a3967a'; c.beginPath(); c.moveTo(a,h-b); c.lineTo(a,b); c.lineTo(w-a,b); c.stroke(); c.strokeStyle='#f0e7d0'; c.beginPath(); c.moveTo(a,h-b); c.lineTo(w-a,h-b); c.lineTo(w-a,b); c.stroke(); c.strokeStyle='#b28d47'; c.lineWidth=4; c.strokeRect(a+13,b+13,w-2*a-26,h-2*b-26); });
-      t.wrapS=THREE.RepeatWrapping; t.anisotropy=8; const e=new THREE.Mesh(q,new THREE.MeshStandardMaterial({map:t,roughness:.6,side:THREE.DoubleSide})); e.receiveShadow=true; scene.add(e); };
-    riser(TR-.025,0,PH/2-.028,.62); plate(TR,PH/2,.028,wal); riser(-.025,PH/2,PH-.028,.62); plate(-.018,PH-.028,.008,gilt); plate(0,PH-.002,.028,wal);
-    plate(-.14,PH,.004,new THREE.MeshStandardMaterial({map:oak,roughness:.42}));      // the walnut shows as a border round the oak
-    // where one is lifted: the platform first, then the tread; the round corner in strips
-    for(const [o,h] of [[0,PH],[TR,PH/2]]){ const r=rr+o, cx=ax+rr, cz=bz-rr, n=8; DAIS.push({x0:ax-o,x1:X1,z0:Z0,z1:cz,h}); for(let i=0;i<n;i++){ const a=i*r/n, b=a+r/n, f=(a+b)/2; DAIS.push({x0:cx-Math.sqrt(r*r-f*f),x1:X1,z0:cz+a-1e-4,z1:cz+b,h}); } } }
+  { const ax=10.95, bz=8.15, x1=X1-.012, z0=Z0+.012, T=.035, W=x1-ax, D=bz-z0, xm=(ax+x1)/2, zm=(z0+bz)/2, n=12, w=W/n, SW=1.16, SD=.3, V2=/pv=2/.test(location.search), bd=V2?woodPair('#46301f','24,14,8',.42):KY;
+    B(W-.05,PH-T,D-.05,dark,xm+.025,(PH-T)/2,zm-.025); for(let i=0;i<n;i++) B(w-.004,T,D,bd.V,ax+(i+.5)*w,PH-T/2,zm);
+    B(.045,.05,D+.03,bd.V,ax-.01,PH-.025,zm+.015); B(W+.03,.05,.045,bd.H,xm-.015,PH-.025,bz+.01);      // the edge moulding
+    if(V2){ B(.02,PH-.05,D,dark,ax+.012,(PH-.05)/2,zm); B(W,PH-.05,.02,dark,xm,(PH-.05)/2,bz-.012); } else { skirt(grp(ax+.025,zm,-Math.PI/2),D-.04,6,PH); skirt(grp(xm,bz-.025,0),W-.04,5,PH); }
+    B(SW-.06,PH/2-.03,SD-.02,dark,PIX,(PH/2-.03)/2,bz+SD/2-.01); B(SW,.032,SD+.02,bd.H,PIX,PH/2-.016,bz+SD/2);      // the step
+    DAIS.push({x0:ax-.02,x1:X1,z0:Z0,z1:bz+.02,h:PH},{x0:PIX-SW/2,x1:PIX+SW/2,z0:bz,z1:bz+SD+.02,h:PH/2}); }
   { const g=grp(PIX,PIZ,Math.PI,PH), blk=m(0x231d19,.2), blkS=m(0x2a2320,.38), gold=m(0xb08d4a,.35,{metalness:.8}), ivory=m(0xf2ecdc,.3), ebony=m(0x100e0d,.35), felt=m(0x6a2420,.95), W=1.48, LEN=1.86, Y=.64, H=.3;
     // the case seen from above: straight on the bass side (+x), the bent side on the treble (−x). Drawn in (x, z)
     const outline=(o=0,z0=0)=>{ const s=new THREE.Shape(), a=W/2-o, e=LEN-o; s.moveTo(a,z0); s.lineTo(a,e-.16); s.quadraticCurveTo(a,e,a-.18,e); s.bezierCurveTo(a-.62,e+.01,a-.62,e-.42,a-.86,e-.78); s.bezierCurveTo(-a+.2,.86,-a,.8,-a,.52); s.lineTo(-a,z0); s.closePath(); return s; };

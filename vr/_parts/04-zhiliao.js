@@ -96,29 +96,19 @@ setInterval(()=>{ if(!window.__entered) return; for(const [,o] of others){ const
 function sharedLatest(field,mine){ let best=mine&&num(mine.at)>0?{t:mine.t,at:mine.at,by:'你',mine:true}:null;
   for(const [,o] of others){ const r=o.p&&o.p[field]; if(!r||typeof r!=='object') continue; const t=num(r.t,-1), at=num(r.at); if(t<0||t>=TEAS.length||!(at>0)||at>Date.now()+60000) continue; if(!best||at>best.at) best={t,at,by:str(o.p.n,12)||'訪客',mine:false}; }
   return best; }
-const GF_STEPS=[[0,t=>'起炭：木炭在紅泥小爐裡慢慢轉紅。'],[5,t=>'搧火候湯，砂銚裡冒出蟹眼泡。'],[11,t=>'水滾了。燙壺，在錫茶船裡溫杯。'],[14,t=>`置茶：${t}填進孟臣壺。`],[16,t=>'高沖，刮沫，淋壺。'],[19,t=>'低斟：關公巡城，韓信點兵。'],[22,t=>'請茶。四杯斟滿，送到茶席每個人面前。']];
-const IR_STEPS=[[0,t=>'提起鐵壺，熱水溫碗、溫杯。'],[4,t=>`置茶：${t}放進蓋碗。`],[7,t=>'注湯，刮沫，蓋上碗蓋。'],[10,t=>'出湯到公道杯，再分杯。'],[12,t=>'請茶。']];
 const TEA_LAST=30*60;  // a pot stays on the table for half an hour
-let gfStepSeen='', irStepSeen='';
 function taipeiMonth(){ return +new Intl.DateTimeFormat('en',{timeZone:'Asia/Taipei',month:'numeric'}).format(new Date()); }
 function irSeason(){ return [11,12,1,2,3].includes(taipeiMonth()); }
-function startGF(){ const cur=sharedLatest('gf',myGF); if(cur&&(Date.now()-cur.at)/1000<22){ toast(`${cur.by==='你'?'你':cur.by}正在泡這一泡。`); return; }
-  myGF={t:myTea,at:Date.now()}; pushPresence(); closePanel(); }
-function startIR(){ const cur=sharedLatest('ir',myIR); if(cur&&(Date.now()-cur.at)/1000<12){ toast(`${cur.by==='你'?'你':cur.by}正在泡這一碗。`); return; }
-  myIR={t:myTea,at:Date.now()}; pushPresence(); closePanel(); }
+// starting a brew, its panel and its steps are in 04b-tea-brew.js
 function teaList(after){ return `<ul class="list menu" id="tl">${TEAS.map(([n,d],i)=>`<li data-tea="${i}"><div><div class="bt">${n}</div><div class="ba">${d}</div></div><span class="ba">${i===myTea?'手邊這罐':'換這罐'}</span></li>`).join('')}</ul>`; }
 function bindTeaList(body,after){ const ul=body.querySelector('#tl'); if(ul) ul.onclick=e=>{ const li=e.target.closest('li[data-tea]'); if(!li) return; pickTea(+li.dataset.tea); after(); }; }
 function pickTea(i){ if(i<0) return; myTea=i; LS.set('hk-tea',myTea); toast(`從茶架取下一罐${TEAS[i][0]}。`); }
 function showTeaShelf(){ const body=openPanel('錫茶罐',`<p class="meta">茶室窗邊架上的錫罐都貼著紅紙茶名。取一罐下來，工夫茶席和囲炉裏泡的就是它。</p>${teaList()}`); bindTeaList(body,showTeaShelf); }
-function showGongfu(){ const cur=sharedLatest('gf',myGF), el=cur?(Date.now()-cur.at)/1000:1e9;
-  const state=!cur||el>TEA_LAST?'爐子是冷的。':el<22?`${cur.mine?'你':esc(cur.by)}正在泡${esc(TEAS[cur.t][0])}。`:`桌上是${cur.mine?'你':esc(cur.by)}泡的${esc(TEAS[cur.t][0])}，還溫著。`;
-  const body=openPanel('工夫茶',`<p class="meta">福建工夫茶：紅泥小火爐、砂銚、孟臣壺，錫茶船上四隻若琛杯。${state}</p><div class="vol">茶葉：<b>${esc(TEAS[myTea][0])}</b>　<span class="ba">${esc(TEAS[myTea][1])}</span></div><button class="btn pri" id="gfgo">起炭泡茶</button><div class="sec">換一罐茶</div>${teaList()}<p class="meta" style="margin-top:12px">茶泡好後，坐在茶席上的人面前都會有一杯；在知了間的人也會看到。</p>`);
-  body.querySelector('#gfgo').onclick=()=>{ try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); actx.resume(); }catch{} startGF(); }; bindTeaList(body,showGongfu); }
 function showIrori(){ const cur=sharedLatest('ir',myIR); const lit=irori.fire>.5;
   const opt=(k,l)=>`<button class="btn${irMode===k?' pri':''}" data-ir="${k}">${l}</button>`;
   const body=openPanel('囲炉裏',`<p class="meta">${lit?'炭火正旺，鐵壺的水是熱的。':'炭火熄著。'}${irSeason()?'現在是冷天，炭火會自己生起來。':'天還不冷，想烤火可以自己生火。'}</p><div>${opt('auto','跟著季節')}${opt('on','生火')}${opt('off','熄火')}</div><div class="vol" style="margin-top:12px">茶葉：<b>${esc(TEAS[myTea][0])}</b></div><button class="btn pri" id="irgo">用蓋碗泡一碗</button><div class="sec">換一罐茶</div>${teaList()}`);
   body.querySelectorAll('[data-ir]').forEach(b=>b.onclick=()=>{ irMode=b.dataset.ir; LS.set('hk-irori',irMode); toast(irMode==='on'?'添了炭，火生起來了。':irMode==='off'?'把炭埋進灰裡。':'炭火跟著天氣。'); showIrori(); });
-  body.querySelector('#irgo').onclick=()=>{ try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); actx.resume(); }catch{} startIR(); }; bindTeaList(body,showIrori); }
+  body.querySelector('#irgo').onclick=()=>{ wakeSound(); startIR(); }; bindTeaList(body,showIrori); }
 function noiseBurst(sec,freq,q,gain,delay=0){ try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); actx.resume(); const n=Math.floor(actx.sampleRate*sec), buf=actx.createBuffer(1,n,actx.sampleRate), d=buf.getChannelData(0); for(let i=0;i<n;i++) d[i]=(Math.random()*2-1)*Math.min(1,i/3000)*Math.min(1,(n-i)/6000);
   const src=actx.createBufferSource(); src.buffer=buf; const f=actx.createBiquadFilter(); f.type='bandpass'; f.frequency.value=freq; f.Q.value=q; const g=actx.createGain(); g.gain.value=gain; src.connect(f).connect(g).connect(actx.destination); src.start(actx.currentTime+delay); }catch{} }
 function boil(sec,delay=0,lvl=1){ try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); actx.resume(); const sr=actx.sampleRate, n=Math.floor(sr*sec), buf=actx.createBuffer(1,n,sr), d=buf.getChannelData(0);
@@ -223,17 +213,15 @@ const zisha=new THREE.MeshStandardMaterial({color:0x5c2c20,roughness:.62});
 const celadonGlaze=new THREE.MeshStandardMaterial({color:0x9db8a0,roughness:.25});
 const redClay=new THREE.MeshStandardMaterial({color:0x9c4128,roughness:.85});
 const ironBlack=new THREE.MeshStandardMaterial({color:0x2a2826,roughness:.55,metalness:.55});
-const ember=new THREE.MeshStandardMaterial({color:0x1a1210,emissive:0xff5a1a,emissiveIntensity:0,roughness:1});
-const emberGF=ember.clone();
+const ember=TW.coal();
 const pewter=new THREE.MeshStandardMaterial({color:0xa9aaa4,metalness:.75,roughness:.38});
 const plaster=new THREE.MeshStandardMaterial({color:0xc9b28c,roughness:1});
 const bronzeOld=new THREE.MeshStandardMaterial({color:0x6a5236,metalness:.6,roughness:.45});
-ZL_LIVE.push(ember,emberGF);
+ZL_LIVE.push(ember);
 const lathe=(pts,mat,seg=28)=>new THREE.Mesh(new THREE.LatheGeometry(pts.map(([r,y])=>new THREE.Vector2(r,y)),seg),mat);
+// a covered bowl on its saucer, for the hall
+function lidded(mat){ const o=TW.gaiwan(mat), g=new THREE.Group(); o.g.position.y=o.seat; o.lid.position.y=o.seat+o.lidAt.y; g.add(o.saucer,o.g,o.lid); return g; }
 const lookY=(yaw)=>[-Math.sin(yaw),-Math.cos(yaw)];
-const RUOCHEN=[[0,0],[.012,0],[.013,.004],[.011,.006],[.024,.026],[.029,.034],[.0295,.036]];
-function ruochen(parent,x,y,z){ const g=new THREE.Group(); g.position.set(x,y,z); parent.add(g); g.add(lathe(RUOCHEN,whitePorcelain,20));
-  const tea=new THREE.Mesh(new THREE.CircleGeometry(.025,18),new THREE.MeshStandardMaterial({color:0xc8862c,roughness:.15})); tea.rotation.x=-Math.PI/2; tea.position.y=.027; tea.visible=false; g.add(tea); g.userData.tea=tea; return g; }
 
 
 /* ================= 知了間 v19：和室（土間→式台→縁側→障子→疊）、明間（條案觀音、太師椅）、茶室 ================= */
@@ -463,7 +451,8 @@ const irori=(()=>{ const g=new THREE.Group(); g.position.set(IRC.x,IY,IRC.z); sc
   for(const s of [-1,1]){ box(IRS-2*fw,.3,.02,darkWood,0,-.2,s*(half-fw-.01),g); box(.02,.3,IRS-2*fw,darkWood,s*(half-fw-.01),-.2,0,g); }
   box(IRS-2*fw,.02,IRS-2*fw,new THREE.MeshStandardMaterial({color:0x8b8681,roughness:1}),0,-.1,0,g,pick);   // ash bed
   const R=rnd(5); const coals=[];
-  for(let i=0;i<10;i++){ const c=new THREE.Mesh(new THREE.BoxGeometry(.07+R()*.05,.045,.05),ember); c.position.set((R()-.5)*.26,-.07,(R()-.5)*.26); c.rotation.y=R()*3; g.add(c); coals.push(c); }
+  { const L=[]; for(let i=0;i<20;i++){ const a=i*2.4, r=.02+.13*Math.sqrt(R()), c=i%3?new THREE.CylinderGeometry(.017+R()*.008,.019+R()*.008,.07+R()*.05,8,2):new THREE.DodecahedronGeometry(.026+R()*.012,0); if(i%3) c.rotateZ(Math.PI/2); L.push(TW.moved(c,Math.cos(a)*r,-.078+(r<.08?.028:0)+R()*.01,Math.sin(a)*r,R()*6,R()*3,(R()-.5)*.5)); } coals.push(TW.one(L,ember,g));   // charcoal, laid in a heap
+    const am=new THREE.MeshStandardMaterial({color:0x9b9690,roughness:1}); TW.put(TW.turn([[.27,-.004],[.2,.012],[.12,.02],[0,.022]],30),am,g,0,-.092,0); }
   const light=new THREE.PointLight(0xff7a2a,0,4.5,2); light.position.set(0,.2,0); g.add(light);
   const top=2.5;   // 自在鉤 hung from a beam under the ceiling
   const bamboo=new THREE.MeshStandardMaterial({color:0x5a4628,roughness:.5}); box(.9,.055,.07,oak,0,top-.01,0,g);
@@ -471,24 +460,17 @@ const irori=(()=>{ const g=new THREE.Group(); g.position.set(IRC.x,IY,IRC.z); sc
   const fish=new THREE.Mesh(new THREE.SphereGeometry(.065,16,10),new THREE.MeshStandardMaterial({color:0x4a2c18,roughness:.4})); fish.scale.set(1.7,.7,.35); fish.position.set(0,top-1.08,0); g.add(fish);
   const tail=new THREE.Mesh(new THREE.ConeGeometry(.045,.08,4),fish.material); tail.rotation.z=Math.PI/2; tail.position.set(-.14,top-1.08,0); tail.scale.z=.35; g.add(tail);
   cylinder(.007,.007,top-1.08-.5,ironBlack,0,(top-1.08+.5)/2,0,g);
-  const pot=new THREE.Group(); pot.position.set(0,.22,0); g.add(pot);
-  const body=lathe([[0,0],[.06,0],[.11,.03],[.135,.07],[.13,.11],[.09,.15],[.05,.16],[0,.16]],ironBlack,32); body.userData=pick; pot.add(body); pickables.push(body);
-  const boss=new THREE.SphereGeometry(.007,6,4); for(let r=0;r<3;r++) for(let i=0;i<28;i++){ const a=i/28*Math.PI*2+(r%2)*.11, rad=[.133,.128,.112][r], y=[.07,.1,.125][r]; const b=new THREE.Mesh(boss,ironBlack); b.position.set(Math.cos(a)*rad,y,Math.sin(a)*rad); pot.add(b); }
-  pot.add(lathe([[0,.18],[.02,.178],[.05,.165],[.055,.158]],ironBlack)); cylinder(.012,.016,.02,ironBlack,0,.188,0,pot);
-  const sp=new THREE.Mesh(new THREE.CylinderGeometry(.012,.022,.12,10),ironBlack); sp.position.set(.16,.11,0); sp.rotation.z=-1.0; pot.add(sp);
-  const bail=new THREE.Mesh(new THREE.TorusGeometry(.12,.008,8,28,Math.PI),ironBlack); bail.position.set(0,.16,0); pot.add(bail);
-  const steam=[]; for(let i=0;i<6;i++){ const s=new THREE.Sprite(steamMatBase.clone()); s.material.opacity=0; g.add(s); steam.push({sp:s,t:i/6}); }
+  g.add(new THREE.Mesh(TW.pipe([[0,.56,0],[0,.515,0],[.012,.497,0],[.024,.51,0],[.022,.524,0]],[.0055,.005,.004],18,8),ironBlack));   // the hook; the 鉄瓶 that hangs on it, the tray and the 蓋碗 are in 04b-tea-brew.js
   OB(IRC.x-half+.1,IRC.x+half-.1,IRC.z-half+.1,IRC.z+half-.1);
-  return {coals,light,steam,spout:new THREE.Vector3(.22,.38,0),fire:0}; })();
+  return {g,coals,light,fire:0}; })();
 const VIV={on:false,level:0,lights:[],mat:null};   // the rainforest tank light, switched/dimmed by anyone in the room
 
 // zabuton round the hearth, a tray, two andon, the instruments on the left wall
-const IRORI_SEATS=[], IRORI_CUPS=[];
+const IRORI_SEATS=[];
 { const zab=new THREE.MeshStandardMaterial({color:0x80593f,roughness:1}); const r=.76;   // one set of four, 柿渋 brown
   const zg=new THREE.BoxGeometry(.55,.075,.59,12,2,12); { const P=zg.attributes.position; for(let k=0;k<P.count;k++){ const x=P.getX(k)/.275, z=P.getZ(k)/.295, e=(1-x*x*x*x)*(1-z*z*z*z); P.setY(k,P.getY(k)*(.3+.9*e)); P.setX(k,P.getX(k)*(1-.03*(1-Math.abs(z)))); P.setZ(k,P.getZ(k)*(1-.03*(1-Math.abs(x)))); } zg.computeVertexNormals(); }   // 銘仙判 55 × 59, stuffed
   [[0,r,0],[0,-r,2],[r,0,1],[-r,0,-1]].forEach(([dx,dz,f],i)=>{ const x=IRC.x+dx, z=IRC.z+dz, yaw=faceYaw(f); const si=addSeat(x,z,yaw,'irori','囲炉裏・座布團'); IRORI_SEATS.push(si); SEATS[si].ap={x,z};
-    const c=new THREE.Mesh(zg,zab); c.position.set(x,IY+.036,z); c.rotation.y=yaw; c.userData={type:'seat',si}; scene.add(c); pickables.push(c);
-    const [fx,fz]=lookY(yaw); const cup=ruochen(scene,x+fx*.25+fz*.1,IY+.002,z+fz*.25-fx*.1); cup.visible=false; IRORI_CUPS.push(cup); });
+    const c=new THREE.Mesh(zg,zab); c.position.set(x,IY+.036,z); c.rotation.y=yaw; c.userData={type:'seat',si}; scene.add(c); pickables.push(c); });
   // 炬燵 in the middle of the 座敷: a low table over a quilt, a cushion on each side, mikan in a basket
   const KX=TXu(2), KZ=TZu(2.5), kr=.86, kg=new THREE.Group(); kg.position.set(KX,IY,KZ); scene.add(kg);
   const KS=[[0,kr,0],[0,-kr,2],[kr,0,1],[-kr,0,-1]].map(([dx,dz,f])=>{ const x=KX+dx, z=KZ+dz, yaw=faceYaw(f), si=addSeat(x,z,yaw,'kotatsu'); SEATS[si].ap={x,z};
@@ -503,7 +485,7 @@ const IRORI_SEATS=[], IRORI_CUPS=[];
   { const bk=new THREE.MeshStandardMaterial({color:0xb08a52,roughness:.8,side:THREE.DoubleSide}), om=new THREE.MeshStandardMaterial({color:0xe08a28,roughness:.55}), sn={type:'snack'}, y=.396;
     const b=lathe([[0,.004],[.085,.004],[.12,.03],[.135,.062],[.128,.062],[.112,.032],[.08,.012]],bk); b.position.set(.02,y,-.03); b.userData=sn; kg.add(b); pickables.push(b);
     for(const [x,h,z] of [[.055,.045,0],[-.03,.045,.05],[-.035,.045,-.045],[.045,.045,-.075],[.005,.09,-.015]]){ const o=new THREE.Mesh(new THREE.SphereGeometry(.036,14,10),om); o.scale.y=.82; o.position.set(x+.02,y+h,z-.03); o.userData=sn; kg.add(o); pickables.push(o); }
-    for(const [x,z] of [[.27,.2],[-.26,-.22]]){ const c=lathe([[0,.002],[.026,.002],[.034,.02],[.036,.075],[.032,.075],[.03,.02],[0,.014]],blueWhite); c.position.set(x,y,z); kg.add(c); } }
+    for(const [x,z] of [[.27,.2],[-.26,-.22]]){ const c=TW.cup(.036,.078,TW.M.blueCup); c.userData.tea.userData.set(.8); c.position.set(x,y,z); kg.add(c); } }
   // a plain paper lamp over it: a cedar frame, one bar across each face
   { const lg=new THREE.Group(), a=.44, h=.22, pg=new THREE.MeshStandardMaterial({color:0xf3ead6,emissive:0xffd2a0,emissiveIntensity:.6,roughness:.95,side:THREE.DoubleSide}), wd=woodPair('#bd9566','124,82,46',.62); lg.position.set(KX,IY+2.06,KZ); scene.add(lg);
     box(a-.02,h-.02,a-.02,pg,0,0,0,lg); for(const p of [-1,1]) for(const q of [-1,1]){ box(.02,h,.02,wd.V,p*a/2,0,q*a/2,lg); box(a,.018,.018,wd.H,0,p*h/2,q*a/2,lg); box(.018,.018,a,wd.V,q*a/2,p*h/2,0,lg); }
@@ -511,12 +493,6 @@ const IRORI_SEATS=[], IRORI_CUPS=[];
     cylinder(.005,.005,2.52-2.06-h/2,new THREE.MeshStandardMaterial({color:0x4a3a2a}),0,h/2+(2.52-2.06-h/2)/2,0,lg);
     LAMPS.push({f:{on:true},mat:pg}); softLight(KX,IY+1.8,KZ,1.8,3.6); }
   OB(KX-.43,KX+.43,KZ-.43,KZ+.43); }
-{ const g=furn(IRC.x-.66,IRC.z-.7,0); g.position.y=IY+.002; const pick={type:'irori'};
-  box(.32,.02,.22,new THREE.MeshStandardMaterial({color:0x2a1a12,roughness:.4}),0,.01,0,g,pick);
-  const gw=new THREE.Group(); gw.position.set(-.07,.02,0); g.add(gw);
-  gw.add(lathe([[0,0],[.05,0],[.055,.006],[.03,.008]],blueWhite)); const bowl=lathe([[0,.008],[.018,.008],[.02,.012],[.042,.05],[.048,.06]],blueWhite); gw.add(bowl); bowl.userData=pick; pickables.push(bowl);
-  gw.add(lathe([[0,.072],[.012,.07],[.04,.058],[.046,.052]],blueWhite)); cylinder(.008,.01,.012,blueWhite,0,.076,0,gw);
-  for(let i=0;i<3;i++) ruochen(g,.03+i*.05,.02,.065); }
 for(const [x,z] of [[ZP.left-.3,JR.tat.z0+.3]]){ const g=furn(x,z,0); g.position.y=IY; const paperGlow=new THREE.MeshStandardMaterial({color:0xf3ead6,emissive:0xffc88a,emissiveIntensity:.6,roughness:.95,side:THREE.DoubleSide});
   for(const sx of [-1,1]) for(const sz of [-1,1]) box(.025,.72,.025,M.woodDark,sx*.15,.36,sz*.15,g);
   for(const [px,pz,ry] of [[0,.15,0],[0,-.15,0],[.15,0,Math.PI/2],[-.15,0,Math.PI/2]]){ const p=new THREE.Mesh(new THREE.PlaneGeometry(.29,.56),paperGlow); p.position.set(px,.41,pz); p.rotation.y=ry; g.add(p); }
@@ -565,8 +541,8 @@ for(const [x,z] of [[ZP.left-.3,JR.tat.z0+.3]]){ const g=furn(x,z,0); g.position
     for(const dy of [ch/2+.02,-ch/2-.02]) cylinder(.012,.012,cw+.06,darkWood,x,cy+dy,wz-.02).rotation.z=Math.PI/2; }
   const halo=new THREE.PointLight(0xfff0d8,0,2.6,2); halo.position.set(cx,py+.4,wz-1.1); scene.add(halo); fixtures.push({light:halo,power:1.6});
   // a small tea set on the table instead of the figure: a pewter caddy and a covered bowl
-  { const caddy=cylinder(.05,.05,.16,pewter,.35,H+.08,0,g); caddy.userData=pick; pickables.push(caddy);
-    const bw=lathe([[0,0],[.025,0],[.045,.04],[.05,.05]],whitePorcelain,18); bw.position.set(-.3,H,0); g.add(bw); const lid=lathe([[0,.06],[.01,.06],[.045,.05]],whitePorcelain,18); lid.position.set(-.3,H,0); g.add(lid); } }
+  { const caddy=TW.tin(.05,.15,'茗').g; caddy.position.set(.35,H,0); caddy.rotation.y=Math.PI; g.add(caddy); TW.tag(caddy,pick);
+    const gw=lidded(TW.M.blue); gw.position.set(-.3,H,0); g.add(gw); } }
 // 太師椅: a pair on each side wall with a tea stand between, facing across the bay
 const TAISHI_SEATS=[];
 function taishi(x,z,yaw){ const g=furn(x,z,yaw); const wood=new THREE.MeshStandardMaterial({color:0x3a2014,roughness:.38}); const si=addSeat(x,z,yaw,'taishi','太師椅'); TAISHI_SEATS.push(si); const tag={type:'seat',si};
@@ -582,7 +558,7 @@ for(const side of [1,-1]){ const x=side*(ZR.wallX-.38), yaw=side>0?Math.PI/2:-Ma
   taishi(x,zc-.72,yaw); taishi(x,zc+.72,yaw);
   const tg=furn(x+side*.02,zc,yaw); const wood=new THREE.MeshStandardMaterial({color:0x3a2014,roughness:.38});
   box(.46,.04,.4,wood,0,.72,0,tg,{type:'taishi'}); for(const sx of [-1,1]) for(const sz of [-1,1]) box(.04,.7,.04,wood,sx*.19,.35,sz*.16,tg); box(.4,.03,.34,wood,0,.15,0,tg);
-  const cup=lathe([[0,0],[.025,0],[.045,.04],[.05,.05]],whitePorcelain,18); cup.position.set(.08,.74,0); tg.add(cup); const lid=lathe([[0,.06],[.01,.06],[.045,.05]],whitePorcelain,18); lid.position.set(.08,.74,0); tg.add(lid);
+  for(const dx of [-.12,.12]){ const c=lidded(TW.M.blue); c.position.set(dx,.74,.02); tg.add(c); }
   OB(x+side*.02-.23,x+side*.02+.23,zc-.2,zc+.2); }
 
 // a matching pair of tall rosewood stands flanking the table, each with a branchy penjing in the same oval Yixing pot:
@@ -639,20 +615,20 @@ await __yield(0.6);
     const lab=new THREE.Mesh(new THREE.CylinderGeometry(r+.0015,r+.0015,h*.62,20,1,true,-.65,1.3),LAB_M[t]); lab.position.y=h*.48; lab.userData=pick; tg.add(lab); pickables.push(lab); };
   const tinRow=(b,y)=>{ for(let u=U(b)-bw/2+.09;u<U(b)+bw/2-.07;u+=.13) tin(u,y); };
   // every bay its own theme, at varied heights, with gaps left — no long rows of the same tin
-  const TW=new THREE.MeshStandardMaterial({color:0xd8c39a,roughness:.8}), TW2=new THREE.MeshStandardMaterial({color:0x8a6440,roughness:.6}), kraft=new THREE.MeshStandardMaterial({color:0xb89868,roughness:.95}), redLab=new THREE.MeshStandardMaterial({color:0xb4302a,roughness:.8});
+  const TWD=new THREE.MeshStandardMaterial({color:0xd8c39a,roughness:.8}), TW2=new THREE.MeshStandardMaterial({color:0x8a6440,roughness:.6}), kraft=new THREE.MeshStandardMaterial({color:0xb89868,roughness:.95}), redLab=new THREE.MeshStandardMaterial({color:0xb4302a,roughness:.8});
   const iron=new THREE.MeshStandardMaterial({color:0x2a2826,roughness:.6,metalness:.35}), clay=new THREE.MeshStandardMaterial({color:0x7a4a30,roughness:.7}), clay2=new THREE.MeshStandardMaterial({color:0x4a3a2c,roughness:.55}), celadon=new THREE.MeshStandardMaterial({color:0x8fa898,roughness:.25});
   const ware={type:'teaware'};
   const put=(m,u,y)=>{ m.position.set(u,y,d/2); G.add(m); m.userData=ware; pickables.push(m); return m; };
-  const bigPot=(u,y,s,m)=>{ put(lathe([[0,0],[.1,0],[.15,.08],[.16,.18],[.12,.28],[.07,.31],[.075,.33]].map(([a,b])=>[a*s,b*s]),m,24),u,y); const k=new THREE.Mesh(new THREE.SphereGeometry(.03*s,10,8),m); k.position.set(u,y+.34*s,d/2); G.add(k); };
-  const kettle=(u,y,tall)=>{ const h=tall?1.25:1; put(lathe([[0,0],[.08,0],[.11,.04*h],[.115,.1*h],[.09,.15*h],[.04,.17*h],[.035,.18*h]],iron,22),u,y);
-    const sp=cylinder(.012,.016,.09,iron,u+.12,y+.12*h,d/2,G); sp.rotation.z=-.9; const hd=new THREE.Mesh(new THREE.TorusGeometry(.07,.008,6,18,Math.PI),iron); hd.position.set(u,y+.18*h,d/2); G.add(hd); };
-  const woodBox=(u,y)=>{ box(.28,.15,.22,TW,u,y+.075,d/2,G,ware); box(.285,.01,.225,TW2,u,y+.12,d/2,G); box(.06,.1,.005,new THREE.MeshStandardMaterial({color:0xf2ead8}),u,y+.07,d/2+.112,G); };
+  const place=(o,u,y,ry=0)=>{ o.position.set(u,y,d/2); o.rotation.y=ry; G.add(o); return TW.tag(o,ware); };
+  const bigPot=(u,y,s,m)=>{ const o=new THREE.Group(); TW.put(TW.turn([[0,.003],[.09,.003,1],[.1,0,1],[.108,.006],[.152,.09],[.16,.17],[.128,.262],[.084,.296,1],[.092,.312],[.088,.318,1],[.078,.31]].map(([a,b,c])=>[a*s,b*s,c]),40),m,o); TW.put(TW.turn([[0,.3],[.076,.3,1],[.1,.314],[.098,.326],[.06,.342],[.022,.35],[.018,.36],[.03,.374],[.02,.388],[0,.39]].map(([a,b,c])=>[a*s,b*s,c]),36),m,o); place(o,u,y); };
+  const kettle=(u,y,tall)=>place(TW.tetsubin(tall?.98:.86).g,u,y,tall?.5:-.4);
+  const woodBox=(u,y)=>{ box(.28,.15,.22,TWD,u,y+.075,d/2,G,ware); box(.285,.01,.225,TW2,u,y+.12,d/2,G); box(.06,.1,.005,new THREE.MeshStandardMaterial({color:0xf2ead8}),u,y+.07,d/2+.112,G); };
   const pack=(u,y)=>{ box(.09,.15,.065,kraft,u,y+.075,d/2,G,ware); box(.05,.06,.004,redLab,u,y+.08,d/2+.034,G); box(.092,.008,.067,new THREE.MeshStandardMaterial({color:0x5a3a20}),u,y+.11,d/2,G); };
-  const cups=(u,y,n=4)=>{ for(let i=0;i<n;i++) put(lathe([[0,0],[.022,0],[.04,.035],[.042,.04]],whitePorcelain,16),u,y+i*.018); };
-  const pot=(u,y,m)=>stdPot(G,u,y,d/2,.06,m,0);   /* the same standard Yixing pot as on the tea tables */
+  const cups=(u,y,n=4)=>{ for(let i=0;i<n;i++) place(TW.cup(.04,.042,i%2?TW.M.celadon:TW.M.blueCup),u,y+i*.0165); };
+  const pot=(u,y,m)=>{ const p=TW.pot(.06,m===clay?TW.M.zhuni():TW.M.zisha()), o=new THREE.Group(); p.lid.position.copy(p.lidAt); o.add(p.g,p.lid); place(o,u,y,-.5); };   /* the same Yixing pot as on the tea tables */
   const books=(u,y,n)=>{ const cs=[0x2c3e5a,0x6a4a2a,0x3a4a3a,0x8a2a2a]; for(let i=0;i<n;i++) box(.22,.028,.16,new THREE.MeshStandardMaterial({color:cs[i%4],roughness:.9}),u+(i%2?.01:-.01),y+.014+i*.03,d/2,G,ware); };
   const scoop=(u,y)=>{ const s=box(.16,.012,.04,new THREE.MeshStandardMaterial({color:0xc8a868,roughness:.8}),u,y+.02,d/2+.05,G,ware); s.rotation.z=.12; };
-  const jar1=(u,y,m,s=1)=>{ const j=put(lathe([[0,0],[.07,0],[.1,.07],[.1,.16],[.06,.22],[.05,.24]],m,20),u,y); j.scale.setScalar(s); };
+  const jar1=(u,y,m,s=1)=>{ const o=new THREE.Group(); TW.put(TW.turn([[0,.003],[.062,.003,1],[.068,0,1],[.072,.005],[.1,.075],[.102,.145],[.07,.208],[.052,.222,1],[.056,.236,1],[.05,.236]],40),m===whitePorcelain?TW.M.blue:m===celadon?TW.M.celadon:m,o); TW.put(TW.turn([[0,.232],[.05,.232,1],[.062,.238],[.058,.25],[.02,.262],[.012,.268],[.018,.28],[0,.288]],34),m===clay2?m:TW.M.porc,o); o.scale.setScalar(s); place(o,u,y); };
   const L0=.06, L1=mid+.013, L2=H, L3=upY+.013, L4=TOP;
   for(const b of [0,1,2,3,4,5,7,8]) shelf(b,mid); for(const b of [0,1,2,7,8]) shelf(b,upY);
   const u=b=>U(b);
@@ -716,59 +692,13 @@ const fireplace={on:false,light:null,flames:[],glow:null};
     for(let k=0;k<n;k++){ const fl=c.getPoint(1-k*.3); for(let i=0;i<6;i++){ const pt=new THREE.Mesh(new THREE.SphereGeometry(.024,8,6),pm); pt.scale.set(1,.45,.8); const a=i/6*Math.PI*2; pt.position.set(fl.x+Math.cos(a)*.02,fl.y,fl.z+Math.sin(a)*.02); scene.add(pt); } const st=new THREE.Mesh(new THREE.SphereGeometry(.01,6,4),stamen); st.position.copy(fl).add(new THREE.Vector3(0,.008,0)); scene.add(st); } } }
 /* ---------- right-back: contemporary tea table with three seats ---------- */
 const MODERN_SEATS=[];
-var MD_FX={cups:[],cupG:[],pitcher:null,flame:[],steam:[]};   /* the contemporary table's moving parts: tea in the cups and pitcher, the burner flame, kettle steam */
 { const MT=ZP.modern, x0=MT.cx-MT.w/2, x1=MT.cx+MT.w/2, z0=MT.cz-MT.d/2, z1=MT.cz+MT.d/2, W=MT.w, D=MT.d, cx=MT.cx, cz=MT.cz, h=MT.h; const pick={type:'modern'};
   /* a single solid walnut slab on two slab legs */
   box(W,.06,D,WD_WAL.H,cx,h-.03,cz,scene,BLOCK);
   for(const sx of [-1,1]) box(.07,h-.06,D-.2,WD_WAL.V,cx+sx*(W/2-.25),(h-.06)/2,cz,scene,BLOCK);
   box(W-.5,.05,.05,WD_WAL.H,cx,.2,cz);
   OB(x0,x1,z0,z1);
-  // the host's full set, laid out in front of the host (screen side, facing the window; host's right is +x):
-  //   茶巾 · 茶荷 | 壺承 with a 紫泥 standard pot | 公道杯 | 提梁壺 on a spirit burner; 茶筒 with 茶則 and 茶針 at the
-  //   host's left, 水盂 to the right; a cup on a wooden 杯托 for the host and for each of the three guests
-  box(W*.55,.004,.3,new THREE.MeshStandardMaterial({color:0x8a8070,roughness:1}),cx,h+.002,cz+.12);
-  const T=h+.004, HZ=cz+.13, zn=new THREE.MeshStandardMaterial({color:0x5c3527,roughness:.62}), stone=new THREE.MeshStandardMaterial({color:0x4a4640,roughness:.75}), brass=new THREE.MeshStandardMaterial({color:0xa88a4e,metalness:.7,roughness:.35});
-  const glassM=new THREE.MeshStandardMaterial({color:0xe8f0ee,roughness:.05,metalness:.1,transparent:true,opacity:.35,depthWrite:false,side:THREE.DoubleSide});
-  const bamboo=new THREE.MeshStandardMaterial({color:0xb79a62,roughness:.6}), walnut=new THREE.MeshStandardMaterial({color:0x4a3020,roughness:.5});
-  const rest=lathe([[0,0],[.1,0],[.112,.01],[.105,.016],[.112,.022]],stone,36); rest.position.set(cx,T,HZ); rest.userData=pick; scene.add(rest); pickables.push(rest);
-  stdPot(scene,cx,T+.018,HZ,.05,zn,Math.PI,pick);   // spout toward the host's left, handle to the right hand
-  // 公道杯: glass pitcher with a pinched lip and its tea
-  { const gx=cx+.22, gz=HZ+.02; const gp=lathe([[0,0],[.032,0],[.036,.01],[.036,.085],[.04,.092]],glassM,24); gp.position.set(gx,T,gz); scene.add(gp);
-    const tea=new THREE.Mesh(new THREE.CylinderGeometry(.034,.032,.045,20),new THREE.MeshStandardMaterial({color:0xc8862c,roughness:.1,transparent:true,opacity:.8})); tea.position.set(gx,T+.025,gz); scene.add(tea); tea.visible=false; MD_FX.pitcher=tea; ZL_DYN.push(tea);
-    const lip=new THREE.Mesh(new THREE.ConeGeometry(.012,.02,8),glassM); lip.rotation.z=Math.PI/2; lip.position.set(gx-.045,T+.088,gz); scene.add(lip); }
-  // spirit burner under a three-legged brass trivet, and the clay 提梁壺 (boiling kettle) with its arched cane handle
-  { const bx=cx+.5, bz=HZ-.02;
-    const bur=lathe([[0,0],[.045,0],[.05,.01],[.05,.05],[.03,.06],[.012,.064]],glassM,24); bur.position.set(bx,T,bz); scene.add(bur);
-    const fuel=new THREE.Mesh(new THREE.CylinderGeometry(.046,.046,.03,20),new THREE.MeshStandardMaterial({color:0x9fc4d8,transparent:true,opacity:.45,roughness:.1})); fuel.position.set(bx,T+.016,bz); scene.add(fuel);
-    cylinder(.01,.012,.018,brass,bx,T+.072,bz);
-    const flame=new THREE.Mesh(new THREE.ConeGeometry(.012,.05,10),new THREE.MeshBasicMaterial({color:0x9fb8ff,transparent:true,opacity:.55,depthWrite:false})); flame.position.set(bx,T+.106,bz); scene.add(flame);
-    const core=new THREE.Mesh(new THREE.ConeGeometry(.006,.026,8),new THREE.MeshBasicMaterial({color:0xffc070,transparent:true,opacity:.8,depthWrite:false})); core.position.set(bx,T+.095,bz); scene.add(core); ZL_DYN.push(flame,core); flame.visible=core.visible=false; MD_FX.flame=[flame,core];
-    const ktRy=Math.atan2(-(HZ-bz),cx-bx);
-    for(let i=0;i<5;i++){ const sp=new THREE.Sprite(steamMatBase.clone()); sp.material.opacity=0; scene.add(sp); ZL_DYN.push(sp); MD_FX.steam.push({sp,t:i/5}); } MD_FX.spout=new THREE.Vector3(bx+0.13*Math.cos(ktRy),T+.27,bz-0.13*Math.sin(ktRy));
-    ZL_ANIM.push(()=>{ const t=performance.now()/1000, k=1+.08*Math.sin(t*13)+.05*Math.sin(t*29); flame.scale.set(1,k,1); core.scale.set(1,k*1.05,1); });
-    const ring=new THREE.Mesh(new THREE.TorusGeometry(.07,.005,6,32),brass); ring.rotation.x=Math.PI/2; ring.position.set(bx,T+.15,bz); scene.add(ring);
-    for(let i=0;i<3;i++){ const a=i/3*Math.PI*2, lx=Math.cos(a)*.075, lz=Math.sin(a)*.075; const lg=cylinder(.004,.004,.15,brass,bx+lx,T+.075,bz+lz); }
-    const kt=new THREE.Group(); kt.position.set(bx,T+.152,bz); kt.rotation.y=ktRy; scene.add(kt); const km=new THREE.MeshStandardMaterial({color:0x3b2f27,roughness:.55});
-    const kb=lathe([[0,0],[.05,0],[.075,.025],[.085,.06],[.078,.095],[.055,.118],[.04,.122],[.04,.128]],km,32); kb.userData=pick; kt.add(kb); pickables.push(kb);
-    kt.add(lathe([[.045,.125],[.03,.135],[0,.14]],km,24)); const kn=new THREE.Mesh(new THREE.SphereGeometry(.009,10,8),km); kn.position.y=.146; kt.add(kn);
-    { const a0=new THREE.Vector3(.07,.05,0), a1=new THREE.Vector3(.13,.115,0); const sp=new THREE.Mesh(new THREE.CylinderGeometry(.007,.013,1,10),km); sp.position.copy(a0).add(a1).multiplyScalar(.5); sp.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),a1.clone().sub(a0).normalize()); sp.scale.y=a1.distanceTo(a0); kt.add(sp); }
-    for(const sx of [-1,1]){
-      const lug=new THREE.Mesh(new THREE.TorusGeometry(.010,.0032,8,14),brass); lug.position.set(sx*.058,.116,0); kt.add(lug);
-      cylinder(.006,.006,.016,brass,sx*.058,.124,0,kt);
-    }
-    const arch=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[-.058,.122,0],[-.062,.175,0],[-.022,.225,0],[.022,.225,0],[.062,.175,0],[.058,.122,0]].map(p=>new THREE.Vector3(...p))),24,.0045,6),bamboo); arch.userData=pick; kt.add(arch); pickables.push(arch); }
-  // 茶筒 with 茶則 and 茶針; 茶荷 and 茶巾 on the left of the pot; 水盂 to the right
-  { const tx=cx-.5, tz=HZ+.12; const tube=lathe([[0,0],[.028,0],[.028,.11],[.024,.11],[.024,.006],[0,.006]],walnut,20); tube.position.set(tx,T,tz); tube.userData=pick; scene.add(tube); pickables.push(tube);
-    const ze=box(.024,.12,.004,bamboo,tx-.008,T+.1,tz); ze.rotation.z=.12; const zh=cylinder(.002,.002,.15,brass,tx+.01,T+.11,tz+.006); zh.rotation.z=-.1; const zt=new THREE.Mesh(new THREE.SphereGeometry(.006,8,6),walnut); zt.position.set(tx+.017,T+.185,tz+.006); scene.add(zt); }
-  { const hx=cx-.27, hz=HZ-.04; const he=lathe([[0,0],[.022,0],[.04,.012],[.042,.016]],whitePorcelain,24); he.scale.z=.6; he.position.set(hx,T,hz); scene.add(he);
-    const lv=new THREE.Mesh(new THREE.CircleGeometry(.022,12),new THREE.MeshStandardMaterial({color:0x3e4a2a,roughness:1})); lv.rotation.x=-Math.PI/2; lv.scale.y=.6; lv.position.set(hx,T+.01,hz); scene.add(lv); }
-  box(.14,.014,.09,new THREE.MeshStandardMaterial({color:0xb9aa8c,roughness:1}),cx-.27,T+.007,HZ+.17); box(.14,.004,.003,new THREE.MeshStandardMaterial({color:0x9c8d70,roughness:1}),cx-.27,T+.016,HZ+.17);
-  { const wy=lathe([[0,0],[.045,0],[.065,.03],[.07,.06],[.062,.065],[.06,.062]],stone,28); wy.position.set(cx+.3,T,HZ-.15); scene.add(wy); }
-  // cups: host's at the right of the pot, guests' in front of each cushion
-  for(const [dx,dz] of [[.17,.3],[-.66,-.28],[0,-.28],[.66,-.28]]){ const x=cx+dx, z=cz+dz;
-    const tuo=lathe([[0,0],[.038,0],[.042,.008],[.04,.01]],walnut,24); tuo.position.set(x,T,z); scene.add(tuo);
-    const cg=new THREE.Group(); cg.position.set(x,T+.01,z); scene.add(cg); cg.add(lathe([[0,0],[.014,0],[.016,.004],[.013,.006],[.026,.03],[.03,.04],[.0305,.042]],whitePorcelain,22));
-    const tea=new THREE.Mesh(new THREE.CircleGeometry(.026,18),new THREE.MeshStandardMaterial({color:0xb87a2a,roughness:.15})); tea.rotation.x=-Math.PI/2; tea.position.y=.032; cg.add(tea); tea.visible=false; cg.userData.tea=tea; MD_FX.cups.push(tea); MD_FX.cupG.push(cg); ZL_DYN.push(cg); }
+  // what stands on it, and the brewing, is in 04b-tea-brew.js
   // seats: long benches with linen cushions, three guests on the window side facing the host, the host alone on the
   //        screen side, sitting square to the window
   { const bench=(z,L)=>{ const bh=.4, bd=.36; box(L,.05,bd,WD_WAL.H,cx,bh-.025,z,scene); for(const sx of [-1,1]) box(.05,bh-.05,bd-.04,WD_WAL.V,cx+sx*(L/2-.12),(bh-.05)/2,z); box(L-.3,.04,.04,WD_WAL.H,cx,.12,z); OB(cx-L/2,cx+L/2,z-bd/2,z+bd/2); };
@@ -786,7 +716,7 @@ var MD_FX={cups:[],cupG:[],pitcher:null,flame:[],steam:[]};   /* the contemporar
 
 /* ---------- right-front: Chaozhou gongfu tea, small square table, four backless stools ---------- */
 const GX=ZP.gf.cx, GZ=ZP.gf.cz, GH=ZP.gf.h, GW=ZP.gf.w;
-const GF_SEATS=[], GF_CUPS=[];
+const GF_SEATS=[];
 { const g=furn(GX,GZ,0); const pick=BLOCK, hw=GW/2;
   box(GW,.04,GW,WD_HHL.H,0,GH-.02,0,g,pick); box(GW-.04,.03,GW-.04,WD_HHD.H,0,GH-.055,0,g); box(GW-.08,.05,GW-.08,WD_HHL.H,0,GH-.095,0,g);
   for(const sx of [-1,1]) for(const sz of [-1,1]){ box(.05,GH-.04,.05,WD_HHL.V,sx*(hw-.04),(GH-.04)/2,sz*(hw-.04),g); box(.06,.04,.06,WD_HHL.V,sx*(hw-.035),.02,sz*(hw-.035),g); }
@@ -796,56 +726,8 @@ const GF_SEATS=[], GF_CUPS=[];
   [[o,0,1,'茶席・主位'],[0,o,0,'茶席・客位'],[-o,0,-1,'茶席・客位'],[0,-o,2,'茶席・客位']].forEach(([dx,dz,f,name])=>{ const x=GX+dx, z=GZ+dz, yaw=faceYaw(f); const si=addSeat(x,z,yaw,'gongfu',name); GF_SEATS.push(si); const sg=furn(x,z,yaw); const tag={type:'seat',si}; const sh=ZP.stoolH;
     box(.36,.035,.36,WD_HHL.H,0,sh-.015,0,sg,tag); box(.33,.01,.33,WD_HHL.H,0,sh+.005,0,sg,tag);   /* solid board seat */
     for(const sx of [-1,1]) for(const sz of [-1,1]) box(.035,sh-.03,.035,WD_HHL.V,sx*.155,(sh-.03)/2,sz*.155,sg,tag);
-    for(const s of [-1,1]){ box(.3,.02,.02,WD_HHD.H,0,.1,s*.155,sg); box(.02,.02,.3,WD_HHD.H,s*.155,.1,0,sg); }
-    const cup=ruochen(scene,GX+dx*.36,GH+.002,GZ+dz*.36); cup.visible=false; GF_CUPS.push(cup); }); }
-// the standard Yixing pot (標準壺, the 水平 form exported in the 1970s): squat round body broadest at the middle, a pressed
-// lid with a pearl knob, a short straight spout and a round ear handle, spout tip, rim and handle top all level.
-// Built at unit size (body radius 1) and scaled; spout toward local +x.
-function stdPot(parent,x,y,z,R,mat,ry=0,pick=null){ const g=new THREE.Group(); g.position.set(x,y,z); g.rotation.y=ry; g.scale.setScalar(R); parent.add(g);
-  const body=lathe([[0,0],[.6,0],[.64,.025],[.62,.05],[.8,.1],[.94,.24],[1,.42],[.97,.58],[.86,.73],[.7,.84],[.6,.88],[.6,.92],[.63,.93]],mat,32); g.add(body);
-  const lid=lathe([[.66,.925],[.64,.96],[.5,1.0],[.3,1.03],[.14,1.045],[0,1.05]],mat,32); g.add(lid);
-  const knob=new THREE.Mesh(new THREE.SphereGeometry(.12,14,10),mat); knob.scale.y=.85; knob.position.y=1.13; g.add(knob);
-  const sp=new THREE.Mesh(new THREE.CylinderGeometry(.075,.15,.75,14),mat); const a0=new THREE.Vector3(.86,.36,0), a1=new THREE.Vector3(1.42,.93,0);
-  sp.position.copy(a0).add(a1).multiplyScalar(.5); sp.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),a1.clone().sub(a0).normalize()); sp.scale.y=a1.distanceTo(a0)/.75; g.add(sp);
-  const ear=new THREE.Mesh(new THREE.TorusGeometry(.3,.075,10,28,Math.PI*1.55),mat); ear.position.set(-1.22,.55,0); ear.rotation.z=Math.PI*.225; g.add(ear);
-  if(pick){ for(const m of [body,lid,sp,ear]){ m.userData=pick; pickables.push(m); } }
-  return g; }
-const pewterGF=new THREE.MeshStandardMaterial({color:0xa9a69c,metalness:.75,roughness:.32});
-// on the table (Fujian gongfu): the 朱泥 pot in a small pewter 壺承, four cups on a round pewter 茶船, a folded 茶巾 and the 茶則
-var GF_FAN=null;
-const PINZI=[];
-{ const g=furn(GX,GZ,0); g.position.y=GH+.002; const pick={type:'gongfu'};
-  const boat=lathe([[0,0],[.1,0],[.105,.006],[.098,.012],[.1,.022],[.112,.03],[.116,.032]],pewterGF,40); boat.position.set(-.04,0,0); boat.userData=pick; g.add(boat); pickables.push(boat);
-  const grid=new THREE.Mesh(new THREE.CircleGeometry(.098,40),new THREE.MeshStandardMaterial({color:0x8e8b82,metalness:.7,roughness:.4})); grid.rotation.x=-Math.PI/2; grid.position.set(-.04,.013,0); g.add(grid);
-  for(let i=0;i<4;i++){ const a=i/4*Math.PI*2+Math.PI/4; PINZI.push(ruochen(g,-.04+Math.cos(a)*.052,.014,Math.sin(a)*.052)); }
-  const saucer=lathe([[0,0],[.065,0],[.07,.008],[.064,.014],[.072,.022],[.075,.024]],pewterGF,32); saucer.position.set(.17,0,-.02); g.add(saucer);
-  stdPot(g,.17,.012,-.02,.04,zhuni,Math.PI,pick);   // spout toward the boat
-  const linen=new THREE.MeshStandardMaterial({color:0xb9aa8c,roughness:1}), fold=new THREE.MeshStandardMaterial({color:0x9c8d70,roughness:1});
-  box(.13,.012,.085,linen,.21,.006,-.2,g); box(.13,.004,.003,fold,.21,.013,-.2,g);
-  const scoop=box(.03,.006,.11,new THREE.MeshStandardMaterial({color:0xc9b48a,roughness:.6}),.22,.006,.19,g); scoop.rotation.y=.3; }
-// a compact red-clay brazier with the 玉書煨, tucked at the corner between the host's stool and the back stool
-const brazier=(()=>{ const x=GX+.72, z=GZ+.72; const g=furn(x,z,Math.PI/2); const pick={type:'gongfu'};
-  box(.3,.03,.3,WD_HHL.H,0,.285,0,g,pick); for(const sx of [-1,1]) for(const sz of [-1,1]) box(.03,.27,.03,WD_HHL.V,sx*.13,.135,sz*.13,g);
-  const stove=lathe([[0,0],[.09,0],[.095,.04],[.088,.16],[.08,.19],[.066,.195],[.062,.18]],redClay,24); stove.position.y=.302; stove.userData=pick; g.add(stove); pickables.push(stove);
-  const mouth=new THREE.Mesh(new THREE.PlaneGeometry(.055,.045),emberGF); mouth.position.set(0,.36,-.094); mouth.rotation.y=Math.PI; g.add(mouth);
-  for(let i=0;i<5;i++){ const c=new THREE.Mesh(new THREE.BoxGeometry(.028,.02,.024),emberGF); c.position.set((i%3-1)*.022,.47,(i>2?.018:-.014)); g.add(c); }
-  const kettle=new THREE.Group(); kettle.position.y=.49; g.add(kettle); const km=new THREE.MeshStandardMaterial({color:0x7e3622,roughness:.8});
-  const kb=lathe([[0,0],[.045,0],[.072,.022],[.077,.04],[.063,.063],[.036,.077],[.032,.08]],km,28); kb.userData=pick; kettle.add(kb); pickables.push(kb);
-  kettle.add(lathe([[0,.09],[.009,.09],[.029,.081],[.033,.079]],km,20));
-  const ks=new THREE.Mesh(new THREE.CylinderGeometry(.007,.014,.06,8),km); ks.position.set(.085,.055,0); ks.rotation.z=-1.1; kettle.add(ks);
-  { const dir=new THREE.Vector3(0,Math.sin(.32),-Math.cos(.32)), L=.11, st=new THREE.Vector3(0,.045,-.07);   /* 砂銚's hollow side grip, square to the spout */
-    const kh=new THREE.Mesh(new THREE.CylinderGeometry(.011,.015,L,12,1,true),new THREE.MeshStandardMaterial({color:0x7e3622,roughness:.8,side:THREE.DoubleSide})); kh.position.copy(st).addScaledVector(dir,L/2); kh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir); kettle.add(kh);
-    const hole=new THREE.Mesh(new THREE.CircleGeometry(.0105,12),new THREE.MeshBasicMaterial({color:0x1a0c06})); hole.position.copy(st).addScaledVector(dir,L-.001); hole.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),dir); kettle.add(hole); }
-  { const piv=new THREE.Group(); piv.position.set(.04,.3,-.13); g.add(piv); GF_FAN=piv;   /* a palm-leaf fan (葵扇) on the stand by the stove: click it to fan the coals */
-    const fpick={type:'gffan'}, leafM=new THREE.MeshStandardMaterial({color:0xc2ab72,roughness:.9,side:THREE.DoubleSide}), rimM=new THREE.MeshStandardMaterial({color:0x6e5434,roughness:.8});
-    const fg=new THREE.Group(); fg.rotation.set(-1.35,0,.5); piv.add(fg);
-    const leaf=new THREE.Mesh(new THREE.CircleGeometry(.1,28),leafM); leaf.scale.set(.95,1.1,1); leaf.position.y=.15; leaf.userData=fpick; fg.add(leaf); pickables.push(leaf);
-    const rim=new THREE.Mesh(new THREE.TorusGeometry(.1,.004,6,28),rimM); rim.scale.set(.95,1.1,1); rim.position.y=.15; fg.add(rim);
-    const hdl=cylinder(.007,.008,.08,rimM,0,.02,0,fg); hdl.userData=fpick; pickables.push(hdl); ZL_DYN.push(piv); }
-  const steam=[]; for(let i=0;i<6;i++){ const s=new THREE.Sprite(steamMatBase.clone()); s.material.opacity=0; g.add(s); steam.push({sp:s,t:i/6}); }
-  const light=new THREE.PointLight(0xff7a2a,0,2.0,2); light.position.set(0,.38,-.15); g.add(light);
-  OB(x-.16,x+.16,z-.16,z+.16);
-  return {steam,light,spout:new THREE.Vector3(.11,.56,0),g}; })();
+    for(const s of [-1,1]){ box(.3,.02,.02,WD_HHD.H,0,.1,s*.155,sg); box(.02,.02,.3,WD_HHD.H,s*.155,.1,0,sg); } }); }
+// the stove, the pots and the cups, and how they are used: 04b-tea-brew.js (models: 03z-teaware.js)
 /* ---------- lighting: each room lit on its own ---------- */
 // each room keeps one small fixed set of lights (the pool only ever uses the room you stand in), few and broad
 softLight(0,2.35,ZP.back-1.0,3,3);                           // hall: a gentle wash on 玉川煎茶圖 and the couplet
@@ -1173,42 +1055,23 @@ function fanFire(){ FAN.t=0; FAN.boost=1; try{ actx=actx||new (window.AudioConte
 ZL_ANIM.push(dt=>{ FAN.t+=dt; FAN.boost=Math.max(0,FAN.boost-dt*.12);
   if(GF_FAN){ const on=FAN.t<2.4; GF_FAN.rotation.x=on?.55+Math.sin(FAN.t*Math.PI*4.2)*.45:0; GF_FAN.position.y=on?.36:.3; GF_FAN.rotation.z=on?-.4:0; } });
 
-// ---- brewing at the contemporary table: the host lights the spirit burner under the 提梁壺 and brews in the 紫泥 pot;
-//      shared like the gongfu pot, so everyone in 知了間 sees the flame, the steam and the poured cups
-var myMD=null, mdStepSeen='';
-const MD_STEPS=[[0,t=>'點起酒精爐，提梁壺裡的水慢慢熱起來。'],[6,t=>'壺裡響起蟹眼聲，水快滾了。'],[10,t=>'水滾了。溫壺，燙公道杯和四只杯子，水倒進水盂。'],[13,t=>`置茶：從茶荷把${t}撥進紫砂壺。`],[15,t=>'注水醒茶，第一泡倒掉。'],[17,t=>'再注水，蓋上壺蓋，靜候片刻。'],[21,t=>'出湯到公道杯。'],[23,t=>'分杯：主人一杯，三位客人各一杯。'],[25,t=>'請茶。']];
-const MD_SERVE=25;
-function startMD(){ const cur=sharedLatest('md',myMD); if(cur&&(Date.now()-cur.at)/1000<MD_SERVE){ toast(`${cur.by==='你'?'你':cur.by}正在泡這一壺。`); return; }
-  myMD={t:myTea,at:Date.now()}; pushPresence(); closePanel(); }
-function showModern(){ const cur=sharedLatest('md',myMD), el=cur?(Date.now()-cur.at)/1000:1e9;
-  const state=!cur||el>TEA_LAST?'酒精爐熄著。':el<MD_SERVE?`${cur.mine?'你':esc(cur.by)}正在泡${esc(TEAS[cur.t][0])}。`:`桌上是${cur.mine?'你':esc(cur.by)}泡的${esc(TEAS[cur.t][0])}，還溫著。`;
-  const body=openPanel('當代茶席',`<p class="meta">主人對窗而坐，三位客人坐長凳。酒精爐上的提梁壺煮水，紫泥標準壺泡茶，玻璃公道杯分茶。${state}</p><div class="vol">茶葉：<b>${esc(TEAS[myTea][0])}</b>　<span class="ba">${esc(TEAS[myTea][1])}</span></div><button class="btn pri" id="mdgo">點爐泡茶</button><div class="sec">換一罐茶</div>${teaList()}<p class="meta" style="margin-top:12px">茶泡好後，主人和三位客人面前各有一杯；在知了間的人也會看到。</p>`);
-  body.querySelector('#mdgo').onclick=()=>{ try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); actx.resume(); }catch{} startMD(); }; bindTeaList(body,showModern); }
-ZL_ANIM.push(dt=>{ const MD=sharedLatest('md',myMD), el=MD?(Date.now()-MD.at)/1000:1e9, t=performance.now()/1000;
-  const lit=el>=0&&el<TEA_LAST; for(const f of MD_FX.flame){ f.visible=lit; } if(lit&&MD_FX.flame[0]){ const k=1+.08*Math.sin(t*13)+.05*Math.sin(t*29); MD_FX.flame[0].scale.set(1,k,1); MD_FX.flame[1].scale.set(1,k*1.05,1); }
-  const hot=el>6&&el<TEA_LAST?Math.min(1,(el-6)/4):0;
-  for(const s of MD_FX.steam){ s.t=(s.t+dt*.45)%1; s.sp.position.set(MD_FX.spout.x+s.t*.04+Math.sin(s.t*7)*.008,MD_FX.spout.y+s.t*.28,MD_FX.spout.z+Math.sin(s.t*5+s.sp.id)*.012); s.sp.material.opacity=.3*hot*Math.sin(s.t*Math.PI); s.sp.scale.setScalar(.025+s.t*.09); }
-  const col=MD?TEAS[MD.t][2]:0, inPitcher=el>=21&&el<TEA_LAST, served=el>=23&&el<TEA_LAST;
-  if(MD_FX.pitcher){ MD_FX.pitcher.visible=inPitcher; if(inPitcher) MD_FX.pitcher.material.color.setHex(col); }
-  for(const c of MD_FX.cups){ c.visible=served; if(served) c.material.color.setHex(col); }
-  if(MD&&el<40&&(MD.mine||MODERN_SEATS.includes(ME.seat))){ const idx=MD_STEPS.filter(([s])=>el>=s).length-1, sk=MD.at+':'+idx;
-    if(idx>=0&&sk!==mdStepSeen){ mdStepSeen=sk; toast(MD_STEPS[idx][1](TEAS[MD.t][0]),6000);
-      if(idx===0) noiseBurst(.25,3000,1.5,.05); if(idx===1) boil(4,0,.6); if(idx===2){ boil(2.5,0,1); pour(1.4,2); } if(idx===4){ pour(1.2); pour(.8,1.4); } if(idx===5) pour(1.6); if(idx===6) pour(1.4); if(idx===7){ for(let i=0;i<4;i++) pour(.45,i*.55); } } } });
+// the panels, steps and effects of brewing at the three tables: 04b-tea-brew.js
+var myMD=null;
 
 // ---- drinking: a cup is three sips. Each sip lifts the cup from the table to the drinker's lips, tips it, and sets it
 //      back where it was, a little emptier; the third leaves it empty on the table. Tea at the three tea tables and
 //      coffee in 學鳩齋 alike. Shared, so others see your cup rise and go down.
 var mySip=null, myCoffeeAt=0;
 const SIP_T=3.0;
-const LIQ={ tea:{y:[.027,.02,.013],s:[1,.8,.62]}, md:{y:[.032,.024,.016],s:[1,.85,.68]}, coffee:{y:[.078,.064,.048],s:[1,.93,.8]} };
+const LIQ={ tea:TW.sips(.031,.036), md:TW.sips(.0325,.043), ir:TW.sips(.033,.04), coffee:{y:[.078,.064,.048],s:[1,.93,.8]} };
 const SIP_TEXT={ tea:[t=>`第一口：${t}，先聞香，再小口啜。`,t=>'第二口：茶湯溫了，回甘慢慢出來。',t=>'最後一口：杯底留香，把杯子放回桌上。'],
   coffee:[t=>`第一口：${t}還燙，小口啜。`,t=>'第二口：溫度剛好，香氣出來了。',t=>'最後一口：杯子空了，放回碟上。'] };
 function coffeeLiquid(){ if(myCup.userData.liq) return myCup.userData.liq; let m=null; myCup.traverse(o=>{ if(o.isMesh&&o.geometry.type==='CircleGeometry') m=o; }); return myCup.userData.liq=m; }
 // the cup in front of seat si right now: {g, liq, type, key, name}
 function cupOf(si,mine){ if(si<0) return null; const st=SEATS[si]; if(!st) return null; const now=Date.now();
-  if(st.kind==='gongfu'){ const S=sharedLatest('gf',myGF); if(!S||(now-S.at)/1000<22||(now-S.at)/1000>=TEA_LAST) return null; const i=GF_SEATS.indexOf(si); return i<0?null:{g:GF_CUPS[i],liq:GF_CUPS[i].userData.tea,type:'tea',key:'gf'+S.at,name:TEAS[S.t][0]}; }
-  if(st.kind==='irori'){ const S=sharedLatest('ir',myIR); if(!S||(now-S.at)/1000<12||(now-S.at)/1000>=TEA_LAST) return null; const i=IRORI_SEATS.indexOf(si); return i<0?null:{g:IRORI_CUPS[i],liq:IRORI_CUPS[i].userData.tea,type:'tea',key:'ir'+S.at,name:TEAS[S.t][0]}; }
-  if(st.kind==='modern'){ const S=sharedLatest('md',myMD); if(!S||(now-S.at)/1000<23||(now-S.at)/1000>=TEA_LAST) return null; const i=MODERN_SEATS.indexOf(si); const g=MD_FX.cupG[(i+1)%4]; return i<0||!g?null:{g,liq:g.userData.tea,type:'md',key:'md'+S.at,name:TEAS[S.t][0]}; }
+  if(st.kind==='gongfu'){ const S=sharedLatest('gf',myGF); if(!S||(now-S.at)/1000<GF_SERVE||(now-S.at)/1000>=TEA_LAST) return null; const i=GF_SEATS.indexOf(si); return i<0?null:{g:GF_CUPS[i],liq:GF_CUPS[i].userData.tea,type:'tea',key:'gf'+S.at,name:TEAS[S.t][0]}; }
+  if(st.kind==='irori'){ const S=sharedLatest('ir',myIR); if(!S||(now-S.at)/1000<IR_SERVE||(now-S.at)/1000>=TEA_LAST) return null; const i=IRORI_SEATS.indexOf(si); return i<0?null:{g:IRORI_CUPS[i],liq:IRORI_CUPS[i].userData.tea,type:'ir',key:'ir'+S.at,name:TEAS[S.t][0]}; }
+  if(st.kind==='modern'){ const S=sharedLatest('md',myMD); if(!S||(now-S.at)/1000<MD_SERVE||(now-S.at)/1000>=TEA_LAST) return null; const i=MODERN_SEATS.indexOf(si); const g=MD_FX.cupG[(i+1)%4]; return i<0||!g?null:{g,liq:g.userData.tea,type:'md',key:'md'+S.at,name:TEAS[S.t][0]}; }
   if(mine&&myDrink>=0&&myCup.visible) return {g:myCup,liq:coffeeLiquid(),type:'coffee',key:'cf'+myCoffeeAt,name:DRINKS[myDrink][0]};
   return null; }
 function sipsLeft(c){ return mySip&&mySip.k===c.key?mySip.l:3; }
@@ -1236,6 +1099,7 @@ function tickSips(){ const now=Date.now(), done=new Set();
   for(const [,o] of others){ const p=o.p||{}; if(typeof p.s!=='number'||p.s<0) continue; const oc=cupOf(p.s,false); if(!oc||done.has(oc.g)) continue;
     const sp=p.sp&&p.sp.k===oc.key?p.sp:null, left=sp?Math.max(0,Math.min(3,+sp.l||0)):3, t=sp?(now-(+sp.a||0))/1000:-1; lift(o.av,oc.g,t);
     poseCup(oc,SEATS[p.s],t,t>=0&&t<1.5?left+1:left); done.add(oc.g); }
+  teaHands();
   // the bar at the bottom left
   const bar=$('#drink'), show=!!c||myDrink>=0; if(bar.classList.contains('hide')===show) bar.classList.toggle('hide',!show);
   const left=c?sipsLeft(c):-1, label=c?(c.type==='coffee'?'☕ ':'🍵 ')+c.name+'　'+(left>0?'●'.repeat(left)+'○'.repeat(3-left):'已喝完'):myDrink>=0?'☕ '+DRINKS[myDrink][0]+'（坐下再喝）':'';

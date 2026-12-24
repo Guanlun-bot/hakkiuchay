@@ -8,14 +8,14 @@
 const CAT=(()=>{
   const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z), lerp=(a,b,t)=>a+(b-a)*t, clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), ss=(a,b,v)=>{ const t=clamp((v-a)/(b-a),0,1); return t*t*(3-2*t); }, D=Math.PI/180;
   const HAIR=64000, NB=32, HS=1.09, EYE=[.0186,.2946,.2106];   // 毛的根數、骨頭數、頭放大、眼珠位置（make-cat.mjs 的 EYE 是眼睛開口的位置）
-  // eye 虹膜、lid 眼皮、nose 鼻頭、wh 鬍鬚、fat 胖瘦、size 大小
+  // eye 虹膜、nose 鼻頭、wh 鬍鬚、fat 胖瘦、size 大小
   const KIND=[
-    {key:'cat1',eye:'#b08a45',lid:'#d9a873',nose:'#b98274',wh:'#f4efe6',fat:.0075,size:1.06},   // 橘貓
-    {key:'cat2',eye:'#99a064',lid:'#5b4c3c',nose:'#8a5a50',wh:'#efeae0',fat:.0015,size:1.0},    // 虎斑
-    {key:'cat3',eye:'#b8963f',lid:'#2b2729',nose:'#262123',wh:'#3a3739',fat:0,size:.98},        // 黑貓
-    {key:'cat4',eye:'#a3a463',lid:'#2b2729',nose:'#d08a84',wh:'#f4f1ea',fat:.004,size:1.02},    // 賓士
-    {key:'cat5',eye:'#b39a58',lid:'#ddd3c6',nose:'#dc958c',wh:'#f7f4ee',fat:.001,size:.98},     // 黑尾白貓
-    {key:'cat6',eye:'#a89c58',lid:'#b8743a',lid2:'#2b2729',nose:'#cf8277',wh:'#f4f1ea',fat:.002,size:.95}];    // 三花
+    {key:'cat1',eye:'#a06c2c',nose:'#b98274',wh:'#f4efe6',fat:.0075,size:1.06},   // 橘貓
+    {key:'cat2',eye:'#7f8146',nose:'#8a5a50',wh:'#efeae0',fat:.0015,size:1.0},    // 虎斑
+    {key:'cat3',eye:'#a9782a',nose:'#262123',wh:'#3a3739',fat:0,size:.98},        // 黑貓
+    {key:'cat4',eye:'#838546',nose:'#d08a84',wh:'#f4f1ea',fat:.004,size:1.02},    // 賓士
+    {key:'cat5',eye:'#a07c3c',nose:'#dc958c',wh:'#f7f4ee',fat:.001,size:.98},     // 黑尾白貓
+    {key:'cat6',eye:'#8f7a3c',nose:'#cf8277',wh:'#f4f1ea',fat:.002,size:.95}];    // 三花
 
   const NOISE=`
     float ch(vec3 p){ p=fract(p*vec3(.1031,.1030,.0973)); p+=dot(p,p.yxz+33.33); return fract((p.x+p.y)*p.z); }
@@ -30,14 +30,15 @@ const CAT=(()=>{
       float f=smoothstep(.15,.75,cos((ax+(p.y-.305)*.10)*6.2832/.0118+(n-.5)*3.2+(n2-.5)*1.6))*smoothstep(.28,.52,cn(p*vec3(70.,55.,40.)+3.)+smoothstep(.312,.322,p.y)*.35)*smoothstep(.301,.306,p.y)*smoothstep(.226,.219,p.z);
       float side=smoothstep(.0225,.029,ax); f=mix(f,smoothstep(.25,.7,sin((p.y+(p.z-.19)*.35+(n-.5)*.004)*6.2832/.0165+1.1))*smoothstep(.216,.206,p.z),side*smoothstep(.312,.302,p.y));
       return mix(mix(mix(b,l,leg),t,tl),f,head); }
-    float alm(vec3 q){ vec2 d=q.xy-vec2(.0192,.2952); float u=d.x*.9638+d.y*.2667, v=-d.x*.2667+d.y*.9638; return pow(pow(abs(u)/.0077,1.65)+pow(abs(v)/(v>0.?.0049:.0059),1.65),.6061)-1.; }
+    float gRim=1.;
+    float alm(vec3 q){ vec2 d=q.xy-vec2(.0192,.2952); float u=d.x*.9888+d.y*.1494, v=-d.x*.1494+d.y*.9888; return pow(pow(abs(u)/.0078,1.8)+pow(abs(v)/(v>0.?.0057:.0062),1.8),.5556)-1.; }
     vec3 coat(vec3 p,vec3 n,out float spec){ float ax=abs(p.x), head=smoothstep(.243,.258,p.y-(.175-p.z)*.6)*smoothstep(.12,.145,p.z), leg=smoothstep(.135,.105,p.y), tl=smoothstep(-.168,-.184,p.z)*step(.165,p.y);
       float e=cn(p*60.)-.5, e2=cn(p*190.)-.5, w=e*.012+e2*.004; vec3 c; spec=.0;
       vec3 WH=cs(.945,.925,.890), BK=cs(.175,.160,.165);
       float muz=smoothstep(.0215,.0165,length((vec3(ax,p.y,p.z)-vec3(0.,.268,.232))*vec3(.85,1.,.9))+w*.5);           // 嘴邊
       float under=smoothstep(.02,-.55,n.y+e*.5)*(1.-tl)*smoothstep(.04,.10,p.y)*(1.-head);                                // 肚子
-      if(uKind<1.5){ float t=tabby(p,head,leg,tl); bool o=uKind<.5; vec3 a=o?cs(.87,.60,.33):cs(.60,.505,.385), b=o?cs(.72,.385,.155):cs(.155,.125,.105), l=o?cs(.955,.845,.68):cs(.80,.735,.62);
-        a*=.90+.22*cn(p*vec3(420.,420.,160.)); c=mix(a,b,t*(o?.80:.88)); c=mix(c,l,max(under*.85,muz*mix(.55,1.,smoothstep(.2715,.2655,p.y)))); c=mix(c,l,smoothstep(.42,.10,abs(alm(vec3(ax,p.yz))-.80))*head*smoothstep(.200,.212,p.z)*.34);
+      if(uKind<1.5){ float t=tabby(p,head,leg,tl); bool o=uKind<.5; vec3 a=o?cs(.87,.60,.33):cs(.585,.50,.395), b=o?cs(.74,.42,.19):cs(.42,.345,.27), l=o?cs(.955,.845,.68):cs(.80,.735,.62);
+        a*=.90+.22*cn(p*vec3(420.,420.,160.)); c=mix(a,b,t*(o?.72:.80)); c=mix(c,l,max(under*.85,muz*mix(.55,1.,smoothstep(.2715,.2655,p.y)))); c=mix(c,l,smoothstep(.42,.10,abs(alm(vec3(ax,p.yz))-.80))*head*smoothstep(.200,.212,p.z)*.34);
         c=mix(c,l,smoothstep(.030,.016,p.y)*(o?.7:.15)); }
       else if(uKind<2.5){ c=BK*(1.+.35*e); c=mix(c,cs(.25,.205,.185),.35*smoothstep(.0,.9,n.y)); }
       else if(uKind<3.5){ // 賓士：臉上倒 V 的白、白胸、白肚、白手套
@@ -55,12 +56,16 @@ const CAT=(()=>{
       float dark=uKind>1.5&&uKind<2.5?1.:0.; float inn=smoothstep(.15,.65,n.z)*smoothstep(.316,.326,p.y)*smoothstep(.0,.004,p.z-.171)*smoothstep(.0195,.0235,ax); c=mix(c,mix(cs(.86,.69,.63),cs(.22,.175,.175),dark),inn*.8);
       float ms=max(smoothstep(.0009,.0003,ax)*step(p.y,.2740)*step(.2672,p.y),smoothstep(.0009,.0003,abs(p.y-.2672+ax*.42))*smoothstep(.0095,.0060,ax))*smoothstep(.220,.224,p.z)*step(p.y,.2750); c=mix(c,cs(.16,.09,.09),ms*.75);
       vec2 wq=vec2(ax-.0080,p.y-.2672)/vec2(.0036,.0031); vec2 wf=fract(wq)-.5; if(wq.x>0.&&wq.x<3.&&wq.y>0.&&wq.y<2.6&&p.z>.215) c*=1.-.45*smoothstep(.24,.10,length(wf))*(1.-dark);   // 鬍鬚根的小點
-      c=mix(c,uKind>1.5&&uKind<2.5?vec3(.006):cs(.17,.115,.105),max(smoothstep(.52,.26,alm(vec3(ax,p.yz))),.75*smoothstep(.0021,.0007,abs((ax-.0098)-(p.y-.2915)*.55))*smoothstep(.2835,.2875,p.y)*smoothstep(.2945,.2925,p.y))*step(.198,p.z)*head*smoothstep(.0165,.0135,distance(vec3(ax,p.yz),vec3(.0186,.2946,.2106))));   // 眼眶
+      c=mix(c,uKind>1.5&&uKind<2.5?vec3(.006):cs(.17,.115,.105),max(smoothstep(.0,.5,gRim)*smoothstep(.40,.14,alm(vec3(ax,p.yz))),.75*smoothstep(.0021,.0007,abs((ax-.0098)-(p.y-.2915)*.55))*smoothstep(.2835,.2875,p.y)*smoothstep(.2945,.2925,p.y))*step(.198,p.z)*head*smoothstep(.0165,.0135,distance(vec3(ax,p.yz),vec3(.0186,.2946,.2106))));   // 眼眶
       return c; }`;
 
   // 胖瘦、被摸到的地方往下壓：皮膚和毛共用
   const SKIN=`
-    uniform float uKind,uFat; uniform vec4 uHit; varying float vHit;
+    uniform float uKind,uFat,uLid; uniform vec4 uHit; varying float vHit;
+    // 眼皮外圈：開口外的皮膚（連毛）往閉合線拉；uLid 1 張開、0 閉上。眼皮本身畫在眼珠上（eyeMaterial）。開口形狀同 alm()
+    vec3 eyelid(vec3 p,inout vec3 n){ if(uLid>.995||p.z<.196) return p; float sx=p.x<0.?-1.:1.; vec3 E=vec3(.0186,.2946,.2106), q=vec3(abs(p.x),p.yz); vec2 d=q.xy-vec2(.0192,.2952); if(dot(d,d)>.0004) return p;
+      float u=d.x*.9888+d.y*.1494, v=-d.x*.1494+d.y*.9888, k=abs(u)/.0078, a=pow(pow(k,1.8)+pow(abs(v)/(v>0.?.0057:.0062),1.8),.5556)-1., h=k<1.?pow(1.-pow(k,1.8),.5556):0., up=.0057*h, lo=-.0062*h, w=(1.-smoothstep(.0,1.25,a))*(1.-uLid);
+      if(a<0.) return p; float dv=(mix(lo,up,.24)-(v>0.?up:lo))*.8*w*step(.001,h); q.xy+=dv*vec2(-.1494,.9888); vec3 r=q-E; float l=length(r); if(r.z>0.&&k<1.1) q=E+r/l*mix(l,max(l,.0101*(1.03+.03*clamp(a,0.,1.))),smoothstep(0.,.06,w)); q.x*=sx; n=normalize(mix(n,normalize(vec3(r.x*sx,r.yz)),w*.7*step(k,1.))); return q; }
     vec3 fatten(vec3 p,vec3 n,float len){ float tr=smoothstep(.10,.15,p.y)*(1.-smoothstep(.09,.14,p.z)*smoothstep(.20,.235,p.y))*(1.-smoothstep(-.165,-.185,p.z)); return p+n*uFat*(.35+.65*tr)*smoothstep(.0,.004,len)*(1.-.6*smoothstep(.24,.27,p.y)*step(.12,p.z)); }
     float press(vec3 p){ vHit=distance(p,uHit.xyz); return exp(-vHit*vHit/.0014)*smoothstep(0.,.10,uHit.w)*(1.-smoothstep(.25,.9,uHit.w)); }`;
   const TOUCH=`float cRing=smoothstep(.030,.0,abs(vHit-uHit.w*.20))*smoothstep(.75,.05,uHit.w)*step(uHit.w,.75); diffuseColor.rgb+=(vec3(.30,.25,.17)*cRing+(diffuseColor.rgb*.22+vec3(.020,.017,.011))*uGlow)`;
@@ -68,9 +73,9 @@ const CAT=(()=>{
   function skinMaterial(k,U){ const m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.85,metalness:0});
     m.onBeforeCompile=sh=>{ Object.assign(sh.uniforms,U);
       sh.vertexShader='attribute vec4 aComb; attribute float aAo; uniform float uBare; varying vec3 vR,vRN; varying float vLen,vAo;\n'+SKIN+'\n'+sh.vertexShader.replace('#include <begin_vertex>',`
-        vR=position; vRN=normal; vLen=aComb.w; vAo=aAo; vec3 transformed=fatten(position,normal,aComb.w); float pr=press(position); transformed+=normal*(aComb.w*.42*uBare-.0045*pr);`);
-      sh.fragmentShader='uniform float uKind,uBare,uGlow; uniform vec3 uNose; uniform vec4 uHit; varying vec3 vR,vRN; varying float vLen,vAo,vHit;\n'+COAT+'\n'+sh.fragmentShader.replace('#include <color_fragment>',`
-        float cSpec; vec3 cC=coat(vR,vRN,cSpec); float nx=abs(vR.x), cNose=smoothstep(.0008,-.0004,max(nx-mix(.0012,.0064,smoothstep(.2738,.2800,vR.y)),max(vR.y-.2829+nx*.12,.2738-vR.y)))*smoothstep(.2295,.2315,vR.z);
+        vR=position; vRN=normal; vLen=aComb.w; vAo=aAo; vec3 ln=normal, lp=eyelid(position,ln); vec3 transformed=fatten(lp,ln,aComb.w); float pr=press(position); transformed+=normal*(aComb.w*.42*uBare-.0045*pr);`).replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\n{ vec3 en=normal; eyelid(position,en); objectNormal=en; }');
+      sh.fragmentShader='uniform float uKind,uBare,uGlow,uLid; uniform vec3 uNose; uniform vec4 uHit; varying vec3 vR,vRN; varying float vLen,vAo,vHit;\n'+COAT+'\n'+sh.fragmentShader.replace('#include <color_fragment>',`
+        float cSpec; gRim=uLid; vec3 cC=coat(vR,vRN,cSpec); float nx=abs(vR.x), cNose=smoothstep(.0008,-.0004,max(nx-mix(.0012,.0064,smoothstep(.2738,.2800,vR.y)),max(vR.y-.2829+nx*.12,.2738-vR.y)))*smoothstep(.2295,.2315,vR.z);
         vec3 nC=uNose*(1.-.85*smoothstep(.0021,.0010,length(vec2((nx-.0040)/1.3,vR.y-.2776))))*(1.-.5*smoothstep(.0006,.0002,nx)*step(vR.y,.2783)); float hr=smoothstep(.0005,.0030,vLen);
         diffuseColor.rgb*=mix(cC*mix(1.,mix(mix(.86,.58,smoothstep(.0045,.0085,vLen)),.92,uBare),hr)*(1.+uBare*(cn(vR*vec3(700.,700.,260.))-.5)*.35),nC,cNose)*mix(.42,1.,vAo); `+TOUCH+';')
         .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.42,cNose);'); };
@@ -85,7 +90,7 @@ const CAT=(()=>{
       sh.vertexShader='attribute vec3 aRoot; attribute vec4 aComb,aRnd; attribute float aAo; uniform float uWide; uniform sampler2D uTint; varying vec3 vC; varying float vT,vR1; varying vec3 vTan;\n'+SKIN+'\n'+sh.vertexShader.replace('#include <begin_vertex>',`
         float t=position.y, L=aComb.w*(.62+.60*aRnd.x)*(aRnd.w>.95?1.35:1.), pr=press(aRoot);
         vec3 cmb=normalize(aComb.xyz-normal*dot(aComb.xyz,normal)+1e-5); float lift=(.385+.45*aRnd.y)*(1.-.75*pr);
-        vec3 transformed=fatten(aRoot,normal,aComb.w)-normal*(.0006+.0045*pr)+L*(normal*lift*t*(1.-.42*t)+cmb*(.35*t+.62*t*t)); transformed.y-=L*.10*t*t;
+        vec3 ln=normal, lp=eyelid(aRoot,ln); vec3 transformed=fatten(lp,ln,aComb.w)-normal*(.0006+.0045*pr)+L*(normal*lift*t*(1.-.42*t)+cmb*(.35*t+.62*t*t)); transformed.y-=L*.10*t*t;
         vec3 hT=normalize(normal*lift*(1.-.84*t)+cmb*(.35+1.24*t)); vC=pow(texelFetch(uTint,ivec2(gl_InstanceID%256,gl_InstanceID/256),0).rgb,vec3(2.2)); bool tab=uKind<1.5;
         vC*=(.80+.42*aRnd.z)*mix(.55,1.,aAo); if(tab){ vC=mix(vC,vC*vec3(1.35,1.28,1.15)+.02,step(.82,aRnd.x)*.25); vC*=mix(1.,.72,smoothstep(.72,1.,t)*step(.35,aRnd.y)); }
         vT=t; vR1=aRnd.z;`)
@@ -97,13 +102,17 @@ const CAT=(()=>{
         .replace('float faceDirection = gl_FrontFacing ? 1.0 : - 1.0;','float faceDirection=1.;').replace('#include <normal_fragment_begin>',THREE.ShaderChunk.normal_fragment_begin.replace('float faceDirection = gl_FrontFacing ? 1.0 : - 1.0;','float faceDirection = 1.0;')); };
     m.customProgramCacheKey=()=>'hk-cat-hair'; return m; }
   // 眼睛：虹膜、直立的瞳孔（夜裡放大）、亮點
-  function eyeMaterial(K){ const U={uIris:{value:new THREE.Color(K.eye)},uSlit:{value:.3}}, m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.06,metalness:0}); m.userData.U=U;
-    m.onBeforeCompile=sh=>{ Object.assign(sh.uniforms,U); sh.vertexShader='varying vec3 vE;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvE=normalize(position);');
-      sh.fragmentShader='varying vec3 vE; uniform vec3 uIris; uniform float uSlit;\n'+sh.fragmentShader.replace('#include <color_fragment>',`
-        vec2 q=vE.xy; float r=length(q), a=atan(q.y,q.x), w=mix(.07,.56,uSlit), hh=mix(.50,.60,uSlit), y2=clamp(abs(q.y)/hh,0.,1.), px=abs(q.x)-w*mix(1.-y2*y2,sqrt(1.-y2*y2),smoothstep(.45,1.,uSlit));   // 瞳孔：白天是兩頭尖的梭形，暗了變圓
-        float fi=.5+.5*sin(a*41.+sin(a*13.)*2.)*sin(a*23.+r*9.); vec3 ir=uIris*mix(vec3(1.35,1.36,1.22),vec3(1.0,.93,.82),smoothstep(.25,.85,r))*(.93+.14*fi); ir=mix(ir,ir*.45,smoothstep(.86,.97,r));
-        ir*=mix(1.12,.50,smoothstep(.12,.55,q.y)); diffuseColor.rgb=mix(vec3(.006,.006,.008),ir,max(smoothstep(-.015,.035,px),step(hh,abs(q.y)))); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.012),smoothstep(.0,-.25,vE.z));`)
-        .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*.16+vec3(.22)*smoothstep(.13,.05,length((vE.xy-vec2(-.20,.27))*vec2(1.,.8)))*step(0.,vE.z);'); };
+  function eyeMaterial(K,B){ const U={uIris:{value:new THREE.Color(K.eye)},uSlit:{value:.3},uLid:B.uLid,uKind:B.uKind}, m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.06,metalness:0}); m.userData.U=U;
+    m.onBeforeCompile=sh=>{ Object.assign(sh.uniforms,U); sh.vertexShader='attribute vec3 aHead; varying vec3 vE,vP;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvE=normalize(position); vP=aHead;');
+      sh.fragmentShader='varying vec3 vE,vP; uniform vec3 uIris; uniform float uSlit,uLid,uKind;\n'+COAT+'\n'+sh.fragmentShader.replace('#include <color_fragment>',`
+        vec2 q=vE.xy; float r=length(q), a=atan(q.y,q.x), w=mix(.055,.54,uSlit), hh=mix(.46,.57,uSlit), y2=clamp(abs(q.y)/hh,0.,1.), px=abs(q.x)-w*mix(1.-y2*y2,sqrt(1.-y2*y2),smoothstep(.15,.65,uSlit));   // 瞳孔：白天是兩頭尖的梭形，暗了變圓
+        float fi=.5+.5*sin(a*41.+sin(a*13.)*2.)*sin(a*23.+r*9.); vec3 ir=uIris*mix(vec3(1.22,1.22,1.12),vec3(.92,.84,.74),smoothstep(.25,.85,r))*(.93+.14*fi); ir=mix(ir,ir*.45,smoothstep(.86,.97,r));
+        ir*=mix(1.12,.50,smoothstep(.12,.55,q.y)); diffuseColor.rgb=mix(vec3(.006,.006,.008),ir,max(smoothstep(-.015,.035,px),step(hh,abs(q.y)))); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.012),smoothstep(.0,-.25,vE.z));
+        // 眼皮：上緣落下、下緣略抬，在偏下的地方合成一條線
+        vec2 ld=vec2(abs(vP.x),vP.y)-vec2(.0192,.2952); float lu=ld.x*.9888+ld.y*.1494, lv=-ld.x*.1494+ld.y*.9888, lh=pow(max(0.,1.-pow(min(abs(lu)/.0078,1.),1.8)),.5556), seam=mix(-.0062,.0057,.24)*lh, lt=mix(seam,.0057*lh,uLid), lb=mix(seam,-.0062*lh,uLid), aw=fwidth(lv)+.00004, le=max(lv-lt,lb-lv), lidA=smoothstep(-aw,aw,le+.0002)*smoothstep(1.,.97,uLid);
+        if(lidA>0.){ float ls; vec3 lp=vec3(vP.x,vP.y+(lv>seam?.0065:-.0065),vP.z); gRim=0.; vec3 lc=coat(lp,normalize(vec3(vP.x*4.,.4,1.)),ls)*.70*(.90+.2*cn(vec3(vP.x*2600.,vP.y*500.,3.))); lc=mix(lc*.2,lc,smoothstep(.0000,.0005,le))*mix(1.,.16,smoothstep(.45,.85,uLid)); diffuseColor.rgb=mix(diffuseColor.rgb,lc,lidA); }`)
+        .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.95,lidA);')
+        .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=(1.-lidA)*(diffuseColor.rgb*.05+vec3(.50)*smoothstep(.17,.07,length((vE.xy-vec2(-.20,.24))*vec2(1.,.85)))+uIris*.10*smoothstep(.45,.0,length(vE.xy-vec2(.16,-.34)))*step(0.,vE.z));'); };
     m.customProgramCacheKey=()=>'hk-cat-eye'; return m; }
 
   // --- 網格：先給一張一樣欄位的空網格（著色器可以在載入畫面時編好），cat.bin 到了再換上
@@ -136,9 +145,9 @@ const CAT=(()=>{
      H 骨盆後端、hd [左右轉, 仰, 側傾]；N 頸根、nd 同上；T 曲線張力；K 頭的後端、kd 頭的方向；
      fl fr bl br 四隻腳掌 [x,y,z,腕或踝抬起的角度,腳尖朝向]；t 尾 [仰, 每節再仰, 轉, 每節再轉]；o 眼睛張開、e 耳朵往後 */
   const FIELDS=[['H',3],['hd',3],['N',3],['nd',3],['T',1],['K',3],['kd',3],['fl',5],['fr',5],['bl',5],['br',5],['t',4],['o',1],['e',1]], OFF={}; let LEN=0; for(const [k,n] of FIELDS){ OFF[k]=LEN; LEN+=n; }
-  const BASE={H:[0,.200,-.155],hd:[0,0,0],N:[0,.200,.090],nd:[0,0,0],T:[.245],K:[0,.266,.150],kd:[0,-3,0],fl:[.033,0,.080,66,0],fr:[-.033,0,.080,66,0],bl:[.036,0,-.146,68,0],br:[-.036,0,-.146,68,0],t:[-38,9,0,3],o:[1],e:[0]};
+  const BASE={H:[0,.200,-.155],hd:[0,0,0],N:[0,.200,.090],nd:[0,0,0],T:[.245],K:[0,.266,.150],kd:[0,-3,0],fl:[.033,0,.080,66,0],fr:[-.033,0,.080,66,0],bl:[.036,0,-.146,68,0],br:[-.036,0,-.146,68,0],t:[-38,9,0,3],o:[.80],e:[0]};
   const pose=(o={},from=BASE)=>{ const p=new Float32Array(LEN), q=Object.assign({},from.src||from,o); for(const [k,n] of FIELDS) for(let i=0;i<n;i++) p[OFF[k]+i]=q[k][i]; p.src=q; return p; };
-  const SIT={H:[0,.068,-.080],hd:[0,40,0],N:[0,.205,.036],nd:[0,62,0],T:[.27],K:[0,.292,.062],kd:[0,-4,0],fl:[.020,0,.074,78,3],fr:[-.020,0,.074,78,-3],bl:[.046,0,.004,3,9],br:[-.046,0,.004,3,-9],t:[-46,8,36,22],o:[.9],e:[0]};
+  const SIT={H:[0,.068,-.080],hd:[0,40,0],N:[0,.205,.036],nd:[0,62,0],T:[.27],K:[0,.292,.062],kd:[0,-4,0],fl:[.020,0,.074,78,3],fr:[-.020,0,.074,78,-3],bl:[.046,0,.004,3,9],br:[-.046,0,.004,3,-9],t:[-46,8,36,22],o:[.70],e:[0]};
   const LOAF={H:[0,.074,-.112],hd:[0,8,0],N:[0,.088,.082],nd:[0,12,0],T:[.27],K:[0,.158,.122],kd:[0,-6,0],fl:[.030,.002,.066,3,-14],fr:[-.030,.002,.066,3,14],bl:[.050,0,-.040,2,4],br:[-.050,0,-.040,2,-4],t:[-24,4,40,21],o:[.42],e:[0]};
   // 蜷成一圈：脊椎是一段圓弧，背朝外，腳收在中間，頭枕在後腳上，尾巴從外面圍過來
   const ring=(r,a0,a1,y)=>{ const P=a=>[Math.sin(a*D)*r,y,Math.cos(a*D)*r]; return {H:P(a0),hd:[a0+90,0,0],N:P(a1),nd:[a1+90,0,0],T:[4*r*Math.tan((a1-a0)*D/4)]}; };
@@ -146,10 +155,10 @@ const CAT=(()=>{
     stand:pose(), sit:pose(SIT), loaf:pose(LOAF),
     sphinx:pose({N:[0,.106,.090],nd:[0,14,0],K:[0,.190,.138],kd:[0,0,0],fl:[.030,0,.185,6,2],fr:[-.030,0,.178,6,-2],o:[.85],t:[-24,3,20,12]},LOAF),
     curl:pose({...ring(.080,-205,-28,.064),hd:[-115,0,44],nd:[62,-6,46],K:[.022,.056,.104],kd:[112,-14,30],fl:[.020,.012,.026,14,80],fr:[-.006,.034,.020,14,80],bl:[.034,.010,.010,8,20],br:[.012,.036,-.006,8,30],t:[-18,3,14,-29],o:[0],e:[8]}),
-    side:pose({H:[0,.058,-.130],hd:[-4,0,80],N:[.002,.056,.105],nd:[8,0,76],T:[.25],K:[.010,.052,.176],kd:[16,-4,64],fl:[.115,.050,.135,24,40],fr:[.125,.004,.090,24,40],bl:[.128,.044,-.095,24,40],br:[.132,.004,-.140,24,40],t:[-14,2,-14,9],o:[.08],e:[4]}),
-    groom:pose({N:[0,.198,.046],nd:[0,52,0],K:[.006,.258,.092],kd:[14,-40,10],fl:[.024,.170,.142,-25,0],o:[.12]},SIT),
+    side:pose({H:[0,.058,-.130],hd:[-4,0,80],N:[.002,.056,.105],nd:[8,0,76],T:[.25],K:[.010,.052,.176],kd:[16,-4,64],fl:[.115,.050,.135,24,40],fr:[.125,.004,.090,24,40],bl:[.128,.044,-.095,24,40],br:[.132,.004,-.140,24,40],t:[-14,2,-14,9],o:[0],e:[4]}),
+    groom:pose({N:[0,.198,.046],nd:[0,52,0],K:[.006,.258,.092],kd:[14,-40,10],fl:[.024,.170,.142,-25,0],o:[0]},SIT),
     wash:pose({N:[0,.196,.046],nd:[8,50,0],K:[.010,.256,.090],kd:[30,-30,26],fl:[.040,.262,.118,-60,0],o:[0],e:[16]},SIT),
-    stretch:pose({H:[0,.216,-.120],hd:[0,-30,0],N:[0,.092,.080],nd:[0,2,0],T:[.28],K:[0,.168,.142],kd:[0,14,0],fl:[.034,0,.222,8,0],fr:[-.034,0,.214,8,0],bl:[.037,0,-.125,68,0],br:[-.037,0,-.125,68,0],t:[52,8,0,0],o:[.15],e:[10]}),
+    stretch:pose({H:[0,.216,-.120],hd:[0,-30,0],N:[0,.092,.080],nd:[0,2,0],T:[.28],K:[0,.168,.142],kd:[0,14,0],fl:[.034,0,.222,8,0],fr:[-.034,0,.214,8,0],bl:[.037,0,-.125,68,0],br:[-.037,0,-.125,68,0],t:[52,8,0,0],o:[0],e:[10]}),
     crouch:pose({H:[0,.128,-.125],hd:[0,14,0],N:[0,.140,.085],nd:[0,10,0],T:[.27],K:[0,.222,.142],kd:[0,14,0],fl:[.033,0,.092,55,0],fr:[-.033,0,.092,55,0],bl:[.042,0,-.100,30,0],br:[-.042,0,-.100,30,0],t:[-20,4,0,2]}),
     // 起跳（後腿蹬直）、收腿、落地（前腳先到）
     launch:pose({H:[0,.205,-.120],hd:[0,16,0],N:[0,.262,.120],nd:[0,20,0],T:[.27],K:[0,.330,.190],kd:[0,4,0],fl:[.030,.165,.205,-30,0],fr:[-.030,.155,.195,-30,0],bl:[.037,.004,-.255,80,0],br:[-.037,.004,-.262,80,0],t:[-30,6,0,0]}),
@@ -162,13 +171,13 @@ const CAT=(()=>{
     lick:pose({N:[0,.208,.044],nd:[0,58,0],K:[0,.298,.078],kd:[0,20,0],o:[.45]},SIT),
     air:pose({H:[0,.200,-.165],hd:[0,4,0],N:[0,.200,.092],nd:[0,6,0],K:[0,.270,.165],kd:[0,-8,0],fl:[.033,.090,.200,10,0],fr:[-.033,.085,.190,10,0],bl:[.037,.075,-.255,-20,0],br:[-.037,.070,-.265,-20,0],t:[-6,5,0,0]}) };
 
-  function make(kind){ const K=KIND[kind], root=new THREE.Group(), U={uKind:{value:kind},uFat:{value:K.fat},uNose:{value:new THREE.Color(K.nose)},uHit:{value:new THREE.Vector4(0,0,0,9)},uGlow:{value:0},uBare:{value:1},uWide:{value:.0004},uTint:{value:null}}, fur=skinMaterial(kind,U), face=new THREE.Group(); root.scale.setScalar(K.size); root.rotation.order='YXZ'; face.matrixAutoUpdate=false; root.add(face);
+  function make(kind){ const K=KIND[kind], root=new THREE.Group(), U={uKind:{value:kind},uFat:{value:K.fat},uNose:{value:new THREE.Color(K.nose)},uHit:{value:new THREE.Vector4(0,0,0,9)},uGlow:{value:0},uBare:{value:1},uWide:{value:.0004},uTint:{value:null},uLid:{value:1}}, fur=skinMaterial(kind,U), face=new THREE.Group(); root.scale.setScalar(K.size); root.rotation.order='YXZ'; face.matrixAutoUpdate=false; root.add(face);
     const bones=[...Array(NB)].map(()=>{ const b=new THREE.Bone(); b.matrixAutoUpdate=false; return b; }), sk=new THREE.Skeleton(bones,bones.map(()=>new THREE.Matrix4())), body=new THREE.SkinnedMesh(BLANK,fur); body.bindMode='detached'; body.bind(sk,new THREE.Matrix4()); body.boundingSphere=new THREE.Sphere(V(0,.15,0),.55); body.raycast=()=>{}; body.receiveShadow=true; root.add(body);
     const hair=new THREE.SkinnedMesh(HBLANK,hairMaterial(kind,U)); hair.bindMode='detached'; hair.bind(sk,new THREE.Matrix4()); hair.boundingSphere=body.boundingSphere; hair.raycast=()=>{}; hair.receiveShadow=true; hair.onBeforeRender=r=>{ if(!U.uTint.value&&HAIRS) U.uTint.value=tint(r,kind); }; root.add(hair);
     let G=null; const fill=()=>{ G=GEO.map(f=>f()); body.geometry=G[0]; hair.geometry=hairGeo(HAIRS); draw(); }; 
-    // 眼睛與眼皮、鬍鬚
-    const eyeM=eyeMaterial(K), lidA=new THREE.MeshStandardMaterial({color:K.lid,roughness:.8}), lidB=K.lid2?new THREE.MeshStandardMaterial({color:K.lid2,roughness:.8}):lidA, eg=new THREE.SphereGeometry(.0101,28,20), ug=new THREE.SphereGeometry(.01032,20,10,0,Math.PI*2,0,Math.PI/2), lids=[];
-    for(const s of [1,-1]){ const g=new THREE.Group(); g.position.set(s*EYE[0],EYE[1],EYE[2]); g.rotation.set(-.02,s*.24,0,'YXZ'); face.add(g); g.add(new THREE.Mesh(eg,eyeM)); const lidM=s>0?lidA:lidB, u=new THREE.Mesh(ug,lidM), l=new THREE.Mesh(ug,lidM); g.add(u,l); lids.push([u,l,s]); }
+    // 眼睛、鬍鬚
+    const eyeM=eyeMaterial(K,U), eg=new THREE.SphereGeometry(.0101,28,20);
+    for(const s of [1,-1]){ const g=new THREE.Group(); g.position.set(s*EYE[0],EYE[1],EYE[2]); g.rotation.set(-.02,s*.09,0,'YXZ'); face.add(g); g.updateMatrix(); const eh=eg.clone(); eh.setAttribute('aHead',eg.attributes.position.clone().applyMatrix4(g.matrix)); g.add(new THREE.Mesh(eh,eyeM)); }
     { const P=[], r=(k=>()=>(k=(k*48271)%2147483647)/2147483647)(kind*991+17); const hair=(a,b,c)=>{ for(let i=0;i<6;i++) for(const t of [i/6,(i+1)/6]) P.push(...[0,1,2].map(j=>(1-t)*(1-t)*a[j]+2*t*(1-t)*b[j]+t*t*c[j])); };
       for(const s of [1,-1]){ for(let i=0;i<9;i++){ const row=i%3, q=(i/3|0), y=.2720-row*.0030, L=.040+r()*.018, up=.010-row*.009+(r()-.5)*.006; hair([s*(.0125+q*.002),y,.2325-q*.004],[s*(.012+L*.5),y+up*.8,.2335-q*.005],[s*(.012+L),y+up*.6-.006,.222-q*.009]); } for(let i=0;i<3;i++) hair([s*(.014+i*.003),.306,.214],[s*(.017+i*.005),.322,.219],[s*(.022+i*.008),.333+r()*.004,.214]); }
       const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); const w=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:K.wh,transparent:true,opacity:.55})); w.raycast=()=>{}; face.add(w); face.userData.wh=w; }
@@ -201,8 +210,8 @@ const CAT=(()=>{
         const l4=REST[i+3][0].distanceTo(REST[i+3][1]); b.y=an<0?Math.sin(an):0; setB(i+3,a,d.copy(a).addScaledVector(b,l4).add(f.set(0,-.002,0)),side); }
       // 尾：一節一節轉；碰到地就貼著地
       { const o=OFF.t; a.set(0,.018,-.011).applyQuaternion(qH).add(pH); let y=(cur[OFF.hd]+180+cur[o+2])*D, p=(cur[o]-cur[OFF.hd+1]*.0)*D; for(let i=0;i<7;i++){ const L=.0406; p+=cur[o+1]*D*(i?1:0); y+=(cur[o+3]+X.wagA*Math.sin(X.wag-i*.62)*(.4+i*.25))*D; b.set(Math.sin(y)*Math.cos(p),Math.sin(p),Math.cos(y)*Math.cos(p)); c.copy(a).addScaledVector(b,L); const lo=.0135-.0006*i; if(c.y<lo){ c.y=lo; const hx=Math.hypot(c.x-a.x,c.z-a.z), w=Math.sqrt(Math.max(1e-6,L*L-(c.y-a.y)**2)); c.x=a.x+Math.sin(y)*w; c.z=a.z+Math.cos(y)*w; } side.set(-Math.cos(y),0,Math.sin(y)); setB(25+i,a,c,side); a.copy(c); } }
-      // 眼皮
-      const op=1-Math.pow(1-clamp(cur[OFF.o]*(1-X.blink),0,1),1.6); for(const [u,l,s] of lids){ u.rotation.set(lerp(.22,-.95,op),0,s*.20); l.rotation.set(Math.PI+lerp(.22,.95,op),0,s*.20); } eyeM.userData.U.uSlit.value=X.slit;
+      // 眼皮、瞳孔
+      const op=1-Math.pow(1-clamp(cur[OFF.o]*(1-X.blink),0,1),1.6); eyeM.userData.U.uSlit.value=X.slit; U.uLid.value=op;
       // 影子跟著身體的長寬
       a.copy(S[0]).add(S[5]).multiplyScalar(.5); sh.position.x=a.x; sh.position.z=a.z; const lx=Math.abs(S[5].x-S[0].x), lz=Math.abs(S[5].z-S[0].z); sh.scale.set(.27+lx*.9,.30+lz*.95,1); }
     // 遠近：毛的層數與網格
@@ -230,7 +239,7 @@ const CAT=(()=>{
   return {make,thick,KIND,POSES,OFF,LEN,REST,gait,stride,load,pose,SIT,LOAF}; })();
 
 /* ---------- 牠們的一天 ---------- */
-CAT.load('cat.bin?v=4').catch(e=>console.warn('cat',e));
+CAT.load('cat.bin?v=5').catch(e=>console.warn('cat',e));
 (function(){
   const V=(x,y,z)=>new THREE.Vector3(x,y,z), lerp=(a,b,t)=>a+(b-a)*t, clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), ss=(a,b,v)=>{ const t=clamp((v-a)/(b-a),0,1); return t*t*(3-2*t); }, R=Math.random, wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)), OFF=CAT.OFF;
   for(const [key,title,body] of [['cat1','柑仔','橘貓，最胖的一隻，哪裡有吃的就往哪裡坐。誰來都給摸。'],['cat2','虎仔','虎斑貓，愛在院子裡巡，走累了就揣著手趴下來。'],['cat3','火炭','黑貓，怕生，你走太急牠就跑。晚上只看得到兩隻眼睛。'],['cat4','襪仔','賓士貓，白手套、白圍兜，臉上一道倒 V。坐得很端正。'],['cat5','毛筆','一身白，只有尾巴是黑的，像剛蘸過墨。老一輩叫「雪裡拖槍」。'],['cat6','花布','三花貓，白底上有橘有黑。最小隻，最愛睡椅子。'],
@@ -391,6 +400,10 @@ CAT.load('cat.bin?v=4').catch(e=>console.warn('cat',e));
     if(c.st==='rest'){ if(d>(go2?.35:.30)){ c.act=null; c.path=[]; c.ff=0; c.st='walk'; c.t=0; } else { if(c.pose!=='sit'&&c.pose!=='stand'||c.pose==='stand'&&c.t>.6) rest(c,'sit',999); if(!c.act&&c.t>1&&R()<dt/(i<3?6:14)) c.act={k:'beg',end:c.t+1.6+R()*2.2}; return; } }
     if(c.st==='walk'){ if(d<.09&&!go2){ c.path=[]; rest(c,'sit',999); return; } if((c.ff-=dt)<0||!c.path.length){ const to={x:tx,z:tz}; if(d<3.5&&clear(c,to)){ c.path=[to]; c.ff=.12; } else if(clk-lastGo>.12){ lastGo=clk; const P=findWay(c,to); if(P){ c.path=P; c.ff=.7+R()*.4; } else { c.fol=0; c.nose=0; c.fno=clk+8; c.path=[]; } } else c.ff=.05; c.stuck=0; } } }
    const tmp=new Float32Array(CAT.LEN);
+  // 貓站的地方有多亮（0–1）：太陽多高、雲和雨、在院子還是屋裡；晚上屋裡點燈，比外面亮一點。瞳孔照這個變：正午院子裡是細縫，屋裡是橢圓，夜裡全圓
+  const openSky=(x,z)=>{ const zn=zoneOf({x,z}); return zn==='C'||(zn==='F'&&x>14.2&&x<24.9&&z>4.6&&z<15)||x>33.8&&!(Math.abs(z-courtAxis)>5.2&&x<46.8); };
+  const glare=c=>{ const out=openSky(c.x,c.z), sun=SKY_DAY*(.42+.54*ss(.05,.85,SKY_ALT))*(1-.35*WX.cloud)*(1-.25*WX.rain); return out?Math.max(.02,sun):Math.max(.16*(1-SKY_DAY),sun*.5); };
+  window.__catGlare=(x,z)=>glare({x,z});
   function tick(dt){ if(!(dt>0)||!SOLID.ready) return; dt=Math.min(dt,.08); if(!set){ set=true; setup(); } clk+=dt; scan(250); const day=SKY_DAY>.4, prun=Math.hypot(ME.vx||0,ME.vz||0); walkers(); treat(dt);
     const crowd=Math.min(1,2/cats.reduce((s,c)=>s+(c.root.visible?CAT.thick(c.md??99):0),.001));   // 好幾隻一起圍過來時，每隻少畫一點毛
     for(const c of cats){ if(!c.root.visible) continue; c.t+=dt; c.fr++; const dx=ME.x-c.x, dz=ME.z-c.z, md=Math.hypot(dx,dz); let tv=0, name=c.pose, turn=null, lift=0; c.dgt=(c.dgt||0)-dt; c.tap=Math.max(0,c.tap-dt/3); if(!dodge(c)) follow(c,dt);
@@ -436,7 +449,7 @@ CAT.load('cat.bin?v=4').catch(e=>console.warn('cat',e));
       if(c.fol&&c.fh&&awake2(name)){ const h=c.fh, a=wrap(Math.atan2(h.x-c.x,h.z-c.z)-c.yaw)*180/Math.PI; ly=clamp(a,-75,75); lp=name==='lick'||name==='beg'?8:clamp(Math.atan2(h.hy-c.y-.28,Math.max(.3,Math.hypot(h.x-c.x,h.z-c.z)-.35))*180/Math.PI,-8,50); }
       const hq=Math.min(1,dt*(c.st==='walk'?4:5.5)); X.hy+=(ly-X.hy)*hq; X.hp+=(lp+(X.hp0||0)-X.hp)*Math.min(1,dt*(X.hp0?22:5)); X.hr+=((c.pet>0&&awake?12*Math.sin(clk*1.1):0)-X.hr)*hq;
       if((c.ear-=dt)<0){ c.ear=1.2+R()*5; if(R()<.5) c.eL=R()*1.6; else c.eR=R()*1.6; } c.eL=(c.eL||0)*(1-Math.min(1,dt*2.2)); c.eR=(c.eR||0)*(1-Math.min(1,dt*2.2)); X.earL+=(c.eL-X.earL)*Math.min(1,dt*18); X.earR+=(c.eR-X.earR)*Math.min(1,dt*18);
-      if((c.blk-=dt)<0) c.blk=2.5+R()*5; const cl=c.pet>0?1:c.lk>0?.55:c.blk<.14?1:0; X.blink+=(cl-X.blink)*Math.min(1,dt*(c.pet>0?3:26)); X.slit+=((day?.26:.92)+(md<2?.10:0)-X.slit)*Math.min(1,dt*2);
+      if((c.blk-=dt)<0) c.blk=2.5+R()*5; const cl=c.pet>0?1:c.lk>0?.55:c.blk<.14?1:0; X.blink+=(cl-X.blink)*Math.min(1,dt*(c.pet>0?3:26)); { const t=clamp(.24+.76*(1-glare(c))+(c.fol||c.pet>0?.12:0),.24,1); X.slit+=(t-X.slit)*Math.min(1,dt*(t<X.slit?2.2:.7)); }   // 變亮縮得快，變暗放得慢
       if(c.kick>0){ c.kick-=dt; const q=Math.sin(clk*22)*.022*ss(0,.2,c.kick); P[OFF.fl]-=.03*ss(0,.3,c.kick); P[OFF.fl+1]+=.03*ss(0,.3,c.kick); P[OFF.bl]+=q; P[OFF.br]-=q; P[OFF.bl+1]+=.02+q; }
       if(c.paw>0){ c.paw-=dt; const q=Math.sin(Math.PI*clamp(1-c.paw/.7,0,1)); P[OFF[c.pk]+1]+=.045*q; P[OFF[c.pk]+2]-=.03*q; P[OFF[c.pk]+3]-=50*q; }
       c.U.uHit.value.w+=dt; c.U.uGlow.value+=((hov===c?1:0)-c.U.uGlow.value)*Math.min(1,dt*9);

@@ -28,8 +28,8 @@ for(let i=0;i<TL;i++) BONES.push([[0,TB[1],tz(i)],[0,TB[1],tz(i+1)]]);      // 2
 const trunk=p=>{ let d=ell(p,[0,.186,.064],[.039,.058,.080]); d=smin(d,ell(p,[0,.190,-.030],[.041,.049,.100]),.05); d=smin(d,ell(p,[0,.193,-.112],[.040,.050,.070]),.05); d=smin(d,ell([abs(p[0]),p[1],p[2]],[.020,.226,.070],[.012,.018,.034]),.03); return d; };
 const neck=p=>cone(p,[0,.205,.088],[0,.268,.160],.041,.034);
 // 眼睛：位置、開口（杏仁形，外眼角高、內眼角低）。18n-cats.js 的 EYE 要一樣
-const EYE=[.0192,.2952,.2100], TILT=.27;
-const almond=q=>{ const x=q[0]-EYE[0], y=q[1]-EYE[1], u=x*Math.cos(TILT)+y*Math.sin(TILT), v=-x*Math.sin(TILT)+y*Math.cos(TILT); return ((abs(u)/.0077)**1.65+(abs(v)/(v>0?.0049:.0059))**1.65)**(1/1.65)-1; };
+const EYE=[.0192,.2952,.2100], TILT=.15;
+const almond=q=>{ const x=q[0]-EYE[0], y=q[1]-EYE[1], u=x*Math.cos(TILT)+y*Math.sin(TILT), v=-x*Math.sin(TILT)+y*Math.cos(TILT); return ((abs(u)/.0078)**1.8+(abs(v)/(v>0?.0057:.0062))**1.8)**(1/1.8)-1; };
 function skull(p){ const q=[abs(p[0]),p[1],p[2]]; let d=ell(p,[0,.292,.181],[.0400,.0350,.0425]);
   d=smin(d,ell(q,[.0208,.2775,.188],[.0220,.0210,.0265]),.018);                       // 臉頰
   d=smin(d,cone(p,[0,.304,.204],[0,.2825,.2300],.0170,.0072),.012);                  // 鼻樑

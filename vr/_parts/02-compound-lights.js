@@ -144,7 +144,7 @@ var PLAN_FOG=false;   /* no haze over the plan view */
 var WX={rain:0,cloud:0,thunder:false,label:'',temp:null,target:0,targetCloud:0};
 // wind in m/s (Taipei, from the weather service; a gentle default until the first reading) and the direction it blows toward
 var NTX=null;   // the back-office text lookup, once the people's block has read it
-var WIND={speed:2,gust:4,dir:.6,live:false,ls:2,lg:4,force:null}, SKY_DAY=1;
+var WIND={speed:2,gust:4,dir:.6,live:false,ls:2,lg:4,force:null}, SKY_DAY=1, SKY_ALT=1;   // SKY_DAY 白天多亮，SKY_ALT 太陽多高（正午 1、日出日落 0、夜裡負的）
 // the visitor can set the weather and wind by hand (kept in this browser); null = follow Taipei
 var WX_FORCE=null; try{ const v=JSON.parse(localStorage.getItem('hk-wx')||'null'); if(v){ WX_FORCE=v.wx||null; WIND.force=v.wind||null; } }catch{}
 const WIND_PRESET={calm:[0,.3],breeze:[2.5,5],strong:[9,15]};
@@ -168,7 +168,7 @@ function updateSky(){
   const time=(typeof SKY_FORCE!=='undefined'&&SKY_FORCE)?(SKY_FORCE==='night'?0:12):location.hash==='#night'?0:location.hash==='#day'?12:hour+minute/60;
   const angle=(time-6)*Math.PI/12;
   const altitude=Math.sin(angle);
-  const day=THREE.MathUtils.smoothstep(altitude,-.15,.23); SKY_DAY=day;
+  const day=THREE.MathUtils.smoothstep(altitude,-.15,.23); SKY_DAY=day; SKY_ALT=altitude;
   const warm=day*(1-THREE.MathUtils.smoothstep(altitude,.08,.44));
   skyTop.set('#091629').lerp(new THREE.Color('#167bc8'),day);
   skyHorizon.set('#20324b').lerp(new THREE.Color('#a9d8f3'),day).lerp(new THREE.Color('#f6aa74'),warm);

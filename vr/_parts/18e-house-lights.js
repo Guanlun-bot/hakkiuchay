@@ -19,6 +19,7 @@ const ROOMS=(()=>{ const L=[], add=(id,x0,x1,z0,z1,y=2.85,dens=.9,opt={})=>L.pus
   // white-walled rooms throw more light back: their main light is turned down so they read as bright as 學鳩齋, not brighter
   const TRIM={'W1Wb':.1,'H-laund':.35,'W2Wb':.3,'W2Wc':.3,'W1Eb':.3,'W1Wc':.55,'W1Ec':.5,'W1Ea':.55,'W1Wa':.55,'W2Ea':.55,'W2Eb':.5,'W2Ec':.55};
   for(const R of L) if(TRIM[R.id]!=null) R.dens=TRIM[R.id];
+  for(const R of L) if(R.id==='W1Ea'||R.id==='W1Wa') R.y=1.75;   // 22 and 26 have a ceiling at 2.64: the light is under the pendant, clear of the boards
   // bedrooms: their main light goes out at lights-out (the 書僮's own hours for theirs) and comes back at getting-up
   for(const R of L) if(R.id==='W1Ea'||R.id==='W1Wa') R.sleep='staff'; else if(R.id==='H-kids') R.sleep='kids';
   return L; })();

@@ -33,7 +33,7 @@ const ORDERS={
   cai:()=>[[NT('ui.o.blind'),()=>{ errandSay('cai'); const bs=BLINDS.map((b,i)=>({i,d:b.g.getWorldPosition(new THREE.Vector3()).distanceTo(new THREE.Vector3(ME.x,1.5,ME.z))})).filter(o=>o.d<6).sort((a,b)=>a.d-b.d); if(!bs.length) return;
       const c=BLINDS[bs[0].i].g.getWorldPosition(new THREE.Vector3()); doErrand(NPC.cai,[{to:()=>{ const p={x:c.x+(ME.x-c.x)*.25,z:c.z+(ME.z-c.z)*.25}; return walkable(p.x,p.z)?p:{x:ME.x,z:ME.z}; },face:{x:c.x,z:c.z},act:'blind',dur:2500,on:()=>bs.forEach(o=>window.__blindAct&&window.__blindAct({i:o.i}))}]); }],
            [NT('ui.o.fix'),()=>{ errandSay('cai'); doErrand(NPC.cai,[{to:P(10.6,21.4),prop:'tools',act:'prep',dur:25000}]); }]],
-  li:()=>[[NT('ui.o.sheet'),()=>{ errandSay('li'); doErrand(NPC.li,[{to:P(33.64,16.63),act:'load',dur:12000},{to:P(34.56,22.57),act:'load',dur:12000}]); }]],
+  li:()=>[[NT('ui.o.sheet'),()=>{ errandSay('li'); doErrand(NPC.li,[{to:P(34.17,18.25),act:'load',dur:12000},{to:P(35.35,20.95),act:'load',dur:12000}]); }]],
   he:()=>[[NT('ui.o.sweep'),()=>{ errandSay('he'); const p=nearMe(1.4); doErrand(NPC.he,[{to:p,act:'sweep',dur:30000}]); }]],
   fu:()=>[[NT('ui.o.ink'),()=>{ errandSay('fu'); doErrand(NPC.fu,[{to:P(3,1),face:P(3,-1),act:'write',dur:60000}]); }]],
 };

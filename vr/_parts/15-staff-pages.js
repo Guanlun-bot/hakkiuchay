@@ -6,6 +6,7 @@
    each takes a basin from their room, changes at the lockers (towel on), washes at a station, soaks in the tub (four
    places, two facing two), sometimes sits in the sauna, dresses and goes back. The women go first, then the men.
    All of it is worked out from the clock, so everyone in the house sees the same; blinds are shared over the network. */
+// beds: 0 and 4 the single ones (貞姨, 許總管), 1–3 and 5–7 the places on the platforms, 8 and 9 the pages'
 const STAFF={bed:{yu:0,chun:1,li:2,he:3,xu:4,shui:5,huo:6,cai:7,fu:8,lai:9},round:{yu:'w',cai:'e'},R:null};   // beds 0–3: 26 號房 (west wing), 4–7: 22 號房 (east wing)
 // the pages keep shorter hours (back office kids.times: getting up, lights out)
 const KIDS=(()=>{ const t=String(NT('kids.times')).split(/[,，、\s]+/).map(s=>{ const m=/^(\d{1,2})[:：](\d{2})$/.exec(s.trim()); return m?+m[1]*60+ +m[2]:null; }); return {wake:t[0]??330,sleep:t[1]??1290}; })();
@@ -13,7 +14,7 @@ const kidAsleep=m=>m<KIDS.wake||m>=KIDS.sleep;
 const minsSince=(m,s)=>((m-s)%1440+1440)%1440;
 const tpMin=t=>((t/60000+480)%1440+1440)%1440, wallNow=()=>Date.now()+MEAL_SHIFT*60000;
 const bedOf=n=>BEDS[STAFF.bed[n.id]], bedIn=b=>Math.sign(b.cx-b.x)||1;
-const bedAp=b=>({x:b.x+bedIn(b)*(b.W/2+.38),z:b.z});
+const bedAp=b=>b.ap?{...b.ap}:({x:b.x+bedIn(b)*(b.W/2+.38),z:b.z});
 function npcStand(n,p){ n.pose=null; n.sSi=-1; n.inSauna=false; n.lie=false; n.atBed=false; if(p) npcPlace(n,p); }
 // the two rounds: from the bed, each blind on their side in turn (nearest next), a few seconds at each
 function staffRoutes(){ if(STAFF.R) return STAFF.R; try{ if(!BLINDS.length||!BEDS.length) return null; }catch{ return null; } const SPD=1.05, DW=3500, R={};
@@ -42,8 +43,8 @@ function goLie(n,now){ const b=bedOf(n); if(!b) return; const lie=()=>{ npcStand
   if(now) return lie(); npcGo(n,bedAp(b),()=>lie()); }
 function bedSit(n,until,pose='bedsit'){ const b=bedOf(n);
   // prayer is on the floor by the bed, facing Mecca (west-north-west of Taiwan: towards -z, a little +x)
-  if(pose==='pray') return npcGo(n,bedAp(b),m=>{ npcFace(m,{x:m.x+.45,z:m.z-1}); m.pose='pray'; m.atBed=true; m.carry=null; m.act='staff'; m.busyUntil=until; });
-  npcGo(n,bedAp(b),m=>{ const s=bedIn(b); npcPlace(m,{x:b.x+s*(b.W/2-.14),z:b.z},-s*Math.PI/2); m.pose=pose; m.atBed=true; m.carry=null; m.act='staff'; m.busyUntil=until; }); }
+  if(pose==='pray') return npcGo(n,b.pray?{...b.pray}:bedAp(b),m=>{ npcFace(m,{x:m.x+.45,z:m.z-1}); m.pose='pray'; m.atBed=true; m.carry=null; m.act='staff'; m.busyUntil=until; });
+  npcGo(n,bedAp(b),m=>{ const s=bedIn(b); if(b.sit) npcPlace(m,{x:b.sit.x,z:b.sit.z},b.sit.yaw); else npcPlace(m,{x:b.x+s*(b.W/2-.14),z:b.z},-s*Math.PI/2); m.pose=pose; m.atBed=true; m.carry=null; m.act='staff'; m.busyUntil=until; }); }
 // sitting in one of the bath's places: a stool, the tub, the sauna
 const freeSeat=list=>list.find(si=>si!==ME.seat&&!occupied(si));
 function bathSeat(n,list,pose,until,then){ const si=freeSeat(list); if(si==null){ n.act='idle'; n.st=-1; n.busyUntil=Date.now()+8000; return; } const s=SEATS[si];
@@ -115,19 +116,19 @@ for(const id in NPC){ const n=NPC[id], P=n.g.userData.parts, b=new THREE.Group()
 // and one twin-bell alarm clock on each cabinet, ringing at getting-up time where someone sleeps by it
 const BEDSIDE={lamps:[],clocks:[]};
 { const porc=new THREE.MeshStandardMaterial({color:0xefe7d8,roughness:.3}), brassM=new THREE.MeshStandardMaterial({color:0xc29a52,metalness:.8,roughness:.3}), dk=new THREE.MeshStandardMaterial({color:0x2a2420,roughness:.5});
-  for(const [si,St] of STANDS.entries()){ const top=.605, c=Math.cos(St.yaw), sn=Math.sin(St.yaw), W2=(x,z)=>({x:St.x+c*x+sn*z, z:St.z-sn*x+c*z});
-    for(const lx of [-(St.cab/2-.16),St.cab/2-.16]){ const p=W2(lx,.04), bi=St.beds.reduce((a,b)=>Math.abs(BEDS[b].x-p.x)<Math.abs(BEDS[a].x-p.x)?b:a);
+  for(const [si,St] of STANDS.entries()){ const top=St.top??.605, c=Math.cos(St.yaw), sn=Math.sin(St.yaw), W2=(x,z)=>({x:St.x+c*x+sn*z, z:St.z-sn*x+c*z});
+    for(const lx of St.lamps||[-(St.cab/2-.16),St.cab/2-.16]){ const p=W2(lx,St.lz??.04), bi=St.beds.reduce((a,b)=>Math.abs(BEDS[b].x-p.x)<Math.abs(BEDS[a].x-p.x)?b:a);
       const g=new THREE.Group(); g.position.set(p.x,top,p.z); scene.add(g);
       const base=lathe([[0,0],[.06,0],[.065,.02],[.04,.06],[.05,.12],[.03,.17],[.012,.19],[0,.19]],porc,18); g.add(base);
       const shM=new THREE.MeshStandardMaterial({color:0xf2e6cc,roughness:.9,side:THREE.DoubleSide,emissive:0xffb060,emissiveIntensity:0});
       const sh=new THREE.Mesh(new THREE.CylinderGeometry(.075,.1,.16,20,1,true),shM); sh.position.y=.27; g.add(sh);
       const gl=new THREE.Mesh(new THREE.PlaneGeometry(.75,.75),new THREE.MeshBasicMaterial({map:SOFT_TEX,color:0xffb060,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}));
-      const wp=W2(lx,.17); gl.position.set(wp.x,top+.38,wp.z); gl.rotation.y=St.yaw+Math.PI; scene.add(gl);
+      const wp=W2(lx,St.gz??.17); gl.position.set(wp.x,top+.38,wp.z); gl.rotation.y=St.yaw+Math.PI; scene.add(gl);
       const pool=new THREE.Mesh(new THREE.CircleGeometry(.3,20),gl.material.clone()); pool.rotation.x=-Math.PI/2; pool.position.set(p.x,top+.003,p.z); scene.add(pool);
       g.traverse(o=>{ if(o.isMesh) o.userData={type:'bedlamp'}; pickables.push(o); });
       BEDSIDE.lamps.push({bi,shM,gl,pool,k:0}); NPC_DYN.push(g,gl,pool); }
     // the clock faces the room: a round brass case, a cream dial, two bells and the hammer between them, two feet
-    const g=new THREE.Group(); const p=W2(0,-.02); g.position.set(p.x,top,p.z); g.rotation.y=St.yaw; scene.add(g); const body=new THREE.Group(); body.position.y=.12; g.add(body); const pk={type:'alarm',i:si};
+    const g=new THREE.Group(); const p=W2(St.clock||0,-.02); g.position.set(p.x,top,p.z); g.rotation.y=St.yaw; scene.add(g); const body=new THREE.Group(); body.position.y=.12; g.add(body); const pk={type:'alarm',i:si};
     const cs=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.045,24),brassM); cs.rotation.x=Math.PI/2; body.add(cs);
     const dial=new THREE.Mesh(new THREE.CircleGeometry(.06,24),new THREE.MeshStandardMaterial({color:0xf3ead6,roughness:.5,map:textCanvas(128,128,(q,w,h)=>{ q.fillStyle='#f3ead6'; q.fillRect(0,0,w,h); q.fillStyle='#2a2018'; for(let i=0;i<12;i++){ const a=i/12*Math.PI*2; q.save(); q.translate(64,64); q.rotate(a); q.fillRect(-2,-58,4,i%3?8:14); q.restore(); } })}));
     dial.position.z=-.0235; dial.rotation.y=Math.PI; body.add(dial);
@@ -173,7 +174,7 @@ const P=(x,z)=>({x,z});
 const TASKS={
   禮拜:{bed:true,pose:'pray'}, 休息:{bed:true,pose:'bedsit'}, 補衣:{bed:true,pose:'mend'}, 梳洗:{bed:true,pose:'bedsit'},
   午睡:{nap:true},
-  收衣:{spots:[P(33.64,19.6),P(34.56,19.6),P(34.1,0),P(29.4,1.2)],act:'load',dur:20000},
+  收衣:{spots:[P(33.3,18.25),P(33.7,22.2),P(35.3,1.3),P(29.4,1.2)],act:'load',dur:20000},
   // 阿妮's work in the laundry (west 前過水): the washers, the dryers, the drying yard (the dryers when it rains), the iron,
   // the folding table, the sewing machine
   洗衣:{spots:[{x:28.75,z:17.95},{x:28.75,z:18.95},{x:28.75,z:19.75}],act:'load',dur:40000,face:()=>({x:27,z:NPC.li?NPC.li.z:18.5})},
@@ -220,7 +221,7 @@ const TASKS={
   醃菜脯:{spots:[()=>NP.sink],act:'prep',dur:60000}, 泡豆子:{spots:[()=>NP.sink],act:'wash',dur:60000},
   修門:{spots:[P(10.6,21.4)],act:'prep',dur:60000,hold:'tools'},
   巡院:{spots:[P(39.2,9.8),P(20,9.8),P(0,10.2),P(51.0,12.6)],act:'idle',dur:7000},
-  換床單:{spots:[P(33.64,16.63),P(34.56,22.57),P(33.64,0),P(34.56,-2.97)],act:'load',dur:20000},
+  換床單:{spots:[P(34.17,18.25),P(35.35,20.95),P(34.17,1.35),P(35.35,-1.35)],act:'load',dur:20000},
   巡夜:{spots:[P(50.2,9.8),P(39.2,9.8),P(29.4,9.8),P(20,9.8),P(9.8,9.8),P(.4,9.8),P(-3,19.9),P(10.6,21.4)],act:'idle',dur:12000},
   點燈:{spots:[P(39.2,13.9),P(20,13.9),P(0,5.6),P(-3,19.9)],act:'blind',dur:9000} };
 // the old six keep their own rounds, with a few windows of other work (back office plan.<id>: "08:30-08:50 送信、…")

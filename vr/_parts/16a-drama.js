@@ -108,7 +108,7 @@ const objPos=(at,v)=>typeof at==='string'?handPos(at,v):v.set(at.x,at.y,at.z);
 function objTo(k,at,ms=0){ const o=DOBJ[k]; if(typeof o.at==='string'&&NPC[o.at]) NPC[o.at].held=null; if(at==null){ o.at=null; o.g.visible=false; return; } o.mv=ms&&o.at?{from:o.at,t0:performance.now(),ms}:null; o.at=at; o.g.visible=true; if(typeof at==='string'&&NPC[at]) NPC[at].held=k; }
 function objTick(){ const now=performance.now(); for(const k in DOBJ){ const o=DOBJ[k]; if(!o.at) continue; objPos(o.at,_hv); if(o.mv){ const t=(now-o.mv.t0)/o.mv.ms; if(t>=1) o.mv=null; else { objPos(o.mv.from,_hw); const e=t*t*(3-2*t); _hv.lerpVectors(_hw,_hv,e); _hv.y+=Math.sin(e*Math.PI)*.04; } } o.g.position.copy(_hv); if(typeof o.at==='string'&&NPC[o.at]) o.g.rotation.y=NPC[o.at].vy||0; if(o.until&&now>o.until){ o.until=0; objTo(k,null); } } }
 // ================= taking people for a scene, and letting them go
-const canAct=n=>n&&n.g.visible&&!n.scene&&!n.lie&&!n.look&&!n.follow&&!n.gather&&!n.cineW&&!n.lead&&!n.tl&&!n.away&&!n.errand&&!n.snackJob&&!n.gmJob&&!n.butler&&!n.kPoker&&n.carry!=='cake';
+const canAct=(n,bed)=>n&&n.g.visible&&!n.scene&&(bed||!n.lie)&&!n.look&&!n.follow&&!n.gather&&!n.cineW&&!n.lead&&!n.tl&&!n.away&&!n.errand&&!n.snackJob&&!n.gmJob&&!n.butler&&!n.kPoker&&n.carry!=='cake';
 function castTake(n){ leaveSpot(n); n.next=null; n.then=null; n.task=null; n.path=[]; n.carry=null; n.prop=null; n.act='idle'; n.busyUntil=Infinity; n.scene=true; n.errand=true; n.face=null; n.lookAt=null; n.pace=1.05; }
 function castFree(n){ if(!n.scene) return; n.scene=false; n.errand=false; n.face=null; n.lookAt=null; n.dp=null; if(!n.follow&&!n.lead&&!n.gather){ n.busyUntil=Date.now()+600; if(n.act!=='walk'||n.path.length===0) n.act='idle'; else { n.path=[]; n.then=null; n.act='idle'; } } }
 const castLost=id=>{ const n=NPC[id]; return !n||!n.scene||n.follow||n.gather||n.lead||n.lie||n.look; };
@@ -167,7 +167,7 @@ function horn(off){ try{ actx=actx||new (window.AudioContext||window.webkitAudio
 const dayKey=t=>new Date(t).toLocaleDateString('sv',{timeZone:'Asia/Taipei'});
 // the next chapter first; then the scenes of 16c and 16d: KNOT (once each, as soon as what comes before is over) and DAILY (each at most once a day, forty minutes apart)
 const KNOT=[], DAILY=[];
-function pickScene(){ if(typeof DR_TEST==='string') return SCN[DR_TEST]&&!DR.done[DR_TEST]&&!DR.day[DR_TEST]?DR_TEST:0; const free=k=>sceneDue(k)&&SCN[k].cast.every(id=>DR_TEST||canAct(NPC[id]));
+function pickScene(){ if(typeof DR_TEST==='string') return SCN[DR_TEST]&&!DR.done[DR_TEST]&&!DR.day[DR_TEST]?DR_TEST:0; const free=k=>sceneDue(k)&&SCN[k].cast.every(id=>DR_TEST||canAct(NPC[id],SCN[k].night));
   const k=[1,2,3,4].find(k=>!DR.done[k]); if(k&&free(k)) return k; if(DR_TEST) return 0; const q=KNOT.find(k=>!DR.done[k]&&free(k)); if(q) return q;
   if(Date.now()-DR.dayAt<40*60e3) return 0; const L=DAILY.filter(free); return L.length?L[Math.floor(Math.random()*L.length)]:0; }
 function sceneDue(k){ if(DR_TEST) return true; const now=Date.now(), p=DR.done[k-1]; const C=SCN[k]; if((k>2||C.knot)&&!isBoss()) return false; if((DR.next[k]||0)>now) return false;

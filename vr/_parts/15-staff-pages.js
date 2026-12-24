@@ -71,6 +71,7 @@ function bathPlan(n,m){ if(!BATH.lockPt||n.kid) return false; const F=!!n.look0f
     case 6: bedSit(n,at(b1)); return true;
     default: bedSit(n,at(b1)); return true; } }
 function staffPlan(n){ if(!BEDS.length||n.lead) return false; if(n.follow||n.errand) return true; const m=taipeiNow().min;
+  if(window.__nightPlan&&window.__nightPlan(n,m)) return true;
   if(n.kid) return window.__kidPlan(n,m);
   if(roundOn(n,m)) return true;
   if(asleepAt(m)){ if(n.look) npcBathLook(n,null); n.carry=null;
@@ -147,7 +148,7 @@ ZL_ANIM.push(dt=>{ if(!window.__entered) return; dt=dt||.016; const w=performanc
   for(const id in NPC){ const n=NPC[id]; if(n.basin) n.basin.visible=n.carry==='basin'&&!n.pose; }
   // the quilt spread over a sleeper, folded at the foot otherwise
   const sleeper=bi=>{ for(const id in NPC){ const n=NPC[id]; if(STAFF.bed[id]===bi) return n; } return null; };
-  BEDS.forEach((b,bi)=>{ const n=sleeper(bi), on=!!(n&&n.lie); if(b.sq.visible!==on){ b.sq.visible=on; b.fq.visible=!on; } });
+  BEDS.forEach((b,bi)=>{ const n=sleeper(bi), on=!!(n&&n.lie&&!n.away); if(b.sq.visible!==on){ b.sq.visible=on; b.fq.visible=!on; } });
   const quietA=asleepAt(m)&&minsSince(m,DAY.sleep%1440)>=30&&minsSince(DAY.wake,m)>12, quietK=kidAsleep(m)&&minsSince(m,KIDS.sleep)>=30&&minsSince(KIDS.wake,m)>12;
   for(const L of BEDSIDE.lamps){ const n=sleeper(L.bi), on=!!(n&&n.atBed&&!n.follow)&&!(n&&n.kid?quietK:quietA)&&!(n&&n.task==='nap'); L.k+=((on?1:0)-L.k)*Math.min(1,dt*3); L.shM.emissiveIntensity=L.k*1.4; L.gl.material.opacity=L.k*.42; L.pool.material.opacity=L.k*.5; }
   staffT+=dt; const tick=staffT>.5; if(tick) staffT=0;

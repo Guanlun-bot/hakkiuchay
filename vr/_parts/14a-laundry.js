@@ -163,7 +163,7 @@ window.__laundAct=u=>{ const k=u.type, ord=laundOrder(), now=Date.now();
   if(k==='ldbundle'){ if(ord&&now>=ord.t0+LAUND_MIN*60000){ try{ localStorage.removeItem('hkLaundry'); }catch{} toast(NT('laund.pick')); return true; } return false; }
   return false; };
 // asleep in a room: its door stays shut and will not open
-const doorSleeper=d=>{ if(!d||!d.room) return false; const [x0,x1,z0,z1]=d.room; for(const id in NPC){ const n=NPC[id]; if(n.lie&&n.x>x0&&n.x<x1&&n.z>z0&&n.z<z1){ let walking=false; for(const jd in NPC){ const m=NPC[jd]; if(m.act==='walk'&&m.goal&&m.goal.x>x0&&m.goal.x<x1&&m.goal.z>z0&&m.goal.z<z1) walking=true; } return !walking; } } return false; };
+const doorSleeper=d=>{ if(d&&d.hush) return true; if(!d||!d.room) return false; const [x0,x1,z0,z1]=d.room; for(const id in NPC){ const n=NPC[id]; if(n.lie&&n.x>x0&&n.x<x1&&n.z>z0&&n.z<z1){ let walking=false; for(const jd in NPC){ const m=NPC[jd]; if(m.act==='walk'&&m.goal&&m.goal.x>x0&&m.goal.x<x1&&m.goal.z>z0&&m.goal.z<z1||m.guest===1&&m.x>x0-1.2&&m.x<x1+1.2&&m.z>z0-1.2&&m.z<z1+1.2) walking=true; } return !walking; } } return false; };
 // the tea room (知了間 北間) door: a plain push door, same style as the classroom's — see addGlassDoor('dtea',...) in 14-cinema.js
 
 // {% endraw %}

@@ -443,7 +443,7 @@ canvas.addEventListener('wheel',e=>{
   }
 },{passive:false});
 const ACTION_TYPES=new Set(['kissa','cave','phone','ledger','abacus','dbell','mango','cooler','popcorn','lddrop','ldbundle','gramo','snackdish','blind','alarm','sampan','jetty','cinescreen','cinefridge','cineswitch','npc','seat','door','modern','gongfu','gffan','irori','tin','fire','floorlamp','vivlamp','shelf','case','post','cab','dtable','dmenu','kgas','ktap','kpantry','kfire','knood','kbasin','wcdoor','wcseat','wcspout','wcslide','wcuri','bathlatch','bathshower','bathwash','bathdoor','bathsdoor','clsboard','clslaptop','clsproj','clsscreen']);
-function act(h){ const u=h.object.userData; if(!ACTION_TYPES.has(u.type)&&VRT[u.type]&&String(VRT[u.type].body||'').trim()){ showText(VRT[u.type].title||'',vrParas(VRT[u.type].body)); return; } switch(u.type){
+function act(h){ const u=h.object.userData; if(!ACTION_TYPES.has(u.type)&&VRT[u.type]&&String(VRT[u.type].body||'').trim()){ showText(VRT[u.type].title||'',vrParas(VRT[u.type].body)); if(window.__dThing) window.__dThing(u.type); return; } switch(u.type){
   case 'floor': break;
   case 'npc': npcTalk(u.id); break;
   case 'shelf': { const o=caseObjs[u.ci]; const px=h.uv.x*o.info.W, py=(1-h.uv.y)*o.info.H; let best=null; for(const [i,r] of o.info.layout){ if(px>=r.x0&&px<=r.x1&&py>=r.y0-6&&py<=r.y1+4){best=i;break;} } if(best!=null){ highlight(best); showBook(best); } else showCase(u.ci); break; }

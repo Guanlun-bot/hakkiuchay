@@ -211,7 +211,7 @@ function tickExtras(dt){
     doorPose(d); }
   // breeze
   { const t=performance.now()/1000, gust=.5+.5*Math.sin(t*.23)*Math.sin(t*.61);
-    if(PINE) treeStep(dt,t);
+    if(BODHI) treeStep(dt,t);
     lanternStep(dt,t);
     const wv=windAt(t,2), drift=1.5+wv*1.6;
     for(const lf of LEAVES){ lf.t+=dt*(.05+gust*.03+wv*.012); if(lf.t>1) { lf.t=0; lf.x0=-5+Math.random()*10-Math.cos(WIND.dir)*drift*.5; lf.z0=courtAxis-5+Math.random()*10-Math.sin(WIND.dir)*drift*.5; lf.dir=WIND.dir+(Math.random()-.5)*.6; }

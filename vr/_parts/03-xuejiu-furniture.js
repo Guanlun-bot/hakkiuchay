@@ -285,7 +285,7 @@ plaqueMesh(plaque('獺祭魚書庫',1.6,0.4,{font:'Reisho',bg:'#efe6cf',fg:'#a83
 await __yield(0.4);
 /* ---------------- desks, chairs, rattan chair, tea ---------------- */
 const SEATS=[];
-const OBST=[{x0:TREE.x-.30,x1:TREE.x+.30,z0:TREE.z-.30,z1:TREE.z+.30},{x0:-8.3*roomWidthScale,x1:-1.02*roomWidthScale,z0:4.08,z1:4.24},{x0:1.02*roomWidthScale,x1:8.3*roomWidthScale,z0:4.08,z1:4.24}];
+const OBST=[{x0:TREE.x-.42,x1:TREE.x+.42,z0:TREE.z-.42,z1:TREE.z+.42},{x0:-8.3*roomWidthScale,x1:-1.02*roomWidthScale,z0:4.08,z1:4.24},{x0:1.02*roomWidthScale,x1:8.3*roomWidthScale,z0:4.08,z1:4.24}];
 OBST.push(...EARLY_OBST);
 function chair(x,z,face){ const g=new THREE.Group(); g.position.set(x,0,z); g.rotation.y=face; scene.add(g); const si=SEATS.length; const pick={type:'seat',si};
   box(.50,.055,.46,M.woodDark,0,.47,0,g,pick);
@@ -688,7 +688,7 @@ function showBeans(after){ const body=openPanel('選豆子',`<p class="meta">磨
   body.querySelector('.list').onclick=e=>{ const li=e.target.closest('li[data-b2]'); if(!li) return; myBean=+li.dataset.b2; LS.set('hk-bean',myBean); toast(`換成${BEANS[myBean][0]}。`); if(after) after(); else showBeans(); }; }
 const DRINKS=[['濃縮','Espresso','單份濃縮，30 毫升'],['美式','Americano','濃縮加熱水'],['拿鐵','Latte','濃縮加大量蒸奶'],['卡布奇諾','Cappuccino','濃縮、蒸奶、奶泡各三分之一'],['瑪奇朵','Macchiato','濃縮點上一匙奶泡'],['摩卡','Mocha','濃縮、巧克力、蒸奶'],['馥列白','Flat White','雙份濃縮配薄奶泡'],['阿法奇朵','Affogato','濃縮淋在香草冰淇淋上']];
 
-/* ---------------- 院子: stone bench under the pine, on its 學鳩齋 side, facing 學鳩齋 ---------------- */
+/* ---------------- 院子: stone bench under the 菩提樹, on its 學鳩齋 side, facing 學鳩齋 ---------------- */
 { const bz=TREE.z-1.3, bx=TREE.x; const stoneM=new THREE.MeshStandardMaterial({color:0x8d877d,roughness:.95});
   const sis=[-.38,.38].map(o=>addSeat(bx+o,bz,0,'yard'));
   box(1.45,.09,.44,stoneM,bx,.42,bz,scene,{type:'seat',si:sis[0]}); for(const o of [-.5,.5]) box(.22,.38,.36,stoneM,bx+o,.19,bz);

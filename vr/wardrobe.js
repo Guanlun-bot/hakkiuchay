@@ -7,7 +7,7 @@ window.HK_WARDROBE=({stage,get})=>{
   let tR=null, tScene, tCam, queue=[], cache=new Map();
   const TURN={o:-.5,hs:-.62,h:-.5,f:-.3,a:-.5,p:-.5}, reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
   // where the camera looks: [height of what it looks at, height of the picture there]
-  const SHOT={o:[.87,1.95],p:[.87,1.95],a:[.87,1.95],hs:[1.47,.62],h:[1.52,.66],f:[1.5,.46]}; let shot=[...SHOT.o];
+  const SHOT={o:[1.08,2.42],p:[1.08,2.42],a:[1.08,2.42],hs:[1.4,1.1],h:[1.42,1.1],f:[1.44,.9]}; let shot=[...SHOT.o];
   const lights=s=>{ s.add(new T3.HemisphereLight(0xfff8ec,0xb5a894,1.75)); const k=new T3.DirectionalLight(0xfff1dc,2.1); k.position.set(-1.6,2.6,-2.4); s.add(k); const f=new T3.DirectionalLight(0xdfe8f2,.6); f.position.set(2.2,1.4,1.6); s.add(f); };
   const aim=(c,[y,h],asp)=>{ c.fov=22; c.aspect=asp; const d=h/2/Math.tan(c.fov*Math.PI/360); c.position.set(0,y+h*.03,-d); c.lookAt(0,y,0); c.updateProjectionMatrix(); };
   const load=()=>loading||(loading=import('three').then(m=>{ T3=m; VF=window.HK_FIGURE(T3); }));

@@ -150,7 +150,7 @@ async function optimizeScene(){
 // again in optimizeScene, which takes the lights afresh exactly as it always did (after the merge, in scene order).
 function poolLights(){
   scene.updateMatrixWorld(true);
-  VLIGHTS.length=0; scene.traverse(o=>{ if(o.isPointLight&&!LIGHT_POOL.includes(o)) VLIGHTS.push(o); });
+  VLIGHTS.length=0; scene.traverse(o=>{ if(o.isPointLight&&!LIGHT_POOL.includes(o)&&!PASSING.has(o)) VLIGHTS.push(o); });
   for(const l of VLIGHTS){ l.userData.wp=new THREE.Vector3().setFromMatrixPosition(l.matrixWorld); l.userData.zone=zoneOf({x:l.userData.wp.x,z:l.userData.wp.z}); l.userData.room=roomOf({x:l.userData.wp.x,z:l.userData.wp.z}); l.visible=false; }
   if(!LIGHT_POOL.length) for(let i=0;i<7;i++){ const l=new THREE.PointLight(0xffffff,0,5,2); scene.add(l); LIGHT_POOL.push(l); }
 }
@@ -165,7 +165,11 @@ function tickLights(dt){ if(!LIGHT_POOL.length) return; lightT+=dt;
   LIGHT_POOL.forEach(p=>{ const u=p.userData; if(u.k===undefined){ u.k=0; u.src=null; }
     if(u.src&&!want.has(u.src)){ u.k=Math.max(0,u.k-dt*3); if(u.k===0) u.src=null; } else if(u.src) u.k=Math.min(1,u.k+dt*3);
     if(!u.src&&queue.length){ u.src=queue.shift(); u.k=0; }
-    const v=u.src; if(!v){ p.intensity=0; return; } const A=window.__lightAdj?window.__lightAdj(v):null; p.position.copy(v.userData.wp); if(A){ p.position.add(A.off); } const c=A&&A.col||v.color; p.intensity=lampNow(v)*u.k*(A?A.m:1); p.color.copy(window.__planTint?window.__planTint(v,c):c); p.distance=v.distance; p.decay=v.decay; }); }
+    const v=u.src; if(!v){ p.intensity=0; return; } const A=window.__lightAdj?window.__lightAdj(v):null; p.position.copy(v.userData.wp); if(A){ p.position.add(A.off); } const c=A&&A.col||v.color; p.intensity=lampNow(v)*u.k*(A?A.m:1); p.color.copy(window.__planTint?window.__planTint(v,c):c); p.distance=v.distance; p.decay=v.decay; });
+  for(const l of PASSING){ let p=l.userData.at, top=l; while(top.parent) top=top.parent;
+    if(top!==scene||l.intensity<=0){ if(p){ p.userData.pass=null; p.userData.k=0; p.intensity=0; l.userData.at=null; } if(top!==scene) PASSING.delete(l); continue; }
+    if(!p){ let least=1e9; for(const q of LIGHT_POOL){ if(q.userData.pass) continue; const w=q.intensity/(1+(q.position.x-ME.x)**2+(q.position.z-ME.z)**2); if(w<least){ least=w; p=q; } } if(!p) continue; l.userData.at=p; p.userData.pass=l; }   // the lamp that is missed least
+    l.getWorldPosition(p.position); p.intensity=l.intensity; p.color.copy(l.color); p.distance=l.distance; p.decay=l.decay; } }
 poolLights();
 if(VRT.gate&&String(VRT.gate.body||'').trim()){ const s=document.getElementById('gsub'); if(s) s.textContent=String(VRT.gate.body).trim(); }
 addEventListener('resize',()=>{ camera.aspect=innerWidth/innerHeight; baseFov=fovFor(camera.aspect); if(!isRightMouseDown) targetFov=baseFov; camera.fov=targetFov; camera.updateProjectionMatrix(); renderer.setSize(innerWidth,innerHeight); });

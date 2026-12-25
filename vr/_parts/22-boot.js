@@ -46,7 +46,7 @@ async function warmUp(){ const T=new Set(), P=renderer.properties;
   scene.traverse(o=>{ if(!o.isLight&&!o.visible){ o.visible=true; shut.push(o); } });
   const all=[]; scene.traverse(o=>{ if(o.frustumCulled){ all.push(o); o.frustumCulled=false; } }); const sh=renderer.shadowMap, again=sh.needsUpdate; sh.needsUpdate=false;
   renderer.setScissorTest(true); renderer.setScissor(0,0,2,2);
-  try{ renderer.render(scene,camera); }finally{ renderer.setScissorTest(false); sh.needsUpdate=again; for(const o of all) o.frustumCulled=true; for(const o of shut) o.visible=false; for(const o of out) o.visible=true; } }
+  try{ renderer.render(scene,camera); reflectOutdoors(true); }finally{ renderer.setScissorTest(false); sh.needsUpdate=again; for(const o of all) o.frustumCulled=true; for(const o of shut) o.visible=false; for(const o of out) o.visible=true; } }
 let ticks=0;
 renderer.setAnimationLoop(()=>{ const dt=Math.min(0.05,clock.getDelta()); step(dt); updateAimHint(); tickPeople(dt); tickNPC(dt); tickSips(); tickFPS(dt); reflectOutdoors(); GATE_LAMP_MATERIAL.emissiveIntensity=.08+(1-THREE.MathUtils.smoothstep(SKY_DAY,.2,.55))*1.7; drawView(); ticks++; });
 const frames=async(n,ms)=>{ const to=ticks+n, t=performance.now(); while(ticks<to&&performance.now()-t<ms) await new Promise(r=>setTimeout(r,8)); };

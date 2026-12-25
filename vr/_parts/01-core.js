@@ -5,7 +5,6 @@ libraryData.catch(()=>{});
 const musicList = fetch('/api/music').then(r=>r.ok?r.json():[]).catch(()=>[]);   // asked for now, used in 06: building the house need not wait for the answer
 // what is still on its way when the house is built (pictures, the two scanned statues): 22-boot waits a moment for it, so it does not drop in during the walk
 const LATE=[]; { const m=THREE.DefaultLoadingManager; let done; m.onStart=()=>{ if(!done) LATE.push(new Promise(r=>{ done=r; })); }; m.onLoad=()=>{ done?.(); done=null; }; }
-// ---- back-office data (vr/data.json, made by Jekyll from _data/vr.yml); empty when there is none
 // ---- 載入進度：做完一段就記一段 ----
 // The house is built in pieces (LOAD, in order, each with the milliseconds it takes on an ordinary computer). `await __step('x')`
 // says that x is finished; `await __part(.4)` that the piece now in hand is two fifths done. The bar on the loading screen
@@ -24,7 +23,7 @@ const LOAD=new Map(Object.entries({
   '18l-nanting':175, '18la-guoshui':380, '18m-music':45, '18n-kitchen-pro':10, '18n-cats':10, '18o-cooking':20, '18p-yard':25, '18q-chores':2,
   '18r-rain':10, '18z-township':2, '19-land':150, '19a-zhang-phone':10, '19y-batch':2, '20-blinds':365, '20a-solid':145, '20b-light-plan':15,
   '20c-occlude':2, '21-tmap-fly':2, 'fonts':100, 'writing':900, 'pictures':300, 'merge':2000, 'shaders':3000, 'upload':1800, 'first':900}));
-const __load=(()=>{ let mine={}; try{ mine=JSON.parse(localStorage.getItem('hk-load')||'{}')||{}; }catch{} const took={}, gone=new Set(); let t0=performance.now(), done=0, drawn=t0, now='';
+const __load=(()=>{ let mine={}; try{ mine=JSON.parse(localStorage.getItem('hk-load')||'{}')||{}; }catch{} const took={}, gone=new Set(); let t0=performance.now(), done=0, drawn=t0;
   const cost=k=>Math.max(1,+mine[k]>0?+mine[k]:LOAD.get(k)??60); let all=0; for(const k of LOAD.keys()) all+=cost(k);
   const tell=(f,k)=>{ const next=[...LOAD.keys()].find(q=>!gone.has(q)); try{ window.__loadStep&&window.__loadStep(Math.min(1,(done+(next?cost(next)*f:0))/all),k); }catch{} };
   const breathe=async must=>{ if(!must&&performance.now()-drawn<40) return;   // a hidden tab draws nothing: do not wait for it there
@@ -32,6 +31,7 @@ const __load=(()=>{ let mine={}; try{ mine=JSON.parse(localStorage.getItem('hk-l
   return {async step(k){ const t=performance.now(); took[k]=Math.round(t-t0); t0=t; if(!gone.has(k)){ gone.add(k); if(LOAD.has(k)) done+=cost(k); } tell(0,k); await breathe(); },
     async part(f){ tell(Math.max(0,Math.min(1,f)),''); await breathe(); }, took, end(){ try{ localStorage.setItem('hk-load',JSON.stringify(took)); }catch{} }}; })();
 const __step=__load.step, __part=__load.part; window.__loadTook=__load.took;
+// ---- back-office data (vr/data.json, made by Jekyll from _data/vr.yml); empty when there is none
 const VRD=await (async()=>{ try{ const c=new AbortController(), t=setTimeout(()=>c.abort(),2500); const r=await fetch('data.json',{signal:c.signal}); clearTimeout(t); if(!r.ok) return {}; const j=await r.json(); return j&&typeof j==='object'?j:{}; }catch{ return {}; } })();
 const VRT={}; for(const e of (Array.isArray(VRD.texts)?VRD.texts:[])) if(e&&e.key) VRT[e.key]=e;
 const vrParas=t=>String(t||'').trim().split(/\n\s*\n/).map(p=>'<p style="line-height:2">'+p.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])).replace(/\n/g,'<br>')+'</p>').join('');

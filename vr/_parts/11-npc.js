@@ -267,7 +267,9 @@ function npcTool(kind){ const g=new THREE.Group(), wd=new THREE.MeshStandardMate
   return g; }
 function npcLoad(pole,what0){ pole.userData.loads.forEach((L,li)=>{ const what=what0==='both'?(li?'water':'wood'):what0; L.clear(); if(what==='wood'){ for(let i=0;i<5;i++){ const l=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.55,7),new THREE.MeshStandardMaterial({map:T.wood,color:0x8a6a48})); l.position.set(((i%3)-1)*.09,-.42+Math.floor(i/3)*.08,0); L.add(l); } }
   if(what==='water'){ const b=new THREE.Mesh(new THREE.CylinderGeometry(.14,.12,.3,12),new THREE.MeshStandardMaterial({map:T.wood,color:0x7b5b3e})); b.position.y=-.45; L.add(b); }
-  if(what==='tea'){ for(const dz of [-.05,.12]){ const b=new THREE.Mesh(new THREE.BoxGeometry(.18,.22,.14),new THREE.MeshStandardMaterial({color:0xc9b48a})); b.position.set(0,-.4,dz); L.add(b); } } }); }
+  if(what==='tea'){ for(const dz of [-.05,.12]){ const b=new THREE.Mesh(new THREE.BoxGeometry(.18,.22,.14),new THREE.MeshStandardMaterial({color:0xc9b48a})); b.position.set(0,-.4,dz); L.add(b); } }
+  // the two cords it hangs by, from the pole down to its edges
+  const [ex,ey]=what==='wood'?[.12,-.42]:what==='tea'?[.085,-.3]:[.136,-.31], ln=Math.hypot(ex,.055-ey); for(const sx of [-1,1]){ const c=new THREE.Mesh(new THREE.CylinderGeometry(.005,.005,ln,5),new THREE.MeshStandardMaterial({color:0xa58a5c,roughness:.95})); c.position.set(sx*ex/2,(.055+ey)/2,0); c.rotation.z=sx*Math.atan2(ex,.055-ey); L.add(c); } }); }
 
 const NPCS=[
   // the household of 2026 (設定底本：學鳩齋人物誌_2026). The ids are the posts, kept from the household of 2000, so the plans,
@@ -306,7 +308,7 @@ for(const d of NPCS){ const g=npcFigure(d.look); scene.add(g); NPC_DYN.push(g);
   if(d.tool==='book'){ n.toolG=npcTool('book'); n.toolG.position.set(.02,-.25,-.08); n.toolG.rotation.x=-1.2; P.elbows[0].add(n.toolG); }
   if(d.tool==='tray'){ n.toolG=npcTool('tray'); P.U.add(n.toolG); n.toolG.position.set(0,1.02,-.36); n.toolG.visible=false; }
   if(d.tool==='can'){ n.toolG=npcTool('can'); n.toolG.position.set(0,-.3,-.04); P.elbows[1].add(n.toolG); n.shears=npcTool('shears'); n.shears.position.set(0,-.3,-.03); P.elbows[0].add(n.shears); }
-  if(d.tool==='pole'){ n.toolG=npcTool('pole'); n.toolG.position.set(.12,1.445,.0); n.toolG.rotation.y=Math.PI/2; P.U.add(n.toolG); n.toolG.visible=false;
+  if(d.tool==='pole'){ n.toolG=npcTool('pole'); n.toolG.position.set(.12,1.425,.0); n.toolG.rotation.y=Math.PI/2; P.U.add(n.toolG); n.toolG.visible=false;
     // an axe in the right hand, shown only while splitting wood
     const ax=new THREE.Group(), hw=new THREE.MeshStandardMaterial({map:T.wood,color:0x9a7a52}), ir=new THREE.MeshStandardMaterial({color:0x5a5a58,metalness:.6,roughness:.45});
     const hd=new THREE.Mesh(new THREE.CylinderGeometry(.018,.022,.72,7),hw); hd.rotation.x=Math.PI/2; hd.position.set(0,0,-.3); ax.add(hd);

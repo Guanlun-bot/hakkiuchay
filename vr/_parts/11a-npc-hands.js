@@ -183,11 +183,12 @@ function handsTool(n){ const g=n.toolG, k=n.toolKind; if(n.shears&&n.shears.visi
 function handsOf(n,o,w,go,talking,posed){ const now=performance.now(); if(n.lantern&&n.lantern.visible&&!n.lie){ handTo(n,0,{p:[.27,1.0,-.24],n:[-1,0,0],g:[.05,-.3,-1],sh:'grip',grip:true}); handHold(n,0,n.lantern,hv(0,.2,0),hq(.12,0,0)); }
   n._sticks=n._cup=n._ladle=n._west=false;
   if(!n.lie&&!n.look){ const say=now<(n.mouth||0);
+    if(n.polC&&!n.carry) n.polC=null;
     if(n.carry==='pail'&&window.__pailHand) window.__pailHand(n);   // 18p-yard.js
     else if(n.carry==='kam'&&window.__kamHand) window.__kamHand(n);
     else if(n.carry==='basin'||n.propK) handsBasin(n);
     else if((n.toolKind==='tray'&&n.toolG&&n.toolG.visible)||(n.tray&&n.tray.visible)) handsTray(n);
-    else if(n.id==='cai'&&n.carry&&n.toolG&&n.toolG.visible){ handTo(n,1,{p:[-.06,1.475,-.24],n:[-.15,-1,0],g:[-1,0,-.3],sh:'grip',grip:true,pole:[.8,-1,-.2]}); }
+    else if(n.id==='cai'&&n.carry&&n.toolG&&n.toolG.visible){ if(n.polC!==n.carry){ n.polC=n.carry; n.polT=now; } if(now-n.polT<1500) handTo(n,1,{p:[-.06,1.455,-.24],n:[-.15,-1,0],g:[-1,0,-.3],sh:'grip',grip:true,pole:[.8,-1,-.2]}); }   // a hand to the pole as it is taken up; after that it lies on the shoulder by itself and the arms swing
     else if(n.pushing&&now<n.wait+200) handTo(n,1,{p:[.12,1.14,-.45],n:[0,0,-1],g:[-.1,1,-.15],sh:'flat'});
     else if(talking&&!posed) talkHands(n,w,say,handsTool(n));
     else if(n.pose&&NHAND_POSE[n.pose]) { if(n.pose==='dsit'&&NHAND_ACT[n.act]&&n.act!=='idle'&&n.act!=='load') NHAND_ACT[n.act](n,w,o); else if((n.pose==='dsit'||n.pose==='bedsit')&&!n.scene&&!n.dp) idleHands(n,w,true); else NHAND_POSE[n.pose](n,w); }

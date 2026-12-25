@@ -30,8 +30,8 @@ const HABIT={
   rubarm:(n,i,t,w,o)=>{ o.hx=.2; foreAcross(n,1-i,1.05); const q=.5+.5*Math.sin(w*3.6); handTo(n,i,{p:[-.095-.09*q,1.075,-(frontOf(n)+.16-.025*q)],n:[0,-.6,.8],g:[-.95,.12,.15],sh:'cup',pole:[.6,-1,.1]}); },
   palms:(n,i,t,w,o)=>{ o.hx=.14; handsClasp(n,1.02,.017*Math.sin(w*6.4)); },
   knuckles:(n,i,t,w,o)=>{ o.hx=.16; const k=Math.max(0,Math.sin(w*2.6)), z=-(frontOf(n)+.1); handTo(n,1-i,{p:[.0,1.04,z],n:[0,-.2,1],g:[-.9,-.1,0],sh:'fist'}); handTo(n,i,{p:[-.035,1.045,z-.055+.012*k],n:[0,0,1],g:[-.8,.3,.1],sh:k>.4?'fist':'cup'}); },
-  // the hands wiped down the front, and one hand smoothing the cloth
-  wipe:(n,i,t,w,o)=>{ o.hx=.26; o.lean=.05; GEST.wipe({},()=>{},t,w,(j,q)=>handTo(n,j,q),null,n); },
+  // the hands wiped on the apron (or down the thighs), and one hand smoothing the cloth
+  wipe:(n,i,t,w,o)=>{ o.hx=.26; o.lean=.05; const ap=n.id==='chun'||n.id==='huo'; for(const j of [0,1]){ const q=Math.sin(w*7+j*2.6); handTo(n,j,ap?{p:[.09,.985+.045*q,-(frontOf(n)+.035)],n:[0,.05,1],g:[-.35,-1,-.05],sh:'flat',pole:[1,-.6,.5]}:{p:[.172,.83+.045*q,-.045],n:[-1,0,.15],g:[-.05,-1,-.1],sh:'flat',pole:[.9,-.4,.6]}); } },
   smooth:(n,i,t,w,o)=>{ const f=(t*2.6)%1, k=THREE.MathUtils.smoothstep(f,.1,.7), l=Math.sin(Math.max(0,f-.7)/.3*Math.PI); o.hx=.24; o.lean=.04; handTo(n,i,{p:[.085,1.03-.15*k,-(frontOf(n)+.022+.03*l)],n:[0,.05,1],g:[-.35,-.93,0],sh:'flat',pole:[1,-.5,.4]}); },
   // the back of the wrist over the forehead
   brow:(n,i,t,w,o)=>{ const k=THREE.MathUtils.smoothstep(t,.25,.7); o.hx=-.04; handTo(n,i,{head:true,p:[-.045+.075*k,.058,-.124],n:[0,.1,-1],g:[-.94,.3,.1],sh:'soft',pole:[1,-.35,-.1]}); },

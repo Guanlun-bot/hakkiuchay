@@ -53,7 +53,6 @@ let baseFov=fovFor(innerWidth/innerHeight), minFov=24, targetFov=baseFov, isRigh
 function toggleThirdPerson(){
   if(VIEW.mode==='plan') setView('walk');
   VIEW.thirdPerson=!VIEW.thirdPerson;
-  const b=$('#bThird'); if(b) b.textContent=VIEW.thirdPerson?'第一人稱視角 (V)':'第三人稱視角 (V)';
   toast(VIEW.thirdPerson?'切換為第三人稱背後視角（按 V 切回第一人稱）':'切換為第一人稱視角',2600);
 }
 // the plan view cuts the walls at 2.35 m. The camera's near plane is laid along the cut (MIRROR.slant, 12) for the time of the picture;
@@ -386,27 +385,12 @@ addEventListener('keydown',e=>{ if(e.target.tagName==='INPUT'||e.target.tagName=
 addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
 addEventListener('blur',()=>{ keys.clear(); isRightMouseDown=false; });
 const aim=document.getElementById('aim');
-/* ---- the four-corner HUD: the almanac folds open for the lights and weather;
-   晝／夜: by default the colours follow the time of day in Taipei; pressing the button sets day or night (sky, lamps and
-   the HUD) for this visit only */
+/* ---- 晝／夜: by default the colours follow the time of day in Taipei; the menu (17a) can set day or night (sky, lamps and
+   the HUD) for this visit only ---- */
 var SKY_FORCE=null;
-{ const ut=$('#utility'), dn=$('#bDayNight'), bl=$('#hud-bl');
-  const T=k=>(window.HK_LOOK&&window.HK_LOOK.labels[k])||({'hud.day':'晝','hud.night':'夜'})[k];
-  const apply=()=>{ const night=SKY_FORCE?SKY_FORCE==='night':SKY_DAY<.35; document.documentElement.dataset.hud=night?'night':'day'; dn.textContent=T(night?'hud.night':'hud.day'); dn.setAttribute('aria-pressed',SKY_FORCE?'true':'false'); };
-  dn.addEventListener('click',()=>{ const night=document.documentElement.dataset.hud==='night'; SKY_FORCE=night?'day':'night'; updateSky(); apply(); toast(T(SKY_FORCE==='night'?'hud.night':'hud.day')); });
+{ const apply=()=>{ document.documentElement.dataset.hud=(SKY_FORCE?SKY_FORCE==='night':SKY_DAY<.35)?'night':'day'; };
   window.__hudTheme=apply; setInterval(apply,5000); apply();
-  // the dashboard: Tab opens and closes it (Esc closes); a click in the scene closes it
-  // opening pops the card out from the menu button; closing plays it back in before the card is folded away
-  let shutT=0; const dash=on=>{ clearTimeout(shutT); if(on){ ut.classList.remove('shut'); ut.open=true; if(document.pointerLockElement===canvas) document.exitPointerLock(); }
-    else if(ut.open&&!ut.classList.contains('shut')){ ut.classList.add('shut'); shutT=setTimeout(()=>{ ut.open=false; ut.classList.remove('shut'); },170); } };
-  window.__dash=dash; ut.querySelector('summary').addEventListener('click',e=>{ e.preventDefault(); dash(!ut.open||ut.classList.contains('shut')); });
-  addEventListener('keydown',e=>{ if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT'||e.target.tagName==='TEXTAREA') return;
-    if(e.key==='Tab'){ e.preventDefault(); dash(!ut.open||ut.classList.contains('shut')); } else if(e.key==='Escape'&&ut.open) dash(false); });
-  $('#bar').addEventListener('click',e=>{ const b=e.target.closest('button'); if(b&&!['bSmoke','bEmote'].includes(b.id)) dash(false); });
-  canvas.addEventListener('pointerdown',()=>dash(false));
-  document.documentElement.style.setProperty('--blh','0px');
-  // the voice volume shows only once you have joined the voice
-  const mu=$('#voice-mute'); new MutationObserver(()=>bl.classList.toggle('voice',!mu.hidden)).observe(mu,{attributes:true,attributeFilter:['hidden']}); }
+  document.documentElement.style.setProperty('--blh','0px'); }
 
 const locked=()=>document.pointerLockElement===canvas;
 document.addEventListener('pointerlockchange',()=>{ drag=null; keys.clear(); aim.hidden=!locked(); });
@@ -417,9 +401,6 @@ document.addEventListener('mousemove',e=>{
   ME.pitch=Math.max(-1.25,Math.min(1.2,ME.pitch-e.movementY*.0025));
 });
 document.addEventListener('pointerlockerror',()=>toast('滑鼠鎖定不可用，可拖曳轉動視角'));
-for(const id of ['bName','voice-toggle','voice-mute']){
-  document.getElementById(id)?.addEventListener('focus',()=>{if(locked()) document.exitPointerLock();});
-}
 let drag=null;
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
 canvas.addEventListener('pointerdown',e=>{ canvas.focus();
@@ -442,7 +423,7 @@ const aimAction=document.getElementById('aim-action');
 const aimLabels={kissa:'使用',npc:'交談',seat:'入座',door:'操作門扇',shelf:'看書',case:'看書',post:'閱讀文章',irori:'使用囲炉裏',gongfu:'泡工夫茶',modern:'使用茶席',coffee:'點咖啡',record:'操作唱片機',vivlamp:'調整雨林燈管亮度'};
 let nextAimCheck=0;
 function updateAimHint(){
-  if(!locked()||VIEW.mode!=='walk'||utility.open||panel.classList.contains('open')||!document.getElementById('reader').classList.contains('hide')){
+  if(!locked()||VIEW.mode!=='walk'||panel.classList.contains('open')||!document.getElementById('reader').classList.contains('hide')){
     aimAction.hidden=true; if(locked()) window.__catHover?.(null); return;
   }
   const now=performance.now();
@@ -562,8 +543,8 @@ function walkToBook(i){ const w=bookWorld(i); if(!w) return; highlight(i); const
 
 /* ---------------- panels ---------------- */
 const panel=$('#panel');
-function openPanel(title,html){ if(document.pointerLockElement===canvas) document.exitPointerLock(); $('#ptitle').textContent=title; $('#pbody').innerHTML=html; panel.classList.add('open'); return $('#pbody'); }
-function closePanel(){ panel.classList.remove('open'); }
+function openPanel(title,html){ if(document.pointerLockElement===canvas) document.exitPointerLock(); $('#ptitle').textContent=title; $('#pbody').innerHTML=html; panel.classList.remove('sub'); panel.classList.add('open'); return $('#pbody'); }
+function closePanel(){ panel.classList.remove('open'); if(panel.contains(document.activeElement)) canvas.focus(); }   // the keys go back to walking
 $('#pclose').onclick=closePanel;
 function showText(t,html){ openPanel(t,html); }
 function bookLine(i){ const b=BOOKS[i]; return `<li data-b="${i}"><div class="bt">${esc(b[0])}</div><div class="ba">${esc([b[1],b[2],b[3]].filter(Boolean).join('・'))}</div></li>`; }
@@ -597,8 +578,7 @@ function showPosts(){ const body=openPanel('學鳩齋文章',CAB.map(c=>`<div cl
   body.onclick=e=>{ const li=e.target.closest('li[data-p]'); if(li) openReader(+li.dataset.p); }; }
 function showSeats(){ const rows=SEATS.map((s,i)=>{ if(s.off) return ''; const who=occupant(i); return `<li data-s="${i}"><div class="bt">${esc(seatLabel(i))}</div><div class="ba">${who?esc(who)+' 坐著':'空位'}</div></li>`; }).join('');
   const body=openPanel('找位子',`<p class="meta">坐下後可以開始 25 分鐘專注計時，在齋裡的人會看到彼此在專注還是休息。</p><ul class="list">${rows}</ul>`); body.querySelector('.list').onclick=e=>{ const li=e.target.closest('li[data-s]'); if(li){ sit(+li.dataset.s); } }; }
-$('#bBooks').onclick=showSearch; $('#bPosts').onclick=showPosts; $('#bSeat').onclick=showSeats;
-$('#bName').onclick=()=>{ if(window.__openGate){ window.__openGate(); return; } const body=openPanel('改名',`<input class="srch" maxlength="12" value="${esc(myName)}"><button class="btn pri">好</button>`); const inp=body.querySelector('input'); body.querySelector('button').onclick=()=>{ myName=(inp.value.trim()||'訪客').slice(0,12); LS.set('hk-name',myName); pushPresence(); renderPeople(); closePanel(); }; };
+function showName(){ if(window.__openGate){ window.__openGate(); return; } const body=openPanel('改名',`<input class="srch" maxlength="12" value="${esc(myName)}"><button class="btn pri">好</button>`); const inp=body.querySelector('input'); body.querySelector('button').onclick=()=>{ myName=(inp.value.trim()||'訪客').slice(0,12); LS.set('hk-name',myName); pushPresence(); renderPeople(); closePanel(); }; };
 
 /* ---------------- reader (markdown) ---------------- */
 function inline(s){ let h=esc(s);

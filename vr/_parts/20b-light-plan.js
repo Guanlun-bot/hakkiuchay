@@ -5,7 +5,7 @@
    from dusk   the lamps come up as the light goes, and go down again as it comes back in the morning
    lights-out  (DAY.sleep to DAY.wake, the same hours as the doors and the bamboo blinds; 書僮房 keeps the boys' own) every
                room goes dark, except the three halls (HALLS), which are kept low all night
-   by hand     a switch by each room's door, L in the room you are in, or 許總管's panel (18f): it holds until lights-out or
+   by hand     a switch by each room's door, L in the room you are in, or the menu (18f): it holds until lights-out or
                getting-up comes round, then the room goes back to these hours. HOUSE.lsw, shared with everyone.
    LGAIN: [lamps, daylight, the sky's own fill by day] for each room, measured so that all rooms look about equally bright (white walls need
    less, dark wood more). After building in a room, look at it at 12:00 and 21:00 and correct its line.
@@ -100,20 +100,20 @@ const LSWITCH=(()=>{ const E=Math.PI/2, W=-E; return [
   ['W2Ea',16.88,0.8,W],['W2Ec',22.32,0.8,E],['H-dfB',-10.09,0.14,Math.PI],['H-dfD',-9.76,-0.91,E],['H-kstore',30.28,0.26,0],['H-kids',30.18,0.14,Math.PI],
   ['S',3,4,Math.PI],['W1Ec',41.92,.8,E],['W1Wc',42,18.6,E]]; })();   // [room, x, z, turn]: on the wall beside the door, 1.25 m up
 { const plate=new THREE.MeshStandardMaterial({color:0xb08d57,metalness:.7,roughness:.35}), key=new THREE.MeshStandardMaterial({color:0xf4efe4,roughness:.4}), pg=new THREE.BoxGeometry(.075,.12,.008), kg=new THREE.BoxGeometry(.026,.05,.012);
-  for(const [id,x,z,r,y=1.25] of LSWITCH){ const g=new THREE.Group(); g.position.set(x,y,z); g.rotation.y=r; scene.add(g); const u={type:'roomsw',id,aim:()=>HT2('lt.sw.aim',planLit(id)?1:0)+(isBoss()?HT2('lt.sw.tip'):'')};
+  for(const [id,x,z,r,y=1.25] of LSWITCH){ const g=new THREE.Group(); g.position.set(x,y,z); g.rotation.y=r; scene.add(g); const u={type:'roomsw',id,aim:()=>HT2('lt.sw.aim',planLit(id)?1:0)+HT2('lt.sw.tip')};
     const a=new THREE.Mesh(pg,plate), b=new THREE.Mesh(kg,key), hit=new THREE.Mesh(new THREE.BoxGeometry(.16,.22,.03),new THREE.MeshBasicMaterial({visible:false})); a.position.z=.004; b.position.z=.012; hit.position.z=.01; for(const m of [a,b,hit]){ m.userData=u; g.add(m); pickables.push(m); }
     LPLAN[id].key=b; ZL_DYN.push(b); }
   ZL_ANIM.push(()=>{ for(const id in LPLAN){ const b=LPLAN[id].key; if(b) b.rotation.x=planLit(id)?-.16:.16; } }); }
 { const n={}; for(const p of PLACES){ const r=roomOf({x:p.x,z:p.z}); if(LPLAN[r]&&!n[r]) n[r]=plName(p.id); } for(const id in LPLAN) LPLAN[id].name=n[id]||''; }
 window.__roomSw=u=>planToggle(u.id);
-// the wheel over a wall switch: brighter, dimmer; with Shift, whiter, warmer (the master's, like the panel)
-canvas.addEventListener('wheel',e=>{ if(VIEW.mode!=='walk'||isRightMouseDown||!isBoss()) return; const h=locked()?pickAt(innerWidth/2,innerHeight/2):pickAt(e.clientX,e.clientY), u=h&&h.object.userData; if(!u||u.type!=='roomsw') return;
+// the wheel over a wall switch: brighter, dimmer; with Shift, whiter, warmer
+canvas.addEventListener('wheel',e=>{ if(VIEW.mode!=='walk'||isRightMouseDown) return; const h=locked()?pickAt(innerWidth/2,innerHeight/2):pickAt(e.clientX,e.clientY), u=h&&h.object.userData; if(!u||u.type!=='roomsw') return;
   e.preventDefault(); const up=(e.deltaY||e.deltaX)<0?1:-1, R=roomSet(u.id)||{}; if(e.shiftKey) roomTune(u.id,'k',(R.k||houseK())+up*100); else roomTune(u.id,'v',(R.v!=null?R.v:100)+up*5);
   const N=roomSet(u.id)||{}; toast(HT2('lt.sw.set').replace('{房}',roomName(u.id)).replace('{亮}',N.v!=null?N.v:100).replace('{溫}',N.k||houseK()),1600); },{passive:false});
 addEventListener('keydown',e=>{ if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)||!window.__entered||e.key.toLowerCase()!=='l') return;
   const id=planRoomAt(); if(!id){ toast(HT2('lt.swOut'),2500); return; } planToggle(id); });
 
-/* ---- in 許總管's panel: the house, the room you are in, then every room with its switch; a room's own page has the rest ---- */
+/* ---- in the menu: the house, the room you are in, then every room with its switch; a room's own page has the rest ---- */
 window.__litRooms=()=>Object.keys(LPLAN).filter(planLit).length;
 const tuneOf=id=>()=>{ const R=roomSet(id)||{}; return [R.v!=null?R.v:100,R.k||houseK()]; }, roomVal=id=>planHand(LPLAN[id])==null?'':HT2('lt.state');
 PANES.light=pane=>{ const all=Object.keys(LPLAN), done=()=>bRender(), hands=all.map(id=>planHand(LPLAN[id])), wing=HT2('lt.wing').split(/[,，]/), put=(el,v)=>{ el.value=v; el.dispatchEvent(new Event('input')); }, rng=el=>[+el.min,+el.max,+el.step||1];
@@ -127,7 +127,7 @@ PANES.light=pane=>{ const all=Object.keys(LPLAN), done=()=>bRender(), hands=all.
   G.forEach((ids,i)=>{ const w=grp(pane,wing[i]||''); for(const id of ids.sort((a,b)=>roomName(a).localeCompare(roomName(b),'zh-Hant'))) line(w,id); });
   nav(grp(pane),bName('ltdef'),'','ltdef'); };
 PNAME.room=id=>roomName(id);
-PANES.room=(pane,boss,id)=>{ const g=grp(pane), on=planLit(id), hand=planHand(LPLAN[id]); const d=row(g,HT2('lt.lamp'),''); d.append(swi(roomName(id),on,v=>{ planSet([id],v?1:0); bRender(); }));
+PANES.room=(pane,id)=>{ const g=grp(pane), on=planLit(id), hand=planHand(LPLAN[id]); const d=row(g,HT2('lt.lamp'),''); d.append(swi(roomName(id),on,v=>{ planSet([id],v?1:0); bRender(); }));
   const acts=blk(pane,'',[[HT2('lt.auto'),()=>{ planSet([id],null); bRender(); }],[HT2('lt.tuneBack'),()=>{ roomTune(id,null); bRender(); }]]), [a,b]=acts.querySelectorAll('button'); a.hidden=hand==null; b.hidden=!roomTuned(id);
   tunePair(g,LT_V,LT_K,tuneOf(id),(k,v)=>{ roomTune(id,k,v); b.hidden=!roomTuned(id); });
   nav(grp(pane),HT2('lt.fine'),'','lamps',id); };

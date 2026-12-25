@@ -1,6 +1,6 @@
 // {% raw %}
 /* ================= 燈光面板：每間房的亮度、色溫，每盞燈的亮度與位置，嵌燈的方向 =================
-   A tab in 許總管's panel, for the master only. Per room, beside its switch (20b): brightness (0–200 %) and colour temperature
+   A page of the menu (17a), open to everyone. Per room, beside its switch (20b): brightness (0–200 %) and colour temperature
    (untouched, it follows the house's own); the wheel over a wall switch sets the same two. Per light in a room, folded below: its brightness and where it sits (north–south, east–west, up–down,
    up to 2 m each way), so the light can come from another side. Spot lights (the dining room's pendant, the 知了間) also turn.
    The lights are the scene's own; the settings are applied where the live light pool takes them (20-blinds.js, __lightAdj),
@@ -46,7 +46,7 @@ const LT_MARK=new THREE.Mesh(new THREE.SphereGeometry(.09,14,10),new THREE.MeshB
 ZL_ANIM.push(()=>{ if(!LT_MARK.visible) return; if(!bIsOpen()||bAt()[0]!=='lamps') LT_MARK.visible=false; else LT_MARK.material.opacity=.55+.35*Math.sin(performance.now()/220); });
 let ltSel=null, ltSendT=0;
 function ltChanged(){ LSET.ver++; try{ LS.set('hk-lset',JSON.stringify(lsetPlain())); }catch{}
-  clearTimeout(ltSendT); ltSendT=setTimeout(()=>{ if(isBoss()) hAct({lset:lsetPlain()}); },350); }
+  clearTimeout(ltSendT); ltSendT=setTimeout(()=>{ hAct({lset:lsetPlain()}); },350); }
 const slider=(lab,id,min,max,step,val,unit)=>`<p class="lt-row"><span>${esc(lab)}</span><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${val}"><input type="number" id="${id}n" min="${min}" max="${max}" step="${step}" value="${val}"><span>${esc(unit)}</span></p>`;
 function ltWire(d,id,get,set){ const r=d.querySelector('#'+id), n=d.querySelector('#'+id+'n'); const go=v=>{ v=Math.max(+r.min,Math.min(+r.max,+v)); if(!isFinite(v)) return; r.value=v; n.value=v; set(v); ltChanged(); };
   r.oninput=()=>go(r.value); n.onchange=()=>go(n.value); }
@@ -62,7 +62,7 @@ function tunePair(pane,vr,kr,get,set){ const one=(k,r,lab)=>`<label>${esc(lab)}<
 { const st=document.createElement('style'); st.textContent='.lt-row{display:flex;align-items:center;gap:.5em;margin:.3em 0}.lt-row>span:first-child{width:4.5em;flex:none}.lt-row input[type=range]{flex:1;min-width:0}.lt-row input[type=number]{width:4.2em}.lt-t{padding:6px 0;border-bottom:1px solid var(--rule)}.lt-t:last-child{border-bottom:0}.lt-t label{display:flex;align-items:center;gap:14px;padding:6px 0;font-size:15.5px}.lt-t input{flex:1;min-width:0;accent-color:var(--seal)}.lt-t output{width:3.4em;text-align:right;font-size:14px;color:var(--ink-soft)}'; document.head.append(st); }
 // one room's lamps, one by one (from its page, 20b)
 PNAME.lamps=()=>HT2('lt.fine');
-PANES.lamps=(pane,boss,rid)=>{ const R0=lightRooms().find(r=>r.id===rid), R=LSET.r[rid]||{}, ls=R0?R0.ls:[], lamps=ls.slice().sort((a,b)=>b.userData.wp.y-a.userData.wp.y||a.userData.wp.x-b.userData.wp.x), room=()=>LSET.r[rid]||(LSET.r[rid]={});
+PANES.lamps=(pane,rid)=>{ const R0=lightRooms().find(r=>r.id===rid), R=LSET.r[rid]||{}, ls=R0?R0.ls:[], lamps=ls.slice().sort((a,b)=>b.userData.wp.y-a.userData.wp.y||a.userData.wp.x-b.userData.wp.x), room=()=>LSET.r[rid]||(LSET.r[rid]={});
   para(pane,`<p class="meta">${esc(HT2('lt.note'))}</p>`); const g=grp(pane);
   lamps.forEach((l,i)=>{ const w=l.userData.wp0||l.userData.wp, key=lsetKey(w), L=(R.L&&R.L[key])||{}, open=ltSel===key;
     nav(g,(l.userData.lbl||HT2('lt.lamp'))+' '+(i+1),HT2('lt.at').replace('{高}',w.y.toFixed(1)),()=>{ ltSel=open?null:key; bRender(); });

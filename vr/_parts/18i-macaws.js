@@ -30,7 +30,7 @@ const MACAW=(()=>{
   const downM=featherM.clone(); downM.map=soft; downM.roughness=.7; downM.onBeforeCompile=featherM.onBeforeCompile; downM.customProgramCacheKey=featherM.customProgramCacheKey;
   function flock(geo,list){ const g=geo.clone(), n=list.length, T=new Float32Array(n*3), Un=new Float32Array(n*3), P=new Float32Array(n*4), c=new THREE.Color(), m=new THREE.InstancedMesh(g,geo===DOWN?downM:featherM,n);
     list.forEach((f,i)=>{ c.set(f.top).multiplyScalar(f.sh||1); T.set([c.r,c.g,c.b],i*3); c.set(f.und||f.top).multiplyScalar(f.sh||1); Un.set([c.r,c.g,c.b],i*3); if(f.tip){ c.set(f.tip); P.set([c.r,c.g,c.b,f.tipK??1],i*4); } if(f.m) m.setMatrixAt(i,f.m); });
-    g.setAttribute('iTop',new THREE.InstancedBufferAttribute(T,3)); g.setAttribute('iUnd',new THREE.InstancedBufferAttribute(Un,3)); g.setAttribute('iTip',new THREE.InstancedBufferAttribute(P,4)); m.frustumCulled=false; m.raycast=()=>{}; return m; }
+    g.setAttribute('iTop',new THREE.InstancedBufferAttribute(T,3)); g.setAttribute('iUnd',new THREE.InstancedBufferAttribute(Un,3)); g.setAttribute('iTip',new THREE.InstancedBufferAttribute(P,4)); m.boundingSphere=new THREE.Sphere(new THREE.Vector3(),1); m.raycast=()=>{}; return m; }   // 羽毛會動，範圍直接給一個翅膀全張也裝得下的球，看不到的鳥才不會照畫
 
   // --- 沿一條曲線長出來的身體：pts=[x,y,z,半寬,半高]
   function loft(pts,ns,na){ const cr=(p,t)=>{ const n=p.length-1, f=clamp(t,0,1)*n, i=Math.min(n-1,Math.floor(f)), q=f-i, g=j=>p[clamp(j,0,n)]; return p[0].map((_,k)=>{ const a=g(i-1)[k], b=g(i)[k], c=g(i+1)[k], d=g(i+2)[k]; return .5*(2*b+(c-a)*q+(2*a-5*b+4*c-d)*q*q+(3*b-a-3*c+d)*q*q*q); }); };

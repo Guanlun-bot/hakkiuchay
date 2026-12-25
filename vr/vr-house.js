@@ -123,6 +123,10 @@ await __step('18p-yard');
 await __step('18q-chores');
 {% include_relative _parts/18r-rain.js %}
 await __step('18r-rain');
+{% include_relative _parts/18s-coop.js %}
+await __step('18s-coop');
+{% include_relative _parts/18t-fowl.js %}
+await __step('18t-fowl');
 {% include_relative _parts/18z-township.js %}
 await __step('18z-township');
 {% include_relative _parts/19-land.js %}

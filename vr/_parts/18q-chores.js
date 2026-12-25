@@ -184,5 +184,5 @@ const CHORES=(()=>{
       if(t.koi&&n.act==='feed'&&Math.hypot(n.x-POOLAT[0].x,n.z-POOLAT[0].z)<1.2&&!(n.koiAt>performance.now())){ n.koiAt=performance.now()+7000; window.__koiFeed?.(16.6,12.2); } }
     window.__MACAWS?.feed?.(par);
     WC.slides?.forEach((S,i)=>{ if(wc[i]&&S.open<.99){ S.was=S.open; S.open=1; } else if(!wc[i]&&S.was!=null){ S.open=S.was; S.was=null; } }); });   // slides the toilet's door right open to go through
-  return {floor,side,cells,J,FEEDER,kit,POOLAT}; })();
+  return {floor,side,cells,J,FEEDER,kit,POOLAT,Q,T,MAKE,PROP,WET,ACT,at,haul,propFor}; })();
 // {% endraw %}

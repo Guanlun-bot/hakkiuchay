@@ -217,7 +217,7 @@ const TASKS={
   下午茶:{tea:true}, 洗澡:{bath:true},
   唸經:{spots:[P(-11.0,9.8)],act:'bai',dur:60000,face:P(-13.8,9.8)},
   揀茶:{spots:[P(8.2,-3.15)],act:'prep',dur:60000,face:P(8.2,-3.8),hold:'sieve'},
-  教寫字:{dine:true}, 學寫字:{dine:true,at:10},
+  教寫字:{dine:true}, 學寫字:{dine:true,at:3},
   插花:{spots:[()=>NP.garden,P(-4.71,20.52)],act:'prune',dur:20000},
   餵魚:{spots:[P(-4.71,20.52)],act:'prep',dur:30000},
   石階:{by:{shui:P(15.35,11.74),cai:P(16.45,11.74)},act:'idle',still:true,dur:60000,face:P(16.4,13.5)},
@@ -235,7 +235,7 @@ window.__oplan=(n,m)=>{ const L=OPLAN[n.id]; if(!L) return false; const e=L.find
   if(e&&!(TASKS[k]&&TASKS[k].base)){ if(mealState().phase==='eat') return false; if(n.seated&&typeof mealStand==='function') mealStand(n); if(window.__cutIn&&window.__cutIn(n,k)) return true; return runTask(n,k,m); }
   if(e&&window.__cutIn&&mealState().phase!=='eat'&&window.__cutIn(n,k)) return true;   // a base job: they do as they always do (npcPlan)
   if(n.task&&TASKS[n.task]&&!n.errand){ leaveSpot(n); n.task=null; } return false; };
-const DINE_SEAT2={fu:6,lai:7,he:22,li:17};
+const DINE_SEAT2={he:5,li:6,lai:9,fu:10};
 function seatAt(n,si,pose,until,then){ n.sSi=si; const s=SEATS[si]; npcGo(n,s.ap,m=>{ npcPlace(m,{x:s.x,z:s.z},s.yaw); m.pose=pose; m.act='staff'; m.busyUntil=until; if(then) then(m); }); }
 // at a task where they stand quietly (TASKS › still): nobody stops off with them, and people passing get a turn of the head, not of the feet
 const standsStill=n=>!!(n.task&&TASKS[n.task]&&TASKS[n.task].still&&n.act!=='walk');

@@ -198,8 +198,8 @@ setInterval(()=>{ const G=HOUSE.gmeal, now=Date.now(); if(!window.__entered) ret
     job('he',[{to:()=>NP.sink,face:P(47,-.05),act:'wash',dur:left}]);
     job('chun',[{to:KST.table.at,face:KST.table.face,act:'prep',dur:left}]); }
   if(GM.st<2&&now>=T.lay-20000&&now<T.end){ GM.st=2;
-    job('chun',[{to:P(43.2,-1.2),act:'load',dur:2500,prop:'tray'},{to:P(40.2,-2.5),face:()=>({x:DINE.x,z:DINE.z}),act:'unload',drop:true,dur:4000,on:m=>{ if(near(m,14)) npcSay('chun',npcLine('gm.call',{人:G.n})); toast(NT('gm.toast'),6000); }}]);
-    job('he',[{to:P(43.2,-.6),act:'load',dur:3000,prop:'tray'},{to:NP.tableDrop2,face:()=>DINE.tables[1],act:'unload',drop:true,dur:4000}]); }
+    job('chun',[{to:P(43.2,-1.2),act:'load',dur:2500,prop:'tray'},{to:NP.tableDrop,face:()=>({x:DINE.x,z:DINE.z}),act:'unload',drop:true,dur:4000,on:m=>{ if(near(m,14)) npcSay('chun',npcLine('gm.call',{人:G.n})); toast(NT('gm.toast'),6000); }}]);
+    job('he',[{to:P(43.2,-.6),act:'load',dur:3000,prop:'tray'},{to:P(39.2,-.45),face:()=>({x:DINE.x,z:DINE.z}),act:'unload',drop:true,dur:4000}]); }
   if(GM.st<3&&now>=T.lay){ GM.st=3; } },1500);
 FOOD_EXTRA.push((pane,boss)=>{ const G=HOUSE.gmeal, d=document.createElement('div');
   if(G){ d.innerHTML=`<h4>${esc(NT('gm.title'))}</h4><p>${esc(String(NT('gm.set')).replace('{人}',G.n).replace('{時}',hhmm(((taipeiNow().min+(G.at-Date.now())/60000)%1440+1440)%1440)).replace('{誰}',G.by||''))}</p><p class="meta">${esc(String(NT('gm.menu')).split(/\n+/).join('、'))}</p><div class="bl"><button type="button" id="bgmx">${esc(NT('gm.cancel'))}</button></div>`;

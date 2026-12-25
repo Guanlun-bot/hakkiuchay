@@ -86,6 +86,14 @@ ZL_ANIM.push(()=>{ for(const id in NPC){ const n=NPC[id]; if(!n.propRoot) contin
 
 /* ---- every half second: send people to the table when the meal starts, set the table, the lamp, steam and smoke ---- */
 const MEALRUN={t:1,id:'',called:'',bowl:'',chatAt:0,chatI:0};
+// the small table: brought out when cooking starts if the 南管 society is here, or there are more of us than the big one holds
+// (the household, 吳醫師, everyone who is in the house now); put away after the meal, when nobody sits at it any more
+function smallTable(S){ const t=DINE.tables[1], used=()=>DINE.seats.some(s=>s.t===t&&(ME.seat===s.si||occupied(s.si))), mus=window.__music&&window.__music.state();
+  const want=used()||!!S.phase&&((S.k!=='n'&&!!mus&&mus.k==='nan'&&mus.ph!=='leave')||NPCS.filter(d=>!d.ext).length+(NPC.wu.away?0:1)+1+others.size>DINE.tables[0].n);
+  if(want&&!DINE.out){ if(ME.seat<0&&Math.hypot(ME.x-t.x,ME.z-t.z)<t.R+.45){ if(S.phase!=='eat') return; ME.path=[]; ME.x=DINE.x; ME.z=-.2; }   // not on top of whoever stands there
+    DINE.out=true; }
+  else if(!want&&DINE.out&&S.phase!=='serve'&&S.phase!=='eat') DINE.out=false;
+  DINE.extra.visible=DINE.out; }
 function mealTick(dt){ if(!window.__entered) return; const now=performance.now(), w=now/1000;
   // steam and smoke move every frame
   const M=MEALRUN.M; const cooking=M&&M.phase==='cook', noodle=(cooking&&(M.k==='l'||M.k==='n'))||KNOOD.on||NPC.huo.act==='noodle', fire=(cooking&&(M.k==='b'||M.k==='d'))||NS.cake.st===1||NS.cake.st===2;
@@ -110,7 +118,7 @@ function mealTick(dt){ if(!window.__entered) return; const now=performance.now()
   const S=mealState(); MEALRUN.M=S;
   // the table: dishes come in during the last ten minutes, stay through the meal; then the cover and the teapot
   const GMon=!!(window.__guestMealOn&&window.__guestMealOn()&&!S.phase), showK=GMon?'d':(S.phase==='serve'||S.phase==='eat')?S.k:null, laid=!!showK&&(GMon||S.phase==='eat'||S.r>-9.8);
-  DINE.sets.x.visible=!laid; if(TABLEFUL.places) TABLEFUL.places.visible=laid;
+  smallTable(S); DINE.sets.x.forEach((m,i)=>{ m.visible=!laid&&(!i||DINE.out); }); if(TABLEFUL.places) TABLEFUL.places.forEach((m,i)=>{ m.visible=laid&&(!i||DINE.out); });
   // the lamp: on for meals and after dark
   const on=!!showK||SKY_DAY<.35; for(const s of DINE.shades) s.material.emissiveIntensity=on?.55:0; for(const b of DINE.bulbs) b.material.emissiveIntensity=on?1.4:0; for(const l of DINE.lamps) l.intensity=on?1.6:0;
   if(KITCHEN_STRIP) KITCHEN_STRIP.emissiveIntensity=(S.phase||SKY_DAY<.35)?1.1:0;

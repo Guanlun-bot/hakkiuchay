@@ -3,7 +3,7 @@
    吳玉蘭 has her practice on 斗安街 and comes every other day (back office doc.times: a = from-to, b = every how many days):
    in at the gate, to the medicine chest in the 南廳 to make up everyone's packets, for the last quarter of an hour to the
    灶腳 with the herbs for the soups. If a meal falls within her hours (doc.times) she brings the herbs twenty minutes before it
-   and stays to eat, at the inner table beside 小穎; if a visitor has that place, she has her soup in the kitchen. Then out again. All of it follows the clock, so every visitor sees the same.
+   and stays to eat, at the table beside 小穎; if a visitor has that place, she has her soup in the kitchen. Then out again. All of it follows the clock, so every visitor sees the same.
    Words: wu.*, herb.w<week of the menu>.<day of the week>, s.wu.*, p.wu_*. To see her at once: &doctor=1 in the address;
    at the table: &doctor=1&meal=17:59. */
 { const n=NPC.wu;
@@ -11,7 +11,7 @@
   // built later than this file, so it is read when she gets there); without it, the same places by number
   const DOC={chest:P(7.17,5.65), desk:P(7.37,5.65), scale:P(7.12,6.23), paper:P(7.53,6.3), gate:P(50.9,11.7), kitchen:P(43.55,-.5), table:P((KIT.x0+KIT.x1)/2-.05,-.5), road:P(67,3.8), out:P(108,3.8)};
   const [A,Z]=(()=>{ const m=/(\d{1,2})[:：](\d{2})\s*[-–~～至]\s*(\d{1,2})[:：](\d{2})/.exec(NT('doc.times',0)||''); return m?[+m[1]*60+ +m[2],+m[3]*60+ +m[4]]:[1020,1105]; })();
-  const DINNER=MEALS.find(M=>M.at>=A+25&&M.at<Z)||null, PLACE=DINE.seats[10].si;   // the inner table, beside 小穎
+  const DINNER=MEALS.find(M=>M.at>=A+25&&M.at<Z)||null, PLACE=DINE.seats[3].si;   // beside 小穎
   const EVERY=Math.max(1,parseInt(NT('doc.times',1),10)||2), HAND=Math.max(A+5,DINNER?DINNER.at-20:Z-15), TEST=/[?&]doctor=1/.test(location.search); let test0=0;
   const dayNo=d=>Math.floor(Date.parse(d+'T00:00:00Z')/864e5), comes=k=>TEST||k%EVERY===0;
   const clock=()=>{ const T=taipeiNow(), k=dayNo(T.day); if(!TEST||MEAL_SHIFT) return {m:T.min,k}; if(!test0) test0=Date.now(); return {m:A+(Date.now()-test0)/60000,k}; };

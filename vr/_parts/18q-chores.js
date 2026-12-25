@@ -29,8 +29,8 @@ const CHORES=(()=>{
   const side=(id,n=5,h=.95)=>once('s'+id+n+h,()=>{ const was=NPC_WALK, L=[]; NPC_WALK=true; for(const p of cells(id)) for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]) if(!walkable(p.x+a*.24,p.z+b*.24)&&!walkable(p.x+a*.5+b*.2,p.z+b*.5+a*.2)&&!walkable(p.x+a*.5-b*.2,p.z+b*.5-a*.2)){ L.push({x:p.x,z:p.z,f:{x:p.x+a*2,z:p.z+b*2},h}); break; } NPC_WALK=was; return spread(L,n); });
   // the 廁所 (12-kitchen-dining.js): the women's floor and two pans, the men's floor, urinal and pan, the stone bowl at the end
   const WCAT=()=>[Q(38,21.4,37,21.6),Q(37.1,22.5,37.1,24),Q(38,22.5,38,24),Q(40.8,21.4,41.6,21.6),Q(41.1,22.5,41.1,24),Q(40.3,22.5,40.3,24,.75,'wipe'),Q(39.2,22.4,39.2,23.6,.9,'wipe')];
-  // round each dining table, in the gaps between the benches
-  const DINEAT=once('dineat',()=>{ const was=NPC_WALK, L=[]; NPC_WALK=true; for(const t of DINE.tables) for(const a of [.25,.75,1.25,1.75]) for(let d=.8;d<2;d+=.05){ const x=t.x+Math.cos(a*Math.PI)*d, z=t.z+Math.sin(a*Math.PI)*d; if(walkable(x,z)){ L.push(Q(x,z,t.x,t.z,.8)); break; } } NPC_WALK=was; return L; });
+  // round the big dining table, in the gaps between the stools (the small one is put away after the meal)
+  const DINEAT=once('dineat',()=>{ const was=NPC_WALK, L=[]; NPC_WALK=true; const t=DINE.tables[0]; for(const a of [.25,.75,1.25,1.75]) for(let d=.8;d<2;d+=.05){ const x=t.x+Math.cos(a*Math.PI)*d, z=t.z+Math.sin(a*Math.PI)*d; if(walkable(x,z)){ L.push(Q(x,z,t.x,t.z,.8)); break; } } NPC_WALK=was; return L; });
   // the closest place to stand by something: by = [x, z of the thing, how high it is]
   const by=(...L)=>once('by'+L.join(),()=>{ const was=NPC_WALK, out=[]; NPC_WALK=true; for(const [x,z,h] of L){ let b=null; for(let d=.4;d<2&&!b;d+=.08) for(let a=0;a<16;a++){ const px=x+Math.cos(a*Math.PI/8)*d, pz=z+Math.sin(a*Math.PI/8)*d; if(walkable(px,pz)&&walkable(px+(px-x)/d*.15,pz+(pz-z)/d*.15)){ b=Q(px,pz,x,z,h); break; } } if(b) out.push(b); } NPC_WALK=was; return out; });
   const both=(...F)=>()=>F.flatMap(f=>typeof f==='function'?f():f);

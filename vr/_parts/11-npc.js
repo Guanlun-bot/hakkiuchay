@@ -473,7 +473,7 @@ function npcPlan(n){
   if(n.id==='shui'){ const R=NP.gardenRound, s=R[(n.round=(n.round||0)+1)%R.length]; npcGo(n,s.p,m=>{ npcFace(m,s.f); m.act=s.act; m.tend=s.k||null; m.busyUntil=Date.now()+(s.dur||14000); }); return; }   // a round of the courtyard: 含笑, the pool, the potted trees, the areca
   if(n.id==='yu'){ const spots=NP.gateSweep; n.si=((n.si||0)+1)%(spots.length+1);
     const wet=raining(); if(wet) n.si=n.si%2?spots.length:0;   // in the rain: no sweeping, under the umbrella on the stool, up now and then for a look out of the gate
-    if(n.si===spots.length) return npcGo(n,{x:NP.stool.x-.1,z:NP.stool.z-.45},m=>{ npcFace(m,{x:47,z:m.z}); m.act='sit'; m.busyUntil=Date.now()+(wet?45000:12000); });
+    if(n.si===spots.length) return npcGo(n,{x:NP.stool.x-.1,z:NP.stool.z-.45},m=>{ npcPlace(m,NP.stool); npcFace(m,{x:47,z:m.z}); m.act='sit'; m.busyUntil=Date.now()+(wet?45000:12000); });
     if(wet) return npcGo(n,spots[0],m=>{ npcFace(m,{x:56,z:9.8}); m.act='idle'; m.busyUntil=Date.now()+9000; });
     npcGo(n,spots[n.si],m=>{ m.act='sweep'; m.busyUntil=Date.now()+9000; }); return; }
   if(n.id==='xu'){ if(n.lead) return; const si=typeof ZHANG!=='undefined'?ZHANG.si:-1;

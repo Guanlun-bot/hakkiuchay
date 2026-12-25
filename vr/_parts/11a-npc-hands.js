@@ -74,7 +74,7 @@ function handsTick(n,P,dt){ const H=nHands(n), d=Math.hypot(ME.x-n.x,ME.z-n.z), 
       const w=h.w*h.w*(3-2*h.w); A.quaternion.slerp(_hQ,w); E.rotation.x+=(bend-E.rotation.x)*w; _hQ2.copy(_hQ).multiply(_hR.setFromAxisAngle(_hUX,bend)).invert().multiply(h.q); M.quaternion.copy(_hQ3).slerp(_hQ2,w); }
     else M.quaternion.copy(_hQ3);
     // the fingers
-    const T=HSH[a?a.sh||'rest':h.sh]||HSH.rest, k=1-Math.exp(-dt*(a&&a.quick?22:9)); let ch=0; for(let j=0;j<12;j++){ U.v[j]+=(T[j]-U.v[j])*k; ch=Math.max(ch,Math.abs(U.v[j]-U.d[j])); }
+    const T=HSH[a?a.sh||'rest':h.sh]||HSH.rest, kr=a&&a.quick?22:9, live=d<5&&(!a||a.sh==='soft'||a.sh==='rest'||a.sh==='open'||a.sh==='lap'||a.sh==='cup'||!a.sh), tw=performance.now()/1000+(n.ioff||0)+i*7; let ch=0; for(let j=0;j<12;j++){ const f=j>>1, k=1-Math.exp(-dt*kr*(j<8?1.25-.17*f:1)); U.v[j]+=(T[j]+(live&&j<8?.065*Math.sin(tw*(.83+.11*f)+f*1.1):0)-U.v[j])*k; ch=Math.max(ch,Math.abs(U.v[j]-U.d[j])); }
     if(ch>(d<5?.012:.06)&&d<13){ handShape(M.geometry,U.s,U.v); for(let j=0;j<12;j++) U.d[j]=U.v[j]; }
     if(!a){ h.sh='rest'; h.tw=0; h.fl=0; } }
   // what is held keeps the way it lies
@@ -83,15 +83,15 @@ function handsTick(n,P,dt){ const H=nHands(n), d=Math.hypot(ME.x-n.x,ME.z-n.z), 
 function palmPos(n,v,i=1){ const M=n.g.userData.parts.hands[i]; M.updateWorldMatrix(true,false); return v.set((i?-1:1)*.034,-.08,0).applyMatrix4(M.matrixWorld); }
 // a place on somebody's body, in the world: shoulder, collar, ear (side: + their right)
 function bodyAt(n,k,side,v){ const P=n.g.userData.parts, sx=Math.abs(P.arms[1].position.x); P.U.updateWorldMatrix(true,false); if(k==='ear'||k==='top'||k==='brow'){ P.head.updateWorldMatrix(true,false); return v.set(k==='ear'?side*.105:0,k==='top'?.125:k==='brow'?.05:-.01,k==='brow'?-.115:-.01).applyMatrix4(P.head.matrixWorld); }
-  return (k==='shoulder'?v.set(side*(sx-.02),1.425,0):v.set(side*.055,1.385,-(sx-.03)*P.depth)).applyMatrix4(P.U.matrixWorld); }
+  return (k==='shoulder'?v.set(side*(sx-.02),1.425,0):v.set(side*.055,1.375,-P.front*.72)).applyMatrix4(P.U.matrixWorld); }
 // ================= the hands of the poses. rb: how far the front of the body is from its middle
 const hq=(x,y,z)=>new THREE.Quaternion().setFromEuler(new THREE.Euler(x,y,z,'YXZ')), hv=(x,y,z)=>new THREE.Vector3(x,y,z), HQ0=hq(0,0,0);
-const frontOf=n=>(Math.abs(n.g.userData.parts.arms[1].position.x)-.015)*n.g.userData.parts.depth;
+const frontOf=n=>n.g.userData.parts.front;
 // both hands folded in front, the right over the left
 function handsClasp(n,y=.965,rub=0){ const z=-(frontOf(n)+.045); handTo(n,0,{p:[-.02+rub,y,z],n:[0,.15,1],g:[-.85,-.5,0],sh:'soft',pole:[.6,-1,.35]}); handTo(n,1,{p:[-.012-rub,y+.012,z-.034],n:[0,.1,1],g:[-.85,-.52,0],sh:'soft',pole:[.6,-1,.35]}); }
 function handsBehind(n){ const z=frontOf(n)+.035; handTo(n,1,{p:[-.03,.93,z],n:[0,0,1],g:[-.8,-.6,0],sh:'soft',pole:[.7,-.4,.8]}); handTo(n,0,{p:[-.02,.945,z+.034],n:[0,0,-1],g:[-.75,-.65,0],sh:'cup',pole:[.7,-.4,.8]}); }
 function handsLap(n,k=0){ const o=x=>({p:[x,.978,-.25],n:[0,-1,-.05],g:[-.22,-.05,-1],sh:'lap',pole:[.8,-1,.3]}); if(k){ handTo(n,0,{p:[.0,.985,-.2],n:[0,1,.1],g:[-.85,0,-.5],sh:'soft'}); handTo(n,1,{p:[-.02,1.02,-.205],n:[0,-1,-.1],g:[-.85,0,-.5],sh:'soft'}); } else { handTo(n,0,o(.095)); handTo(n,1,o(.095)); } }
-function handsFold(n){ const z=frontOf(n); handTo(n,0,{p:[-.135,1.115,-(z+.035)],n:[0,0,1],g:[-1,.12,.25],sh:'soft',pole:[.5,-1,0]}); handTo(n,1,{p:[-.12,1.165,-(z+.085)],n:[0,-.15,1],g:[-1,.16,.2],sh:'soft',pole:[.6,-1,-.1]}); }
+function handsFold(n){ const z=frontOf(n)+n.g.userData.parts.bust*.7; handTo(n,0,{p:[-.135,1.115,-(z+.035)],n:[0,0,1],g:[-1,.12,.25],sh:'soft',pole:[.5,-1,0]}); handTo(n,1,{p:[-.12,1.165,-(z+.085)],n:[0,-.15,1],g:[-1,.16,.2],sh:'soft',pole:[.6,-1,-.1]}); }
 function handHip(n,i){ handTo(n,i,{p:[.185,.935,-.045],n:[-1,0,.1],g:[-.1,-.35,-1],sh:'lap',pole:[1,-.1,.55]}); }
 function handChin(n,i){ handTo(n,i,{head:true,p:[.012,-.118,-.105],n:[-.35,.35,1],g:[-.55,.8,.1],sh:'point',pole:[.25,-1,-.1]}); handTo(n,1-i,{p:[-.1,1.075,-(frontOf(n)+.05)],n:[0,.5,1],g:[-1,.05,.1],sh:'soft',pole:[.6,-1,.1]}); }
 // ---- somebody talking: a hand comes up, says its piece, holds, and goes down again; everybody has their own habits.
@@ -100,20 +100,25 @@ const TALK={
   offer:(n,i,u)=>handTo(n,i,{p:[.19+.05*u,1.08+.05*u,-.3-.09*u],n:[-.25,.95,-.1],g:[.12,.12,-1],sh:'open'}),
   wide:(n,i,u)=>handTo(n,i,{p:[.18+.1*u,1.07+.06*u,-.31-.03*u],n:[-.4,.88,-.1],g:[.25,.15,-1],sh:'open'}),
   beat:(n,i,u,w)=>handTo(n,i,{p:[.12,1.14+.035*Math.sin(w*5.2)*u,-.33],n:[-.8,-.55,-.1],g:[-.15,.25,-1],sh:'ok'}),
-  chest:(n,i)=>handTo(n,i,{p:[-.035,1.235,-(frontOf(n)+.022)],n:[0,0,1],g:[-.88,.45,0],sh:'flat',pole:[.8,-1,0]}),
+  chest:(n,i)=>handTo(n,i,{p:[-.035,1.235,-(frontOf(n)+n.g.userData.parts.bust*.9+.022)],n:[0,0,1],g:[-.88,.45,0],sh:'flat',pole:[.8,-1,0]}),
   count:(n,i,u,w)=>handTo(n,i,{p:[.12,1.16+.02*Math.sin(w*4.4),-.32],n:[-.2,.25,.95],g:[-.2,1,-.15],sh:['point','two','open'][Math.floor(w*.9)%3]}),
   there:(n,i)=>handTo(n,i,{p:[.34,1.2,-.34],n:[-.5,-.2,-.85],g:[.62,.12,-.78],sh:'soft',pole:[.5,-1,.2]}),
   no:(n,i,u,w)=>handTo(n,i,{p:[.13+.045*Math.sin(w*7),1.2,-.33],n:[0,-.1,-1],g:[.12*Math.sin(w*7),1,-.1],sh:'flat'}),
-  neck:(n,i,u,w)=>handTo(n,i,{head:true,p:[.045,-.03+.01*Math.sin(w*6),.115],n:[0,.1,-1],g:[-.75,.6,0],sh:'soft',pole:[1,.25,-.25]}),
-  up:(n,i,u,w)=>handTo(n,i,{p:[.17,1.32+.012*Math.sin(w*5),-.27],n:[-.35,0,-.95],g:[0,1,-.08],sh:'point'}),
+  // a hand on the side of the neck, the elbow down in front
+  neck:(n,i,u,w)=>handTo(n,i,{head:true,p:[.058,-.1+.008*Math.sin(w*5),.03],n:[-1,.12,-.15],g:[-.12,.4,.9],sh:Math.sin(w*5)>0?'cup':'soft',pole:[.35,-1,-.6]}),
+  up:(n,i,u,w)=>handTo(n,i,{p:[.13,1.15+.018*Math.sin(w*5),-.32],n:[-.8,-.3,-.35],g:[-.15,.75,-.62],sh:'point'}),
+  // so-so: the flat hand tipped from side to side; a little: thumb and finger nearly meeting; the hand turned over as something is set aside
+  soso:(n,i,u,w)=>{ const q=Math.sin(w*5.4)*.55*u; handTo(n,i,{p:[.13,1.11,-.35],n:[q,-1,0],g:[-.1,.12,-1],sh:'open'}); },
+  bit:(n,i,u,w)=>handTo(n,i,{p:[.11,1.17+.008*Math.sin(w*4),-.32],n:[-.9,-.1,.3],g:[-.2,.7,-.7],sh:'ok'}),
+  aside:(n,i,u,w)=>{ const q=.5-.5*Math.cos(w*2.1); handTo(n,i,{p:[.1+.13*q,1.09+.03*Math.sin(q*Math.PI),-.34],n:[-.75+.6*q,-.6+1.5*q,0],g:[-.25+.5*q,.1,-1],sh:q>.5?'open':'soft'}); },
   clasp:n=>handsClasp(n), hip:(n,i)=>handHip(n,i), behind:n=>handsBehind(n), fold:n=>handsFold(n), think:(n,i)=>handChin(n,i), down:()=>{},
   wring:(n,i,u,w)=>handsClasp(n,1.0,.012*Math.sin(w*3.2)) };
 // what each says with their hands, and how they stand when listening
-const TALK_OF={yu:['offer wide chest beat no','clasp'],xu:['beat offer up there','behind'],chun:['chest offer wide','clasp'],shui:['offer there no','behind'],huo:['wide beat offer no','down'],cai:['neck offer there','hip'],li:['chest offer wide','clasp'],he:['wide count beat no','clasp'],fu:['up count wide','down'],lai:['neck offer','clasp']};
-const TALK_ANY=['offer wide beat chest','clasp'];
-const TALK_ONE=['offer','beat','chest','there','no','neck','up','wide','count'];
-function talkHands(n,w,say,only){ const t=performance.now(), K=TALK_OF[n.id]||TALK_ANY; let c=n.tk; if(!c||t>c.t1||c.say!==say){ const L=K[0].split(' ').filter(k=>(!c||k!==c.k)&&(only==null||TALK_ONE.includes(k))), hold=1500+Math.random()*1300; const k=say?(Math.random()<.2||!L.length?'down':L[Math.floor(Math.random()*L.length)]):only!=null?'down':K[1]; c=n.tk={k,say,i:only??(Math.random()<.72?1:0),t0:t,t1:t+(say?hold:4e3)}; }
-  const u=Math.min(1,(t-c.t0)/420); (TALK[c.k]||TALK.down)(n,c.i,u,w); }
+const TALK_OF={yu:['offer wide chest beat no bit','clasp clasp chinl'],xu:['beat offer aside there bit','behind clasp chinl'],chun:['chest offer wide soso aside','clasp arm fold'],shui:['offer there soso bit','behind hip pocket'],huo:['wide beat offer no aside bit','fold hip chinl'],cai:['neck offer there aside soso','hip pocket fold'],li:['chest offer wide bit','clasp clasp arm'],he:['wide count beat no aside bit','strap clasp arm'],fu:['up count wide bit','down behind arm'],lai:['neck offer soso bit','pocket arm down']};
+const TALK_ANY=['offer wide beat chest aside bit','clasp behind'];
+const TALK_ONE=['offer','beat','chest','there','no','neck','up','wide','count','soso','bit','aside'];
+function talkHands(n,w,say,only){ const t=performance.now(), K=TALK_OF[n.id]||TALK_ANY; let c=n.tk; if(!c||t>c.t1||c.say!==say){ const L=K[0].split(' ').filter(k=>(!c||k!==c.k)&&(only==null||TALK_ONE.includes(k))), hold=1500+Math.random()*1300; const k=say?(Math.random()<.2||!L.length?'down':L[Math.floor(Math.random()*L.length)]):only!=null?'down':habPick(K[1].split(' '),c&&c.k); c=n.tk={k,say,i:only??(Math.random()<.72?1:0),t0:t,t1:t+(say?hold:k==='chinl'?3200:4e3+Math.random()*4e3)}; }
+  const u=Math.min(1,(t-c.t0)/420); (TALK[c.k]||(c.k==='chinl'?TALK.think:STANCE[c.k])||TALK.down)(n,c.i,u,w); }
 // at the dining table, as p for handTo: a point r to hand i's own side, up above the table top, f in front of the body; and one before the lips (head's own frame)
 function overTable(n,i,r,up,f){ const U=n.g.userData.parts.U, a=n.vy??n.yaw, s=i?1:-1, c=Math.cos(a), d=Math.sin(a); U.updateWorldMatrix(true,false); U.worldToLocal(_hA.set(n.g.position.x+s*r*c-f*d,DINE.top+up,n.g.position.z-s*r*d-f*c)); return [s*_hA.x,_hA.y,_hA.z]; }
 function toLips(n,x,y,z){ const H=n.g.userData.parts.head; _hA.set(x,y,z).applyQuaternion(H.quaternion).add(H.position); return [_hA.x,_hA.y,_hA.z]; }
@@ -128,7 +133,7 @@ const NHAND_ACT={
   water:(n,w)=>{ const q=Math.sin(w*.55); handTo(n,1,{p:[.13,1.04+.015*Math.sin(w*1.4),-.4],n:[-.25,-1,0],g:[-.95,0,-.25],sh:'grip',grip:true}); handTo(n,0,{p:[.02,.97,-.33],n:[-.8,.3,-.4],g:[-.3,-.1,-1],sh:'cup'}); if(n.toolG&&n.toolG.visible) handHold(n,1,n.toolG,hv(0,.165,0),hq(-.38,q*.2,0)); },
   prune:(n,w)=>{ const c=Math.max(0,Math.sin(w*4.4)); handTo(n,0,{p:[.06,1.17,-.42+.01*c],n:[-.8,-.3,.2],g:[-.4,.2,-.9],sh:'pinch'}); handTo(n,1,{p:[.03,1.08,-.36],n:[-.9,.1,0],g:[-.35,.35,-.85],sh:c>.5?'fist':'grip',grip:true}); if(n.shears&&n.shears.visible) handHold(n,1,n.shears,hv(0,.0,0),hq(1.25,.3,0)); },
   cook:(n,w)=>{ const a=w*3.1; handTo(n,1,{p:[.1+.05*Math.cos(a),1.13+.02*Math.sin(a*2),-.38+.05*Math.sin(a)],n:[-.75,-.6,0],g:[-.25,-.05,-1],sh:'grip',grip:true}); handTo(n,0,{p:[.13,1.05,-.36],n:[-.2,-1,0],g:[-.1,-.1,-1],sh:'grip'}); if(n.ladle) handHold(n,1,n.ladle,hv(0,0,0),hq(.62+.12*Math.sin(a),.12*Math.cos(a),0)); },
-  steam:(n,w)=>{ handTo(n,1,{p:[.08,1.36,-.42],n:[0,-1,0],g:[-.5,0,-.85],sh:'grip',grip:true}); handTo(n,0,{p:[.12,1.05,-.34],n:[-.3,-1,0],g:[-.1,-.1,-1],sh:'lap'}); },
+  steam:(n,w)=>{ if(Math.sin(w*.8)>.6) handTo(n,1,{p:[.08,1.36,-.42],n:[0,-1,0],g:[-.5,0,-.85],sh:'grip',grip:true}); else handTo(n,1,{p:[.12+.05*Math.sin(w*1.9),1.05,-.36],n:[-.2,-1,0],g:[-.2,-.1,-1],sh:'lap'}); handTo(n,0,{p:[.12,1.05,-.34],n:[-.3,-1,0],g:[-.1,-.1,-1],sh:'lap'}); },
   fire:(n,w)=>{ const u=Math.max(0,Math.sin(w*1.3)); handTo(n,1,{p:[.07,.93,-.34-.12*u],n:[-.6,-.8,0],g:[-.1,-.2,-1],sh:'grip',grip:true}); handTo(n,0,{p:[.1,.99,-.27],n:[0,-1,-.1],g:[-.2,-.1,-1],sh:'lap'}); },
   load:(n,w)=>{ const u=.5+.5*Math.sin(w*2.2), sh=u>.25?'grip':'open'; for(const i of [0,1]) handTo(n,i,{p:[.13-.02*u,.86+.2*u,-.4+.05*u],n:[-.95,.15,.1],g:[-.05,-.45+.35*u,-.9],sh}); },
   iron:(n,w)=>{ const q=Math.sin(w*2.2); handTo(n,1,{p:[-.02+.13*q,1.03,-.38-.03*Math.cos(w*2.2)],n:[-.1,-1,0],g:[-.35,-.1,-1],sh:'fist'}); handTo(n,0,{p:[.16-.03*q,.985,-.35],n:[0,-1,0],g:[-.3,-.12,-1],sh:'flat'}); },
@@ -178,16 +183,19 @@ function handsTool(n){ const g=n.toolG, k=n.toolKind; if(n.shears&&n.shears.visi
 function handsOf(n,o,w,go,talking,posed){ const now=performance.now(); if(n.lantern&&n.lantern.visible&&!n.lie){ handTo(n,0,{p:[.27,1.0,-.24],n:[-1,0,0],g:[.05,-.3,-1],sh:'grip',grip:true}); handHold(n,0,n.lantern,hv(0,.2,0),hq(.12,0,0)); }
   n._sticks=n._cup=n._ladle=n._west=false;
   if(!n.lie&&!n.look){ const say=now<(n.mouth||0);
+    if(n.polC&&!n.carry) n.polC=null;
     if(n.carry==='pail'&&window.__pailHand) window.__pailHand(n);   // 18p-yard.js
     else if(n.carry==='kam'&&window.__kamHand) window.__kamHand(n);
     else if(n.carry==='basin'||n.propK) handsBasin(n);
     else if((n.toolKind==='tray'&&n.toolG&&n.toolG.visible)||(n.tray&&n.tray.visible)) handsTray(n);
-    else if(n.id==='cai'&&n.carry&&n.toolG&&n.toolG.visible){ handTo(n,1,{p:[-.06,1.475,-.24],n:[-.15,-1,0],g:[-1,0,-.3],sh:'grip',grip:true,pole:[.8,-1,-.2]}); }
+    else if(n.id==='cai'&&n.carry&&n.toolG&&n.toolG.visible){ if(n.polC!==n.carry){ n.polC=n.carry; n.polT=now; } if(now-n.polT<1500) handTo(n,1,{p:[-.06,1.455,-.24],n:[-.15,-1,0],g:[-1,0,-.3],sh:'grip',grip:true,pole:[.8,-1,-.2]}); }   // a hand to the pole as it is taken up; after that it lies on the shoulder by itself and the arms swing
     else if(n.pushing&&now<n.wait+200) handTo(n,1,{p:[.12,1.14,-.45],n:[0,0,-1],g:[-.1,1,-.15],sh:'flat'});
     else if(talking&&!posed) talkHands(n,w,say,handsTool(n));
-    else if(n.pose&&NHAND_POSE[n.pose]) { if(n.pose==='dsit'&&NHAND_ACT[n.act]&&n.act!=='idle'&&n.act!=='load') NHAND_ACT[n.act](n,w,o); else NHAND_POSE[n.pose](n,w); }
-    else if(go<.25){ if(n.act==='chat') talkHands(n,w,Math.sin(w*.7+(n.ioff||0))>-.2); else if(NHAND_ACT[n.act]) NHAND_ACT[n.act](n,w,o); else if(n.scene&&say&&!posed) talkHands(n,w,true); else if(n.scene&&!posed) talkHands(n,w,false); else if(n._behind) handsBehind(n); else if(n._clasp) handsClasp(n);
-      n._ladle=n.act==='cook'||n.act==='stir'||n.act==='pot'||n.act==='fry'; } }
+    else if(n.pose&&NHAND_POSE[n.pose]) { if(n.pose==='dsit'&&NHAND_ACT[n.act]&&n.act!=='idle'&&n.act!=='load') NHAND_ACT[n.act](n,w,o); else if((n.pose==='dsit'||n.pose==='bedsit')&&!n.scene&&!n.dp) idleHands(n,w,true); else NHAND_POSE[n.pose](n,w); }
+    else if(go<.25){ if(n.act==='chat') talkHands(n,w,Math.sin(w*.7+(n.ioff||0))>-.2); else if(NHAND_ACT[n.act]) NHAND_ACT[n.act](n,w,o); else if(n.scene&&say&&!posed) talkHands(n,w,true); else if(n.scene&&!posed) talkHands(n,w,false); else if(n._idle) idleHands(n,w,false);
+      n._ladle=n.act==='cook'||n.act==='stir'||n.act==='pot'||n.act==='fry'; }
+    else if(!n.scene&&!n.carry&&!n.held&&!posed&&!(n.toolG&&n.toolG.visible)) walkHands(n,w); }
+  if(n.phone1) n.phone1.visible=n._ph===w;
   if(n.fork&&n.fork.visible!==!!n._west) n.fork.visible=n.knife.visible=!!n._west;
   if(n.sticks&&n.sticks.visible!==!!n._sticks) n.sticks.visible=!!n._sticks; if(n.cup&&n.cup.visible!==!!n._cup) n.cup.visible=!!n._cup; if(n.ladle&&n.ladle.visible!==!!n._ladle) n.ladle.visible=!!n._ladle; }
 // {% endraw %}

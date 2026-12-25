@@ -184,7 +184,7 @@ function foot(p,a,S,lift){ let f,up,tip; if(p<S){ const u=p/S, e=Math.max(0,(u-.
 const _e=new THREE.Euler(), sv=V(), T1=.42, T2=.4, ANK=.05, SOLE_Y=.058;
 
 /* st: {vf, vs} speed forward and to the right; air (height off the floor), fly, crouch; seat {floor, low (cross-legged), long (legs out along it; its upward slope), desk {y, z} the table's top and edge, under (its underside), splay (knees apart)}; posture; emote [id, seconds];
-   punch 0–1; smoke {t, type} ; held [{kind, bite, sip} …] (bite/sip: seconds since it began, <0 or >4 none); grab V — a cup on the table to reach for; fp first person */
+   punch 0–1; smoke {t, type} ; held [{kind, bite, sip} …] (bite/sip: seconds since it began, <0 or >4 none); grab V — a cup on the table to reach for; umb 0–1 an umbrella up; fp first person */
 function tick(P,st,dt){ const S=P.s, ez=r=>1-Math.exp(-dt*r), F=P.F, fp=!!st.fp; S.t+=dt; const t=S.t;
   const sp=st.seat||st.fly?0:Math.hypot(st.vf||0,st.vs||0); S.v+=(sp-S.v)*ez(12); const go=S.go=ss(S.v,.08,.6), run=S.run=ss(S.v,2.7,4);
   // walking backwards runs the step backwards; sideways, the hips turn towards where they go
@@ -257,6 +257,8 @@ function tick(P,st,dt){ const S=P.s, ez=r=>1-Math.exp(-dt*r), F=P.F, fp=!!st.fp;
   // a hand held out to something low (a cat): pet {p where, k 0–1 how far out, hold: with what is in it}
   if(st.pet){ const w=st.pet; busy[1]=true; const qq=Q.hold.clone().slerp(Q.pat,w.hold?.45*w.k:w.k); reach(P,1,lowF.clone().lerp(w.hold?lipAt(qq,ITEM.churu.at.clone().add(V(-.071,0,0)),w.p):w.p,w.k),HINT,qq); if(w.hold) curl(P.hand[1],.42,.65); else curl(P.hand[1],.16); }
   if(st.punch>0){ const k=Math.sin((1-st.punch)*Math.PI); reach(P,1,V(.2,1.2,-.16).lerp(fp?V(.05,1.42,-.5):V(.05,1.33,-.5),k),HINT,Q.fist); curl(P.hand[1],1); }
+  // an umbrella over the shoulder, in the hand that is free (P.brolly: which one, 1 the right; vr/_parts/18r-rain.js puts it there)
+  if(st.umb>0&&!fp){ const i=busy[0]&&!busy[1]?1:0; P.brolly=i; if(!busy[i]){ busy[i]=true; if(hide===i) hide=-1; reach(P,i,V(.15,1.12,-.27),V(.7,-1,.1),Q.cup); curl(P.hand[i],.85,.8); } }
   if(P.carry){ P.carry.visible=!busy[0]&&!sit&&!(st.emote&&!fp); if(P.carry.visible&&!sit) curl(P.hand[0],P.look.a==='book'?.35:.75); }
   // everything eases to where it should be
   const k=S.init?ez(st.punch>0?40:17):1; S.init=1; [...P.arm,...P.el,...P.hand].forEach((o,i)=>{ P.cur[i].slerp(o.quaternion,k); o.quaternion.copy(P.cur[i]); });

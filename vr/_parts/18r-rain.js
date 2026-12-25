@@ -74,7 +74,7 @@ const RAINY=(()=>{
   if(window.__PONDW){ const w=window.__PONDW, q=water(w.geometry,{open:[[0,1,0,1]],box:[14,25.2,4.3,15.3],P:PROBE[1],fill:0,dark:0,sea:true}); w.updateMatrixWorld(); q.m.position.copy(w.position); q.m.position.y+=.012; q.m.rotation.copy(w.rotation); q.sea=true; q.m.renderOrder=5; PUD.push(q); }
 
   // ------------------------------------------------------------ 油紙傘與斗笠
-  const TINT={yu:0x6e4a5c,xu:0x2f3a4a,chun:0xb5563f,shui:0x5a6b45,huo:0xa8783c,cai:0x35566b,li:0x7a3b4e,he:0x4f7a78,fu:0x3d5a80,lai:0xb07a2e}, RIB=28;
+  const TINT={yu:0x6e4a5c,xu:0x2f3a4a,chun:0xb5563f,shui:0x5a6b45,huo:0xa8783c,cai:0x35566b,li:0x7a3b4e,he:0x4f7a78,fu:0x3d5a80,lai:0xb07a2e,wu:0x7d6a45,nga:0x7a3b3f,ngb:0x3a4b63,ngc:0x4a5a4a,ngd:0x5b4a3a,nge:0x6e4a5c,afu:0x44505a}, RIB=28;
   const canopyG=(()=>{ const P=[], C=[], I=[], M=5; for(const under of [0,1]) for(let j=0;j<=M;j++) for(let i=0;i<=RIB*2;i++){ const u=j/M, a=i/(RIB*2)*Math.PI*2, r=.56*u*(i%2?.985:1), y=.2*(1-u)-.035*Math.sin(u*Math.PI)-(under?.004:0)-(i%2?.006*u:0), k=under?(i%2?.62:.4):(u<.16?.35:u>.93?.5:i%2?1:.86); P.push(Math.cos(a)*r,y,Math.sin(a)*r); C.push(k,k,k); }
     const W=RIB*2+1; for(const s of [0,1]) for(let j=0;j<M;j++) for(let i=0;i<RIB*2;i++){ const q=s*W*(M+1)+j*W+i; if(s) I.push(q,q+1,q+W,q+1,q+W+1,q+W); else I.push(q,q+W,q+1,q+1,q+W,q+W+1); }
     const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(C,3)); g.setIndex(I); g.computeVertexNormals(); return g; })();
@@ -82,14 +82,24 @@ const RAINY=(()=>{
   const strutG=(()=>{ const k=DISH.maker(18); for(let i=0;i<RIB/2;i++){ const a=i/(RIB/2)*Math.PI*2, c=Math.cos(a), s=Math.sin(a); k.tube([[c*.02,-.045,s*.02],[c*.27,.1,s*.27]],.003,0xb0884e,0x9a7440,4); } return k.done(); })();
   const vm=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.6,side:THREE.DoubleSide}), quiet=o=>o.traverse(c=>{ c.raycast=()=>{}; c.frustumCulled=true; });
   const hatG=(()=>{ const k=DISH.maker(19); k.sheet(33,6,(u,v)=>{ const a=u*Math.PI*2, r=.25*v; return [Math.cos(a)*r,.15*Math.pow(1-v,1.15),Math.sin(a)*r]; },(u,v)=>new THREE.Color((Math.floor(u*32)+Math.floor(v*6))%2?0xc9a868:0xb8955a),true); return k.done(); })();
-  function brolly(n){ if(n.umb) return n.umb; const g=new THREE.Group(), top=new THREE.Group(), cm=vm.clone(); cm.color.setHex(TINT[n.id]||0x8a6a42); cm.emissive=cm.color; cm.emissiveIntensity=.1; top.position.y=.83; top.add(new THREE.Mesh(canopyG,cm),new THREE.Mesh(strutG,vm)); g.add(new THREE.Mesh(frameG,vm),top); quiet(g); g.visible=false; n.g.userData.parts.U.add(g); return n.umb={g,top,k:0}; }
+  const grow=(u,want,dt)=>{ u.k=Math.max(0,Math.min(1,u.k+(want?dt*2.6:-dt*3.2))); const k=sm(u.k,0,1); u.g.visible=u.k>.02; u.top.scale.set(.08+.92*k,1+1.6*(1-k),.08+.92*k); };
+  function makeBrolly(tint){ const g=new THREE.Group(), top=new THREE.Group(), cm=vm.clone(); cm.color.setHex(tint); cm.emissive=cm.color; cm.emissiveIntensity=.1; top.position.y=.83; top.add(new THREE.Mesh(canopyG,cm),new THREE.Mesh(strutG,vm)); g.add(new THREE.Mesh(frameG,vm),top); quiet(g); g.visible=false; return {g,top,k:0}; }
+  function brolly(n){ if(n.umb) return n.umb; const u=makeBrolly(TINT[n.id]||0x8a6a42); n.g.userData.parts.U.add(u.g); return n.umb=u; }
   function strawHat(n){ if(n.rhat) return n.rhat; const h=new THREE.Mesh(hatG,vm); quiet(h); h.position.set(0,.085,.005); h.rotation.x=-.06; h.visible=false; n.g.userData.parts.head.add(h); return n.rhat=h; }
-  const full=n=>!!(n.held||n.propK||n.pushing||n.carry&&n.carry!=='kam1'||n.act!=='walk'&&n.act!=='idle'&&n.act!=='chat'&&n.act!=='kamlift'&&NHAND_ACT[n.act]||n.toolG&&n.toolG.visible&&n.act!=='walk');
-  const h0=handsOf; handsOf=function(n,o,w,go,talking,posed){ h0(n,o,w,go,talking,posed); if(n.umb&&n.umb.k>.02&&!n.lie){ const low=n.act==='kamlift'?.12:0; handTo(n,1,{p:[.15,1.12+low,-.27],n:[-1,0,0],g:[-.1,-.05,-1],sh:'grip',grip:true,pole:[.7,-1,.1]}); }
+  const one=n=>!!n.held&&!HOLD_TWO[n.held];   // a thing in the right hand only: the umbrella goes to the left
+  const full=n=>!!(n.held&&!one(n)||n.propK||n.pushing||n.carry&&n.carry!=='kam1'||n.act!=='walk'&&n.act!=='idle'&&n.act!=='chat'&&n.act!=='sit'&&n.act!=='kamlift'&&NHAND_ACT[n.act]||n.toolG&&n.toolG.visible&&n.act!=='walk');
+  const h0=handsOf; handsOf=function(n,o,w,go,talking,posed){ h0(n,o,w,go,talking,posed); if(n.umb&&n.umb.k>.02&&!n.lie){ const low=n.act==='kamlift'?.12:0; handTo(n,n.umbS?0:1,{p:[.15,1.12+low,-.27],n:[-1,0,0],g:[-.1,-.05,-1],sh:'grip',grip:true,pole:[.7,-1,.1]}); }
     if(n.carry==='kam1') handTo(n,0,{p:[.17,1.1,-.31],n:[-.1,1,0],g:[-.15,0,-1],sh:'under',pole:[.35,-1,.35]}); else if(n.act==='kamlift') handTo(n,0,{p:[.16,.62,-.52],n:[-.4,.8,0],g:[-.2,-.7,-.7],sh:'cup'}); };
-  function brollies(dt){ const wet=raining(); for(const id in NPC){ const n=NPC[id]; const out=wet&&n.g.visible&&!n.lie&&!n.look&&!n.away&&!n.pose&&!n.seated&&sky(n.x,n.z), f=out&&full(n), want=out&&!f;
-      if(n.umb||want){ const u=brolly(n); if(want||u.k>0){ u.k=Math.max(0,Math.min(1,u.k+(want?dt*2.6:-dt*3.2))); const k=sm(u.k,0,1); u.g.visible=u.k>.02; u.top.scale.set(.08+.92*k,1+1.6*(1-k),.08+.92*k); u.g.position.set(.15,1.12+(n.act==='kamlift'?.12:0),-.27); u.g.rotation.set(.2,0,.12); } }
-      if((f||n.rhat)&&n.id!=='shui'){   /* 來哥 has a straw hat on already */ const h=strawHat(n), on=!!f; if(h.visible!==on) h.visible=on; } } }
+  function brollies(dt){ const wet=raining(); for(const id in NPC){ const n=NPC[id]; const out=wet&&n.g.visible&&!n.lie&&!n.away&&!n.pose&&!n.seated&&sky(n.x,n.z), f=out&&full(n), want=out&&!f;
+      if(n.umb||want){ const u=brolly(n); if(want||u.k>0){ grow(u,want,dt); if(u.k<.1) n.umbS=one(n); const s=n.umbS?-1:1; u.g.position.set(s*.15,1.12+(n.act==='kamlift'?.12:0),-.27); u.g.rotation.set(.2,0,s*.12); } }
+      if((f||n.rhat)&&n.id!=='shui'){   /* 來哥 has a straw hat on already */ const h=strawHat(n), on=!!f; if(h.visible!==on) h.visible=on; } }
+    // 訪客（自己從背後看也有；坐在院子裡一樣撐著），還有戲裡從外面來的阿福
+    for(const [,o] of others) avBrolly(o.av,num(o.p.fy)>0,dt,wet); if(ME.av) avBrolly(ME.av,ME.fly,dt,wet);
+    const f=window.__AFU, d=typeof DOBJ!=='undefined'&&DOBJ.afu; if(f&&d&&(f.umb||wet&&d.at)){ const n=f.umbN||(f.umbN={id:'afu',g:f}), u=brolly(n); f.umb=u; grow(u,wet&&!!d.at&&sky(d.g.position.x,d.g.position.z),dt); u.g.position.set(.15,1.12,-.27); u.g.rotation.set(.2,0,.12); if(u.k>.02){ const P=f.userData.parts; P.arms[1].rotation.set(.45,0,.05); P.elbows[1].rotation.x=1.45; } else P0(f); } }
+  const P0=f=>{ const P=f.userData.parts; P.arms[1].rotation.set(.1,0,.09); P.elbows[1].rotation.x=.24; };
+  const VT=[0x6e4a5c,0x3d5a80,0xb5563f,0x4f7a78,0xa8783c,0x7a3b4e,0x5a6b45]; let vt=0;
+  function avBrolly(av,fly,dt,wet){ const p=av.g.position, want=wet&&av.g.visible&&!fly&&av.P&&sky(p.x,p.z)&&Math.hypot(p.x-20,p.z-10)<70; if(!av.umb&&!want) return; if(!av.umb) av.umb=makeBrolly(VT[vt++%VT.length]); const u=av.umb; if(u.g.parent!==av.P.F) av.P.F.add(u.g); grow(u,want,dt); const s=av.P.brolly?1:-1; u.g.position.set(s*.15,1.12,-.27); u.g.rotation.set(.2,0,s*.12); }
+  const pose0F=poseFigure; poseFigure=function(av,st,want,dt){ if(av.umb&&av.umb.k>.02&&!st.fp) st.umb=av.umb.k; return pose0F(av,st,want,dt); };
 
   // ------------------------------------------------------------ every frame
   const cS=new THREE.Color(); let shot=0;

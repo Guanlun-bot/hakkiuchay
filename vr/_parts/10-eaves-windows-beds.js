@@ -99,7 +99,7 @@ for(const [wing,zc] of [[frontWings[0],0],[frontWings[1],2*courtAxis]]){ const w
   const p=cutWindow(wing,FRONT.cx+7.5,zc,w,y0,y1); if(p) bambooWindow(p.x,p.z,Math.sign(p.x-FRONT.cx),w,y0,y1); }
 
 const BEDS=[], STANDS=[], NPC_DYN_PRE=[];
-/* ================= 22、26 號房（第一進兩廂北間）：靠窗一座三人通舖，對面角落一座單人通舖 =================
+/* ================= 男寮、女寮（第一進兩廂北間）：靠窗一座三人通舖，對面角落一座單人通舖 =================
    Wooden beds in the manner of the 1930s:
    panelled head and foot boards, turned posts, a cotton mattress, pillow and a folded quilt. */
 const STAFF_WOOD=(()=>{ const w=(c,d,l,seed)=>new THREE.MeshStandardMaterial({map:ctex(256,512,grainDraw(c,d,l,seed,{lines:120})),roughness:.55}); return {frame:w('#b0814f','88,54,26','222,182,130',137),dark:w('#8d6238','66,40,18','176,132,84',139),

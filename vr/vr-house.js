@@ -66,5 +66,6 @@
 {% include_relative _parts/20-blinds.js %}
 {% include_relative _parts/20a-solid.js %}
 {% include_relative _parts/20b-light-plan.js %}
+{% include_relative _parts/20c-occlude.js %}
 {% include_relative _parts/21-tmap-fly.js %}
 {% include_relative _parts/22-boot.js %}

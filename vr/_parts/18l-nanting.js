@@ -418,6 +418,8 @@ const NANGUAN={};
     for(let k=0;k<8;k++){ const a=k*2.4, r=.03+R()*.09, h=H*(.45+.55*R()), lx=Math.cos(a)*(r+.09), lz=Math.sin(a)*(r+.09); tube([[Math.cos(a)*r,.25,Math.sin(a)*r],[lx*.8,.25+(h-.25)*.5,lz*.8],[lx,h,lz]],.009,stem,g,8,5);
       for(let f=0;f<6;f++){ const fa=a+f*1.7+R()*.6, yy=h-f*.14, el=.35+R()*.4, dir=new THREE.Vector3(Math.cos(fa)*Math.cos(el),Math.sin(el),Math.sin(fa)*Math.cos(el)), hub=new THREE.Vector3(lx*(yy/h),yy,lz*(yy/h)).addScaledVector(dir,.13+R()*.05);
         for(let b=0;b<7;b++){ const t=(b-3)*.36, d=dir.clone().applyAxisAngle(UP,t); d.y=dir.y*.55*(1-Math.abs(b-3)*.12); d.normalize(); blade(hub,d,.24+R()*.06,.021); } } }
+    // past a wall the leaves lie along it
+    const press=(v,lo,hi)=>v<lo?lo+(v-lo)*.02:v>hi?hi+(v-hi)*.02:v; for(let i=0;i<pos.length;i+=3){ pos[i]=press(pos[i],X0+.03-x,X1-.03-x); pos[i+2]=press(pos[i+2],Z0+.03-z,Z1-.03-z); }
     const q=new THREE.BufferGeometry(); q.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); q.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(pos.length/3*2),2)); q.setIndex(idx); q.computeVertexNormals(); g.add(sh(new THREE.Mesh(q,m(0x4a6340,.7,{side:THREE.DoubleSide})))); OB(x-.22,x+.22,z-.22,z+.22); }
   for(const [x,z,H] of [[X1-.42,7.75,1.6],[X1-.42,Z1-.5,1.75],[X0+.4,ZC-1.85,1.45]]) palm(x,z,H,Math.round(x*3+z));
 

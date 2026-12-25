@@ -250,8 +250,9 @@ function npcFigure(o){ const g=new THREE.Group(), R=new THREE.Group(), waistP=ne
   if(o.glasses){ const gm=new THREE.MeshStandardMaterial({color:0x2a2622,metalness:.6,roughness:.4}); for(const sx of [-1,1]){ const r=new THREE.Mesh(new THREE.TorusGeometry(.024,.003,6,16),gm); r.position.set(sx*.037,.01,-.1); head.add(r); } const br=new THREE.Mesh(new THREE.BoxGeometry(.026,.003,.003),gm); br.position.set(0,.014,-.101); head.add(br); }
   if(o.bun==='high') S(.06,hair,0,.07,.09,head); if(o.bun==='low') S(.065,hair,0,-.06,.1,head);
   if(o.temples){ const gm=m(0x9a978f); for(const sx of [-1,1]) B(.02,.06,.05,gm,sx*.1,-.01,0,head); }
-  const eyes=[]; let tail=null;
-  for(const sx of [-1,1]){ const e=new THREE.Mesh(new THREE.SphereGeometry(.011,6,5),hair); eyes.push(e); e.scale.set(1,.7,.5); e.position.set(sx*.037,.01,-.096); head.add(e); }
+  // grey hair does not make grey eyes: only dark hair lends the eyes its colour
+  const hl=hair.color, eyeM=hl.r+hl.g+hl.b>.2?m(0x231b17):hair, eyes=[]; let tail=null;
+  for(const sx of [-1,1]){ const e=new THREE.Mesh(new THREE.SphereGeometry(.011,6,5),eyeM); eyes.push(e); e.scale.set(1,.7,.5); e.position.set(sx*.037,.01,-.096); head.add(e); }
   // brows and a mouth in two halves (what they show is worked out in npcFaceTick, 16a-drama.js)
   const brows=[], lips=[]; let mouthO=null; { const lm=m(o.dark?0x6b352a:0x9a5347);
     for(const sx of [-1,1]){ const b=new THREE.Mesh(NPC_BROW,hair); b.position.set(sx*.037,.036,-.0935); b.rotation.y=sx*-.36; head.add(b); brows.push(b);
@@ -374,6 +375,7 @@ function npcNearFree(x,z,R=2){ for(let r=0;r<=R;r+=.15) for(let a=0;a<6.28;a+=r?
 // standing on moves a step aside, so two people never stand in each other
 function npcSpotFor(n,p){ let q=p;
   if(!walkable(q.x,q.z)){ const f=npcNearFree(q.x,q.z,1.1); if(f) q=f; }
+  if(bodyIn(q.x,q.z)>=100){ let f=null; for(let r=.1;r<=.9&&!f;r+=.1) for(let a=0;a<6.28;a+=.4){ const x=q.x+Math.cos(a)*r, z=q.z+Math.sin(a)*r; if(walkable(x,z)&&bodyIn(x,z)<100){ f={x,z}; break; } } if(f) q=f; }   // open floor by the plan, but a chair or a cupboard stands on it (20a)
   const taken=(x,z)=>{ for(const id in NPC){ const m=NPC[id]; if(m===n||m.g.visible===false) continue; const gx=m.act==='walk'&&m.goal?m.goal.x:m.x, gz=m.act==='walk'&&m.goal?m.goal.z:m.z; if(Math.hypot(gx-x,gz-z)<.35) return true; } return false; };
   if(taken(q.x,q.z)) for(let r=.6;r<=1.5;r+=.3){ let hit=null; for(let a=0;a<6.28&&!hit;a+=.52){ const x=q.x+Math.cos(a)*r, z=q.z+Math.sin(a)*r; if(walkable(x,z)&&!taken(x,z)) hit={x,z}; } if(hit){ q=hit; break; } }
   return q===p?p:{x:q.x,z:q.z}; }
@@ -383,7 +385,7 @@ function npcUnstick(n,snap){ n.stuck=0; n.unstuck=(n.unstuck||0)+1; const g=n.go
   if(n.unstuck>=4&&g){ const far=Math.hypot(ME.x-n.x,ME.z-n.z)>22&&Math.hypot(ME.x-g.x,ME.z-g.z)>22;
     if(far){ const q=walkable(g.x,g.z)?g:(npcNearFree(g.x,g.z,1)||g); n.x=q.x; n.z=q.z; n.path=[]; n.unstuck=0; npcArrived(n); return; }
     if(n.unstuck>=6){ n.path=[]; n.unstuck=0; n.then=null; n.next=null; n.act='idle'; n.task=null; n.busyUntil=Date.now()+1500; return; } }   /* near you: give the job up and plan something else, never a jump you could see */
-  if(snap||!walkable(n.x,n.z)){ const q=npcNearFree(n.x,n.z); if(q){ n.x=q.x; n.z=q.z; } }
+  if(snap||n.unstuck>=2||!walkable(n.x,n.z)){ const q=npcNearFree(n.x,n.z); if(q){ n.x=q.x; n.z=q.z; } }
   if(n.unstuck>=2&&g){ const q=npcNearFree(n.x+(Math.random()-.5)*2.4,n.z+(Math.random()-.5)*2.4,1.2); if(q){ n.path=(route({x:n.x,z:n.z},q)||[q]).concat(route(q,g)||[{x:g.x,z:g.z}]); n.then=then; n.act='walk'; return; } }
   if(g) npcGo(n,g,then,true); }
 // someone else close ahead: a sideways step away from them; of two walking into each other the later one waits
@@ -587,8 +589,8 @@ function npcWalk(n,dt,now,nowMs,dist){ let t=n.path[0], dx=t.x-n.x, dz=t.z-n.z, 
 // time with the floor however the person is being moved. n.gph: where in the two-step cycle they are; n.gst: length of a cycle
 function npcGait(n,dt){ const H=n.hh||1, d=n.px==null?0:Math.hypot(n.x-n.px,n.z-n.pz); const jump=d>.02+dt*3.2;
   // set down somewhere a little way off (a chair, the edge of a bed): the body is brought there over a moment, not in one frame
-  if(jump&&d<1.4&&!n.lie){ n.jx=(n.jx||0)+n.px-n.x; n.jz=(n.jz||0)+n.pz-n.z; } else if(jump||n.lie) n.jx=n.jz=0;
-  n.px=n.x; n.pz=n.z; const q=Math.exp(-dt*7); n.jx=(n.jx||0)*q; n.jz=(n.jz||0)*q; if(Math.abs(n.jx)+Math.abs(n.jz)<.002) n.jx=n.jz=0;
+  if(jump&&d<3.2&&!n.lie){ n.jk=d<1.4?7:4; n.jx=(n.jx||0)+n.px-n.x; n.jz=(n.jz||0)+n.pz-n.z; } else if(jump||n.lie) n.jx=n.jz=0;
+  n.px=n.x; n.pz=n.z; const q=Math.exp(-dt*(n.jk||7)); n.jx=(n.jx||0)*q; n.jz=(n.jz||0)*q; if(Math.abs(n.jx)+Math.abs(n.jz)<.002) n.jx=n.jz=0;
   const v=jump?0:d/Math.max(dt,1e-3); n.gv=(n.gv||0)+(v-(n.gv||0))*Math.min(1,dt*12);
   n.gst=2*Math.min(.74,.25+.3*n.gv/H)*H; if(n.gph==null) n.gph=Math.random(); if(!jump) n.gph=(n.gph+d/n.gst)%1;
   // turning round on the spot is done in small steps too

@@ -20,8 +20,9 @@ const HSH={
 const HF_Z=[-.0285,-.0095,.0095,.027], HF_L=[.071,.079,.073,.058], HF_R=[.0094,.0098,.0093,.0082], HF_Y=[-.091,-.095,-.092,-.085], HF_N=8, HF_S=7;
 // the palm: half width, half thickness and bulge towards the thumb at each height down from the wrist
 const HP=[[.012,.029,.024,0],[-.004,.028,.021,0],[-.022,.0315,.019,-.001],[-.042,.038,.0185,-.002],[-.064,.0405,.017,-.001],[-.082,.0405,.0145,0],[-.094,.037,.0115,0],[-.1,.028,.006,0]], HP_S=14;
-const HAND_IDX=[0,1].map(m=>{ const I=[], tube=(b,rings,s,cap)=>{ for(let r=0;r<rings-1;r++) for(let i=0;i<s;i++){ const a=b+r*s+i, c=b+r*s+(i+1)%s, d=a+s, e=c+s; I.push(...(m?[a,c,d,c,e,d]:[a,d,c,c,d,e])); } if(cap){ const t=b+rings*s, q=b+(rings-1)*s; for(let i=0;i<s;i++) I.push(...(m?[q+i,q+(i+1)%s,t]:[q+i,t,q+(i+1)%s])); } };
-  tube(0,HP.length,HP_S,true); let b=HP.length*HP_S+1; for(let f=0;f<5;f++){ tube(b,HF_N,HF_S,true); b+=HF_N*HF_S+1; } return I; });
+// the palm is mirrored for the left hand and its triangles with it; the fingers wind the same way on both
+const HAND_IDX=[0,1].map(m0=>{ const I=[], tube=(b,rings,s,cap,m=1)=>{ for(let r=0;r<rings-1;r++) for(let i=0;i<s;i++){ const a=b+r*s+i, c=b+r*s+(i+1)%s, d=a+s, e=c+s; I.push(...(m?[a,c,d,c,e,d]:[a,d,c,c,d,e])); } if(cap){ const t=b+rings*s, q=b+(rings-1)*s; for(let i=0;i<s;i++) I.push(...(m?[q+i,q+(i+1)%s,t]:[q+i,t,q+(i+1)%s])); } };
+  tube(0,HP.length,HP_S,true,m0); let b=HP.length*HP_S+1; for(let f=0;f<5;f++){ tube(b,HF_N,HF_S,true); b+=HF_N*HF_S+1; } return I; });
 const HAND_V=HP.length*HP_S+1+5*(HF_N*HF_S+1);
 function handShape(geo,s,v){ const p=geo.attributes.position.array, q=geo.attributes.normal.array; let k=0; const put=(x,y,z,a,b,c)=>{ const L=Math.hypot(a,b,c)||1; p[k]=x; p[k+1]=y; p[k+2]=z; q[k]=a/L; q[k+1]=b/L; q[k+2]=c/L; k+=3; };
   const curl=(v[2]+v[4]+v[6])/3;
@@ -113,6 +114,9 @@ const TALK_ANY=['offer wide beat chest','clasp'];
 const TALK_ONE=['offer','beat','chest','there','no','neck','up','wide','count'];
 function talkHands(n,w,say,only){ const t=performance.now(), K=TALK_OF[n.id]||TALK_ANY; let c=n.tk; if(!c||t>c.t1||c.say!==say){ const L=K[0].split(' ').filter(k=>(!c||k!==c.k)&&(only==null||TALK_ONE.includes(k))), hold=1500+Math.random()*1300; const k=say?(Math.random()<.2||!L.length?'down':L[Math.floor(Math.random()*L.length)]):only!=null?'down':K[1]; c=n.tk={k,say,i:only??(Math.random()<.72?1:0),t0:t,t1:t+(say?hold:4e3)}; }
   const u=Math.min(1,(t-c.t0)/420); (TALK[c.k]||TALK.down)(n,c.i,u,w); }
+// at the dining table, as p for handTo: a point r to hand i's own side, up above the table top, f in front of the body; and one before the lips (head's own frame)
+function overTable(n,i,r,up,f){ const U=n.g.userData.parts.U, a=n.vy??n.yaw, s=i?1:-1, c=Math.cos(a), d=Math.sin(a); U.updateWorldMatrix(true,false); U.worldToLocal(_hA.set(n.g.position.x+s*r*c-f*d,DINE.top+up,n.g.position.z-s*r*d-f*c)); return [s*_hA.x,_hA.y,_hA.z]; }
+function toLips(n,x,y,z){ const H=n.g.userData.parts.head; _hA.set(x,y,z).applyQuaternion(H.quaternion).add(H.position); return [_hA.x,_hA.y,_hA.z]; }
 // ---- work. o: the pose being worked out (lean, turn, headX …)
 const NHAND_ACT={
   // both hands on the broom; it goes from side to side in front, the brush on the floor
@@ -135,8 +139,16 @@ const NHAND_ACT={
   noodle:(n,w)=>{ const a=w*4.2; handTo(n,1,{p:[.07+.06*Math.cos(a),1.1,-.4+.05*Math.sin(a)],n:[-.7,-.65,0],g:[-.2,-.15,-1],sh:'pinch'}); handTo(n,0,{p:[.13,1.03,-.36],n:[-.5,-.8,0],g:[-.15,-.1,-1],sh:'cup'}); if(n.ladle) handHold(n,1,n.ladle,hv(0,.05,0),hq(.35,0,0)); },
   chop:(n,w)=>{ const f=(w*.46)%1, k=f<.45?THREE.MathUtils.smoothstep(f,0,.45):f<.52?1:f<.62?1-(f-.52)/.1:0, q=f>.5&&f<.7; const y=1.0+.66*k, z=-.29+.06*k-.09*Math.sin(k*Math.PI), r=hq(-.32+2.05*k,0,0), up=hv(0,0,-.11-.05*k).applyQuaternion(r); handTo(n,0,{p:[.03,y,z],n:[-.95,-.15,0],g:[-.25,.55*k,-.8],sh:'grip',grip:true,quick:q,pole:[1,-.5,.1]}); handTo(n,1,{p:[-.03,y+up.y,z+up.z],n:[-.95,-.15,0],g:[-.25,.55*k,-.8],sh:'grip',grip:true,quick:q,pole:[1,-.5,.1]}); if(n.axe) handHold(n,0,n.axe,hv(0,0,0),r); },
   sit:n=>handsLap(n),
-  // chopsticks between the table and the mouth, the other hand by the bowl
-  eat:(n,w)=>{ const f=((w*1.3+(n.ioff||0))/(Math.PI*2))%1, u=THREE.MathUtils.smoothstep(f,.12,.3)-THREE.MathUtils.smoothstep(f,.42,.6), T=[.08,1.075,-.36]; _hA.set(.055,-.055,-.215).applyQuaternion(n.g.userData.parts.head.quaternion).add(n.g.userData.parts.head.position); handTo(n,1,{p:[T[0]+(_hA.x-T[0])*u,T[1]+(_hA.y-T[1])*u+.02*Math.sin(u*Math.PI),T[2]+(_hA.z-T[2])*u],n:[-.55,-.45+.35*u,.55],g:[-.5,-.25+.6*u,-.8],sh:'pinch',pole:[.7,-1,.2]}); handTo(n,0,{p:[.11,1.05,-.33],n:[-.75,.35,.1],g:[-.45,.1,-.9],sh:'cup'}); if(n.sticks) handHold(n,1,n.sticks,hv(0,.075,0),hq(.55+.75*u,.45+.35*u,0)); n._sticks=true; },
+  // chopsticks between the bowl and the mouth, the other hand at the side of the bowl; whoever it is, tall or small, the tips come down in the bowl
+  eat:(n,w)=>{ if(TABLEFUL.west()) return NHAND_ACT.eatWest(n,w); const f=((w*1.3+(n.ioff||0))/(Math.PI*2))%1, u=THREE.MathUtils.smoothstep(f,.12,.3)-THREE.MathUtils.smoothstep(f,.42,.6);
+    const T=overTable(n,1,.03,.19,.31), M=toLips(n,.045,.0,-.285); handTo(n,1,{p:[T[0]+(M[0]-T[0])*u,T[1]+(M[1]-T[1])*u+.02*Math.sin(u*Math.PI),T[2]+(M[2]-T[2])*u],n:[-.6,-.6+.5*u,.4],g:[-.35,-.3+.5*u,-.85],sh:'pinch',pole:[.7,-1,.2]});
+    handTo(n,0,{p:overTable(n,0,.075,.035,.375),n:[-.95,.2,.1],g:[-.25,.1,-.95],sh:'cup'}); handHold(n,1,n.sticks,hv(0,.075,0),hq(.55-1.75*u,.1+.1*u,0)); n._sticks=true; },
+  // a western meal: the fork in the left hand holds, then goes up to the mouth; the knife in the right cuts meanwhile
+  eatWest:(n,w)=>{ const f=((w*1.0+(n.ioff||0))/(Math.PI*2))%1, u=THREE.MathUtils.smoothstep(f,.5,.66)-THREE.MathUtils.smoothstep(f,.78,.94), cut=THREE.MathUtils.smoothstep(f,.04,.12)-THREE.MathUtils.smoothstep(f,.42,.5);
+    const T=overTable(n,0,.06,.15,.27), M=toLips(n,.0,.03,-.275), K=overTable(n,1,.065,.15,.27+.025*Math.sin(w*9)*cut);
+    handTo(n,0,{p:[T[0]+(M[0]-T[0])*u,T[1]+(M[1]-T[1])*u+.02*Math.sin(u*Math.PI),T[2]+(M[2]-T[2])*u],n:[-.6,-.6+.5*u,.4],g:[-.35,-.3+.6*u,-.85],sh:'pinch',pole:[.7,-1,.2]});
+    handTo(n,1,{p:K,n:[-.6,-.7,.2],g:[-.3,-.3,-.9],sh:'pinch',pole:[.8,-1,.2]});
+    handHold(n,0,n.fork,hv(0,.07,0),hq(.75-2*u,-.12+.12*u,0)); handHold(n,1,n.knife,hv(0,.07,0),hq(.75,.15,0)); n._west=true; },
   tea:(n,w)=>{ const f=((w*.45+(n.ioff||0))/(Math.PI*2))%1, u=THREE.MathUtils.smoothstep(f,.1,.24)-THREE.MathUtils.smoothstep(f,.36,.5); _hA.set(.0,-.05,-.155).applyQuaternion(n.g.userData.parts.head.quaternion).add(n.g.userData.parts.head.position); const x=.05+(_hA.x-.05)*u, y=1.08+(_hA.y-1.08)*u, z=-.3+(_hA.z+.3)*u; handTo(n,1,{p:[x,y,z],n:[-1,0,.15],g:[-.4,.2,-.9],sh:'cup',grip:true}); handTo(n,0,{p:[-x,y-.045,z],n:[0,1,0],g:[-.75,.1,-.7],sh:'soft'}); if(n.cup) handHold(n,1,n.cup,hv(0,0,0),hq(.55*u,0,0)); n._cup=true; },
   // palms together
   bai:n=>{ for(const i of [0,1]) handTo(n,i,{p:[.0,1.2,-(frontOf(n)+.09)],n:[-1,0,0],g:[0,.95,-.3],sh:'flat',pole:[1,-.75,.1]}); } };
@@ -151,6 +163,10 @@ const handsBasin=n=>{ for(const i of [0,1]) handTo(n,i,{p:[.155,.945,-.29],n:[-1
 // what is in the hands for the moment only: chopsticks, a teacup, 鴻師's ladle
 function handThings(n,id){ const P=n.g.userData.parts, M=(c,r=.6)=>new THREE.MeshStandardMaterial({color:c,roughness:r}), cy=(g,a,b,h,m,x,y,z)=>{ const k=new THREE.Mesh(new THREE.CylinderGeometry(a,b,h,10),m); k.position.set(x,y,z); g.add(k); return k; }, add=(k,g)=>{ g.visible=false; g.traverse(o=>{ o.raycast=()=>{}; }); P.hands[1].add(g); n[k]=g; };
   const s=new THREE.Group(), wd=M(0x5b3a24); for(const x of [-.004,.004]){ const k=cy(s,.0032,.002,.23,wd,x,0,0); k.rotation.z=x*4; } add('sticks',s);
+  // a fork and a knife, both pointing down (-y) from where they are held
+  const sv=new THREE.MeshStandardMaterial({color:0xc9ccce,metalness:.75,roughness:.3}), bx=(g,w,h,d,x,y,z)=>{ const k=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),sv); k.position.set(x,y,z); g.add(k); };
+  const fk=new THREE.Group(); bx(fk,.009,.09,.0028,0,.04,0); bx(fk,.005,.055,.0028,0,-.03,0); bx(fk,.021,.014,.0022,0,-.062,0); for(const x of [-.0085,-.0028,.0028,.0085]) bx(fk,.0024,.044,.0018,x,-.089,0); add('fork',fk);
+  const kn=new THREE.Group(); bx(kn,.0042,.095,.0105,0,.038,0); bx(kn,.0016,.1,.0155,0,-.057,0); bx(kn,.0016,.012,.009,0,-.112,.003); add('knife',kn);
   const c=new THREE.Group(); cy(c,.032,.024,.05,M(0xdfe5dc,.3),0,0,0); cy(c,.028,.028,.002,M(0x9a6a2c,.3),0,.0245,0); add('cup',c);
   if(id==='huo'){ const l=new THREE.Group(), st=new THREE.MeshStandardMaterial({color:0xb9bcbd,metalness:.7,roughness:.35}); cy(l,.011,.011,.15,M(0x3a2a1e),0,0,0); cy(l,.006,.006,.2,st,0,-.17,0); const b=new THREE.Mesh(new THREE.SphereGeometry(.045,14,7,0,Math.PI*2,Math.PI/2,Math.PI/2),st); st.side=THREE.DoubleSide; b.position.set(0,-.255,-.03); b.rotation.x=.4; l.add(b); add('ladle',l); } }
 // stopped at work to talk: the tool stays in its hand, out of the way; gives back the hand that is free (null: both are)
@@ -160,7 +176,7 @@ function handsTool(n){ const g=n.toolG, k=n.toolKind; if(n.shears&&n.shears.visi
   handTo(n,1,{p:[.23,1.04,-.27],n:[-1,0,0],g:[0,-.05,-1],sh:'grip',grip:true}); handHold(n,1,g,k==='broom'?hv(0,.13,0):hv(0,.12,0),k==='broom'?hq(.06,0,0):hq(-.5,0,0)); return 0; }
 // called for everybody before the gestures of a scene: the hands that go with what they are doing
 function handsOf(n,o,w,go,talking,posed){ const now=performance.now(); if(n.lantern&&n.lantern.visible&&!n.lie){ handTo(n,0,{p:[.27,1.0,-.24],n:[-1,0,0],g:[.05,-.3,-1],sh:'grip',grip:true}); handHold(n,0,n.lantern,hv(0,.2,0),hq(.12,0,0)); }
-  n._sticks=n._cup=n._ladle=false;
+  n._sticks=n._cup=n._ladle=n._west=false;
   if(!n.lie&&!n.look){ const say=now<(n.mouth||0);
     if(n.carry==='pail'&&window.__pailHand) window.__pailHand(n);   // 18p-yard.js
     else if(n.carry==='kam'&&window.__kamHand) window.__kamHand(n);
@@ -172,5 +188,6 @@ function handsOf(n,o,w,go,talking,posed){ const now=performance.now(); if(n.lant
     else if(n.pose&&NHAND_POSE[n.pose]) { if(n.pose==='dsit'&&NHAND_ACT[n.act]&&n.act!=='idle'&&n.act!=='load') NHAND_ACT[n.act](n,w,o); else NHAND_POSE[n.pose](n,w); }
     else if(go<.25){ if(n.act==='chat') talkHands(n,w,Math.sin(w*.7+(n.ioff||0))>-.2); else if(NHAND_ACT[n.act]) NHAND_ACT[n.act](n,w,o); else if(n.scene&&say&&!posed) talkHands(n,w,true); else if(n.scene&&!posed) talkHands(n,w,false); else if(n._behind) handsBehind(n); else if(n._clasp) handsClasp(n);
       n._ladle=n.act==='cook'||n.act==='stir'||n.act==='pot'||n.act==='fry'; } }
+  if(n.fork&&n.fork.visible!==!!n._west) n.fork.visible=n.knife.visible=!!n._west;
   if(n.sticks&&n.sticks.visible!==!!n._sticks) n.sticks.visible=!!n._sticks; if(n.cup&&n.cup.visible!==!!n._cup) n.cup.visible=!!n._cup; if(n.ladle&&n.ladle.visible!==!!n._ladle) n.ladle.visible=!!n._ladle; }
 // {% endraw %}

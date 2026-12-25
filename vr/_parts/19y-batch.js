@@ -15,7 +15,7 @@ const BATCH=(()=>{
   const TEX=['map','bumpMap','normalMap','roughnessMap','metalnessMap','emissiveMap','aoMap','lightMap'], NO_TEX=['alphaMap','displacementMap','envMap','specularMap','gradientMap'];
   const OBC=THREE.Material.prototype.onBeforeCompile, CPK=THREE.Material.prototype.customProgramCacheKey;
   const mats=[], matAt=new Map(), nodes=[], nodeAt=new Map(), ents=[], batches=[], clones=[];
-  let P=null, M=null, rows=1, lastFrame=-1;   // object row 0 stays the identity, for what never moves
+  let P=null, M=null, rows=1, lastFrame=-1, turn=0;   // object row 0 stays the identity, for what never moves
   const U={uBP:{value:null},uBM:{value:null}};
   const table=(w,h)=>{ const t=new THREE.DataTexture(new Float32Array(w*h*4),w,h,THREE.RGBAFormat,THREE.FloatType); t.needsUpdate=true; return t; };
   const grow=(t,w,texels)=>{ const h=Math.max(8,Math.ceil(texels/w*1.25)); if(t&&t.image.height*w>=texels) return t; const n=table(w,h); if(t){ n.image.data.set(t.image.data); t.dispose(); } return n; };
@@ -119,7 +119,7 @@ const BATCH=(()=>{
       for(const {o,m,kin,from,n} of L){ const g=o.geometry, r=matRow(m); if(!g.boundingSphere) g.computeBoundingSphere(); const c=g.boundingSphere.center;
         const e={o,n:node(o),row:rows++,g,gv:g.attributes.position.version,mr:r,b,out:false,on:false,mask:o.layers.mask,x:c.x,y:c.y,z:c.z,r:g.boundingSphere.radius,at:new THREE.Vector3(),wear:o.material,kin}; if(kin) kin.push(e); r.users.push(e); ents.push(e); b.ents.push(e);
         parts.push({g,mat:r.i,uv:lookOf(m).uv,row:e.row,from,n}); }
-      const geo=weld(parts,l.tex); geo.boundingSphere=b.sphere; geo.boundingBox=new THREE.Box3();
+      const geo=weld(parts,l.tex); geo.boundingSphere=b.sphere; geo.boundingBox=b.box=new THREE.Box3();
       b.mesh=mesh(geo,wear(l.key,fm,l.uv),{cast:f.castShadow,recv:f.receiveShadow,ro:f.renderOrder,mask:f.layers.mask}); if(l.sort){ sortable(b.mesh,parts,b.ents.map(e=>e.at)); b.sort=sorted[sorted.length-1]; } batches.push(b); }
     for(const e of ents) e.o.layers.mask=HID;
     fill(); }
@@ -130,7 +130,8 @@ const BATCH=(()=>{
   function sync(_r,_s,cam){ if(!mats.length) return;
     const fr=renderer.info.render.frame; let mc=false;
     if(fr!==lastFrame){ lastFrame=fr;
-      for(const r of mats){ if(putMat(r)) mc=true; if((r.users.length||r.still)&&strayed(r)){ for(const e of r.users) leave(e); r.users.length=0; if(r.still) part(r); } }
+      // colours that have changed before are looked at every frame, the other thousands an eighth at a time
+      turn=(turn+1)&7; for(const r of mats){ if(!r.hot&&(r.i&7)!==turn) continue; if(putMat(r)) mc=r.hot=true; if((r.users.length||r.still)&&strayed(r)){ for(const e of r.users) leave(e); r.users.length=0; if(r.still) part(r); } }
       for(const c of clones) if(c.v!==c.src.version){ c.v=c.src.version; c.t.version++; }   /* not needsUpdate: that would mark the shared picture as changed again */
       if(mc) P.needsUpdate=true; hidePuffs(); }
     for(const n of nodes){ const o=n.o;
@@ -149,7 +150,7 @@ const BATCH=(()=>{
       for(const e of b.ents){ if(!e.on) continue; const k=e.row*12, a=d, x=a[k]*e.x+a[k+1]*e.y+a[k+2]*e.z+a[k+3], y=a[k+4]*e.x+a[k+5]*e.y+a[k+6]*e.z+a[k+7], z=a[k+8]*e.x+a[k+9]*e.y+a[k+10]*e.z+a[k+11]; e.at.set(x,y,z);
         const s=Math.sqrt(Math.max(a[k]*a[k]+a[k+4]*a[k+4]+a[k+8]*a[k+8],a[k+1]*a[k+1]+a[k+5]*a[k+5]+a[k+9]*a[k+9],a[k+2]*a[k+2]+a[k+6]*a[k+6]+a[k+10]*a[k+10]))*e.r;
         if(x-s<x0) x0=x-s; if(y-s<y0) y0=y-s; if(z-s<z0) z0=z-s; if(x+s>x1) x1=x+s; if(y+s>y1) y1=y+s; if(z+s>z1) z1=z+s; }
-      if(b.sort) b.sort.stir=true; b.mesh.visible=x1>=x0; if(b.mesh.visible){ b.sphere.center.set((x0+x1)/2,(y0+y1)/2,(z0+z1)/2); b.sphere.radius=Math.hypot(x1-x0,y1-y0,z1-z0)/2; } }
+      if(b.sort) b.sort.stir=true; b.mesh.visible=x1>=x0; if(b.mesh.visible){ b.sphere.center.set((x0+x1)/2,(y0+y1)/2,(z0+z1)/2); b.sphere.radius=Math.hypot(x1-x0,y1-y0,z1-z0)/2; b.box.min.set(x0,y0,z0); b.box.max.set(x1,y1,z1); } }
     resort(cam); }
 
   // steam, smoke and sparks that are faded right out: not drawn until they show again

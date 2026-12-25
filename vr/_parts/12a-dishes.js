@@ -187,16 +187,21 @@ const TABLEFUL=(()=>{ const Y=DINE.top, root=new THREE.Group(); root.name='dishe
     // what is before each person: noodles if there are any (the rice then stands by in its tub), congee, rice of the day's grain, a plate for western food
     const top=['noodle','congee','west','rice'].map(q=>D.find(d=>d.kind===q)).find(Boolean), st=top?top.kind+'|'+top.name:'empty'; if(T.places0!==st){ T.places0=st; DINE.tables.forEach((t,i)=>{ const g=placesGeo(top,t); let m=T.places&&T.places[i]; if(m){ m.geometry.dispose(); m.geometry=g; } else { m=mesh(g); if(i) DINE.pick(m); m.visible=false; scene.add(m); MEAL_DYN.push(m); pickables.push(m); (T.places=T.places||[])[i]=m; } }); } return T; }
   // every place: a bowl with rice, congee or noodles, chopsticks on a rest, a spoon
-  function placesGeo(d,t){ const k=DISH.maker(4711), W=DISH.W, BL=DISH.BL, st=d?d.kind:'', serving=d&&DISH.serving(d.name); for(const s of DINE.seats){ if(s.t!==t) continue; const a=Math.atan2(s.z-t.z,s.x-t.x), R=t.r-.115, px=Math.cos(a)*R, pz=Math.sin(a)*R, tx=-Math.sin(a), tz=Math.cos(a), p0=k.P.length; if(st==='west'){ westPlace(k,serving,px,pz,a); continue; }
+  function placesGeo(d,t){ const ware=[], k=DISH.maker(4711), W=DISH.W, BL=DISH.BL, st=d?d.kind:'', serving=d&&DISH.serving(d.name); for(const s of DINE.seats){ if(s.t!==t) continue; const a=Math.atan2(s.z-t.z,s.x-t.x), R=t.r-.115, px=Math.cos(a)*R, pz=Math.sin(a)*R, tx=-Math.sin(a), tz=Math.cos(a), p0=k.P.length; if(st==='west'){ ware.push([s.si,...westPlace(k,serving,px,pz,a)]); continue; }
       k.turn([[0,.01,W],[.028,.011,W],[.045,.03,W],[.0515,.044,W],[.054,.0465,BL],[.055,.047,W],[.051,.034,W],[.049,.03,BL],[.047,.027,W],[.03,.006,W],[.026,0,BL]],20);
       if(st&&serving) serving(k); else if(st==='rice') k.rice(.047,.036,.02,46); else if(st==='congee'){ k.pool(0xfbf5e4,.05,.039); k.goji(2,.03,.04); } else if(st==='noodle'){ k.pool(0xd9a860,.05,.037); k.noodles(0xf4dc92,.043,.036,11,.0021,.009); k.leaf(0x3a8c2c,0xdaf0b2,.012,.046,.01,.035,.011,a,.2); } else k.pool(W,.03,.0125);
       for(let i=p0;i<k.P.length;i+=3){ k.P[i]+=px; k.P[i+1]+=Y; k.P[i+2]+=pz; }
-      for(const o of [-.006,.006]) k.tube([[-.06],[.13]].map(([t])=>[px+tx*(.082+o)+Math.cos(a)*(t-.045),Y+(t<0?.013:.0065),pz+tz*(.082+o)+Math.sin(a)*(t-.045)]),.0032,0x7a2a1c,0x5a2016,6);
+      const w0=k.P.length; for(const o of [-.006,.006]) k.tube([[-.06],[.13]].map(([t])=>[px+tx*(.082+o)+Math.cos(a)*(t-.045),Y+(t<0?.013:.0065),pz+tz*(.082+o)+Math.sin(a)*(t-.045)]),.0032,0x7a2a1c,0x5a2016,6);
+      ware.push([s.si,w0,k.P.length]);
       const rx=px+tx*.082-Math.cos(a)*.088, rz=pz+tz*.082-Math.sin(a)*.088; k.tube([[rx-tx*.018,Y+.005,rz-tz*.018],[rx,Y+.0045,rz],[rx+tx*.018,Y+.005,rz+tz*.018]],.0052,W,BL,6); }
-    const g=k.done(); g.translate(t.x,0,t.z); g.computeBoundingSphere(); return g; }
+    const g=k.done(); g.translate(t.x,0,t.z); g.computeBoundingSphere(); g.userData.ware=ware.map(([si,a,b])=>({si,a,b,y:g.attributes.position.array.slice(a,b),up:false})); return g; }
+  // what somebody has in their hands is not on the table as well
+  function taken(){ if(!T.places||!T.places.some(m=>m.visible)) return; const S=new Set(); for(const id in NPC){ const n=NPC[id]; if(n.seated&&(n._sticks||n._west)) S.add(n.mealSi??DINE_SEAT[id]); }
+    for(const m of T.places) for(const w of m.geometry.userData.ware||[]){ const up=S.has(w.si); if(up===w.up) continue; w.up=up; const p=m.geometry.attributes.position; for(let i=w.a;i<w.b;i+=3) p.array[i+1]=up?-4:w.y[i-w.a+1]; p.needsUpdate=true; } }
+  { let at=0; ZL_ANIM.push(()=>{ const t=performance.now(); if(t<at) return; at=t+400; taken(); }); }
   // a plate, a fork on its left and a knife on its right
-  function westPlace(k,serving,px,pz,a){ const p0=k.P.length, W=DISH.W, BL=DISH.BL, S=0xc9ccce; k.turn([[0,.006,W],[.052,.006,W],[.068,.013,W],[.0715,.0155,BL],[.073,.0155,W],[.066,.009,W],[.046,0,W]],22); if(serving) serving(k);
+  function westPlace(k,serving,px,pz,a){ const p0=k.P.length, W=DISH.W, BL=DISH.BL, S=0xc9ccce; k.turn([[0,.006,W],[.052,.006,W],[.068,.013,W],[.0715,.0155,BL],[.073,.0155,W],[.066,.009,W],[.046,0,W]],22); if(serving) serving(k); const w0=k.P.length;
     k.tube([[-.05,.006,-.092],[0,.006,-.092]],.0028,S,S,5,.6); for(const o of [-.0045,0,.0045]) k.tube([[0,.006,-.092+o],[.026,.007,-.092+o]],.0013,S,S,4); k.tube([[-.05,.006,.092],[.002,.006,.092]],.003,S,S,5,.7); k.put(new THREE.BoxGeometry(1,1,1),0xdde0e2,.024,.006,.092,.048,.0015,.0095);
-    const c=Math.cos(a+Math.PI), s=Math.sin(a+Math.PI); for(let i=p0;i<k.P.length;i+=3){ const x=k.P[i], z=k.P[i+2]; k.P[i]=px+x*c-z*s; k.P[i+1]+=Y; k.P[i+2]=pz+x*s+z*c; const nx=k.N[i], nz=k.N[i+2]; k.N[i]=nx*c-nz*s; k.N[i+2]=nx*s+nz*c; } }
-  T.set=set; return T; })();   // the first set() is at the end of 12b-dishes-menu.js, when all the recipes are there
+    const c=Math.cos(a+Math.PI), s=Math.sin(a+Math.PI); for(let i=p0;i<k.P.length;i+=3){ const x=k.P[i], z=k.P[i+2]; k.P[i]=px+x*c-z*s; k.P[i+1]+=Y; k.P[i+2]=pz+x*s+z*c; const nx=k.N[i], nz=k.N[i+2]; k.N[i]=nx*c-nz*s; k.N[i+2]=nx*s+nz*c; } return [w0,k.P.length]; }
+  T.set=set; T.west=()=>T.places0.startsWith('west'); return T; })();   // the first set() is at the end of 12b-dishes-menu.js, when all the recipes are there
 // {% endraw %}

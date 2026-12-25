@@ -13,7 +13,7 @@
    Fires, screens, incense and the like are not lamps and are left alone. */
 const HALLS=new Set(['H-zt','H-nt','H-gt']), HALL_NIGHT=.42;
 const LGAIN={'S':[1.35,1.7],'NM':[2.4,2.4,1.35],'NR':[2.4,2.4,1.2],'NL':[1,.3,.72],
-  'H-zt':[1.1,2.4],'H-dfE':[.63,.67],'H-dfB':[.88,.42,.92],'H-dfW':[.57,.46],'H-nt':[.9,1.2],'H-wc2':[.8,1.1],'H-cat':[.95,.8],'H-store':[.42,.3,.86],'H-gt':[1,1.2],'H-kids':[1,.3,.85],'H-laund':[1.42,.68],
+  'H-zt':[1.1,2.4],'H-dfE':[.63,.67],'H-dfB':[.88,.42,.92],'H-dfW':[.57,.46],'H-nt':[.9,1.2],'H-wc2':[.62,.8],'H-cat':[.95,.8],'H-store':[.42,.3,.86],'H-gt':[1,1.2],'H-kids':[1,.3,.85],'H-laund':[1.42,.68],
   'W2Ea':[.95,.7],'W2Eb':[1.1,1],'W2Ec':[.95,.7],'W2Wb':[1.75,1.85],'W2Wc':[2.4,2.4],
   'W1Ea':[.55,.4],'W1Eb':[1.7,1],'W1Ec':[1,.52],'W1Wa':[.65,.5],'W1Wb':[1,.3,.68],'W1Wc':[.48,.3,.84]};
 const LPLAN={}; for(const id of ['S','NM','NL','NR',...ROOMS.map(R=>R.id)]) LPLAN[id]={id,k:-1,main:[]};

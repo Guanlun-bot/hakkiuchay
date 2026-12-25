@@ -11,7 +11,7 @@ const FOOD_KIND={box:'cake',bar:'bar',bag:'bag',popcorn:'tub',can:'can',bottle:'
 const upright=(m,mid)=>{ const w=new THREE.Group(), t=new THREE.Group(); t.rotation.x=-Math.PI/2; if(mid) t.position.z=mid; t.add(m); w.add(t); return w; };
 function heldThing(key){ const [k,n]=key.split(':'), i=+n;
   if(k==='cup'){ const c=new THREE.Group(); classicCup(c,0,0,0,{saucer:false}); return {obj:upright(c),kind:'cup'}; }
-  if(k==='chop') return {obj:FIG.food('chop'),kind:'chop'};
+  if(k==='chop') return {obj:FIG.food(i?'fork':'chop'),kind:'chop'};
   if(k==='piece') return {obj:FIG.food('cake',0xe6d3ac,0xb98a52,0xe6d3ac),kind:'cake'};
   if(k==='bt'){ const b=window.__cineDrink.bottleOf(i), h=new THREE.Box3().setFromObject(b).max.y; return {obj:upright(b,h/2),kind:'can',top:h/2}; }
   const [, ,shape,col]=SNACKS[i], kind=FOOD_KIND[shape];
@@ -46,7 +46,7 @@ function doing(d){ const st={air:d.jy||0,fly:!!d.fly,crouch:!!d.crouch,posture:d
   if(d.bt>=0&&window.__cineDrink) want.push({key:'bt:'+d.bt,sip:what==='b'?age:99,dur:2});
   if(d.dk>=0&&DRINKS[d.dk]&&!d.cupOnTable&&!(spot&&!(d.sip<2.4))) want.push({key:'cup:0',sip:d.sip,dur:2.4});
   const sn=SNACKS[d.sn], k=sn&&FOOD_KIND[sn[2]]; if(k&&!(spot&&!(what==='s'&&age<2))) want.push(k==='can'?{key:'sn:'+d.sn,sip:what==='s'?age:99,dur:2}:{key:'sn:'+d.sn,bite:what==='s'?age:99,left:what==='s'?left:1});
-  if((what==='m'||what==='p')&&age<1.7) want.push({key:what==='m'?'chop:0':'piece:0',bite:age,left:age<.75?1:.5});
+  if((what==='m'||what==='p')&&age<1.7) want.push({key:what==='m'?(TABLEFUL.west()?'chop:1':'chop:0'):'piece:0',bite:age,left:age<.75?1:.5});
   return {st,want,spot}; }
 
 // ---- smoking: a silver case, a lighter's flame, the ember and smoke; ~2½ minutes a cigarette, shared as presence `sm`

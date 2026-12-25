@@ -23,7 +23,8 @@ function sideRoom(name,x0,x1,z0,z1,walls,rise){ const cx=(x0+x1)/2, cz=(z0+z1)/2
   // roof: ridge along the long side, eaves flush with the walls so nothing pokes into the neighbours
   const rg=new THREE.Group(); rg.position.set(cx,0,cz); if(D>W) rg.rotation.y=Math.PI/2; scene.add(rg);
   tiledRoof(rg,Math.max(W,D),Math.min(W,D)/2,3.50,rise,.2);
-  { const half=Math.min(W,D)/2, gable=new THREE.Shape(); gable.moveTo(-half,3.45); for(let k=0;k<=20;k++){ const u=-half+2*half*k/20; gable.lineTo(u,3.50+rise*Math.max(0,1-Math.abs(u)/half)**1.26); }   // max(0,…): a rounding error at the eaves made it NaN and the gable vanished gable.lineTo(half,3.45); gable.closePath();
+  // the gables stand on the walls (top 3.68; any lower and they flicker against the brick, being in the same plane) and follow the roof with its lift at the ends (tiledRoof's tip), so no sky shows between
+  { const half=Math.min(W,D)/2, top=3.68, gable=new THREE.Shape(); gable.moveTo(-half,top); for(let k=0;k<=32;k++){ const u=-half+2*half*k/32, v=Math.min(1,Math.abs(u)/half); gable.lineTo(u,Math.max(top,3.50+rise*(1-v)**1.26+.2*(1-.78*v))); } gable.closePath();
     for(const e of [-1,1]){ const f=new THREE.Mesh(new THREE.ShapeGeometry(gable),mWhite(1,1)); f.material.side=THREE.DoubleSide; if(D>W){ f.position.set(cx,0,cz+e*D/2); } else { f.position.set(cx+e*W/2,0,cz); f.rotation.y=Math.PI/2; } scene.add(f); } }
   for(const x of (D>W?[cx]:[x0+W/3,x1-W/3])) for(const z of (D>W?[z0+D/3,z1-D/3]:[cz])) box(.15,.2,.15,M.woodDark,x,3.48,z);
   SIDE_ROOMS.push({name,x0,x1,z0,z1,rise}); }
@@ -196,7 +197,8 @@ function updateSky(){
     daylight.intensity*=1-.8*c; ambientSky.userData.base*=1-.22*c; ambientSky.intensity=ambientSky.userData.base*(ambientSky.userData.k??1); ambientSky.color.copy(skyHorizon);
     sunDisk.visible=sunDisk.visible&&c<.6; cloudMaterial.color.lerp(new THREE.Color('#5d646b').lerp(new THREE.Color('#2c3038'),1-day),c*.8); cloudMaterial.opacity=Math.min(.95,cloudMaterial.opacity+.3*c);
     starMat.opacity*=1-c; moon.material.opacity*=1-.8*c; }
-  daylight.castShadow=daylight.intensity>.02; renderer.shadowMap.needsUpdate=true;
+  // the sun goes on "casting" after dark, when it gives no light: turning castShadow off changes every shader in the house, and the picture stood still for seconds at dusk and at dawn
+  if(daylight.intensity>.02) renderer.shadowMap.needsUpdate=true;
 }
 updateSky();
 setInterval(updateSky,30000);

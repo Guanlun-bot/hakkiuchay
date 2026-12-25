@@ -82,10 +82,10 @@ function handsTick(n,P,dt){ const H=nHands(n), d=Math.hypot(ME.x-n.x,ME.z-n.z), 
 function palmPos(n,v,i=1){ const M=n.g.userData.parts.hands[i]; M.updateWorldMatrix(true,false); return v.set((i?-1:1)*.034,-.08,0).applyMatrix4(M.matrixWorld); }
 // a place on somebody's body, in the world: shoulder, collar, ear (side: + their right)
 function bodyAt(n,k,side,v){ const P=n.g.userData.parts, sx=Math.abs(P.arms[1].position.x); P.U.updateWorldMatrix(true,false); if(k==='ear'||k==='top'||k==='brow'){ P.head.updateWorldMatrix(true,false); return v.set(k==='ear'?side*.105:0,k==='top'?.125:k==='brow'?.05:-.01,k==='brow'?-.115:-.01).applyMatrix4(P.head.matrixWorld); }
-  return (k==='shoulder'?v.set(side*(sx-.02),1.425,0):v.set(side*.055,1.385,-(sx-.03)*P.depth)).applyMatrix4(P.U.matrixWorld); }
+  return (k==='shoulder'?v.set(side*(sx-.02),1.425,0):v.set(side*.055,1.375,-P.front*.72)).applyMatrix4(P.U.matrixWorld); }
 // ================= the hands of the poses. rb: how far the front of the body is from its middle
 const hq=(x,y,z)=>new THREE.Quaternion().setFromEuler(new THREE.Euler(x,y,z,'YXZ')), hv=(x,y,z)=>new THREE.Vector3(x,y,z), HQ0=hq(0,0,0);
-const frontOf=n=>(Math.abs(n.g.userData.parts.arms[1].position.x)-.015)*n.g.userData.parts.depth;
+const frontOf=n=>n.g.userData.parts.front;
 // both hands folded in front, the right over the left
 function handsClasp(n,y=.965,rub=0){ const z=-(frontOf(n)+.045); handTo(n,0,{p:[-.02+rub,y,z],n:[0,.15,1],g:[-.85,-.5,0],sh:'soft',pole:[.6,-1,.35]}); handTo(n,1,{p:[-.012-rub,y+.012,z-.034],n:[0,.1,1],g:[-.85,-.52,0],sh:'soft',pole:[.6,-1,.35]}); }
 function handsBehind(n){ const z=frontOf(n)+.035; handTo(n,1,{p:[-.03,.93,z],n:[0,0,1],g:[-.8,-.6,0],sh:'soft',pole:[.7,-.4,.8]}); handTo(n,0,{p:[-.02,.945,z+.034],n:[0,0,-1],g:[-.75,-.65,0],sh:'cup',pole:[.7,-.4,.8]}); }

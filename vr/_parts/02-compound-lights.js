@@ -197,7 +197,8 @@ function updateSky(){
     daylight.intensity*=1-.8*c; ambientSky.userData.base*=1-.22*c; ambientSky.intensity=ambientSky.userData.base*(ambientSky.userData.k??1); ambientSky.color.copy(skyHorizon);
     sunDisk.visible=sunDisk.visible&&c<.6; cloudMaterial.color.lerp(new THREE.Color('#5d646b').lerp(new THREE.Color('#2c3038'),1-day),c*.8); cloudMaterial.opacity=Math.min(.95,cloudMaterial.opacity+.3*c);
     starMat.opacity*=1-c; moon.material.opacity*=1-.8*c; }
-  daylight.castShadow=daylight.intensity>.02; renderer.shadowMap.needsUpdate=true;
+  // the sun goes on "casting" after dark, when it gives no light: turning castShadow off changes every shader in the house, and the picture stood still for seconds at dusk and at dawn
+  if(daylight.intensity>.02) renderer.shadowMap.needsUpdate=true;
 }
 updateSky();
 setInterval(updateSky,30000);

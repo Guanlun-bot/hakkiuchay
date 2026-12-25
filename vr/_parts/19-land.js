@@ -354,7 +354,7 @@ cliffShadows.value.forEach(s=>s.set(1e5,1e5,1,1));   // no crags to shade the fi
   const g=new THREE.Group(); g.position.set(C.tree.x,0,C.tree.z-1.3); g.visible=false; scene.add(g); C.set=g;
   for(const dz of [-.55,.55]){ const b=new THREE.Mesh(new THREE.CylinderGeometry(.14,.12,.3,12),wd); b.position.set(0,.15,dz); g.add(b); const w=new THREE.Mesh(new THREE.CircleGeometry(.125,12),new THREE.MeshLambertMaterial({color:0x5f8f86})); w.rotation.x=-Math.PI/2; w.position.set(0,.28,dz); g.add(w); }
   const pl=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,1.7,6),wd); pl.rotation.x=Math.PI/2; pl.position.set(.25,.03,0); g.add(pl); }
-// ---- rice close by: thousands of clumps round you, swaying in waves with the wind (one instanced draw)
+// ---- rice close by: thousands of clumps round you, swaying in waves with the wind (instanced, in 4 × 4 squares, so what is behind you or behind the house is not drawn)
 { const blades=[], pan=[], ys=[]; const addQuad=(x0,y0,z0,x1,y1,z1,w,isPan)=>{ const dx=x1-x0, dz=z1-z0, L=Math.hypot(dx,dz)||1, px=-dz/L*w/2, pz=dx/L*w/2; const v=[x0-px,y0,z0-pz, x0+px,y0,z0+pz, x1+px,y1,z1+pz, x0-px,y0,z0-pz, x1+px,y1,z1+pz, x1-px,y1,z1-pz]; blades.push(...v); for(let k=0;k<6;k++){ pan.push(isPan?1:0); } };
   for(let i=0;i<11;i++){ const a=i/11*6.28+((i*7)%3)*.2, r=.05, lean=.16+((i*13)%5)*.03, tx=Math.cos(a)*lean, tz=Math.sin(a)*lean, h=.92+((i*37)%7)*.025; addQuad(Math.cos(a)*r,0,Math.sin(a)*r,tx*.55,h*.6,tz*.55,.022,false); addQuad(tx*.55,h*.6,tz*.55,tx,h,tz,.016,false); }
   for(let i=0;i<7;i++){ const a=i/7*6.28+.3, x=Math.cos(a)*.08, z=Math.sin(a)*.08, x2=Math.cos(a)*.2, z2=Math.sin(a)*.2; addQuad(x*.3,.0,z*.3,x,.98,z,.012,false); addQuad(x,.98,z,x2,.9,z2,.05,true); addQuad(x2,.9,z2,x2*1.25,.76,z2*1.25,.042,true); }
@@ -365,7 +365,8 @@ cliffShadows.value.forEach(s=>s.set(1e5,1e5,1,1));   // no crags to shade the fi
       float b=(uAmp*(.55+.45*w)+.06*sin(uTime*3.+ip.x*2.1))*h*h; transformed.x+=d.x*b; transformed.z+=d.y*b; transformed.y-=b*.35*h; vPan=pan; vH=h; vW=w;`);
     sh.fragmentShader='varying float vPan; varying float vH; varying float vW;\n'+RICE_GLSL+'\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
       diffuseColor.rgb=riceCol(vPan)*(.55+.55*vH)*(.82+.24*vW);`); };
-  const R=24, SP=.55, CAP=Math.ceil((2*R/SP)**2*.8); const im=new THREE.InstancedMesh(g,m,CAP); im.frustumCulled=false; im.count=0; scene.add(im); ZL_DYN.push(im); LAND.rice={im,R,SP,cx:1e9,cz:1e9}; }
+  const R=24, SP=.55, N=4, T=2*R/N, CAP=Math.ceil((T/SP+2)**2);
+  const ims=Array.from({length:N*N},()=>{ const im=new THREE.InstancedMesh(g,m,CAP); im.count=0; im.boundingSphere=new THREE.Sphere(); im.raycast=()=>{}; scene.add(im); ZL_DYN.push(im); return im; }); LAND.rice={ims,N,T,R,SP,cx:1e9,cz:1e9}; }
 // ---- each frame
 // rain everywhere outside: the same falling streaks as in the courtyards, in a 70 m square that travels with you; no drops
 // under the house's roofs (the courtyards have their own rain) or in the front court
@@ -380,10 +381,10 @@ const WORLD_RAIN=(()=>{
   return {points,positions:pos,velocity,n,R,roofed,drop};
 })();
 const RI={m:new THREE.Matrix4(),q:new THREE.Quaternion(),s:new THREE.Vector3(),v:new THREE.Vector3(),up:new THREE.Vector3(0,1,0)};
-function fillRice(cx,cz){ const L=LAND.rice, im=L.im; let n=0; const R=L.R, SP=L.SP, x0=Math.floor((cx-R)/SP)*SP, z0=Math.floor((cz-R)/SP)*SP;
-  for(let x=x0;x<cx+R;x+=SP) for(let z=z0;z<cz+R;z+=SP){ const jx=x+(hash2(x,z)-.5)*SP*.6, jz=z+(hash2(z,x)-.5)*SP*.6; if((jx-cx)**2+(jz-cz)**2>R*R||!LAND.paddy(jx,jz)) continue; if(n>=im.instanceMatrix.count) break;
-    RI.q.setFromAxisAngle(RI.up,hash2(jx*3,jz*3)*6.28); const sc=.85+hash2(jx,jz*2)*.35; RI.s.set(sc,sc*(.9+hash2(jz,jx)*.25),sc); RI.v.set(jx,LAND.GY,jz); RI.m.compose(RI.v,RI.q,RI.s); im.setMatrixAt(n++,RI.m); }
-  im.count=n; im.instanceMatrix.needsUpdate=true; L.cx=cx; L.cz=cz; }
+function fillRice(cx,cz){ const L=LAND.rice, {ims,N,T}=L, n=new Array(N*N).fill(0), sq=v=>Math.max(0,Math.min(N-1,Math.floor(v/T))); const R=L.R, SP=L.SP, x0=Math.floor((cx-R)/SP)*SP, z0=Math.floor((cz-R)/SP)*SP;
+  for(let x=x0;x<cx+R;x+=SP) for(let z=z0;z<cz+R;z+=SP){ const jx=x+(hash2(x,z)-.5)*SP*.6, jz=z+(hash2(z,x)-.5)*SP*.6; if((jx-cx)**2+(jz-cz)**2>R*R||!LAND.paddy(jx,jz)) continue; const k=sq(jx-cx+R)*N+sq(jz-cz+R), im=ims[k]; if(n[k]>=im.instanceMatrix.count) continue;
+    RI.q.setFromAxisAngle(RI.up,hash2(jx*3,jz*3)*6.28); const sc=.85+hash2(jx,jz*2)*.35; RI.s.set(sc,sc*(.9+hash2(jz,jx)*.25),sc); RI.v.set(jx,LAND.GY,jz); RI.m.compose(RI.v,RI.q,RI.s); im.setMatrixAt(n[k]++,RI.m); }
+  ims.forEach((im,k)=>{ im.count=n[k]; im.visible=n[k]>0; im.instanceMatrix.needsUpdate=true; im.boundingSphere.center.set(cx-R+(Math.floor(k/N)+.5)*T,.5,cz-R+(k%N+.5)*T); im.boundingSphere.radius=T*.71+1; }); L.cx=cx; L.cz=cz; }
 let landT=0;
 ZL_ANIM.push(dt=>{ dt=dt||.016; const now=Date.now(), t=performance.now()/1000; U.uTime.value=t;
   // wind from the live weather: direction and a gusting amplitude; stronger in rain

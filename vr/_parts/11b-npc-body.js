@@ -26,9 +26,11 @@ function trunkOf(o,w0){ const K=(o.fem?TRUNK_F:TRUNK_M).map(k=>k.slice()), kw=o.
     e+=.0052*crease(a*6+Math.sin(y*9+P)*.7+P)*(1-sst(y,.8,1.04));
     e+=.0026*crease(a*4+y*20+P*1.7)*sst(y,1.0,1.1)*(1-sst(y,1.2,1.32))*(.7+.3*bk);
     return e*amt; };
+  // o.bust: a grown woman's chest under the cloth, rounded towards both sides, the cloth falling from it to the waist (not on the plain body of the bath)
+  const bust=(y,x)=>{ const v=sst(y,1.09,1.215)*(1-sst(y,1.235,1.355)), k=Math.exp(-(((Math.abs(x)-.062)/.05)**2)), m=Math.exp(-((x/.075)**2)); return o.bust*v*Math.max(k,.72*m); };
   const at=(y,a,e=0,plain)=>{ const yy=Math.max(.77,y), w=lerpK(K,yy,1), f=lerpK(K,yy,2), b=lerpK(K,yy,3), q=lerpK(K,yy,4), sl=yy>1.3?(lerpK(K,Math.min(1.43,yy+.004),1)-lerpK(K,yy-.004,1))/(Math.min(1.43,yy+.004)-yy+.004):0, L=Math.hypot(1,sl), s=Math.sin(a), c=Math.cos(a);
     if(!plain) e+=fold(Math.max(.72,y),a); if(cin&&!plain) e+=cin[1]*(sst(y,cin[0],cin[0]+.03)*(1-sst(y,cin[0]+.03,cin[0]+.17)))-(cin[2]??.006)*(1-sst(y,cin[0]-.01,cin[0]+.02));
-    const fl=y<.77?(.77-y)*(w0.flare??.16):0, sq=v=>Math.sign(v)*Math.pow(Math.abs(v),q), n=e/L, d=c>0?f:b;
+    const fl=y<.77?(.77-y)*(w0.flare??.16):0, sq=v=>Math.sign(v)*Math.pow(Math.abs(v),q), n=e/L, d=c>0?f+(o.bust&&!plain?bust(y,sq(s)*w):0):b;
     return V.set(sq(s)*(w+n+fl),y+e*Math.max(0,-sl)/L,-sq(c)*(d+n+fl*.75)); };
   return {at,front:y=>lerpK(K,y,2),w:y=>lerpK(K,y,1)}; }
 
@@ -127,7 +129,7 @@ function npcWear(o,G){ const {F,R,arms,elbows,legs,knees,ankles}=G, sx=NPC_SH(o)
   // ---- sew together what hangs on the same joint in the same stuff
   const out=[]; for(const [p,by] of pile) for(const [m,L] of by){ const k=new THREE.Mesh(L.length>1?sewn(L):L[0],m); k.castShadow=true; p.add(k); if(m!==G.skin) out.push(k); }
   const shoes=out.filter(k=>ankles.includes(k.parent)||(o.boot&&knees.includes(k.parent)&&k.material!==low));
-  return {out,shoes,front:T.front(1.2)+(o.blazer||o.puffer?.02:.006)}; }
+  return {out,shoes,bust:o.bust||0,front:T.front(1.2)+(o.blazer||o.puffer?.02:.006)}; }
 function sewn(L){ let n=0, c=0; for(const g of L){ n+=g.attributes.position.count; c+=g.index.count; } const P=new Float32Array(n*3), N=new Float32Array(n*3), U=new Float32Array(n*2), I=new Uint16Array(c); let v=0, i=0;
   for(const g of L){ P.set(g.attributes.position.array,v*3); N.set(g.attributes.normal.array,v*3); U.set(g.attributes.uv.array,v*2); const a=g.index.array; for(let k=0;k<a.length;k++) I[i+k]=a[k]+v; i+=a.length; v+=g.attributes.position.count; g.dispose(); }
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(P,3)); g.setAttribute('normal',new THREE.BufferAttribute(N,3)); g.setAttribute('uv',new THREE.BufferAttribute(U,2)); g.setIndex(new THREE.BufferAttribute(I,1)); return g; }

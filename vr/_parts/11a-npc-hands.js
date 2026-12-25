@@ -90,7 +90,7 @@ const frontOf=n=>n.g.userData.parts.front;
 function handsClasp(n,y=.965,rub=0){ const z=-(frontOf(n)+.045); handTo(n,0,{p:[-.02+rub,y,z],n:[0,.15,1],g:[-.85,-.5,0],sh:'soft',pole:[.6,-1,.35]}); handTo(n,1,{p:[-.012-rub,y+.012,z-.034],n:[0,.1,1],g:[-.85,-.52,0],sh:'soft',pole:[.6,-1,.35]}); }
 function handsBehind(n){ const z=frontOf(n)+.035; handTo(n,1,{p:[-.03,.93,z],n:[0,0,1],g:[-.8,-.6,0],sh:'soft',pole:[.7,-.4,.8]}); handTo(n,0,{p:[-.02,.945,z+.034],n:[0,0,-1],g:[-.75,-.65,0],sh:'cup',pole:[.7,-.4,.8]}); }
 function handsLap(n,k=0){ const o=x=>({p:[x,.978,-.25],n:[0,-1,-.05],g:[-.22,-.05,-1],sh:'lap',pole:[.8,-1,.3]}); if(k){ handTo(n,0,{p:[.0,.985,-.2],n:[0,1,.1],g:[-.85,0,-.5],sh:'soft'}); handTo(n,1,{p:[-.02,1.02,-.205],n:[0,-1,-.1],g:[-.85,0,-.5],sh:'soft'}); } else { handTo(n,0,o(.095)); handTo(n,1,o(.095)); } }
-function handsFold(n){ const z=frontOf(n); handTo(n,0,{p:[-.135,1.115,-(z+.035)],n:[0,0,1],g:[-1,.12,.25],sh:'soft',pole:[.5,-1,0]}); handTo(n,1,{p:[-.12,1.165,-(z+.085)],n:[0,-.15,1],g:[-1,.16,.2],sh:'soft',pole:[.6,-1,-.1]}); }
+function handsFold(n){ const z=frontOf(n)+n.g.userData.parts.bust*.7; handTo(n,0,{p:[-.135,1.115,-(z+.035)],n:[0,0,1],g:[-1,.12,.25],sh:'soft',pole:[.5,-1,0]}); handTo(n,1,{p:[-.12,1.165,-(z+.085)],n:[0,-.15,1],g:[-1,.16,.2],sh:'soft',pole:[.6,-1,-.1]}); }
 function handHip(n,i){ handTo(n,i,{p:[.185,.935,-.045],n:[-1,0,.1],g:[-.1,-.35,-1],sh:'lap',pole:[1,-.1,.55]}); }
 function handChin(n,i){ handTo(n,i,{head:true,p:[.012,-.118,-.105],n:[-.35,.35,1],g:[-.55,.8,.1],sh:'point',pole:[.25,-1,-.1]}); handTo(n,1-i,{p:[-.1,1.075,-(frontOf(n)+.05)],n:[0,.5,1],g:[-1,.05,.1],sh:'soft',pole:[.6,-1,.1]}); }
 // ---- somebody talking: a hand comes up, says its piece, holds, and goes down again; everybody has their own habits.
@@ -99,7 +99,7 @@ const TALK={
   offer:(n,i,u)=>handTo(n,i,{p:[.19+.05*u,1.08+.05*u,-.3-.09*u],n:[-.25,.95,-.1],g:[.12,.12,-1],sh:'open'}),
   wide:(n,i,u)=>handTo(n,i,{p:[.18+.1*u,1.07+.06*u,-.31-.03*u],n:[-.4,.88,-.1],g:[.25,.15,-1],sh:'open'}),
   beat:(n,i,u,w)=>handTo(n,i,{p:[.12,1.14+.035*Math.sin(w*5.2)*u,-.33],n:[-.8,-.55,-.1],g:[-.15,.25,-1],sh:'ok'}),
-  chest:(n,i)=>handTo(n,i,{p:[-.035,1.235,-(frontOf(n)+.022)],n:[0,0,1],g:[-.88,.45,0],sh:'flat',pole:[.8,-1,0]}),
+  chest:(n,i)=>handTo(n,i,{p:[-.035,1.235,-(frontOf(n)+n.g.userData.parts.bust*.9+.022)],n:[0,0,1],g:[-.88,.45,0],sh:'flat',pole:[.8,-1,0]}),
   count:(n,i,u,w)=>handTo(n,i,{p:[.12,1.16+.02*Math.sin(w*4.4),-.32],n:[-.2,.25,.95],g:[-.2,1,-.15],sh:['point','two','open'][Math.floor(w*.9)%3]}),
   there:(n,i)=>handTo(n,i,{p:[.34,1.2,-.34],n:[-.5,-.2,-.85],g:[.62,.12,-.78],sh:'soft',pole:[.5,-1,.2]}),
   no:(n,i,u,w)=>handTo(n,i,{p:[.13+.045*Math.sin(w*7),1.2,-.33],n:[0,-.1,-1],g:[.12*Math.sin(w*7),1,-.1],sh:'flat'}),

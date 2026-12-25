@@ -103,18 +103,20 @@ function buildBlinds(){ try{
     else if(d.o==='all'){ if(d.for&&snapFor.has(d.for)){ clearTimeout(snapFor.get(d.for)); snapFor.delete(d.for); } if(d.for&&d.for!==MY_PID) return; for(const [i,on,v,id,at] of d.list||[]) put(i|0,on,v|0,id,at); } };
 }
 
-function optimizeScene(){
+async function optimizeScene(){
   try{
   applyLighting();   // lights added after 06-gate-controls-ui.js (過廳, 正廳, the rooms' main lights…) take their brightness here
-  scene.updateMatrixWorld(true);
+  scene.updateMatrixWorld(true); await __part(.02);
   fitSeats(new Set(Object.values(NPC).map(n=>n.g)));   // while every piece is still its own mesh
+  await __part(.1);
   // anything that moves, changes visibility or is picked stays as it is
   const dyn=new Set();
   const keep=o=>{ if(o) o.traverse(c=>dyn.add(c)); };
   for(const k in DOORS){ for(const l of DOORS[k].leaves) keep(l.pv); keep(DOORS[k].bar); }
   [platter,cuckoo.g,BODHI,myCup,mySnackMesh,hl,hlGlow,marker,floorShade,...LANTERNS,...GF_CUPS,...IRORI_CUPS,...ZL_DYN,...LEAVES.map(l=>l.m),...NPC_DYN,...EAVE_PARTS].forEach(keep);
   const groups=new Map(), victims=[], still=[], pickId=new Map(), picks=new Map(), baked=[];
-  scene.traverse(o=>{ if(!o.isMesh||o.isInstancedMesh||dyn.has(o)||!o.visible) return; let p=o.parent; while(p&&p!==scene){ if(!p.visible) return; p=p.parent; }
+  const all=[]; scene.traverse(o=>{ if(o.isMesh) all.push(o); });
+  const take=o=>{ if(!o.isMesh||o.isInstancedMesh||dyn.has(o)||!o.visible) return; let p=o.parent; while(p&&p!==scene){ if(!p.visible) return; p=p.parent; }
     if(Array.isArray(o.material)) return; const m=o.material, u=o.userData&&o.userData.type?o.userData:null;
     if(!(m.isMeshStandardMaterial||m.isMeshBasicMaterial)||m.visible===false||o.geometry.morphAttributes&&Object.keys(o.geometry.morphAttributes).length) return;
     if(u&&['shelf','lamp'].includes(u.type)) return;
@@ -129,14 +131,15 @@ function optimizeScene(){
     const cm=canonical(m);
     const key=cm.m.uuid+'|'+(o.castShadow?1:0)+(o.receiveShadow?1:0)+'|'+(u?pickId.get(u):0); if(!groups.has(key)) groups.set(key,{m:cm.m,u,cast:o.castShadow,recv:o.receiveShadow,geos:[]});
     if(cm.uv&&gg.attributes.uv){ const a=gg.attributes.uv, v=new THREE.Vector3(); for(let i=0;i<a.count;i++){ v.set(a.getX(i),a.getY(i),1).applyMatrix3(cm.uv); a.setXY(i,v.x,v.y); } }
-    groups.get(key).geos.push(gg); });
-  solidWindows(); SOLID.ready=!!SOLID.body;
-  unflicker(still);
+    groups.get(key).geos.push(gg); };
+  for(let i=0;i<all.length;i++){ take(all[i]); if(i%50===49) await __part(.1+.4*i/all.length); }
+  solidWindows(); SOLID.ready=!!SOLID.body; await __part(.52);
+  unflicker(still); await __part(.6);
   const gone=new Set(victims); for(const o of victims) o.parent.remove(o);
   for(let i=pickables.length-1;i>=0;i--) if(gone.has(pickables[i])) pickables.splice(i,1);
-  for(const {m,u,cast,recv,geos} of groups.values()){ for(let i=0;i<geos.length;i+=4000){ const mesh=new THREE.Mesh(mergeGeos(geos.slice(i,i+4000)),m); mesh.castShadow=cast; mesh.receiveShadow=recv; mesh.matrixAutoUpdate=false; if(u){ mesh.userData=u; pickables.push(mesh); } scene.add(mesh); } for(const g of geos) g.dispose(); }
-  for(const {m,u,geos} of picks.values()){ const mesh=new THREE.Mesh(mergeGeos(geos),m); mesh.matrixAutoUpdate=false; mesh.userData=u; pickables.push(mesh); }   // never added to the scene: only for clicks
-  BATCH.fixed(baked);
+  for(const {m,u,cast,recv,geos} of groups.values()){ for(let i=0;i<geos.length;i+=4000){ const mesh=new THREE.Mesh(mergeGeos(geos.slice(i,i+4000)),m); mesh.castShadow=cast; mesh.receiveShadow=recv; mesh.matrixAutoUpdate=false; if(u){ mesh.userData=u; pickables.push(mesh); } scene.add(mesh); } for(const g of geos) g.dispose(); await __part(.65); }
+  for(const {m,u,geos} of picks.values()){ const mesh=new THREE.Mesh(mergeGeos(geos),m); mesh.matrixAutoUpdate=false; mesh.userData=u; pickables.push(mesh); await __part(.7); }   // never added to the scene: only for clicks
+  BATCH.fixed(baked); await __part(.85);
   { const rest=[]; scene.traverse(o=>{ if(o.isMesh&&!o.isInstancedMesh&&o.name!=='batch') rest.push(o); }); BATCH.live(rest); BATCH.puff(); }   // the people, the doors, whatever moves
   poolLights();   // again, now that everything is built and merged
   renderer.shadowMap.needsUpdate=true;

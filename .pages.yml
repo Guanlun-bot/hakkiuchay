@@ -292,6 +292,14 @@ content:
         list: true
         fields:
           - { name: line, label: 句子, type: string }
+      - name: loading_rooms
+        label: 載入畫面的宅院平面（每間房的名字，滑鼠指著時出現的一句話）
+        type: object
+        list: true
+        fields:
+          - { name: key, label: 代號（程式用，請不要改）, type: string }
+          - { name: name, label: 房名, type: string }
+          - { name: line, label: 一句話, type: string }
 
   - name: text
     label: 網站文字

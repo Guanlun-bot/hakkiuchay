@@ -358,5 +358,4 @@ lightLevel.addEventListener('input',()=>{
 applyLighting();
 
 
-await __yield(0.3);
 // {% endraw %}

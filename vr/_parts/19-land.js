@@ -6,12 +6,14 @@
    beyond it the same plain of rice is only painted, out to the horizon. A narrow packed-earth path separates the walls from
    the nearest paddies, the dikes run from the front court to the river. The rice always carries ears, its colour follows
    the month; it waves in the live wind. */
-// Render the outdoor scenery at reduced resolution from the mirrored viewpoint.
+// Render the outdoor scenery at reduced resolution from the mirrored viewpoint. With the shaders of the main picture, as the
+// mirrors do (MIRROR, 12): the same lamps, shadows on, no clipping planes. A set of its own had to be made on first stepping
+// out of the gate, and the picture stood still for it.
 const outdoorReflection={
   layer:5, target:null, camera:new THREE.PerspectiveCamera(), matrix:new THREE.Matrix4(),
   forward:new THREE.Vector3(), up:new THREE.Vector3(), rotation:new THREE.Quaternion(),
   clip:[new THREE.Plane(new THREE.Vector3(0,1,0),.105)],
-  strength:{value:0}, texture:{value:null}, last:-Infinity
+  strength:{value:0}, texture:{value:null}, ex:{value:1}, last:-Infinity
 };
 function reflectOutdoors(){
   const R=outdoorReflection, time=performance.now();
@@ -21,7 +23,7 @@ function reflectOutdoors(){
   if(typeof FPS!=='undefined'&&FPS.v<34){ R.strength.value=0; return; }
   if(time-R.last<340) return;
   if(!R.target){
-    R.target=new THREE.WebGLRenderTarget(320,180,{depthBuffer:true,stencilBuffer:false,samples:0});
+    R.target=MIRROR.target(320,180); scene.traverse(o=>{ if(o.isLight) o.layers.enable(R.layer); });
     R.texture.value=R.target.texture;
   }
   const mirror=R.camera;
@@ -40,19 +42,17 @@ function reflectOutdoors(){
   mirror.layers.set(R.layer);
   mirror.updateMatrixWorld();
   R.matrix.multiplyMatrices(mirror.projectionMatrix,mirror.matrixWorldInverse);
-  const previous=renderer.getRenderTarget(), planes=renderer.clippingPlanes;
-  const shadows=renderer.shadowMap.enabled;
+  MIRROR.slant(mirror,R.clip[0]); R.ex.value=renderer.toneMappingExposure;
+  const previous=renderer.getRenderTarget(), again=renderer.shadowMap.needsUpdate;
   try{
-    renderer.shadowMap.enabled=false;
-    renderer.clippingPlanes=R.clip;
+    renderer.shadowMap.needsUpdate=false;
     renderer.setRenderTarget(R.target);
     renderer.render(scene,mirror);
     R.strength.value=1;
     R.last=time;
   }finally{
     renderer.setRenderTarget(previous);
-    renderer.clippingPlanes=planes;
-    renderer.shadowMap.enabled=shadows;
+    renderer.shadowMap.needsUpdate=again;
   }
 }
 const RIVER_HALF_WIDTH=9;
@@ -171,9 +171,10 @@ const WATER_N=(()=>{ const N=256, data=new Uint8Array(N*N*4); let s=7; const r=(
   for(let y=0;y<N;y++) for(let x=0;x<N;x++){ let dx=0,dy=0; for(const [kx,ky,a,ph] of waves){ const c=Math.cos((kx*x+ky*y)/N*6.2832+ph)*a; dx+=c*kx; dy+=c*ky; } const i=y*N+x; sx[i]=dx; sy[i]=dy; m=Math.max(m,Math.abs(dx),Math.abs(dy)); }
   for(let i=0;i<N*N;i++){ data[i*4]=Math.round(127.5+127*sx[i]/m); data[i*4+1]=Math.round(127.5+127*sy[i]/m); data[i*4+2]=128; data[i*4+3]=255; }
   const t=new THREE.DataTexture(data,N,N,THREE.RGBAFormat); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.magFilter=THREE.LinearFilter; t.minFilter=THREE.LinearMipmapLinearFilter; t.generateMipmaps=true; t.needsUpdate=true; return t; })();
-const WATER_U={uWaterN:{value:WATER_N},uSkyH:{value:skyHorizon},uSkyT:{value:skyTop},uWaterLight:{value:new THREE.Color(1,1,1)},uRefl:outdoorReflection.texture,uMirror:{value:outdoorReflection.matrix},uReflOn:outdoorReflection.strength};
+const WATER_U={uWaterN:{value:WATER_N},uSkyH:{value:skyHorizon},uSkyT:{value:skyTop},uWaterLight:{value:new THREE.Color(1,1,1)},uRefl:outdoorReflection.texture,uMirror:{value:outdoorReflection.matrix},uReflOn:outdoorReflection.strength,uReflEx:outdoorReflection.ex};
 const WATER_GLSL=`
   uniform sampler2D uWaterN; uniform vec3 uSkyH, uSkyT, uWaterLight; uniform sampler2D uRefl; uniform mat4 uMirror; uniform float uReflOn;
+  ${MIRROR.light.replace('uniform float ex;','uniform float uReflEx;').replace('vec3 light(','vec3 reflLight(').replace('/ex','/uReflEx')}
   vec2 wN(vec2 q){ return texture2D(uWaterN,q).rg*2.-1.; }
   vec2 ripples(vec2 p, vec2 drift, float t){
     vec2 s=wN(p*.019+drift*t*.010);
@@ -184,7 +185,7 @@ const WATER_GLSL=`
   vec3 waterSky(vec3 wp, vec3 V, vec3 n, float bend){
     vec3 R=reflect(-V,n); R.y=abs(R.y);
     vec3 c=mix(uSkyH,uSkyT,smoothstep(.02,.6,R.y));
-    if(uReflOn>.5){ vec4 q=uMirror*vec4(wp,1.); vec2 uv=q.xy/q.w*.5+.5; uv+=n.xz*bend; float b=smoothstep(0.,.05,min(min(uv.x,1.-uv.x),min(uv.y,1.-uv.y))); c=mix(c,texture2D(uRefl,clamp(uv,.002,.998)).rgb,b); }
+    if(uReflOn>.5){ vec4 q=uMirror*vec4(wp,1.); vec2 uv=q.xy/q.w*.5+.5; uv+=n.xz*bend; float b=smoothstep(0.,.05,min(min(uv.x,1.-uv.x),min(uv.y,1.-uv.y))); c=mix(c,reflLight(texture2D(uRefl,clamp(uv,.002,.998)).rgb),b); }
     return c; }
   float waterFresnel(vec3 V, vec3 n){ return .02+.98*pow(1.-clamp(dot(V,n),0.,1.),5.); }
   float waterGlint(vec3 V, vec3 n){ vec3 R=reflect(-V,n); float d=max(dot(R,normalize(uLandSun)),0.); return (pow(d,1400.)*6.+pow(d,160.)*.07)*uLandDay*smoothstep(.02,.15,uLandSun.y); }

@@ -167,5 +167,4 @@ const STAFF_WOOD=(()=>{ const w=(c,d,l,seed)=>new THREE.MeshStandardMaterial({ma
   // heads to the window wall, a long cabinet under the window between them with their lamps and clock
   { const cx=29.4, zw=-4.0, kw=.95, kl=1.95, xa=27.236+.06+kw/2, xb=31.564-.06-kw/2, zc=zw+.03+kl/2;
     bed(xa,zc,Math.PI,2,kw,kl,cx); bed(xb,zc,Math.PI,2,kw,kl,cx); stand(cx,zw+.23,Math.PI,1.7); STANDS.push({x:cx,z:zw+.23,yaw:Math.PI,cab:1.7,beds:[BEDS.length-2,BEDS.length-1],room:'kids'}); } }
-await __yield(0.9);
 // {% endraw %}

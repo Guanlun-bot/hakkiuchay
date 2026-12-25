@@ -6,8 +6,32 @@ const musicList = fetch('/api/music').then(r=>r.ok?r.json():[]).catch(()=>[]);  
 // what is still on its way when the house is built (pictures, the two scanned statues): 22-boot waits a moment for it, so it does not drop in during the walk
 const LATE=[]; { const m=THREE.DefaultLoadingManager; let done; m.onStart=()=>{ if(!done) LATE.push(new Promise(r=>{ done=r; })); }; m.onLoad=()=>{ done?.(); done=null; }; }
 // ---- back-office data (vr/data.json, made by Jekyll from _data/vr.yml); empty when there is none
-// building the house in steps: between them the page gets to draw (the gate's loading screen moves on)
-const __yield=async p=>{ try{ window.__loadStep&&window.__loadStep(p); }catch{} await new Promise(r=>setTimeout(r,30)); };
+// ---- 載入進度：做完一段就記一段 ----
+// The house is built in pieces (LOAD, in order, each with the milliseconds it takes on an ordinary computer). `await __step('x')`
+// says that x is finished; `await __part(.4)` that the piece now in hand is two fifths done. The bar on the loading screen
+// (index.html) is the finished pieces' share of the whole. The times this computer took last time are kept (hk-load) and used
+// instead of the ones below, so the bar keeps an even pace from the second visit on. Both let the page draw and answer the
+// mouse before going on, so no piece should run much longer than a tenth of a second. A piece without a line here counts 60 ms.
+const LOAD=new Map(Object.entries({
+  'data':400, 'cloth':30, '01-core':115, '02-compound-lights':100, '02a-bodhi-tree':85, 'shelves':15, '03-xuejiu-furniture':10, '03z-teaware':20,
+  'zl1':55, 'zl2':120, '04-zhiliao':20, '04a-rainforest-tank':400, '04b-tea-brew':55, '05-looks-plan':5, '06-gate-controls-ui':2,
+  '07-network-voice':2, '08-chat-map-gestures':2, '09-vr-loop-perf':2, '10-eaves-windows-beds':35, '11a-npc-hands':2, '11c-npc-habits':2,
+  '11b-npc-body':2, '11-npc':120, '12-kitchen-dining':125, '12a-dishes':15, '12b-dishes-menu':10, '13-classroom':2, '13a-classroom-decor':30,
+  '13y-youtube':35, '14-cinema':40, '14a-laundry':10, '14b-cinema-play':5, '15-staff-pages':5, '16-talk':5, '16a-drama':2, '16b-drama-ui':2,
+  '16c-drama-daily':2, '16d-drama-names':5, '16e-doctor':2, '16f-drama-hearth':5, '16g-drama-hall':5, '16h-drama-night':2, '17-steward':2,
+  '18-snacks-gramophone':2, '18a-guoting-hall':75, '18b-guoting-play':5, '18c-guoting-poker':2, '18d-zhengting':90, '18e-house-lights':35,
+  '18f-light-panel':2, '18g-chantang':5, '18gk-koi':5, '18h-viet-garden':685, '18i-macaws':155, '18j-rooms':125, '18k-staff-rooms':70,
+  '18l-nanting':175, '18la-guoshui':380, '18m-music':45, '18n-kitchen-pro':10, '18n-cats':10, '18o-cooking':20, '18p-yard':25, '18q-chores':2,
+  '18r-rain':10, '18z-township':2, '19-land':150, '19a-zhang-phone':10, '19y-batch':2, '20-blinds':365, '20a-solid':145, '20b-light-plan':15,
+  '20c-occlude':2, '21-tmap-fly':2, 'fonts':100, 'writing':900, 'pictures':300, 'merge':2000, 'shaders':3000, 'upload':1800, 'first':900}));
+const __load=(()=>{ let mine={}; try{ mine=JSON.parse(localStorage.getItem('hk-load')||'{}')||{}; }catch{} const took={}, gone=new Set(); let t0=performance.now(), done=0, drawn=t0, now='';
+  const cost=k=>Math.max(1,+mine[k]>0?+mine[k]:LOAD.get(k)??60); let all=0; for(const k of LOAD.keys()) all+=cost(k);
+  const tell=(f,k)=>{ const next=[...LOAD.keys()].find(q=>!gone.has(q)); try{ window.__loadStep&&window.__loadStep(Math.min(1,(done+(next?cost(next)*f:0))/all),k); }catch{} };
+  const breathe=async must=>{ if(!must&&performance.now()-drawn<40) return;   // a hidden tab draws nothing: do not wait for it there
+    await (document.hidden?new Promise(r=>{ const c=new MessageChannel(); c.port1.onmessage=r; c.port2.postMessage(0); }):Promise.race([new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0))),new Promise(r=>setTimeout(r,120))])); drawn=performance.now(); };
+  return {async step(k){ const t=performance.now(); took[k]=Math.round(t-t0); t0=t; if(!gone.has(k)){ gone.add(k); if(LOAD.has(k)) done+=cost(k); } tell(0,k); await breathe(); },
+    async part(f){ tell(Math.max(0,Math.min(1,f)),''); await breathe(); }, took, end(){ try{ localStorage.setItem('hk-load',JSON.stringify(took)); }catch{} }}; })();
+const __step=__load.step, __part=__load.part; window.__loadTook=__load.took;
 const VRD=await (async()=>{ try{ const c=new AbortController(), t=setTimeout(()=>c.abort(),2500); const r=await fetch('data.json',{signal:c.signal}); clearTimeout(t); if(!r.ok) return {}; const j=await r.json(); return j&&typeof j==='object'?j:{}; }catch{ return {}; } })();
 const VRT={}; for(const e of (Array.isArray(VRD.texts)?VRD.texts:[])) if(e&&e.key) VRT[e.key]=e;
 const vrParas=t=>String(t||'').trim().split(/\n\s*\n/).map(p=>'<p style="line-height:2">'+p.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])).replace(/\n/g,'<br>')+'</p>').join('');
@@ -68,7 +92,7 @@ const fovFor=a=>a<1?82:68;
 const camera = new THREE.PerspectiveCamera(fovFor(innerWidth/innerHeight), innerWidth/innerHeight, 0.05, 60000);
 const rig = new THREE.Group(); rig.add(camera); scene.add(rig);
 
-await __yield(0.08);
+await __step('data');
 /* ---------------- procedural textures ---------------- */
 function ctex(w,h,draw,{rep=[1,1],color=true}={}){
   const c=document.createElement('canvas'); c.width=w; c.height=h; const g=c.getContext('2d'); draw(g,w,h);
@@ -175,7 +199,7 @@ function textCanvas(w,h,draw){ const c=document.createElement('canvas'); c.width
 function vtext(g,str,x,y,fs,maxY,step=1.08){ g.textAlign='center'; g.textBaseline='top'; for(const ch of str){ if(y+fs>maxY) break; if(/[ー─—\-–]/.test(ch)){ g.save(); g.translate(x,y+fs/2); g.rotate(Math.PI/2); g.textBaseline='middle'; g.fillText(ch,0,0); g.restore(); } else if(/[（(〈《「『【]/.test(ch)||/[）)〉》」』】]/.test(ch)){ g.save(); g.translate(x,y+fs/2); g.rotate(Math.PI/2); g.textBaseline='middle'; g.fillText(ch,0,0); g.restore(); } else g.fillText(ch,x,y); y+=fs*step; } return y; }
 const F = (w,s)=>`${w} ${s}px "Noto Serif TC","Songti TC",serif`;
 
-await __yield(0.12);
+await __step('cloth');
 /* ---------------- architecture ---------------- */
 // Room: x -8..8, z -4..4, with the courtyard to the south (+z).
 const roomWidthScale=.92;

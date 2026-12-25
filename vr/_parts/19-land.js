@@ -58,6 +58,7 @@ function reflectOutdoors(){
 const RIVER_HALF_WIDTH=9;
 const LAND=(()=>{
   const C={x:19,z:9.8}, BLOCK={x0:-15.6,x1:46.9,z0:-6.6,z1:26.2}, FORE={x0:46.9,x1:53.55,z0:-4.55,z1:24.15};   // the front court with its low walls: the paths outside stop at the wall
+  const WALL={x0:-14.1,x1:BLOCK.x1,z0:-4.3,z1:23.9};   // the outer faces of the house's walls: between them and BLOCK's edge is the way along under the eaves
   const YARD={x0:BLOCK.x0-1.4,x1:FORE.x1+1.4,z0:BLOCK.z0-1.4,z1:BLOCK.z1+1.4}, FIELD={x0:-195,x1:250,z0:-185,z1:205}, DIKE={dx:16,dz:12,ox:3,oz:3.8,w:.45};
   const GY=-.18, WATER_Y=-.125;   // shallow standing water sits just above the paddy soil
   const inBlock=(x,z)=>x>BLOCK.x0&&x<BLOCK.x1&&z>BLOCK.z0&&z<BLOCK.z1, inFore=(x,z)=>x>FORE.x0&&x<FORE.x1&&z>FORE.z0&&z<FORE.z1;
@@ -68,7 +69,8 @@ const LAND=(()=>{
   const onDike=(x,z)=>inField(x,z)&&!inBlock(x,z)&&!noRice(x,z)&&!EXR.some(r=>x>r.x0&&x<r.x1&&z>r.z0&&z<r.z1)&&(dikeX(x)<DIKE.w||dikeZ(z)<DIKE.w);
   const gatePass=(x,z)=>x>BLOCK.x1-.5&&x<FORE.x1+1&&Math.abs(z-9.8)<1.65;
   const eavePass=(x,z)=>inFore(x,z)&&Math.abs(z-9.8)<1.8;
-  const walk=(x,z)=>(inBlock(x,z)&&gatePass(x,z))||(!inBlock(x,z)&&(!inFore(x,z)||eavePass(x,z))&&(inYard(x,z)||onDike(x,z)||onLevee(x,z)||gatePass(x,z)||eavePass(x,z)));
+  const underEave=(x,z)=>inBlock(x,z)&&(x<WALL.x0-.25||z<WALL.z0-.25||z>WALL.z1+.25);
+  const walk=(x,z)=>(inBlock(x,z)&&(gatePass(x,z)||underEave(x,z)))||(!inBlock(x,z)&&(!inFore(x,z)||eavePass(x,z))&&(inYard(x,z)||onDike(x,z)||onLevee(x,z)||gatePass(x,z)||eavePass(x,z)));
   
   // the river through the fields, drawn once into top-down masks (2 px a metre) so the rice, the dikes, the ground and the
   // walking can look it up cheaply: water = the bed; noRice = the bed and a grass bank on each side; the bank is walkable (onLevee).
@@ -87,7 +89,7 @@ const LAND=(()=>{
   const onLevee=(x,z)=>noRice(x,z)&&!inRiver(x,z)&&!inRiver(x+.6,z)&&!inRiver(x-.6,z)&&!inRiver(x,z+.6)&&!inRiver(x,z-.6);
   const EXCL=[], EXR=[], inExcl=(x,z)=>EXCL.some(e=>(x-e.x)**2+(z-e.z)**2<e.r*e.r)||EXR.some(r=>x>r.x0&&x<r.x1&&z>r.z0&&z<r.z1);
   const paddy=(x,z)=>!inExcl(x,z)&&inField(x,z)&&!inYard(x,z)&&!inBlock(x,z)&&!inFore(x,z)&&!noRice(x,z)&&dikeX(x)>DIKE.w+.15&&dikeZ(z)>DIKE.w+.15&&x<262;
-  return {C,BLOCK,FORE,YARD,FIELD,DIKE,GY,walk,paddy,inYard,inRiver,EXCL,EXR,inExcl,LEVEE,MASK,noRice,onLevee};
+  return {C,BLOCK,WALL,FORE,YARD,FIELD,DIKE,GY,walk,paddy,inYard,inRiver,EXCL,EXR,inExcl,LEVEE,MASK,noRice,onLevee};
 })();
 {
 const RAND=(()=>{ let s=20261118; return ()=>{ s=(s*1664525+1013904223)>>>0; return s/4294967296; }; })();
@@ -123,7 +125,7 @@ const CLIFF_SHADE=`
   }`;
 const landLight={uLandSun:{value:sunDirection},uCliffShadows:cliffShadows,uLandDay:{value:0}};
 const wakes={value:[new THREE.Vector4(),new THREE.Vector4()]};
-window.__landWalk=(x,z)=>LAND.walk(x,z); window.__landOut=p=>!(p.x>LAND.BLOCK.x0&&p.x<LAND.BLOCK.x1&&p.z>LAND.BLOCK.z0&&p.z<LAND.BLOCK.z1)&&!(p.x>LAND.FORE.x0-.1&&p.x<LAND.FORE.x1-.4&&p.z>LAND.FORE.z0&&p.z<LAND.FORE.z1);
+window.__landWalk=(x,z)=>LAND.walk(x,z); window.__landOut=p=>!(p.x>LAND.WALL.x0-.25&&p.x<LAND.WALL.x1&&p.z>LAND.WALL.z0-.25&&p.z<LAND.WALL.z1+.25)&&!(p.x>LAND.FORE.x0-.1&&p.x<LAND.FORE.x1-.4&&p.z>LAND.FORE.z0&&p.z<LAND.FORE.z1);
 // paths outside: straight if the line is clear, otherwise along the dike grid (to the nearest crossing, across, along)
 window.__landRoute=(a,b)=>{ if(clearLine(a,b)) return [b]; const p=landPath(a,b); return p&&p.length?p:[b]; };
 // a path outside: A* over a 0.25 m grid of where you can walk outside (the dikes, the levee, the yard round the house,
@@ -131,7 +133,9 @@ window.__landRoute=(a,b)=>{ if(clearLine(a,b)) return [b]; const p=landPath(a,b)
 // paddies and the house itself, and the walk stopped at the first step.
 function landPath(a,b){ const S=.25, pad=24, W=window.__landWalk, D0=LAND.DIKE;
   // the grid lines fall on the dikes' centre lines (16 m and 12 m apart: whole multiples of 0.25 m)
-  const x0=D0.ox+Math.floor((Math.min(a.x,b.x)-pad-D0.ox)/S)*S, z0=D0.oz+Math.floor((Math.min(a.z,b.z)-pad-D0.oz)/S)*S, nx=Math.ceil((Math.abs(a.x-b.x)+2*pad)/S)+1, nz=Math.ceil((Math.abs(a.z-b.z)+2*pad)/S)+1, N=nx*nz;
+  // by the house the grid takes in the whole yard, so there is always a way round to the other side
+  const Y0=LAND.YARD, near0=[a,b].some(p=>p.x>Y0.x0&&p.x<Y0.x1&&p.z>Y0.z0&&p.z<Y0.z1), lo=(k,y)=>Math.min(a[k]-pad,b[k]-pad,near0?y-2:1e9), hi=(k,y)=>Math.max(a[k]+pad,b[k]+pad,near0?y+2:-1e9);
+  const x0=D0.ox+Math.floor((lo('x',Y0.x0)-D0.ox)/S)*S, z0=D0.oz+Math.floor((lo('z',Y0.z0)-D0.oz)/S)*S, nx=Math.ceil((hi('x',Y0.x1)-x0)/S)+1, nz=Math.ceil((hi('z',Y0.z1)-z0)/S)+1, N=nx*nz;
   if(N>4e6) return null;
   const ok=new Int8Array(N).fill(-1), free=(i,j)=>{ if(i<0||j<0||i>=nx||j>=nz) return false; const k=j*nx+i; if(ok[k]<0) ok[k]=W(x0+i*S,z0+j*S)?1:0; return ok[k]===1; };
   const near=p=>{ const i0=Math.round((p.x-x0)/S), j0=Math.round((p.z-z0)/S); let best=null, bd=1e9; for(let r=0;r<=6&&!best;r++) for(let di=-r;di<=r;di++) for(let dj=-r;dj<=r;dj++){ if(Math.max(Math.abs(di),Math.abs(dj))!==r) continue; const i=i0+di, j=j0+dj; if(free(i,j)){ const d=Math.hypot(di,dj); if(d<bd){ bd=d; best=[i,j]; } } } return best; };
@@ -239,10 +243,10 @@ const HAZE_GLSL='{ float hz=1.-exp(-length(vWP-cameraPosition)/1500.); outgoingL
   const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3)); geo.setIndex(idx); geo.computeVertexNormals();
   const berm=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide})); berm.receiveShadow=true; scene.add(berm); }
 // the 曬穀場 round the house
-{ const Y=LAND.YARD, B=LAND.BLOCK, earth=new THREE.MeshLambertMaterial({color:0xb5a07a});
+{ const Y=LAND.YARD, B=LAND.WALL, earth=new THREE.MeshLambertMaterial({color:0xb5a07a});
   const rect=(x0,x1,z0,z1)=>[[x0,z0],[x1,z0],[x1,z1],[x0,z1]].map(([x,z])=>new THREE.Vector2(x,-z));
   const sh=new THREE.Shape(rect(Y.x0,Y.x1,Y.z0,Y.z1));
-  sh.holes.push(new THREE.Path(rect(B.x0+.3,B.x1-.3,B.z0+.3,B.z1-.3).reverse()));
+  sh.holes.push(new THREE.Path(rect(B.x0+.1,B.x1-.3,B.z0+.1,B.z1-.1).reverse()));
   const yg=new THREE.ShapeGeometry(sh); yg.rotateX(-Math.PI/2);
   { const Dy=LDRY.yard, dg=new THREE.Mesh(new THREE.PlaneGeometry(Dy.x1-Dy.x0,Dy.z1-Dy.z0),earth); dg.rotation.x=-Math.PI/2; dg.position.set((Dy.x0+Dy.x1)/2,-.03,(Dy.z0+Dy.z1)/2); dg.userData={type:'floor'}; pickables.push(dg); scene.add(dg); }   // the drying yard
   const yard=new THREE.Mesh(yg,earth); yard.position.y=-.027; yard.receiveShadow=true; yard.userData={type:'floor'}; pickables.push(yard); scene.add(yard); }

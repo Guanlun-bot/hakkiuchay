@@ -295,7 +295,7 @@ function groundCode(x,z){ const S=GROUND, posts=PATH_POSTS?PATH_POSTS.length:0;
   let G=S.maps.get(key); if(!G) S.maps.set(key,G=new Int8Array(S.nx*S.nz).fill(-1));
   const at=(a,b)=>{ const q=b*S.nx+a; let c=G[q]; if(c<0) c=G[q]=groundAt(S.x0+a*S.h,S.z0+b*S.h); return c; };
   const c=at(i,j); return at(i+1,j)===c&&at(i,j+1)===c&&at(i+1,j+1)===c?c:groundAt(x,z); }
-function walkable(x,z){ const c=groundCode(x,z); if(c!==1) return c===2;
+function walkable(x,z){ const c=groundCode(x,z); if(c!==1&&!(c===2&&CAT_WAY&&z>23.35&&z<27)) return c===2;
   for(const o of GROUND.moving) if(x>o.x0-0.22&&x<o.x1+0.22&&z>o.z0-0.22&&z<o.z1+0.22) return false;
   if(NPC_WALK&&!secretOpen()&&x>7.1&&x<7.9&&z>CATR.secret.z0-.1&&z<CATR.secret.z1+.1) return false;   // 暗門：傭人下雨天才走
   if(CAT_WAY&&z>23.35&&z<27){ if(z<24.3){ const u=x-(CATR.door.x0+CATR.door.x1)/2; if(x>9&&x<10.6&&(u<-.18||u>.07)) return false; }   /* 找路的格子裡只有 9.75 那一排進得來，剛好對著貓門 */ else if(x>13.4||x<9||z>CATR.lane.z1) return false; }   // 貓從後門中間的貓門出去，只在門外那一小段宅後
@@ -334,9 +334,19 @@ function gridPath(a,b){ const h=.15, pad=8, x0=Math.min(a.x,b.x)-pad, z0=Math.mi
   return out; }
 function exitPts(z){ const back=[{x:15.0,z:courtAxis},{x:12.7,z:courtAxis}];
   return z==='F'?[...back,doorPoint('E',6.6),doorPoint('E',4.8)]:z==='C'?[]:[doorPoint(z,6.6),doorPoint(z,4.8)]; }
-function route(a,b){ const LO=window.__landOut;
+// a visitor between the house and the ground outside may use an open back door (the laundry's, the 貓房's) when that is shorter than the front gate
+function backWay(a,b,going){ const inn=going?a:b, off=going?b:a; let best=null, bl=Math.hypot(inn.x-52.6,inn.z-courtAxis)+Math.hypot(off.x-54.4,off.z-courtAxis);
+  for(const [key,D] of [['dlaundB',LDRY.door],['dcatB',CATR.door]]){ if(!DOORS[key]?.open) continue;
+    const x=(D.x0+D.x1)/2, I={x,z:22.7}, O={x,z:25}; if(Math.hypot(inn.x-x,inn.z-I.z)+Math.hypot(off.x-x,off.z-O.z)>=bl) continue;
+    const P=going?[...route(a,I),O,...window.__landRoute(O,b)]:[...window.__landRoute(a,O),I,...route(I,b)];
+    let c=a, L=0, ok=true; for(const p of P){ if(!clearLine(c,p)){ ok=false; break; } L+=Math.hypot(p.x-c.x,p.z-c.z); c=p; }
+    if(ok&&L<bl){ best=P; bl=L; } }
+  return best; }
+// the way behind the house from the laundry to the 貓房 is outdoors, but the household and the cats come to it by the back doors: for them it counts as part of the house
+function route(a,b){ const L0=window.__landOut, C0=CATR.lane, LO=L0&&(p=>L0(p)&&!((NPC_WALK||CAT_WAY)&&p.x>C0.x0&&p.x<C0.x1&&p.z>23.9&&p.z<C0.z1));
   if(LO&&(LO(a)||LO(b))){ const gate={x:52.6,z:courtAxis}, out={x:54.4,z:courtAxis};
     if(LO(a)&&LO(b)) return window.__landRoute(a,b);
+    const back=!NPC_WALK&&!CAT_WAY&&backWay(a,b,LO(b)); if(back) return back;
     if(LO(b)) return route(a,gate).concat([out]).concat(window.__landRoute(out,b));
     return window.__landRoute(a,out).concat([gate]).concat(route(gate,b)); }
   // 傭人去貓房：平常從洗衣間後門出去，沿宅後走到貓房後門（CATR.lane）；下雨、和室又沒人時先到和室的暗門前，再穿過去（不分段的話找路的範圍不夠大，會直直走進廁所）

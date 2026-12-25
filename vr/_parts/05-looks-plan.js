@@ -57,6 +57,9 @@ const smokeMat=()=>{ const m=steamMatBase.clone(); m.color=new THREE.Color(0xd8d
 // then shaken out.
 var mySmokeType=(()=>{ try{ return localStorage.getItem('hk-smoke-type')||'cig'; }catch{ return 'cig'; } })();
 const SMOKE_TYPES=['cig','pipe','cigar','longpipe'];
+// lights that come and go (a match, the flash of the portal): never lamps of their own, for one lamp more or less means every shader in the
+// house made again. tickLights (20) lends each a place of the seven while it burns
+const PASSING=new Set();
 function smokeRig(parent){ const R=new THREE.Group(); parent.add(R); R.visible=false;
   const M_=(c,r=.7,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:r,...o});
   const C=(r1,r2,h,m,seg=10)=>{ const o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,seg),m); return o; };
@@ -73,7 +76,7 @@ function smokeRig(parent){ const R=new THREE.Group(); parent.add(R); R.visible=f
   const match=new THREE.Group(); R.add(match); const stick=C(.0018,.0018,.05,M_(0xe6d2a6,.8),6); stick.rotation.z=Math.PI/2; stick.position.x=-.025; match.add(stick);
   const head=new THREE.Mesh(new THREE.SphereGeometry(.0035,8,6),M_(0x8a1f1f,.6)); match.add(head);
   const flame=new THREE.Mesh(new THREE.ConeGeometry(.006,.026,8),new THREE.MeshBasicMaterial({color:0xffb347,transparent:true,opacity:.92,depthWrite:false})); flame.position.y=.012; match.add(flame);
-  const glow=new THREE.PointLight(0xff9a40,0,1.2,2); match.add(glow);
+  const glow=new THREE.PointLight(0xff9a40,0,1.2,2); match.add(glow); if(parent!==FPV.g){ glow.visible=false; PASSING.add(glow); }
   const puffs=[]; for(let i=0;i<10;i++){ const s=new THREE.Sprite(smokeMat()); scene.add(s); puffs.push({s,t:1,v:new THREE.Vector3()}); }
   return {R,tools,ember,match,head,flame,glow,puffs,next:0,type:null}; }
 function setSmokeType(S,type){ if(!SMOKE_TYPES.includes(type)) type='cig'; if(S.type===type) return; S.type=type; for(const k in S.tools) S.tools[k].g.visible=k===type; }

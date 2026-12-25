@@ -140,5 +140,4 @@ function canonical(m){ const live=[lampPaper,lanternSilk,...ZL_LIVE,...LAMPS.map
   let uv=null; if(t){ if(t.matrixAutoUpdate) t.updateMatrix(); const e=t.matrix.elements; if(!(e[0]===1&&e[4]===1&&e[6]===0&&e[7]===0&&e[1]===0&&e[3]===0)) uv=t.matrix.clone(); }
   let c=canonMats.get(sig); if(!c){ c=m; if(uv){ c=m.clone(); c.map=t.clone(); c.map.repeat.set(1,1); c.map.offset.set(0,0); c.map.rotation=0; c.map.updateMatrix(); } canonMats.set(sig,c); }
   return {m:c,uv}; }
-await __yield(0.86);
 // {% endraw %}

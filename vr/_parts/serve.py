@@ -74,7 +74,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 return self.send_text(jsonify(vr_data()), 'application/json')
             if path == '/vr/gate.json':
                 d = vr_data()
-                return self.send_text(jsonify({'look': d.get('look'), 'loading': d.get('loading')}), 'application/json')
+                return self.send_text(jsonify({'look': d.get('look'), 'loading': d.get('loading'), 'rooms': d.get('loading_rooms')}), 'application/json')
         except PartError as e:
             print('\n！ ' + str(e), flush=True)
             return self.send_text('/* ' + str(e) + ' */', 'application/javascript', 500)

@@ -59,6 +59,7 @@ const CAT_SPOTS=[];   // {x,z,h 離地,ap:[起跳 x,z],via:[[x,z,h]…] 中途�
     for(const e of [-1,1]) tube([[-.07,h-.02,e*r*.93],[-.05,h+.06,e*r*.99],[.05,h+.06,e*r*.99],[.07,h-.02,e*r*.93]],.009,caneD,q,14);
     if(fill){ mound([[0,h*.86],[r*.5,h*.84],[r*.92,h*.78]],fill===1?freshM:teaM,0,0,0,q,28); (fill===1?FRESH:BALLS).push([x,y+h*.81,z,r*.84,fill===1?40:150,h*.05]); } return q; }
 
+  await __part(0.15);
   /* ---- 三合院原本的牆：紅磚牆裙以上刷白，跟南廳同一種做法。ends：[z,洞左,洞右,洞底,洞頂,墊片深]；roofY 是屋頂下緣的高度 */
   const lime=(u,v)=>m(0xfff8ea,.93,{map:texRep(T.white,u,v)}), woodD=m(0x4a3020,.6), roofY=x=>3.5+1.05*Math.pow(1-Math.abs((x-XM)/(XM-X0))*.93,1.26);
   const limeWalls=(Z0,Z1,ends,gap)=>{ for(const [x,s] of [[X0,1],[X1,-1]]) for(const [a,b] of gap&&s<0?[[Z0-.05,gap[0]],[gap[1],Z1+.05]]:[[Z0-.05,Z1+.05]]){ B(.02,2.6,b-a,lime((b-a)/2.1,1.3),x+s*.01,2.22,(a+b)/2); B(.035,.045,b-a,woodD,x+s*.018,.915,(a+b)/2); } if(gap) B(.02,3.52-gap[2],gap[1]-gap[0],lime(.4,.7),X1-.01,(3.52+gap[2])/2,(gap[0]+gap[1])/2);
@@ -67,6 +68,7 @@ const CAT_SPOTS=[];   // {x,z,h 離地,ap:[起跳 x,z],via:[[x,z,h]…] 中途�
   const pendant=(x,z,shade)=>{ C(.006,.006,1.1,m(0x25221f,.55),x,3.35,z,scene,6); L([[.03,.16],[.05,.13],[.19,0]],shade,x,2.68,z); const b=new THREE.Mesh(new THREE.SphereGeometry(.05,14,10),m(0xfff1d6,.5,{emissive:0xffdca6,emissiveIntensity:.9})); b.position.set(x,2.73,z); scene.add(b); };
 
   /* ================= 製茶室 ================= */
+  await __part(0.2);
   { const Z0=15.17, Z1=23.6, wood=m(0xffffff,.6,{map:texRep(T.cypress,1,1),color:0xc79a6a});
     const st=m(0xb9b5aa,.42,{metalness:.25}), st2=m(0x8d8a82,.4,{metalness:.55}), iron=m(0x4d5a52,.6,{metalness:.2}), blk=m(0x25221f,.55), red=m(0x8a2f25,.45), dkIn=m(0x5a564e,.45,{metalness:.5,side:THREE.DoubleSide});
     limeWalls(Z0,Z1,[[Z1-.02,8.89,10.71,1.0,2.5,.012],[Z0,9.07,10.53,.92,2.83,.008]]);
@@ -136,6 +138,7 @@ const CAT_SPOTS=[];   // {x,z,h 離地,ap:[起跳 x,z],via:[[x,z,h]…] 中途�
     window.__GS=GS; }
 
   /* ================= 廁所與貓房 ================= */
+  await __part(0.55);
   { const Z0=-4.0, Z1=4.43, CY=3.3, QZ=19.6-CATR.wall, SKZ=[19.6-CATR.secret.z1,19.6-CATR.secret.z0];   // CY 天花板、QZ 廁所與貓房的隔牆、SKZ 暗門
     const chrome=m(0xd9dde0,.25,{metalness:.35}), towel=m(0xf6f3ee,.95), indigo=m(0x5d6f7d,.95), cotton=m(0xdccfb4,.97), rope=m(0xffffff,.95,{map:texRep(ctex(64,64,(g,w,h)=>{ const R=rnd(5); for(let y=0;y<h;y+=8){ g.fillStyle=shade('#c4a878',(R()-.5)*.05); g.fillRect(0,y,w,8); g.fillStyle='rgba(80,56,24,.55)'; g.fillRect(0,y+6.5,w,1.5); for(let x=0;x<w;x+=5){ g.fillStyle='rgba(255,240,205,.22)'; g.fillRect(x,y+1,2,5); } } }),2,5)});
     const cy=m(0xffffff,.58,{map:ctex(256,512,grainDraw('#96643e','84,48,24','176,122,78',167,{lines:110}))}), cyD=m(0xffffff,.55,{map:ctex(256,512,grainDraw('#66402a','44,24,14','124,80,52',169,{lines:110}))});   // 傢俱跟宅裡的木頭一個顏色

@@ -20,8 +20,9 @@ const PORTAL=(()=>{ const live=[];
     const N=90, pos=new Float32Array(N*3), vel=[]; for(let i=0;i<N;i++){ const a=Math.random()*6.283, r=.2+Math.random()*.9; pos.set([Math.cos(a)*r,Math.random()*.4,Math.sin(a)*r],i*3); vel.push([Math.cos(a)*(.3+Math.random()),1.5+Math.random()*3,Math.sin(a)*(.3+Math.random())]); }
     const pg=new THREE.BufferGeometry(); pg.setAttribute('position',new THREE.BufferAttribute(pos,3));
     const pm=new THREE.PointsMaterial({color:0xe8f4ff,size:.12,transparent:true,opacity:1,blending:THREE.AdditiveBlending,depthWrite:false}); const pts=new THREE.Points(pg,pm); G.add(pts);
-    const light=new THREE.PointLight(0xbfe3ff,0,14,2); light.position.y=1.5; G.add(light);
+    const light=new THREE.PointLight(0xbfe3ff,0,14,2); light.position.y=1.5; light.visible=false; G.add(light); PASSING.add(light);
     live.push({G,ring,ring2,col,pts,pos,vel,light,t0:performance.now()}); };
+  { burst(0,0); const P=live.pop(); P.light.removeFromParent(); PASSING.delete(P.light); P.G.visible=false; ZL_DYN.push(P.G); }   // one kept out of sight, so that its shaders are made while the house loads and stay made
   ZL_ANIM.push(dt=>{ dt=dt||.016; const now=performance.now();
     for(let i=live.length-1;i>=0;i--){ const P=live[i], k=(now-P.t0)/1600;
       if(k>=1){ scene.remove(P.G); P.G.traverse(o=>{ if(o.geometry) o.geometry.dispose(); if(o.material) o.material.dispose(); }); live.splice(i,1); continue; }

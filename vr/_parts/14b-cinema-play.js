@@ -43,15 +43,11 @@
   const amb=document.createElement('canvas'); amb.width=amb.height=4; const ambX=amb.getContext('2d',{willReadFrequently:true}); let ambAt=0, ambOK=true; const AMB=new THREE.Color(0xc8d4ff); let ambL=0;
   // ---- the bottle in your hand (first person) and in others' hands
   const DR=CIN.DRINK, names=()=>String(NT('cine.drinks')).split(/[,，、]/).map(s=>s.trim());
-  const bottleOf=i=>{ const d=DR[i]||DR[0], g=new THREE.Group(), mt=new THREE.MeshStandardMaterial({color:d.c,roughness:d.glass?.15:.5,transparent:!!d.glass,opacity:d.glass?.8:1});
-    if(d.k==='box'){ const b=new THREE.Mesh(new THREE.BoxGeometry(.06,.15,.045),mt); b.position.y=.075; g.add(b); }
-    else if(d.k==='pack'){ const b=new THREE.Mesh(new THREE.BoxGeometry(.055,.1,.035),mt); b.position.y=.05; g.add(b); }
-    else { const h=d.k==='bottle'?.2:.122, r=d.k==='bottle'?.026:.03, b=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,14),mt); b.position.y=h/2; g.add(b);
-      if(d.k==='bottle'){ const n=new THREE.Mesh(new THREE.CylinderGeometry(.011,.024,.05,12),mt); n.position.y=h+.025; g.add(n); } } return g; };
+  const bottleOf=i=>{ const d=DR[i]||DR[0]; return HAND.drink(d.k,d.c,names()[i]||'',d); };
   let sips=0; window.__cineBt=-1;
   window.__cineDrink={take:i=>takeDrink(i),sip:()=>{ if(!sip()) return; FOOD.fx(FOOD.kindOf(names()[window.__cineBt]||''),names()[window.__cineBt]||''); },put:()=>putBack(),names:()=>names(),bottleOf:i=>bottleOf(i),left:()=>sips};
   function takeDrink(i){ window.__cineBt=i; sips=5; try{ pushPresence(); }catch{} toast(NT('cine.take',0)+'《'+(names()[i]||'')+'》',3000); refresh(); }
-  function sip(){ if(window.__cineBt<0||!FOOD.ready(2)) return; FOOD.mark(sips-1,5,'b'); if(--sips<=0){ setTimeout(()=>{ window.__cineBt=-1; try{ pushPresence(); }catch{} toast(NT('cine.take',1),2500); refresh(); },1900); } return true; }
+  function sip(){ if(window.__cineBt<0||!FOOD.ready()) return; FOOD.mark(sips-1,5,'b'); if(--sips<=0){ setTimeout(()=>{ window.__cineBt=-1; try{ pushPresence(); }catch{} toast(NT('cine.take',1),2500); refresh(); },2400); } return true; }
   function putBack(){ window.__cineBt=-1; try{ pushPresence(); }catch{} refresh(); }
   // ---- the main loop
   let corrAt=0; const tmpC=new THREE.Color(), cur={cove:new THREE.Color(0xffd9b0),ci:1,sc:1,pt:1,st:0,amb:0};

@@ -26,7 +26,7 @@
 - `_chanroom/`：禪修室的完整程式（底線開頭，Jekyll 不會把它放上學鳩齋）。正式網址仍是 https://chanroom.pages.dev/ （Cloudflare Pages 專案 chanroom）。改禪修室就改這裡，並把 `_chanroom/sw.js` 的 VERSION 數字加一，否則已安裝的使用者會一直看到舊版快取。改完由齋主在總控台「禪修室」按「發布最新版」，書庫電腦的 bridge.ps1 會下載 `_chanroom/` 用 wrangler 上傳。`config.js` 內是 Supabase 公開金鑰（anon key，本來就會出現在網頁上），可以留在儲存庫。
 
 - 線上書齋**只做電腦版**（2026-12-23 齋主決定）：不做 VR 頭盔與手機、平板的操作和畫質分級；手機或平板開啟時，門口只顯示一句「請用電腦開啟」（文字在 `look` 的 `ui.pcOnly`），不能進門。資料夾與網址仍叫 `vr/`。最後一個有 VR 和手機操作的版本是 commit a0cbb7a。
-- 線上書齋（`vr/`）各處的細節——灶腳與飯廳、教室、電影院、竹簾、傭人作息與人物、對話、宅外的斗安鄉（地形、水、地圖、飛行、傳送門）、洗衣間、門、吃喝、帳房、渡頭站、許總管面板、茶點、扮相——都寫在 `vr/_parts/線上書齋說明.md`，改哪裡先讀那一段。
+- 線上書齋（`vr/`）各處的細節——灶腳與飯廳、教室、電影院、竹簾、傭人作息與人物、對話、宅外的斗安鄉（地形、水、地圖、飛行、傳送門）、洗衣間、門、吃喝、帳房、渡頭站、選單（許總管）、茶點、扮相——都寫在 `vr/_parts/線上書齋說明.md`，改哪裡先讀那一段。
 - 斗安鄉的建造計畫（16 步、目前進度、已定的決定、檢查工具與省用量的做法）在 `vr/_parts/斗安鄉路線圖.md`；接手這件事時先讀它。
 
 - `_vrserver/`：線上書齋的多人伺服器（Cloudflare Worker＋Durable Objects，專案名 hakkiuchay-vr），作用同 `server.py`：一房一台、位置與語音經伺服器轉送。放在 khoguanlun@gmail.com 的 Cloudflare 帳號（子網域 hakkiuchay.workers.dev），已連 GitHub：推上 main 後 Cloudflare 自動以 `_vrserver` 為根目錄重新發布。網址 wss://hakkiuchay-vr.hakkiuchay.workers.dev 填在 `vr/config.js` 的 `ws`；`ws` 空白時書齋改用 Supabase。

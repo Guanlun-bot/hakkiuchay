@@ -158,7 +158,7 @@ ZL_ANIM.push(dt=>{ try{ laundTick(dt||.016); }catch(e){} });
 window.__laundAct=u=>{ const k=u.type, ord=laundOrder(), now=Date.now();
   if(k==='lddrop'){ if(ord&&now<ord.t0+LAUND_MIN*60000){ toast(NT('laund.busy').replace('{分}',Math.max(1,Math.ceil((ord.t0+LAUND_MIN*60000-now)/60000)))); return true; }
     if(ord&&now>=ord.t0+LAUND_MIN*60000){ toast(NT('laund.waiting')); return true; }
-    try{ localStorage.setItem('hkLaundry',JSON.stringify({t0:now,name:String(myName||'').trim()||NT('boss.title',1)})); }catch{}
+    try{ localStorage.setItem('hkLaundry',JSON.stringify({t0:now,name:String(myName||'').trim()||'訪客'})); }catch{}
     toast(NT('laund.drop').replace('{分}',LAUND_MIN)); if(NPC.li&&Math.hypot(NPC.li.x-ME.x,NPC.li.z-ME.z)<10) npcSay('li',npcLine('li.take',titleFill())); return true; }
   if(k==='ldbundle'){ if(ord&&now>=ord.t0+LAUND_MIN*60000){ try{ localStorage.removeItem('hkLaundry'); }catch{} toast(NT('laund.pick')); return true; } return false; }
   return false; };

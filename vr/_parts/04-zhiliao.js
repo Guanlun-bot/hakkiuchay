@@ -52,10 +52,11 @@ let mySnack=-1;
 var myFx=null;
 const FOOD={energy:0,full:0,bites:0,biteK:'',
   // the last bite or sip, shared as presence `bi` so that everyone sees it: [how much is left, how much there was, when, what]
-  // — s the snack in the hand, b the bottle from the cooler, m the meal on the table (chopsticks), p a piece from a dish
+  // — s the snack in the hand, b the bottle from the cooler, m the meal on the table, p something from a dish; with these two also
+  //   what it is (a code of HAND, 12c-in-hand.js) and where it stands, so that all see the hand go there and come up with just that
   bi:null, gv:null,
-  mark(left,of,what){ this.bi=[+(Math.max(0,left)/of).toFixed(2),+(Math.min(of,left+1)/of).toFixed(2),Date.now(),what]; pushPresence(true); },
-  ready(sec=1.3){ return !this.bi||Date.now()-this.bi[2]>sec*1000; },   // one mouthful at a time
+  mark(left,of,what,code,at){ this.bi=[+(Math.max(0,left)/of).toFixed(2),+(Math.min(of,left+1)/of).toFixed(2),Date.now(),what]; if(code) this.bi.push(code,at?[+at.x.toFixed(2),+at.y.toFixed(2),+at.z.toFixed(2)]:null); pushPresence(true); },
+  ready(sec=2.4){ return !this.bi||Date.now()-this.bi[2]>sec*1000; },   // one mouthful at a time
   speed(){ const n=Date.now(); return (n<this.energy?1.15:1)*(n<this.full?.93:1); },
   kindOf(name){ const t=String(name||''); const k=[];
     if(/茶|咖啡|拿鐵|卡布/.test(t)) k.push('energy'); if(/汽水|沙士|可樂|西打|彈珠|運動/.test(t)) k.push('cool','sweet'); if(/汁|冰|剉|露|水$/.test(t)) k.push('cool');
@@ -75,12 +76,12 @@ function heldFood(){ const n=Date.now();
   if(window.__cineBt>=0&&window.__cineDrink){ const nm=window.__cineDrink.names()[window.__cineBt]||''; return {name:nm,verb:NT('food.sip'),eat:()=>window.__cineDrink.sip(),put:()=>window.__cineDrink.put()}; }
   if(mySnack>=0&&SNACKS[mySnack]&&!/^cig/.test(SNACKS[mySnack][2])){ const [nm,,shape]=SNACKS[mySnack], drink=/bottle|can|pack|juice/.test(shape), N=shape==='popcorn'?12:drink?5:4;
     if(FOOD.biteK!=='s'+mySnack){ FOOD.biteK='s'+mySnack; FOOD.bites=N; }
-    return {name:nm,verb:NT(drink?'food.sip':'food.bite'),give:true,eat:()=>{ if(FOOD.bites<=0||!FOOD.ready(drink?2:1.3)) return; FOOD.bites--; FOOD.mark(FOOD.bites,N,'s'); const k=FOOD.kindOf(nm), first=FOOD.bites===N-1; if(shape==='popcorn') k.push('crunch');
+    return {name:nm,verb:NT(drink?'food.sip':'food.bite'),give:true,eat:()=>{ if(FOOD.bites<=0||!FOOD.ready()) return; FOOD.bites--; FOOD.mark(FOOD.bites,N,'s'); const k=FOOD.kindOf(nm), first=FOOD.bites===N-1; if(shape==='popcorn') k.push('crunch');
       // the taste comes when it reaches the mouth
-      setTimeout(()=>{ if(first||shape==='popcorn') FOOD.fx(k,nm); else toast(NT(drink?'food.sipd':'food.bited').replace('{名}',nm),1600); try{ noiseBurst(.06,drink?700:1800,4,.04); }catch{} },drink?900:750);
-      if(FOOD.bites<=0){ const was=mySnack; setTimeout(()=>{ if(mySnack!==was||FOOD.bites>0) return; setSnack(-1); FOOD.biteK=''; toast(NT('food.done').replace('{名}',nm),2200); },drink?2100:1600); } },put:()=>setSnack(-1)}; }
+      setTimeout(()=>{ if(first||shape==='popcorn') FOOD.fx(k,nm); else toast(NT(drink?'food.sipd':'food.bited').replace('{名}',nm),1600); try{ noiseBurst(.06,drink?700:1800,4,.04); }catch{} },drink?1100:1300);
+      if(FOOD.bites<=0){ const was=mySnack; setTimeout(()=>{ if(mySnack!==was||FOOD.bites>0) return; setSnack(-1); FOOD.biteK=''; toast(NT('food.done').replace('{名}',nm),2200); },2400); } },put:()=>setSnack(-1)}; }
   if(ME.seat>=0&&SEATS[ME.seat]&&SEATS[ME.seat].kind==='dine'){ const S=typeof mealState==='function'?mealState():null; if(S&&S.phase==='eat'){ const key='m'+S.id; if(FOOD.biteK!==key){ FOOD.biteK=key; FOOD.bites=8; }
-      return {name:NT('meal.'+S.k),verb:NT('food.bite'),eat:()=>{ if(FOOD.bites<=0){ toast(NT('food.fullup'),2000); return; } if(!FOOD.ready()) return; FOOD.bites--; FOOD.mark(FOOD.bites,8,'m'); try{ noiseBurst(.05,1500,4,.04); }catch{} if(FOOD.bites===0) FOOD.fx(['full'],''); else if(FOOD.bites===7) FOOD.fx(['warm'],''); else toast(NT('food.bited').replace('{名}',NT('meal.'+S.k)),1500); }}; } }
+      return {name:NT('meal.'+S.k),verb:NT('food.bite'),eat:()=>{ if(FOOD.bites<=0){ toast(NT('food.fullup'),2000); return; } if(!FOOD.ready()) return; FOOD.bites--; { const [code,at]=HAND.mealPick(ME.seat,7-FOOD.bites); FOOD.mark(FOOD.bites,8,'m',code,at); } try{ noiseBurst(.05,1500,4,.04); }catch{} if(FOOD.bites===0) FOOD.fx(['full'],''); else if(FOOD.bites===7) FOOD.fx(['warm'],''); else toast(NT('food.bited').replace('{名}',NT('meal.'+S.k)),1500); }}; } }
   return null; }
 // handing what you hold to someone standing by, whose hands are free: sent as presence `gv` [to whom, what, when]
 function giveTo(){ if(mySnack<0) return null; let best=null, bd=1.9; for(const [,o] of others){ const p=o.p||{}, d=Math.hypot(o.av.g.position.x-ME.x,o.av.g.position.z-ME.z); if(d<bd&&p.pid&&num(p.sn,-1)<0){ bd=d; best=o; } } return best; }
@@ -159,16 +160,15 @@ function showInstrument(k){ const I=INST[k], T=TUNE[k];
 /* ---------- snacks hidden in the study's low cabinets ---------- */
 function snackMesh(i){ const g=new THREE.Group(); if(i<0||!SNACKS[i]) return g; const [, ,shape,col]=SNACKS[i]; const m=new THREE.MeshStandardMaterial({color:col,roughness:.5});
   const label=new THREE.MeshStandardMaterial({color:0xf5efe2,roughness:.6}), red=new THREE.MeshStandardMaterial({color:0xa8343a,roughness:.5});
-  if(shape==='box'){ box(.13,.035,.09,m,0,.018,0,g); box(.06,.036,.092,red,0,.018,0,g); }
-  else if(shape==='bag'){ const b=box(.13,.03,.17,m,0,.016,0,g); b.scale.set(1,1,1); box(.08,.031,.06,label,0,.017,0,g); }
-  else if(shape==='bar'){ box(.07,.012,.15,m,0,.006,0,g); box(.072,.013,.05,new THREE.MeshStandardMaterial({color:0xc9a24a,metalness:.6,roughness:.3}),0,.006,.03,g); }
-  else if(shape==='bottle'){ const gl=new THREE.MeshStandardMaterial({color:col,transparent:true,opacity:.6,roughness:.05}); cylinder(.03,.03,.12,gl,0,.06,0,g); cylinder(.014,.026,.06,gl,0,.15,0,g); cylinder(.016,.016,.02,new THREE.MeshStandardMaterial({color:0x2f6f8a}),0,.19,0,g); }
-  else if(shape==='can'){ cylinder(.033,.033,.12,m,0,.06,0,g); cylinder(.031,.031,.005,new THREE.MeshStandardMaterial({color:0xc8c8c4,metalness:.8,roughness:.3}),0,.123,0,g); cylinder(.0335,.0335,.04,label,0,.06,0,g); }
-  else if(shape==='pack'){ box(.06,.1,.04,m,0,.05,0,g); cylinder(.003,.003,.12,new THREE.MeshStandardMaterial({color:0xf2f2f2}),.018,.12,0,g).rotation.z=-.3; }
+  if(shape==='box'){ // the lid off: what is in it lies in rows in its paper cups
+    box(.15,.004,.1,m,0,.002,0,g); for(const s of [-1,1]){ box(.15,.02,.004,m,0,.012,s*.05,g); box(.004,.02,.1,m,s*.075,.012,0,g); } box(.142,.002,.092,label,0,.005,0,g); if(HAND.hasNib(i)) for(let k=0;k<6;k++){ const p=HAND.mesh(HAND.nibGeo(i)); p.position.set((k%3-1)*.047,.006,(k<3?-1:1)*.023); p.scale.setScalar(.95); g.add(p); } }
+  else if(shape==='bag'){ const t=FIG.food('bag',col); t.rotation.x=Math.PI/2; t.rotation.z=Math.PI/2; const w=new THREE.Group(); w.add(t); t.position.set(-.028,.026,0); g.add(w); }
+  else if(shape==='bar'){ const t=FIG.food('bar',col,new THREE.Color(col).multiplyScalar(.72).getHex(),0xc9a24a); t.rotation.x=Math.PI/2; t.position.y=.007; g.add(t); }
+  else if(shape==='bottle'||shape==='can'||shape==='pack'){ const t=HAND.drink(shape,col,SNACKS[i][0],{glass:shape==='bottle'}); Object.assign(g.userData,t.userData); g.add(t); }
   else if(shape==='cig'){ box(.055,.085,.022,m,0,.012,0,g).rotation.x=-Math.PI/2; box(.056,.03,.023,red,0,.013,-.02,g).rotation.x=-Math.PI/2; box(.022,.012,.06,new THREE.MeshStandardMaterial({color:0x2a4e7a,roughness:.3}),.06,.006,0,g); }
   else if(shape==='popcorn'){ const cup=new THREE.Mesh(new THREE.CylinderGeometry(.06,.045,.14,14,1,true),new THREE.MeshStandardMaterial({map:textCanvas(64,32,(gg,w,h)=>{ for(let i=0;i<8;i++){ gg.fillStyle=i%2?'#f4efe4':'#c0352c'; gg.fillRect(i*w/8,0,w/8,h); } }),side:THREE.DoubleSide,roughness:.7})); cup.position.y=.07; g.add(cup);
     for(let k=0;k<14;k++){ const c=new THREE.Mesh(new THREE.IcosahedronGeometry(.016,0),m); c.position.set((Math.random()-.5)*.08,.14+Math.random()*.03,(Math.random()-.5)*.08); g.add(c); } }
-  else if(shape==='juice'){ const gl=new THREE.MeshStandardMaterial({color:0xffffff,transparent:true,opacity:.3,roughness:.08}); cylinder(.036,.03,.13,gl,0,.065,0,g); cylinder(.0335,.028,.105,m,0,.056,0,g); cylinder(.003,.003,.16,red,.012,.1,0,g).rotation.z=-.18; }
+  else if(shape==='juice'){ const gl=new THREE.MeshStandardMaterial({color:0xffffff,transparent:true,opacity:.3,roughness:.08}); cylinder(.036,.03,.13,gl,0,.065,0,g); const j=cylinder(.0335,.028,.105,m,0,.0525,0,g); j.position.y=0; j.geometry.translate(0,.0525,0); j.position.y=.004; cylinder(.003,.003,.16,red,.012,.1,0,g).rotation.z=-.18; Object.assign(g.userData,{way:'straw',h:.13,r:.036,tip:[.026,.178,0],level:f=>{ j.visible=f>0; j.scale.set(.86+.14*f,Math.max(.02,f),.86+.14*f); }}); }
   else if(shape==='cfroll'){ box(.16,.012,.1,label,0,.006,0,g); for(let k=0;k<3;k++){ const c=cylinder(.014,.014,.13,m,0,.024,-.03+k*.03,g); c.rotation.z=Math.PI/2; } box(.1,.002,.05,new THREE.MeshStandardMaterial({color:0x6a4a2a,roughness:.3}),0,.039,0,g); }
   else if(shape==='churu'){ const t=FIG.food('churu',col); t.position.y=.006; t.rotation.x=Math.PI/2; g.add(t); }
   else if(shape==='cig2'){ box(.1,.02,.08,m,0,.01,0,g); for(let k=0;k<2;k++){ const c=cylinder(.006,.006,.1,new THREE.MeshStandardMaterial({color:0x5a3218,roughness:.8}),-.02+k*.025,.026,0,g); c.rotation.x=Math.PI/2; } }
@@ -1077,25 +1077,25 @@ var myMD=null;
 //      coffee in 學鳩齋 alike. Shared, so others see your cup rise and go down.
 var mySip=null, myCoffeeAt=0;
 const SIP_T=3.0;
-const LIQ={ tea:TW.sips(.031,.036), md:TW.sips(.0325,.043), ir:TW.sips(.033,.04), coffee:{y:[.078,.064,.048],s:[1,.93,.8]} };
+const LIQ={ tea:TW.sips(.031,.036), md:TW.sips(.0325,.043), ir:TW.sips(.033,.04) };
 const SIP_TEXT={ tea:[t=>`第一口：${t}，先聞香，再小口啜。`,t=>'第二口：茶湯溫了，回甘慢慢出來。',t=>'最後一口：杯底留香，把杯子放回桌上。'],
   coffee:[t=>`第一口：${t}還燙，小口啜。`,t=>'第二口：溫度剛好，香氣出來了。',t=>'最後一口：杯子空了，放回碟上。'] };
-function coffeeLiquid(){ if(myCup.userData.liq) return myCup.userData.liq; let m=null; myCup.traverse(o=>{ if(o.isMesh&&o.geometry.type==='CircleGeometry') m=o; }); return myCup.userData.liq=m; }
 // the cup in front of seat si right now: {g, liq, type, key, name}
 function cupOf(si,mine){ if(si<0) return null; const st=SEATS[si]; if(!st) return null; const now=Date.now();
   if(st.kind==='gongfu'){ const S=sharedLatest('gf',myGF); if(!S||(now-S.at)/1000<GF_SERVE||(now-S.at)/1000>=TEA_LAST) return null; const i=GF_SEATS.indexOf(si); return i<0?null:{g:GF_CUPS[i],liq:GF_CUPS[i].userData.tea,type:'tea',key:'gf'+S.at,name:TEAS[S.t][0]}; }
   if(st.kind==='irori'){ const S=sharedLatest('ir',myIR); if(!S||(now-S.at)/1000<IR_SERVE||(now-S.at)/1000>=TEA_LAST) return null; const i=IRORI_SEATS.indexOf(si); return i<0?null:{g:IRORI_CUPS[i],liq:IRORI_CUPS[i].userData.tea,type:'ir',key:'ir'+S.at,name:TEAS[S.t][0]}; }
   if(st.kind==='modern'){ const S=sharedLatest('md',myMD); if(!S||(now-S.at)/1000<MD_SERVE||(now-S.at)/1000>=TEA_LAST) return null; const i=MODERN_SEATS.indexOf(si); const g=MD_FX.cupG[(i+1)%4]; return i<0||!g?null:{g,liq:g.userData.tea,type:'md',key:'md'+S.at,name:TEAS[S.t][0]}; }
-  if(mine&&myDrink>=0&&myCup.visible) return {g:myCup,liq:coffeeLiquid(),type:'coffee',key:'cf'+myCoffeeAt,name:DRINKS[myDrink][0]};
+  if(mine&&myDrink>=0&&myCup.visible) return {g:myCup,type:'coffee',key:'cf'+myCoffeeAt,name:DRINKS[myDrink][0]};
   return null; }
 function sipsLeft(c){ return mySip&&mySip.k===c.key?mySip.l:3; }
-function takeSip(){ let c=cupOf(ME.seat,true); if(!c&&myDrink>=0&&DRINKS[myDrink]) c={g:myCup,liq:coffeeLiquid(),type:'coffee',key:'cf'+myCoffeeAt,name:DRINKS[myDrink][0]}; if(!c){ toast(ME.seat<0?'先坐下或點杯咖啡。':'面前還沒有茶。'); return; }
+function takeSip(){ let c=cupOf(ME.seat,true); if(!c&&myDrink>=0&&DRINKS[myDrink]) c={g:myCup,type:'coffee',key:'cf'+myCoffeeAt,name:DRINKS[myDrink][0]}; if(!c){ toast(ME.seat<0?'先坐下或點杯咖啡。':'面前還沒有茶。'); return; }
   const left=sipsLeft(c); if(left<=0){ toast('杯子已經空了。'); return; } if(mySip&&mySip.k===c.key&&(Date.now()-mySip.a)/1000<SIP_T) return;
   mySip={k:c.key,l:left-1,a:Date.now(),s:ME.seat}; pushPresence(true);
   const txt=SIP_TEXT[c.type==='coffee'?'coffee':'tea'][3-left]; setTimeout(()=>toast(txt(c.name),4500),900); if(left===3) setTimeout(()=>FOOD.fx(c.type==='coffee'?['energy']:['energy','warm'],c.name),2400);
   try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); actx.resume(); }catch{} noiseBurst(.45,650,.9,.03,1.1); noiseBurst(.04,3400,9,.06,SIP_T-.08); }
 const _sv=new THREE.Vector3(), _sq=new THREE.Quaternion(), _sa=new THREE.Vector3();
-function poseCup(c,st,t,level){ const g=c.g; if(!g.userData.rest||g===myCup) g.userData.rest=g.position.clone(); const R=g.userData.rest;
+function poseCup(c,st,t,level){ const g=c.g; if(c.type==='coffee') return;   // that one goes up in the hand (HAND.setCup)
+  if(!g.userData.rest) g.userData.rest=g.position.clone(); const R=g.userData.rest;
   const L=LIQ[c.type], liq=c.liq;
   if(liq){ if(level<=0) liq.visible=false; else { const i=3-level; liq.position.y=L.y[i]; liq.scale.setScalar(L.s[i]); } }
   if(t<0||t>=SIP_T){ g.position.copy(R); g.quaternion.identity(); return; }
@@ -1107,8 +1107,8 @@ function tickSips(){ const now=Date.now(), done=new Set();
   // mine
   const c=cupOf(ME.seat,true);
   const lift=(av,g,t)=>{ if(av) av.reach=t>=.1&&t<SIP_T-.1?g:null; };   // the hand goes with the cup
-  if(ME.av) ME.av.reach=null; for(const [,o] of others) o.av.reach=null;
-  if(c){ const left=sipsLeft(c), t=mySip&&mySip.k===c.key?(now-mySip.a)/1000:-1; lift(ME.av,c.g,t); poseCup(c,SEATS[ME.seat],t,t>=0&&t<1.5?left+1:left); done.add(c.g); }
+  ME.reach=null; if(ME.av) ME.av.reach=null; for(const [,o] of others) o.av.reach=null;
+  if(c){ const left=sipsLeft(c), t=mySip&&mySip.k===c.key?(now-mySip.a)/1000:-1; if(c.type!=='coffee'){ lift(ME.av,c.g,t); lift(ME.fpv=ME.fpv||{},c.g,t); ME.reach=ME.fpv.reach; } poseCup(c,SEATS[ME.seat],t,t>=0&&t<1.5?left+1:left); done.add(c.g); }
   // everyone else seated with a cup
   for(const [,o] of others){ const p=o.p||{}; if(typeof p.s!=='number'||p.s<0) continue; const oc=cupOf(p.s,false); if(!oc||done.has(oc.g)) continue;
     const sp=p.sp&&p.sp.k===oc.key?p.sp:null, left=sp?Math.max(0,Math.min(3,+sp.l||0)):3, t=sp?(now-(+sp.a||0))/1000:-1; lift(o.av,oc.g,t);

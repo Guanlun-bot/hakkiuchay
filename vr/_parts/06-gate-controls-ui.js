@@ -20,7 +20,7 @@ function enterHouse(){ const G=window.__gate||{}; const nm=String(G.name||'').tr
   else { toast('換好了。'); if(roomChanged){ room?.disconnect?.(); room=null; for(const [,o] of others) scene.remove(o.av.g); others.clear(); connectRoom(); } }
   pushPresence(); renderPeople(); try{ $('#c').focus(); }catch{} }
 
-const SEAT_SPOT={desk:[.45,.85],lounge:[1.25,.51],gongfu:[.36,.645],irori:[.32,TATAMI.h+.045],modern:[.42,ZP.modern.h+.045]};
+const SEAT_SPOT={desk:[.45,.866],lounge:[1.25,.51],gongfu:[.36,.645],irori:[.32,TATAMI.h+.045],modern:[.42,ZP.modern.h+.045]};
 /* ---------- per frame ---------- */
 function tickZhiliao(dt){ const now=Date.now(), tt=performance.now()/1000;
   // the fire: sprites lick upward at their own pace, the light flickers with them
@@ -29,7 +29,7 @@ function tickZhiliao(dt){ const now=Date.now(), tt=performance.now()/1000;
   for(const f of ZL_ANIM) f(dt);
   // my snack in front of me
   const st=ME.seat>=0?SEATS[ME.seat]:null, sp=st&&SEAT_SPOT[st.kind];
-  mySnackMesh.visible=mySnack>=0&&!!sp&&sp[0]>0&&!(FOOD.bi&&FOOD.bi[3]==='s'&&now-FOOD.bi[2]<2000);   // in the hand while it is being eaten
+  mySnackMesh.visible=mySnack>=0&&!!sp&&sp[0]>0&&!(FOOD.bi&&FOOD.bi[3]==='s'&&HAND.snackAway(mySnack,(now-FOOD.bi[2])/1000));   // in the hand while it is being eaten
   if(mySnackMesh.visible){ const [fx,fz]=lookY(st.yaw); mySnackMesh.position.set(st.x+fx*(sp[0]+.08)+fz*.2,sp[1]-.04,st.z+fz*(sp[0]+.08)-fx*.2); mySnackMesh.rotation.y=st.yaw; }
 }
 function teaStatus(kind){ const f=kind==='gongfu'?['gf',myGF,GF_SERVE]:kind==='modern'?['md',myMD,MD_SERVE]:['ir',myIR,IR_SERVE]; const s=sharedLatest(f[0],f[1]); if(!s) return ''; const el=(Date.now()-s.at)/1000; return el>=f[2]&&el<TEA_LAST?'・'+TEAS[s.t][0]:el>=0&&el<f[2]?'・泡茶中':''; }
@@ -53,7 +53,6 @@ let baseFov=fovFor(innerWidth/innerHeight), minFov=24, targetFov=baseFov, isRigh
 function toggleThirdPerson(){
   if(VIEW.mode==='plan') setView('walk');
   VIEW.thirdPerson=!VIEW.thirdPerson;
-  const b=$('#bThird'); if(b) b.textContent=VIEW.thirdPerson?'第一人稱視角 (V)':'第三人稱視角 (V)';
   toast(VIEW.thirdPerson?'切換為第三人稱背後視角（按 V 切回第一人稱）':'切換為第一人稱視角',2600);
 }
 // the plan view cuts the walls at 2.35 m. The camera's near plane is laid along the cut (MIRROR.slant, 12) for the time of the picture;
@@ -105,10 +104,9 @@ function showCoffee(){ const body=openPanel('咖啡',`<p class="meta">點一杯�
   body.querySelector('.list').onclick=e=>{ const li=e.target.closest('li[data-d]'); if(!li) return; if(brewing){ toast('咖啡機正在做上一杯。'); return; } const i=+li.dataset.d; closePanel();
     brewing={i,t0:performance.now(),dur:9000}; grind(1.6); setTimeout(()=>hiss(5.5),1700); toast(`磨${BEANS[myBean][0]}，做${DRINKS[i][0]}……`,9000); }; }
 function grind(sec){ try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); actx.resume(); const o=actx.createOscillator(), n=actx.createGain(), f=actx.createBiquadFilter(); o.type='sawtooth'; o.frequency.value=95; f.type='lowpass'; f.frequency.value=900; n.gain.setValueAtTime(.0001,actx.currentTime); n.gain.exponentialRampToValueAtTime(.05,actx.currentTime+.1); n.gain.exponentialRampToValueAtTime(.0001,actx.currentTime+sec); o.connect(f).connect(n).connect(actx.destination); o.start(); o.stop(actx.currentTime+sec+.05); }catch{} }
-function setDrink(i){ if(i>=0&&i!==myDrink||i>=0&&myDrink<0) myCoffeeAt=Date.now(); myDrink=i; $('#drink').classList.toggle('hide',i<0); if(i>=0) $('#dname').textContent='☕ '+DRINKS[i][0]+(i<DRINKS_BASE?'（'+BEANS[myBean][0]+'）':''); pushPresence(); renderPeople(); }
+function setDrink(i){ if(i>=0&&i!==myDrink||i>=0&&myDrink<0) { myCoffeeAt=Date.now(); if(mySip&&/^cf/.test(mySip.k)) mySip=null; } myDrink=i; $('#drink').classList.toggle('hide',i<0); if(i>=0) $('#dname').textContent='☕ '+DRINKS[i][0]+(i<DRINKS_BASE?'（'+BEANS[myBean][0]+'）':''); pushPresence(); renderPeople(); }
 $('#dfin').onclick=()=>setDrink(-1); $('#dsip').onclick=()=>takeSip();
-const myCup=classicCup(scene,0,0,0,{saucer:true}); myCup.visible=false;
-if(false){ const crema=new THREE.Mesh(new THREE.CircleGeometry(.04,16),new THREE.MeshStandardMaterial({color:0x9a6a3e,roughness:.6})); crema.rotation.x=-Math.PI/2; crema.position.y=.042; myCup.add(crema); }
+const myCup=new THREE.Group(); myCup.visible=false; scene.add(myCup);   // filled by HAND.setCup with the drink that was made
 
 /* ---------------- record player ---------------- */
 const BUILTIN_MUSIC=[
@@ -206,7 +204,7 @@ function tickExtras(dt){
     if(k>=1){ const i=brewing.i; brewing=null; for(const s of steam) s.sp.visible=false; setDrink(i); bell(); toast(ME.seat>=0?`${DRINKS[i][0]}送到你的座位了。`:`${DRINKS[i][0]}好了，先拿在手上；坐下時會放到你面前。`); } }
   // my cup on the table in front of me
   const st=ME.seat>=0?SEATS[ME.seat]:null; const spot=st&&SEAT_SPOT[st.kind];
-  myCup.visible=myDrink>=0&&!!spot; if(myCup.visible){ myCup.position.set(st.x-Math.sin(st.yaw)*spot[0]+Math.cos(st.yaw)*.18,spot[1]-.045,st.z-Math.cos(st.yaw)*spot[0]-Math.sin(st.yaw)*.18); }
+  myCup.visible=myDrink>=0&&!!spot; if(myCup.visible){ myCup.position.set(st.x-Math.sin(st.yaw)*spot[0]+Math.cos(st.yaw)*.18,spot[1]-.045,st.z-Math.cos(st.yaw)*spot[0]-Math.sin(st.yaw)*.18); const D=HAND.coffeeOf(mySip&&mySip.k==='cf'+myCoffeeAt?mySip:null,mySip?(Date.now()-mySip.a)/1000:99); HAND.setCup(myCup,myDrink,D.dl,D.sip); }
   // doors: follow the shared state; leaves swing first, then the bar slides in (reverse when opening)
   for(const key in DOORS){ const d=DOORS[key]; const want=doorState(key); if(want!==d.open) d.open=want;
     const sp=dt*1.4, show=d.open||!d.hush&&(d.room&&doorSleeper(d)?npcThrough(key):npcAtDoor(key));   // somebody asleep in there: opened only for who is really going in or out, not for people passing by
@@ -386,27 +384,12 @@ addEventListener('keydown',e=>{ if(e.target.tagName==='INPUT'||e.target.tagName=
 addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
 addEventListener('blur',()=>{ keys.clear(); isRightMouseDown=false; });
 const aim=document.getElementById('aim');
-/* ---- the four-corner HUD: the almanac folds open for the lights and weather;
-   晝／夜: by default the colours follow the time of day in Taipei; pressing the button sets day or night (sky, lamps and
-   the HUD) for this visit only */
+/* ---- 晝／夜: by default the colours follow the time of day in Taipei; the menu (17a) can set day or night (sky, lamps and
+   the HUD) for this visit only ---- */
 var SKY_FORCE=null;
-{ const ut=$('#utility'), dn=$('#bDayNight'), bl=$('#hud-bl');
-  const T=k=>(window.HK_LOOK&&window.HK_LOOK.labels[k])||({'hud.day':'晝','hud.night':'夜'})[k];
-  const apply=()=>{ const night=SKY_FORCE?SKY_FORCE==='night':SKY_DAY<.35; document.documentElement.dataset.hud=night?'night':'day'; dn.textContent=T(night?'hud.night':'hud.day'); dn.setAttribute('aria-pressed',SKY_FORCE?'true':'false'); };
-  dn.addEventListener('click',()=>{ const night=document.documentElement.dataset.hud==='night'; SKY_FORCE=night?'day':'night'; updateSky(); apply(); toast(T(SKY_FORCE==='night'?'hud.night':'hud.day')); });
+{ const apply=()=>{ document.documentElement.dataset.hud=(SKY_FORCE?SKY_FORCE==='night':SKY_DAY<.35)?'night':'day'; };
   window.__hudTheme=apply; setInterval(apply,5000); apply();
-  // the dashboard: Tab opens and closes it (Esc closes); a click in the scene closes it
-  // opening pops the card out from the menu button; closing plays it back in before the card is folded away
-  let shutT=0; const dash=on=>{ clearTimeout(shutT); if(on){ ut.classList.remove('shut'); ut.open=true; if(document.pointerLockElement===canvas) document.exitPointerLock(); }
-    else if(ut.open&&!ut.classList.contains('shut')){ ut.classList.add('shut'); shutT=setTimeout(()=>{ ut.open=false; ut.classList.remove('shut'); },170); } };
-  window.__dash=dash; ut.querySelector('summary').addEventListener('click',e=>{ e.preventDefault(); dash(!ut.open||ut.classList.contains('shut')); });
-  addEventListener('keydown',e=>{ if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT'||e.target.tagName==='TEXTAREA') return;
-    if(e.key==='Tab'){ e.preventDefault(); dash(!ut.open||ut.classList.contains('shut')); } else if(e.key==='Escape'&&ut.open) dash(false); });
-  $('#bar').addEventListener('click',e=>{ const b=e.target.closest('button'); if(b&&!['bSmoke','bEmote'].includes(b.id)) dash(false); });
-  canvas.addEventListener('pointerdown',()=>dash(false));
-  document.documentElement.style.setProperty('--blh','0px');
-  // the voice volume shows only once you have joined the voice
-  const mu=$('#voice-mute'); new MutationObserver(()=>bl.classList.toggle('voice',!mu.hidden)).observe(mu,{attributes:true,attributeFilter:['hidden']}); }
+  document.documentElement.style.setProperty('--blh','0px'); }
 
 const locked=()=>document.pointerLockElement===canvas;
 document.addEventListener('pointerlockchange',()=>{ drag=null; keys.clear(); aim.hidden=!locked(); });
@@ -417,9 +400,6 @@ document.addEventListener('mousemove',e=>{
   ME.pitch=Math.max(-1.25,Math.min(1.2,ME.pitch-e.movementY*.0025));
 });
 document.addEventListener('pointerlockerror',()=>toast('滑鼠鎖定不可用，可拖曳轉動視角'));
-for(const id of ['bName','voice-toggle','voice-mute']){
-  document.getElementById(id)?.addEventListener('focus',()=>{if(locked()) document.exitPointerLock();});
-}
 let drag=null;
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
 canvas.addEventListener('pointerdown',e=>{ canvas.focus();
@@ -442,7 +422,7 @@ const aimAction=document.getElementById('aim-action');
 const aimLabels={kissa:'使用',npc:'交談',seat:'入座',door:'操作門扇',shelf:'看書',case:'看書',post:'閱讀文章',irori:'使用囲炉裏',gongfu:'泡工夫茶',modern:'使用茶席',coffee:'點咖啡',record:'操作唱片機',vivlamp:'調整雨林燈管亮度'};
 let nextAimCheck=0;
 function updateAimHint(){
-  if(!locked()||VIEW.mode!=='walk'||utility.open||panel.classList.contains('open')||!document.getElementById('reader').classList.contains('hide')){
+  if(!locked()||VIEW.mode!=='walk'||panel.classList.contains('open')||!document.getElementById('reader').classList.contains('hide')){
     aimAction.hidden=true; if(locked()) window.__catHover?.(null); return;
   }
   const now=performance.now();
@@ -562,8 +542,8 @@ function walkToBook(i){ const w=bookWorld(i); if(!w) return; highlight(i); const
 
 /* ---------------- panels ---------------- */
 const panel=$('#panel');
-function openPanel(title,html){ if(document.pointerLockElement===canvas) document.exitPointerLock(); $('#ptitle').textContent=title; $('#pbody').innerHTML=html; panel.classList.add('open'); return $('#pbody'); }
-function closePanel(){ panel.classList.remove('open'); }
+function openPanel(title,html){ if(document.pointerLockElement===canvas) document.exitPointerLock(); $('#ptitle').textContent=title; $('#pbody').innerHTML=html; panel.classList.remove('sub'); panel.classList.add('open'); return $('#pbody'); }
+function closePanel(){ panel.classList.remove('open'); if(panel.contains(document.activeElement)) canvas.focus(); }   // the keys go back to walking
 $('#pclose').onclick=closePanel;
 function showText(t,html){ openPanel(t,html); }
 function bookLine(i){ const b=BOOKS[i]; return `<li data-b="${i}"><div class="bt">${esc(b[0])}</div><div class="ba">${esc([b[1],b[2],b[3]].filter(Boolean).join('・'))}</div></li>`; }
@@ -597,8 +577,7 @@ function showPosts(){ const body=openPanel('學鳩齋文章',CAB.map(c=>`<div cl
   body.onclick=e=>{ const li=e.target.closest('li[data-p]'); if(li) openReader(+li.dataset.p); }; }
 function showSeats(){ const rows=SEATS.map((s,i)=>{ if(s.off) return ''; const who=occupant(i); return `<li data-s="${i}"><div class="bt">${esc(seatLabel(i))}</div><div class="ba">${who?esc(who)+' 坐著':'空位'}</div></li>`; }).join('');
   const body=openPanel('找位子',`<p class="meta">坐下後可以開始 25 分鐘專注計時，在齋裡的人會看到彼此在專注還是休息。</p><ul class="list">${rows}</ul>`); body.querySelector('.list').onclick=e=>{ const li=e.target.closest('li[data-s]'); if(li){ sit(+li.dataset.s); } }; }
-$('#bBooks').onclick=showSearch; $('#bPosts').onclick=showPosts; $('#bSeat').onclick=showSeats;
-$('#bName').onclick=()=>{ if(window.__openGate){ window.__openGate(); return; } const body=openPanel('改名',`<input class="srch" maxlength="12" value="${esc(myName)}"><button class="btn pri">好</button>`); const inp=body.querySelector('input'); body.querySelector('button').onclick=()=>{ myName=(inp.value.trim()||'訪客').slice(0,12); LS.set('hk-name',myName); pushPresence(); renderPeople(); closePanel(); }; };
+function showName(){ if(window.__openGate){ window.__openGate(); return; } const body=openPanel('改名',`<input class="srch" maxlength="12" value="${esc(myName)}"><button class="btn pri">好</button>`); const inp=body.querySelector('input'); body.querySelector('button').onclick=()=>{ myName=(inp.value.trim()||'訪客').slice(0,12); LS.set('hk-name',myName); pushPresence(); renderPeople(); closePanel(); }; };
 
 /* ---------------- reader (markdown) ---------------- */
 function inline(s){ let h=esc(s);

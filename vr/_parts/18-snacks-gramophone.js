@@ -1,6 +1,6 @@
 // {% raw %}
 /* ================= 茶點與客飯：現做的茶點送到茶室、待客的飯菜 =================
-   An order (from 小穎 or from 許總管's panel; guests may order too) goes into the shared state with its time: a runner
+   An order (from 小穎 or from the menu) goes into the shared state with its time: a runner
    takes it to the kitchen (許總管's way: 阿恩, else 阿睿, else 小穎 herself), 鴻師 makes it at its station for its minutes,
    and 小穎 carries it with a pot of tea to the tea room (茶室). Everyone sees the same: the dish is on the tea table from
    the same moment for all (served = ordered + 1 min + the minutes + 1 min), and someone coming in later finds it there.
@@ -119,32 +119,17 @@ const afternoonMilk=m=>{ const e=(OPLAN.huo||[]).find(e=>e.k==='磨豆漿'); ret
 
 /* ---- the dishes ---- */
 const snMat=c=>new THREE.MeshStandardMaterial({color:c,roughness:.7});
-function snMesh(s){ const g=new THREE.Group(), [a,b]=s.col, porc=snMat(0xf6f3ec), M=(geo,m,x,y,z)=>{ const o=new THREE.Mesh(geo,m); o.position.set(x,y,z); g.add(o); return o; };
-  const plate=r=>M(new THREE.CylinderGeometry(r,r*.8,.015,20),porc,0,.008,0);
-  switch(s.shape){
-    case 'basket': { const bam=snMat(0xc8a46a); M(new THREE.CylinderGeometry(.11,.11,.055,18,1,true),bam,0,.03,0).material.side=THREE.DoubleSide; M(new THREE.CircleGeometry(.105,18),snMat(0xd8c08a),0,.006,0).rotation.x=-Math.PI/2;
-      for(let i=0;i<3;i++){ const q=M(new THREE.SphereGeometry(.035,10,8),snMat(a),Math.cos(i*2.1)*.05,.035,Math.sin(i*2.1)*.05); q.scale.y=.8; M(new THREE.SphereGeometry(.009,6,5),snMat(b),q.position.x,.064,q.position.z); } break; }
-    case 'bowl': { const bw=M(new THREE.CylinderGeometry(.065,.04,.05,18,1,true),porc,0,.03,0); bw.material.side=THREE.DoubleSide; M(new THREE.CircleGeometry(.06,18),snMat(a),0,.045,0).rotation.x=-Math.PI/2;
-      for(let i=0;i<4;i++) M(new THREE.SphereGeometry(.012,6,5),snMat(b),Math.cos(i*1.6)*.025,.048,Math.sin(i*1.6)*.025); break; }
-    case 'cup': { const gl=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.1,transparent:true,opacity:.35}); M(new THREE.CylinderGeometry(.04,.035,.09,16,1,true),gl,0,.05,0);
-      M(new THREE.CylinderGeometry(.037,.033,.07,16),snMat(a),0,.04,0); M(new THREE.CylinderGeometry(.037,.037,.012,16),snMat(b),0,.08,0); plate(.06); break; }
-    case 'ice': { M(new THREE.CylinderGeometry(.075,.045,.04,18),porc,0,.02,0); const m=M(new THREE.SphereGeometry(.07,14,10),snMat(a),0,.05,0); m.scale.y=.85;
-      for(let i=0;i<6;i++) M(new THREE.SphereGeometry(.014,6,5),snMat(i%2?b:0x5a7a2a),Math.cos(i)*.04,.09+Math.sin(i*3)*.01,Math.sin(i)*.04); break; }
-    case 'roll': { plate(.1); for(let i=0;i<3;i++){ const r=M(new THREE.CylinderGeometry(.018,.018,.09,10),snMat(a),-.035+i*.035,.03,0); r.rotation.x=Math.PI/2; M(new THREE.CylinderGeometry(.006,.006,.091,6),snMat(b),r.position.x,.03,0).rotation.x=Math.PI/2; } break; }
-    case 'tart': { plate(.09); for(let i=0;i<3;i++){ const x=Math.cos(i*2.1)*.04, z=Math.sin(i*2.1)*.04; M(new THREE.CylinderGeometry(.026,.02,.018,14),snMat(a),x,.024,z); M(new THREE.CylinderGeometry(.021,.021,.004,14),snMat(b),x,.034,z); } break; }
-    case 'slice': { plate(.085); const sh=new THREE.Shape(); sh.moveTo(0,0); sh.absarc(0,0,.09,-.35,.35,false); sh.lineTo(0,0); const geo=new THREE.ExtrudeGeometry(sh,{depth:.05,bevelEnabled:false}); const w=M(geo,snMat(a),-.04,.016,0); w.rotation.x=-Math.PI/2;
-      const top=new THREE.ExtrudeGeometry(sh,{depth:.006,bevelEnabled:false}); const t2=M(top,snMat(b),-.04,.066,0); t2.rotation.x=-Math.PI/2; break; }
-    default: { plate(.095); for(let i=0;i<5;i++){ const x=Math.cos(i*1.25)*.045, z=Math.sin(i*1.25)*.045; const q=M(new THREE.SphereGeometry(.024,10,8),snMat(i%2?b:a),x,.028,z); q.scale.y=.65; } } }
+function snMesh(s){ const g=HAND.dish(s.id)||new THREE.Group(), porc=snMat(0xf6f3ec), M=(geo,m,x,y,z)=>{ const o=new THREE.Mesh(geo,m); o.position.set(x,y,z); g.add(o); return o; };
   // a little pot of tea and a cup beside it
-  const tp=M(new THREE.SphereGeometry(.045,12,10),snMat(0x5a3428),.16,.045,.02); tp.scale.y=.85; M(new THREE.CylinderGeometry(.006,.009,.05,6),snMat(0x5a3428),.21,.06,.02).rotation.z=-.9;
-  M(new THREE.CylinderGeometry(.022,.016,.03,12),porc,.12,.016,-.09);
+  const tp=M(new THREE.SphereGeometry(.045,12,10),snMat(0x5a3428),.19,.045,.02); tp.scale.y=.85; M(new THREE.CylinderGeometry(.006,.009,.05,6),snMat(0x5a3428),.24,.06,.02).rotation.z=-.9;
+  M(new THREE.CylinderGeometry(.022,.016,.03,12),porc,.15,.016,-.09);
   return g; }
 // on the tea table: one place for each dish, in two rows along the table
 const TEA_T=ZP.modern, SNACK_ON=new Map();
 function snPlace(slot){ const i=slot%6, row=Math.floor(i/3); return {x:TEA_T.cx-.75+(i%3)*.75, y:TEA_T.h+.004, z:TEA_T.cz-.2+row*.38}; }
-function snShow(o,slot){ if(SNACK_ON.has(o.id)) return; const s=SNKI[o.sk]; if(!s) return; const g=snMesh(s), p=snPlace(slot); g.position.set(p.x,p.y,p.z); g.rotation.y=Math.PI*(slot%2?.1:-.1); scene.add(g); SNACK_ON.set(o.id,g);
+function snShow(o,slot){ if(SNACK_ON.has(o.id)) return; const s=SNKI[o.sk]; if(!s) return; const g=snMesh(s), p=snPlace(slot); g.position.set(p.x,p.y,p.z); g.rotation.y=Math.PI*(slot%2?.1:-.1); scene.add(g); SNACK_ON.set(o.id,g); HAND.table.add(g);
   g.traverse(c=>{ if(c.isMesh){ c.userData={type:'snackdish',oid:o.id}; pickables.push(c); } }); }
-function snHide(id){ const g=SNACK_ON.get(id); if(!g) return; scene.remove(g); g.traverse(c=>{ if(c.isMesh){ const i=pickables.indexOf(c); if(i>=0) pickables.splice(i,1); c.geometry.dispose(); } }); SNACK_ON.delete(id); }
+function snHide(id){ const g=SNACK_ON.get(id); if(!g) return; HAND.table.delete(g); scene.remove(g); g.traverse(c=>{ if(c.isMesh){ const i=pickables.indexOf(c); if(i>=0) pickables.splice(i,1); c.geometry.dispose(); } }); SNACK_ON.delete(id); }
 // the dish in 小穎's hands on the way (a plain tray with a cover)
 for(const id of ['chun','he']){ const n=NPC[id]; if(n&&n.propG){ const P0=n.g.userData.parts, h=new THREE.Group(); const tray=new THREE.Mesh(new THREE.BoxGeometry(.34,.02,.24),snMat(0x6a4630)); h.add(tray); const cv=new THREE.Mesh(new THREE.SphereGeometry(.09,12,8,0,Math.PI*2,0,Math.PI/2),snMat(0xd8d2c4)); cv.position.y=.01; h.add(cv);
     const tp=new THREE.Mesh(new THREE.SphereGeometry(.04,10,8),snMat(0x5a3428)); tp.position.set(.11,.04,.05); h.add(tp); h.visible=false; n.propG.mail.parent.add(h); n.propG.tray=h; } }
@@ -171,11 +156,11 @@ function orderSnack(sk,via){ const now=Date.now(); const keep=(HOUSE.orders||[])
   const o={id:MY_PID.slice(0,6)+now.toString(36),sk,by:myName,t0:now,via}; hAct({orders:keep.concat([o])}); npcSay(via,npcLine(via==='xu'?'snack.okX':'snack.okC',{菜:snName(sk),分:SNKI[sk].min+2})); }
 // clearing a dish from the tea table: click it
 const SNB=new Map();
-window.__snackAct=u=>{ const o=(HOUSE.orders||[]).find(o=>o.id===u.oid); if(!o||!FOOD.ready()) return; FOOD.mark(0,1,'p'); const nm=snName(o.sk), s=SNKI[o.sk]; let left=SNB.has(o.id)?SNB.get(o.id):4;
+window.__snackAct=u=>{ const o=(HOUSE.orders||[]).find(o=>o.id===u.oid); if(!o||!FOOD.ready()) return; const nm=snName(o.sk), s=SNKI[o.sk], g=SNACK_ON.get(o.id); let left=Math.min(SNB.has(o.id)?SNB.get(o.id):4,HAND.leftOf(g)); if(left<=0) return;
   if(left===4) toast(String(NT('snack.eat')).replace('{菜}',nm),2000);
-  left--; SNB.set(o.id,left); try{ noiseBurst(.05,1600,4,.04); }catch{}
-  const k=FOOD.kindOf(nm); if(s&&s.eq==='ice') k.push('cool'); if(s&&(s.eq==='pot'||s.eq==='steam'||s.eq==='cf')) k.push('warm'); if(left===3) setTimeout(()=>FOOD.fx(k,nm),600); else if(left>0) toast(NT('food.bited').replace('{名}',nm),1500);
-  if(left<=0){ setTimeout(()=>{ snHide(o.id); toast(NT('food.done').replace('{名}',nm),2200); },600); } };
+  left--; SNB.set(o.id,left); FOOD.mark(left,4,'p','s.'+o.sk+'.'+(3-left),HAND.top(g)); try{ noiseBurst(.05,1600,4,.04); }catch{}
+  const k=FOOD.kindOf(nm); if(s&&s.eq==='ice') k.push('cool'); if(s&&(s.eq==='pot'||s.eq==='steam'||s.eq==='cf')) k.push('warm'); if(left===3) setTimeout(()=>FOOD.fx(k,nm),1300); else if(left>0) toast(NT('food.bited').replace('{名}',nm),1500);
+  if(left<=0){ setTimeout(()=>{ snHide(o.id); toast(NT('food.done').replace('{名}',nm),2200); },2600); } };
 // the menu, in a panel: three kinds, a name each
 function snackMenu(via){ const cats=['tw','hk','we'];
   const body=openPanel(NT('snack.title')||'茶點',`<div class="bp">${cats.map(c=>`<h4>${esc(NT('snack.cat.'+c))}</h4><div class="bl">${SNK.filter(s=>s.cat===c&&(s.id!=='mangoice'||mangoRipe())).map(s=>`<button type="button" data-s="${s.id}">${esc(snName(s.id))}</button>`).join('')}</div>`).join('')}<p class="meta">${esc(NT('snack.note'))}</p></div>`);
@@ -201,10 +186,9 @@ setInterval(()=>{ const G=HOUSE.gmeal, now=Date.now(); if(!window.__entered) ret
     job('chun',[{to:P(43.2,-1.2),act:'load',dur:2500,prop:'tray'},{to:NP.tableDrop,face:()=>({x:DINE.x,z:DINE.z}),act:'unload',drop:true,dur:4000,on:m=>{ if(near(m,14)) npcSay('chun',npcLine('gm.call',{人:G.n})); toast(NT('gm.toast'),6000); }}]);
     job('he',[{to:P(43.2,-.6),act:'load',dur:3000,prop:'tray'},{to:P(39.2,-.45),face:()=>({x:DINE.x,z:DINE.z}),act:'unload',drop:true,dur:4000}]); }
   if(GM.st<3&&now>=T.lay){ GM.st=3; } },1500);
-FOOD_EXTRA.push((pane,boss)=>{ const G=HOUSE.gmeal, d=document.createElement('div');
+FOOD_EXTRA.push(pane=>{ const G=HOUSE.gmeal, d=document.createElement('div');
   if(G){ d.innerHTML=`<h4>${esc(NT('gm.title'))}</h4><p>${esc(String(NT('gm.set')).replace('{人}',G.n).replace('{時}',hhmm(((taipeiNow().min+(G.at-Date.now())/60000)%1440+1440)%1440)).replace('{誰}',G.by||''))}</p><p class="meta">${esc(String(NT('gm.menu')).split(/\n+/).join('、'))}</p><div class="bl"><button type="button" id="bgmx">${esc(NT('gm.cancel'))}</button></div>`;
     d.querySelector('#bgmx').onclick=()=>{ hAct({gmeal:null}); bRender(); }; pane.append(d); return; }
-  if(!boss) return;
   d.innerHTML=`<h4>${esc(NT('gm.title'))}</h4><p>${esc(NT('gm.how'))}　<select id="bgmn">${[2,3,4,5,6,7,8].map(n=>`<option>${n}</option>`).join('')}</select>　<input id="bgmt" type="time" value="${hhmm(Math.ceil((taipeiNow().min+30)/5)*5%1440)}"></p><p class="meta">${esc(String(NT('gm.menu')).split(/\n+/).join('、'))}</p><div class="bl"><button type="button" id="bgmgo">${esc(NT('gm.at'))}</button><button type="button" id="bgmnow">${esc(NT('gm.now'))}</button></div>`;
   const go=at=>{ const n=+d.querySelector('#bgmn').value; hAct({gmeal:{n,at,t0:Date.now(),by:myName}}); npcSay('xu',npcLine('gm.ok',{人:n})); bRender(); };
   d.querySelector('#bgmgo').onclick=()=>{ const m=/^(\d{1,2}):(\d{2})/.exec(d.querySelector('#bgmt').value); if(!m) return; let dm=(+m[1]*60+ +m[2])-taipeiNow().min; if(dm<0) dm+=1440; go(Date.now()+Math.max(8,dm)*60000); };

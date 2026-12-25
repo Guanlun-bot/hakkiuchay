@@ -90,54 +90,45 @@
     list(); }
   window.__kissaOpt=()=>inGT(ME)?[NT('kissa.order'),()=>orderMenu()]:null;
 
-  // what is set on the table, by kind and number in the menu (the names are the back office's; the looks keep their order)
-  const porc=porcelain, cream=mat(0xf6efdc,.6), dark=mat(0x2a160c,.2), milky=mat(0x8a5a3a,.3), sponge=mat(0xe7c27a,.85);
-  function cupG(par,liq,top){ const g=new THREE.Group(); par.add(g); Lt([[0,0],[.06,.002],[.065,.008],[.03,.01],[0,.012]],porc,0,0,0,g,20); Lt([[0,0],[.022,0],[.03,.008],[.038,.035],[.041,.055],[.039,.056],[.034,.02],[0,.012]],porc,0,.01,0,g,20);
-    const ring=new THREE.Mesh(new THREE.TorusGeometry(.04,.002,4,24),gilt); ring.rotation.x=Math.PI/2; ring.position.y=.066; g.add(ring); const hd=new THREE.Mesh(new THREE.TorusGeometry(.013,.004,6,12,Math.PI*1.4),porc); hd.position.set(.042,.04,0); hd.rotation.z=-.7; g.add(hd);
-    const l=new THREE.Mesh(new THREE.CircleGeometry(.036,20),liq); l.rotation.x=-Math.PI/2; l.position.y=.058; g.add(l); if(top) Sp(.03,cream,0,.064,0,g,12,8).scale.set(1,.5,1); return g; }
-  function plateG(par){ const g=new THREE.Group(); par.add(g); Cy(.09,.075,.012,porc,0,.006,0,g,24); const r=new THREE.Mesh(new THREE.TorusGeometry(.085,.003,4,28),gilt); r.rotation.x=Math.PI/2; r.position.y=.012; g.add(r); return g; }
-  function tallG(par,layers,top,cherry){ const g=new THREE.Group(); par.add(g); Cy(.035,.04,.01,porc,0,.005,0,g); Lt([[0,.01],[.01,.01],[.006,.03],[.006,.06],[.02,.07],[.04,.15],[.045,.2],[0,.2]],glassM,0,0,0,g,18);
-    let y=.07; for(const [h,c] of layers){ Cy(.04*(y+h)/.2+.004,.04*y/.2+.003,h,mat(c,.45),0,y+h/2,0,g,14); y+=h; } if(top) Sp(.035,cream,0,y+.01,0,g,12,8).scale.set(1,.7,1); if(cherry) Sp(.011,mat(0xc8202c,.35),0,y+.035,0,g); return g; }
-  // coffee: espresso drinks (0), pour-over (1), the kissaten classics (2); fruit, cake and sundaes keep their old looks
-  const latteM=mat(0xb08060,.3), chocoM=mat(0x4a2414,.3);
-  const glassCup=(g,liq,h,r=.032)=>{ Lt([[0,0],[r,0],[r+.004,h],[0,h]],glassM,0,0,0,g,16); Cy(r-.002,r-.004,h-.02,liq,0,(h-.02)/2+.004,0,g,14); };
-  function dish(cat,i){ if(cat>=COFFEE) return dishOld(cat-COFFEE+1,i); const g=new THREE.Group();
-    if(cat===0){ const demi=(dot)=>{ const c=cupG(g,dark,dot); c.scale.setScalar(.72); };
-      if(i===0) demi(false); else if(i===1){ demi(false); const c2=cupG(g,dark,false); c2.scale.setScalar(.72); c2.position.set(.07,0,.03); } else if(i===2) demi(true);
-      else if(i===3){ glassCup(g,latteM,.08,.03); } else if(i===4) cupG(g,milky,true); else if(i===5){ glassCup(g,latteM,.13); Sp(.03,cream,0,.13,0,g,10,8).scale.set(1,.35,1); }
-      else if(i===6) cupG(g,latteM,false); else if(i===7) cupG(g,chocoM,true); else cupG(g,dark,false); }
-    else if(cat===1){ cupG(g,dark,false); const sv=new THREE.Group(); sv.position.set(.1,0,.02); g.add(sv); Lt([[0,0],[.04,0],[.045,.02],[.04,.08],[.03,.1],[.035,.12],[0,.12]],glassM,0,0,0,sv,16); Cy(.038,.04,.03,dark,0,.018,0,sv,14); }
-    else { if(i===0) cupG(g,dark,true);
-      else if(i===1){ Lt([[0,0],[.032,0],[.035,.13],[0,.13]],glassM,0,0,0,g,16); Cy(.03,.028,.1,dark,0,.055,0,g,14); for(let k=0;k<3;k++) Sp(.012,glassM,(k-1)*.012,.1,.005,g,6,5); }
-      else if(i===2){ Lt([[0,0],[.025,0],[.006,.02],[.006,.05],[.045,.07],[.05,.1],[0,.1]],glassM,0,0,0,g,16); for(let k=0;k<6;k++){ const b=new THREE.Mesh(new THREE.BoxGeometry(.018,.018,.018),dark); b.position.set(Math.cos(k)*.022,.08,Math.sin(k)*.022); g.add(b); } Sp(.025,cream,0,.095,0,g,10,8).scale.set(1,.6,1); }
-      else if(i===3){ const c=cupG(g,milky,false); c.scale.set(1.25,1,1.25); }
-      else if(i===4){ Lt([[0,0],[.03,0],[.033,.16],[0,.16]],glassM,0,0,0,g,16); Cy(.03,.028,.13,dark,0,.072,0,g,14); Sp(.03,cream,0,.17,0,g,10,8); }
-      else { Lt([[0,0],[.03,0],[.01,.02],[.01,.04],[.055,.06],[.06,.07],[0,.07]],glassM,0,0,0,g,16); Sp(.028,cream,0,.085,0,g,10,8); Cy(.03,.03,.004,dark,0,.07,0,g,14); } }
+  // what is set on the table, by kind and number in the menu (the names are the back office's; the looks keep their order).
+  // userData says how it is drunk, for the hand that takes it (HAND, 12c-in-hand.js): way, cup (what goes up to the lips; the rest stays),
+  // h and r the rim's height and radius, tip the end of the straw, level(f) how much is left. The fruit and the cakes are HAND's own
+  const porc=porcelain, cream=mat(0xf6efdc,.6), dark=mat(0x2a160c,.2), milky=mat(0xa87850,.3), latteM=mat(0xb08060,.3), chocoM=mat(0x4a2414,.3), foamM=mat(0xf3e6d0,.7), strawM=mat(0xb8463a,.5);
+  const lower=(l,y,d)=>f=>{ l.visible=f>0; l.position.y=y-d*(1-f); l.scale.setScalar(1-.42*(1-f)); }, sink=(l)=>f=>{ l.visible=f>0; l.scale.y=Math.max(.02,f); };
+  const says=(g,o)=>{ g.userData=Object.assign(g.userData,o,{eat:o.level}); return g; };
+  // a cup on its saucer; top: whipped cream, foam or a dot of milk
+  function cupG(par,liq,top,s=1){ const g=new THREE.Group(), c=new THREE.Group(), l=new THREE.Group(); par.add(g); Lt([[0,0],[.06,.002],[.065,.008],[.03,.01],[0,.012]],porc,0,0,0,g,20).scale.setScalar(s); c.scale.setScalar(s); c.position.y=.01*s; g.add(c); Lt([[0,0],[.022,0],[.03,.008],[.038,.035],[.041,.055],[.039,.056],[.034,.02],[0,.012]],porc,0,0,0,c,20);
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(.04,.002,4,24),gilt); ring.rotation.x=Math.PI/2; ring.position.y=.056; c.add(ring); const hd=new THREE.Mesh(new THREE.TorusGeometry(.013,.004,6,12,Math.PI*1.4),porc); hd.position.set(.042,.03,0); hd.rotation.z=-.7; c.add(hd);
+    l.position.y=.048; c.add(l); const q=new THREE.Mesh(new THREE.CircleGeometry(.036,20),liq); q.rotation.x=-Math.PI/2; l.add(q);
+    if(top==='cream') for(let k=0;k<3;k++) Sp(.028-k*.008,cream,0,.004+k*.009,0,l,14,8).scale.y=.45; else if(top==='foam') Sp(.0305,foamM,0,0,0,l,18,8).scale.y=.3; else if(top==='dot') Sp(.015,foamM,0,0,0,l,12,6).scale.y=.22; else if(top==='art') for(let k=0;k<4;k++){ const r=new THREE.Mesh(new THREE.RingGeometry(.004+k*.006,.0068+k*.006,20,1,.35,Math.PI*2-.7),foamM); r.rotation.set(-Math.PI/2,0,Math.PI*1.5); r.position.y=.001; l.add(r); }
+    return says(par,{way:'cup',cup:c,h:.066*s,r:.041*s,level:lower(l,.048,.034)}); }
+  // a straight glass with what is in it; ice, and a straw
+  function glassG(g,liq,h,r,o={}){ const l=new THREE.Group(); Lt([[0,0],[r,0],[r+.004,h],[0,h]].slice(0,3),glassM,0,0,0,g,18); l.position.y=.004; g.add(l); Cy(r+.0015,r-.002,h*.82,liq,0,h*.41,0,l,16); if(o.foam) Cy(r+.002,r+.0015,.012,foamM,0,h*.82+.005,0,l,16);
+    if(o.ice) for(let k=0;k<4;k++){ const b=new THREE.Mesh(new THREE.BoxGeometry(.017,.017,.017),glassM); b.position.set(Math.cos(k*1.7)*r*.45,h*.82-.002+(k%2)*.004,Math.sin(k*1.7)*r*.45); b.rotation.set(k,k*2,0); l.add(b); } if(o.scoop){ Sp(.027,cream,0,h*.82+.012,0,l,14,10); if(o.cherry) Sp(.009,mat(0xc8202c,.35),.006,h*.82+.043,0,l); }
+    let tip=null; if(o.straw){ const s=Cy(.0026,.0026,h+.055,strawM,.012,(h+.055)/2+.006,-.006,g,8); s.rotation.z=-.14; tip=[.012+Math.sin(.14)*(h+.055)/2,.006+(h+.055)/2*(1+Math.cos(.14)),-.006]; }
+    return says(g,{way:tip?'straw':'glass',cup:g.children.slice(),h,r:r+.004,tip,level:sink(l)}); }
+  // a sundae glass on its foot, in layers; eaten with a spoon
+  function tallG(g,layers){ const l=new THREE.Group(); Cy(.035,.04,.01,porc,0,.005,0,g); Lt([[0,.01],[.01,.01],[.006,.03],[.006,.06],[.02,.07],[.04,.15],[.045,.2]],glassM,0,0,0,g,18); l.position.y=.07; g.add(l);
+    let y=0; for(const [h,c] of layers){ Cy(.04*(y+h+.07)/.2+.004,.04*(y+.07)/.2+.003,h,mat(c,.45),0,y+h/2,0,l,14); y+=h; } Sp(.035,cream,0,y+.01,0,l,12,8).scale.set(1,.7,1); Sp(.011,mat(0xc8202c,.35),0,y+.035,0,l); return says(g,{level:sink(l)}); }
+  // a low coupe of ice
+  function coupeG(g,balls,sauce){ const l=new THREE.Group(); Lt([[0,0],[.03,0],[.01,.02],[.01,.04],[.055,.06],[.06,.07]],glassM,0,0,0,g,16); l.position.y=.055; g.add(l); if(sauce) Cy(.042,.03,.012,dark,0,.006,0,l,18); for(const [x,z,c] of balls) Sp(.024,c,x,.026,z,l,14,10); if(sauce) Sp(.0245,dark,balls[0][0],.029,balls[0][1],l,14,8).scale.set(.94,.92,.94); return says(g,{level:sink(l)}); }
+  // espresso drinks (0), pour-over (1), the kissaten classics (2), fruit (3), cake (4), sundaes and ices (5)
+  function dish(cat,i){ if(cat===3||cat===4) return HAND.dish(`k.${cat}.${i%10}`); const g=new THREE.Group(), c1=cream;
+    if(cat===0){ if(i===0) cupG(g,dark,'',.72); else if(i===1){ cupG(g,dark,'',.86); } else if(i===2) cupG(g,dark,'dot',.72); else if(i===3) glassG(g,latteM,.08,.03,{foam:1}); else if(i===4) cupG(g,milky,'foam'); else if(i===5) glassG(g,latteM,.13,.032,{foam:1}); else if(i===6) cupG(g,latteM,'art'); else if(i===7) cupG(g,chocoM,'cream'); else cupG(g,dark); }
+    else if(cat===1){ cupG(g,dark); const sv=new THREE.Group(); sv.position.set(.1,0,.02); g.add(sv); Lt([[0,0],[.04,0],[.045,.02],[.04,.08],[.03,.1],[.035,.12],[0,.12]],glassM,0,0,0,sv,16); Cy(.038,.04,.03,dark,0,.018,0,sv,14); }
+    else if(cat===2){ if(i===0) cupG(g,dark,'cream'); else if(i===1) glassG(g,dark,.13,.032,{ice:1,straw:1}); else if(i===3) cupG(g,milky,'',1.12); else if(i===4) glassG(g,dark,.16,.03,{scoop:1,straw:1});
+      else if(i===2){ const l=new THREE.Group(); Lt([[0,0],[.025,0],[.006,.02],[.006,.05],[.045,.07],[.05,.1]],glassM,0,0,0,g,16); l.position.y=.062; g.add(l); for(let k=0;k<11;k++){ const b=new THREE.Mesh(new THREE.BoxGeometry(.018,.018,.018),dark), q=k<4?.012:.026; b.position.set(Math.cos(k*2.4)*q,k<4?.01:.021,Math.sin(k*2.4)*q); b.rotation.y=k; l.add(b); } Sp(.022,cream,0,.036,0,l,12,8).scale.y=.5; says(g,{level:sink(l)}); }
+      else coupeG(g,[[-.016,0,c1],[.018,.004,c1]],1); }
+    else if(i===4) glassG(g,sodaM,.16,.03,{scoop:1,cherry:1,straw:1}); else if(i===5) coupeG(g,[[-.02,0,c1],[.02,.01,c1],[0,-.02,c1]]);
+    else tallG(g,[[[.03,0xc8202c],[.03,0xf6efdc],[.03,0xe8a02a]],[[.03,0x4a2a1a],[.03,0xf6efdc],[.03,0x4a2a1a]],[[.03,0x2a160c],[.03,0xf6efdc],[.02,0x2a160c]],[[.03,0xe87080],[.03,0xf6efdc],[.03,0xc8202c]]][i%4]);
     return g; }
-  function dishOld(cat,i){ const g=new THREE.Group();
-    if(cat===0){ if(i===3){ Lt([[0,0],[.032,0],[.035,.13],[0,.13]],glassM,0,0,0,g,16); Cy(.03,.028,.1,dark,0,.055,0,g,14); for(let k=0;k<3;k++) Sp(.012,glassM,(k-1)*.012,.1,.005,g,6,5); }
-      else if(i===4){ Lt([[0,0],[.025,0],[.006,.02],[.006,.05],[.045,.07],[.05,.1],[0,.1]],glassM,0,0,0,g,16); for(let k=0;k<6;k++){ const b=new THREE.Mesh(new THREE.BoxGeometry(.018,.018,.018),dark); b.position.set(Math.cos(k)*.022,.08,Math.sin(k)*.022); g.add(b); } Sp(.025,cream,0,.095,0,g,10,8).scale.set(1,.6,1); }
-      else cupG(g,(i===1||i===5)?milky:dark,i===2); }
-    else if(cat===1){ plateG(g); const C=[[0xc83a2a,0xe8902a,0xb8c040,0x7a2a4a],[0xc8e0a0],[0xd8303a],[0xf0d040],[0xf0a030],[0xe8703a],[0xf0e8d0,0xc02a2a],[0xf0b0a0],[0x5a2a5a],[0xc8202c]][i%10];
-      for(let k=0;k<7;k++){ const a=k/7*Math.PI*2, c=C[k%C.length]; const p=i===8||i===9?Sp(.014,mat(c,.4),Math.cos(a)*.04,.025,Math.sin(a)*.04,g):(()=>{ const b=new THREE.Mesh(new THREE.BoxGeometry(.04,.02,.022),mat(c,.5)); b.position.set(Math.cos(a)*.045,.022,Math.sin(a)*.045); b.rotation.y=-a; g.add(b); return b; })(); } }
-    else if(cat===2){ plateG(g); if(i===0){ const b=new THREE.Mesh(new THREE.BoxGeometry(.09,.045,.05),sponge); b.position.y=.035; g.add(b); const t=new THREE.Mesh(new THREE.BoxGeometry(.09,.008,.05),mat(0x5a3016,.6)); t.position.y=.06; g.add(t); }
-      else if(i===6){ Lt([[.035,0],[.03,.02],[.032,.025],[.022,.05],[.024,.06],[.01,.08],[0,.085]],mat(0x7a4a2a,.85),0,.012,0,g,14); Sp(.009,mat(0x5a2a14,.5),0,.1,0,g); }
-      else if(i===7){ for(const [dx,dz] of [[-.025,0],[.025,0],[0,.03]]) Sp(.024,mat(0xd8a85a,.75),dx,.03,dz,g,10,8).scale.set(1,.8,1); }
-      else if(i===8){ Cy(.06,.055,.02,mat(0xc89858,.7),0,.022,0,g,20); for(let k=0;k<8;k++){ const a=k/8*Math.PI*2; Sp(.011,mat([0xc8202c,0x3a2a5a,0xe8902a,0x7aa040][k%4],.4),Math.cos(a)*.035,.036,Math.sin(a)*.035,g,6,5); } }
-      else if(i===9){ Lt([[0,0],[.03,0],[.026,.045],[.018,.05],[0,.051]],mat(0xf0c860,.35),0,.012,0,g,16); Cy(.018,.018,.004,mat(0x6a3410,.3),0,.064,0,g,12); Sp(.01,cream,0,.07,0,g); }
-      else { const col=[0,0xe7c27a,0xf6efdc,0x4a2a1a,0xd8a85a,0xf2e2b0][i]||0xe7c27a; const sh=new THREE.Shape(); sh.moveTo(0,0); sh.absarc(0,0,.075,-.45,.45,false); sh.lineTo(0,0);
-        const w=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:.055,bevelEnabled:false}),mat(col,.7)); w.rotation.x=-Math.PI/2; w.position.set(-.035,.012,0); g.add(w);
-        if(i===2){ Sp(.012,mat(0xc8202c,.4),.0,.075,0,g); } if(i===4){ const sw=new THREE.Mesh(new THREE.CircleGeometry(.03,16),cream); sw.position.set(.04,.04,0); sw.rotation.y=Math.PI/2; g.add(sw); } } }
-    else { if(i===4){ Lt([[0,0],[.03,0],[.033,.16],[0,.16]],glassM,0,0,0,g,16); Cy(.03,.028,.13,new THREE.MeshStandardMaterial({color:0x6ad060,roughness:.1,transparent:true,opacity:.85}),0,.072,0,g,14); Sp(.03,cream,0,.17,0,g,10,8); Sp(.01,mat(0xc8202c,.35),0,.2,0,g); }
-      else if(i===5){ Lt([[0,0],[.03,0],[.01,.02],[.01,.04],[.055,.06],[.06,.07],[0,.07]],glassM,0,0,0,g,16); for(const [dx,dz] of [[-.02,0],[.02,.01],[0,-.02]]) Sp(.025,cream,dx,.085,dz,g,10,8); }
-      else { const L=[[[.03,0xc8202c],[.03,0xf6efdc],[.03,0xe8a02a]],[[.03,0x4a2a1a],[.03,0xf6efdc],[.03,0x4a2a1a]],[[.03,0x2a160c],[.03,0xf6efdc],[.02,0x2a160c]],[[.03,0xe87080],[.03,0xf6efdc],[.03,0xc8202c]]][i%4]; tallG(g,L,true,true); } }
-    return g; }
+  const sodaM=new THREE.MeshStandardMaterial({color:0x6ad060,roughness:.1,transparent:true,opacity:.85}); KISSA.dish=dish; for(const [c,i] of [[0,4],[2,1],[2,5],[5,0],[5,4]]) HAND_SAMPLES.add(dish(c,i));
   const SHOWN=new Map(), BITES=new Map(), RUN=new Map();
   function show(o){ if(SHOWN.has(o.id)) return; const S=spotOf(o), g=new THREE.Group(); g.position.set(S.c.x,S.c.y,S.c.z); scene.add(g); const n=(o.it||[]).length;
-    (o.it||[]).forEach(([c,i],k)=>{ const d=dish(c,i); let x=0, z=0; if(S.bar){ x=(k-(n-1)/2)*.03; z=(k-(n-1)/2)*.14; } else { const a=k/Math.max(1,n)*Math.PI*2+.6; x=Math.cos(a)*S.r; z=Math.sin(a)*S.r; } d.position.set(x,0,z); g.add(d);
+    (o.it||[]).forEach(([c,i],k)=>{ const d=dish(c,i); let x=0, z=0; if(S.bar){ x=(k-(n-1)/2)*.03; z=(k-(n-1)/2)*.14; } else { const a=k/Math.max(1,n)*Math.PI*2+.6; x=Math.cos(a)*S.r; z=Math.sin(a)*S.r; } d.position.set(x,0,z); g.add(d); HAND.table.add(d);
       d.traverse(m=>{ if(m.isMesh){ m.userData={type:'kissa',k:'dish',oid:o.id,i:k}; pickables.push(m); } }); });
     SHOWN.set(o.id,g); }
-  function hide(id){ const g=SHOWN.get(id); if(!g) return; scene.remove(g); g.traverse(m=>{ if(m.isMesh){ const j=pickables.indexOf(m); if(j>=0) pickables.splice(j,1); } }); SHOWN.delete(id); }
+  function hide(id){ const g=SHOWN.get(id); if(!g) return; for(const d of g.children) HAND.table.delete(d); scene.remove(g); g.traverse(m=>{ if(m.isMesh){ const j=pickables.indexOf(m); if(j>=0) pickables.splice(j,1); } }); SHOWN.delete(id); }
   // 小穎 and her trolley: she pushes it from the handle end, the trolley a little ahead of her
   const TH=()=>KISSA.trolleyHome, TP={x:28.34,z:14.0};
   ZL_ANIM.push(()=>{ const t=KISSA.trolley, n=NPC.chun; if(!t) return; if(KISSA.push&&n){ const y=n.yaw||0; t.position.set(n.x-Math.sin(y)*.55,0,n.z-Math.cos(y)*.55); t.rotation.y=y-Math.PI/2; }
@@ -157,10 +148,10 @@
     for(const id of [...SHOWN.keys()]) if(!L.some(o=>o.id===id)) hide(id);
     if(hRank()===0&&L.some(o=>now>=oT(o).end+5000)) hAct({kq:L.filter(o=>now<oT(o).end+5000)}); },1000);
   // eating: click a dish, a few bites
-  const eat=u=>{ const o=(HOUSE.kq||[]).find(q=>q.id===u.oid); if(!o||!FOOD.ready()) return; FOOD.mark(0,1,'p'); const it=(o.it||[])[u.i]||[], [c,i]=it; const nm=itemName(it), zh=(menu()[c]||[])[i]||nm; const key=u.oid+':'+u.i; let left=BITES.has(key)?BITES.get(key):4;
-    if(left===4) toast(String(NT('snack.eat')).replace('{菜}',nm),2000); left--; BITES.set(key,left); try{ noiseBurst(.05,1600,4,.04); }catch{}
-    const kinds=FOOD.kindOf(c<COFFEE?'咖啡'+zh:zh); if(c===5||(c===2&&i>=1&&i!==3)) kinds.push('cool'); if(left===3) setTimeout(()=>FOOD.fx(kinds,nm),600); else if(left>0) toast(NT('food.bited').replace('{名}',nm),1500);
-    if(left<=0){ const g=SHOWN.get(o.id); if(g&&g.children[u.i]) g.children[u.i].visible=false; toast(NT('food.done').replace('{名}',nm),2200); } };
+  const eat=u=>{ const o=(HOUSE.kq||[]).find(q=>q.id===u.oid); if(!o||!FOOD.ready()) return; const it=(o.it||[])[u.i]||[], [c,i]=it, g=SHOWN.get(o.id), d=g&&g.children[u.i]; const nm=itemName(it), zh=(menu()[c]||[])[i]||nm; const key=u.oid+':'+u.i; let left=Math.min(BITES.has(key)?BITES.get(key):4,HAND.leftOf(d)); if(left<=0) return;
+    if(left===4) toast(String(NT('snack.eat')).replace('{菜}',nm),2000); left--; BITES.set(key,left); FOOD.mark(left,4,'p',`k.${c}.${i}.${3-left}`,HAND.top(d)); try{ noiseBurst(.05,1600,4,.04); }catch{}
+    const kinds=FOOD.kindOf(c<COFFEE?'咖啡'+zh:zh); if(c===5||(c===2&&i>=1&&i!==3)) kinds.push('cool'); if(left===3) setTimeout(()=>FOOD.fx(kinds,nm),1300); else if(left>0) toast(NT('food.bited').replace('{名}',nm),1500);
+    if(left<=0) setTimeout(()=>{ if(d) d.visible=false; toast(NT('food.done').replace('{名}',nm),2200); },2600); };
 
   /* ---------------- the taps ---------------- */
   const tapBase=DRINKS.length; for(const nm of lines('kissa.taps').slice(0,2)) DRINKS.push([nm.toUpperCase(),'',nm]);   // past DRINKS_BASE: carried without a bean

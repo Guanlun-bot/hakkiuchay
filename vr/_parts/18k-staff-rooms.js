@@ -1,7 +1,7 @@
 // {% raw %}
 /* ================= 傭人房與書僮房 =================
    床、床頭櫃在 10-eaves-windows-beds.js；這裡是牆面、地板、衣櫃、書桌椅和書僮房的隔牆。
-   22 號房（男：許總管、來哥、鴻師、阿翔）、26 號房（女：貞姨、小穎、阿妮、阿玲）左右對稱，分三段：前段靠窗是三人通舖，後段是
+   男寮（男：許總管、來哥、鴻師、阿翔）、女寮（女：貞姨、小穎、阿妮、阿玲）左右對稱，分三段：前段靠窗是三人通舖，後段是
    一座同樣做法的單人通舖（床在 10）和更衣間，中段正中是圓桌和四張鼓凳（斜放，走道留空）、一盞吊燈，山牆上是矮櫃和一幅橫畫（男生房水墨山水、女生房梅花小鳥）。整間是平的杉木板天花板，
    高 2.64 公尺，和更衣間的牆一樣高。更衣間裡是四門衣櫃和梳妝台，門口掛布簾。紅磚牆裙保留。家具是同一套傳統樣式：深色木、
    框門心板、銅環、花牙；兩間只有被褥、梳妝凳和畫不同（齋主：傳統三合院的風格，不要亂改）。
@@ -127,7 +127,7 @@
     const arm=k=>G(0,0,k*Math.PI/2,0,g); jacket(arm(3),0,1.7,.115,F?sage:m(0x6b5a46,.95),dark,.86,4); scarf(arm(F?2:0),0,1.725,.165,F?rust:indigo); clothBag(arm(F?0:2),0,1.715,.165,F?oat:m(0x7c7a5e,.95)); hat(g,0,1.815,0,F?m(0xd2b173,.95):m(0x5a4636,.95),F?indigo:dark,.12);
     OB(x-.2,x+.2,z-.2,z+.2); }
 
-  /* ---------------- 22、26 號房 ---------------- */
+  /* ---------------- 男寮、女寮 ---------------- */
   const HD=2.64, boardM=m(0xffffff,.88,{map:ctex(512,256,grainDraw('#cda876','150,108,66','232,204,158',57,{planks:4,lines:40}))}); boardM.map.wrapS=boardM.map.wrapT=THREE.RepeatWrapping; boardM.map.repeat.set(2,4);   // the height of the ceiling, just over the door head; its boards
   const curtainM=m(0xddd2be,.97,{side:THREE.DoubleSide});
   const Q=Math.PI/2, X0=31.84, X1=36.48, WX=39.2-(courtAxis-entryWall-.57*roomWidthScale), WH=.55*roomWidthScale+.13;   // the gable wall and the partition; the court window: its middle and half width

@@ -6,49 +6,47 @@ var myLook=cleanLook((()=>{ try{ return JSON.parse(LS.get('hk-look')||'null'); }
 /* the visitors' figures come from ../figure.js, the same one the wardrobe at the gate draws: build a look, then tick it
    every frame with what the person is doing. Here: what each one holds, and where that comes from. */
 const FIG=window.HK_FIGURE(THREE);
-const FOOD_KIND={box:'cake',bar:'bar',bag:'bag',popcorn:'tub',can:'can',bottle:'can',pack:'can',juice:'can',cfroll:'cake',churu:'churu'};   // SNACKS shape → how it is held
 // something that stands on its base, turned to stand upright in a closed hand; `mid`: gripped halfway up
 const upright=(m,mid)=>{ const w=new THREE.Group(), t=new THREE.Group(); t.rotation.x=-Math.PI/2; if(mid) t.position.z=mid; t.add(m); w.add(t); return w; };
+// key: cup:<drink> a coffee, bt:<i> out of the fridge, sn:<i> what was taken from the cabinet, e:<code> a mouthful (HAND, 12c-in-hand.js)
 function heldThing(key){ const [k,n]=key.split(':'), i=+n;
-  if(k==='cup'){ const c=new THREE.Group(); classicCup(c,0,0,0,{saucer:false}); return {obj:upright(c),kind:'cup'}; }
-  if(k==='chop') return {obj:FIG.food(i?'fork':'chop'),kind:'chop'};
-  if(k==='piece') return {obj:FIG.food('cake',0xe6d3ac,0xb98a52,0xe6d3ac),kind:'cake'};
-  if(k==='bt'){ const b=window.__cineDrink.bottleOf(i), h=new THREE.Box3().setFromObject(b).max.y; return {obj:upright(b,h/2),kind:'can',top:h/2}; }
-  const [, ,shape,col]=SNACKS[i], kind=FOOD_KIND[shape];
-  if(shape==='popcorn') return {obj:upright(snackMesh(i)),kind};
-  if(shape==='bottle'||shape==='pack'||shape==='juice'){ const h=shape==='bottle'?.2:shape==='juice'?.13:.1; return {obj:upright(snackMesh(i),h/2),kind,top:h/2}; }
-  return {obj:FIG.food(kind,col,new THREE.Color(col).multiplyScalar(.72).getHex()),kind}; }
-const freeThing=o=>{ o.removeFromParent(); o.traverse(m=>{ if(m.isMesh) m.geometry.dispose(); }); };
-// put a figure (av.P) into its pose, with `want`: [{key, bite, sip, dur, left}] in its hands
+  return (k==='cup'?HAND.drinkIn(i):k==='bt'?HAND.bottleIn(window.__cineDrink.bottleOf(i)):k==='sn'?HAND.snackIn(i):HAND.thing(n))||{obj:new THREE.Group(),kind:''}; }
+const freeThing=o=>{ o.removeFromParent(); o.traverse(m=>{ if(m.isMesh&&!m.userData.keep) m.geometry.dispose(); }); };
+// put a figure (av.P) into its pose, with `want`: [{key, bite, sip, dur, left, src}] in its hands (src: where in the world it is taken from)
+const _src=new THREE.Vector3(), _mid=new THREE.Vector3(0,1.2,0);
 function poseFigure(av,st,want,dt){ const P=av.P; if(!P) return;
   for(const [k,t] of av.things) if(!want.some(w=>w.key===k)){ freeThing(t.obj); av.things.delete(k); }
-  st.held=want.map(w=>{ let t=av.things.get(w.key); if(!t){ t=heldThing(w.key); t.hand=-2; av.things.set(w.key,t); } t.obj.children[0]&&w.left!=null&&t.obj.userData.setLeft?.(w.left); return {kind:t.kind,top:t.top,bite:w.bite,sip:w.sip,dur:w.dur}; });
+  st.held=want.map(w=>{ let t=av.things.get(w.key); if(!t){ t=heldThing(w.key); t.hand=-2; av.things.set(w.key,t); } let src=null; if(w.src){ av.g.worldToLocal(_src.copy(w.src)); if(_src.z<.1&&_src.distanceTo(_mid)<1.5) src=_src.clone(); }
+    return {kind:t.kind,top:t.top,r:t.r,mid:t.mid,tip:t.tip,bite:w.bite,sip:w.sip,dur:w.dur,left:w.left,src}; });
   FIG.tick(P,st,dt);
-  want.forEach((w,i)=>{ const t=av.things.get(w.key), h=P.slot[i]; if(t.hand===h) return; t.hand=h; if(h>=0){ FIG.hold(P,h,t.obj,t.kind); t.obj.scale.x=h?1:-1; } t.obj.visible=h>=0; }); }
+  want.forEach((w,i)=>{ const t=av.things.get(w.key), h=P.slot[i]; if(t.hand!==h){ t.hand=h; if(h>=0){ FIG.hold(P,h,t.obj,t.kind); t.obj.scale.x=h?1:-1; } } HAND.show(t,w,h>=0); }); }
 function dressFigure(av,color,look,opt){ const L=cleanLook(look), k=JSON.stringify(L)+color; if(av.look===k) return false; av.look=k; const old=av.P;
   for(const t of av.things.values()){ t.obj.removeFromParent(); t.hand=-2; } if(av.smoke){ for(const o of [av.smoke.R,av.smoke.match,av.smoke.tin]) o.removeFromParent(); av.smoke.in=''; }
   av.P=FIG.build(L,color,opt); av.fig=av.P.g; av.g.add(av.P.g); if(old){ av.g.remove(old.g); FIG.dispose(old); } return true; }
 function makeAvatar(color,look){ const g=new THREE.Group();
   const tag=new THREE.Sprite(new THREE.SpriteMaterial({depthTest:false,transparent:true})); tag.scale.set(0.9,0.26,1); tag.position.y=1.95; tag.renderOrder=5; g.add(tag);
   const hit=new THREE.Mesh(new THREE.CylinderGeometry(.24,.24,1.7,8),new THREE.MeshBasicMaterial({visible:false})); hit.position.y=.85; g.add(hit);   // only for the fist's aim
-  const cup=classicCup(g,.2,.88,-.34,{saucer:true}); cup.visible=false;   // on the table before a seat
+  const cup=new THREE.Group(); cup.visible=false; g.add(cup);   // on the table before a seat
   const av={g,P:null,tag,cup,snack:new THREE.Group(),snI:-1,things:new Map(),smoke:smokeRig(g),key:'',look:''}; g.add(av.snack); setAvatarLook(av,color,look); scene.add(g); return av; }
 function setAvatarLook(av,color,look){ dressFigure(av,color,look); }
 // the ashtray within reach of a seat, in the figure's own frame (TRAYS: 03; laid out in 19b)
 function trayNear(S){ if(S.trayN!==TRAYS.length){ S.trayN=TRAYS.length; S.tray=null; const p=seatPlace(S), c=Math.cos(p.yaw), s=Math.sin(p.yaw); let best=.72; for(const q of TRAYS){ const dx=q.x-p.x, dz=q.z-p.z, x=dx*c-dz*s, z=dx*s+dz*c, d=Math.hypot(x-.2,z); if(z<-.12&&d<best){ best=d; S.tray=new THREE.Vector3(x,q.y-p.y,z); } } } return S.tray; }
 const EMOTE_T={bow:2.7,clap:3,give:1.4};   // the others last until the person moves
-/* what someone is doing, for poseFigure: d = {x,z speed, yaw, seat (index), jy, fly, crouch, emote [id, sec], smoke [sec, type], dk, sn, bt, sip (sec), bi [left, before, sec, what]} */
+/* what someone is doing, for poseFigure: d = {x,z speed, yaw, seat (index), jy, fly, crouch, emote [id, sec], smoke [sec, type], dk, sn, bt, sip (sec), dl (0–1 what is in the cup), dkAt, snAt (where the cup, the snack stand on the table, or null), bi [left, before, sec, what, code, from where]} */
 function doing(d){ const st={air:d.jy||0,fly:!!d.fly,crouch:!!d.crouch,posture:d.posture}, s=Math.sin(d.yaw), c=Math.cos(d.yaw); st.vf=-(d.vx*s+d.vz*c); st.vs=d.vx*c-d.vz*s;
   const S=d.seat>=0?SEATS[d.seat]:null, spot=S&&SEAT_SPOT[S.kind];
   if(S&&SEAT_KIND[S.kind].lie) return {st:{vf:0,vs:0,noBlob:true},want:[],spot:null};   // in bed: straight, nothing in the hands; poseLie lays the figure down
   if(S) st.seat=seatShape(S);
   if(d.emote&&!(d.emote[1]>EMOTE_T[d.emote[0]])&&!(S&&d.emote[0]!=='give'&&d.emote[0]!=='clap')) st.emote=d.emote;
   if(d.smoke&&d.smoke[0]>=0&&d.smoke[0]<SMOKE_T) { st.smoke={t:d.smoke[0],type:d.smoke[1]}; st.tray=S?trayNear(S):null; }
-  const want=[], b=d.bi, age=b?b[2]:99, left=b?(age<.75?b[1]:b[0]):1, what=b&&b[3];
-  if(d.bt>=0&&window.__cineDrink) want.push({key:'bt:'+d.bt,sip:what==='b'?age:99,dur:2});
-  if(d.dk>=0&&DRINKS[d.dk]&&!d.cupOnTable&&!(spot&&!(d.sip<2.4))) want.push({key:'cup:0',sip:d.sip,dur:2.4});
-  const sn=SNACKS[d.sn], k=sn&&FOOD_KIND[sn[2]]; if(k&&!(spot&&!(what==='s'&&age<2))) want.push(k==='can'?{key:'sn:'+d.sn,sip:what==='s'?age:99,dur:2}:{key:'sn:'+d.sn,bite:what==='s'?age:99,left:what==='s'?left:1});
-  if((what==='m'||what==='p')&&age<1.7) want.push({key:what==='m'?(TABLEFUL.west()?'chop:1':'chop:0'):'piece:0',bite:age,left:age<.75?1:.5});
+  const want=[], b=d.bi, age=b?b[2]:99, left=b?(age<1.35?b[1]:b[0]):1, what=b&&b[3], rest=!!spot&&spot[0]>0;
+  if(d.bt>=0&&window.__cineDrink) want.push({key:'bt:'+d.bt,sip:what==='b'?age:99,dur:2.4,left:what==='b'?left:1});
+  // a coffee: carried, or up from its saucer for a sip; the ice of an affogato is eaten with a spoon
+  if(d.dk>=0&&DRINKS[d.dk]){ const af=HAND.spooned(d.dk); if(!rest) want.push({key:'cup:'+d.dk,sip:af?99:d.sip,dur:2.4,left:d.dl}); else if(!af&&d.sip<HAND.SIP) want.push({key:'cup:'+d.dk,sip:d.sip,dur:HAND.SIP,left:d.dl,src:d.dkAt}); if(af&&d.sip<2.4) want.push({key:'e:af',bite:d.sip,src:rest?d.dkAt:null}); }
+  const eats=(code,src)=>{ const w=HAND.way(code); if(!w) return; if(HAND.isDrink(w)) want.push({key:'e:'+code,sip:age,dur:HAND.BITE,left,src}); else { if(want.length+(st.smoke?1:0)>1) want.length=st.smoke?0:1; want.push({key:'e:'+code,bite:age,src}); } };
+  if(HAND.isSnack(d.sn)){ const bit=what==='s'&&age<HAND.BITE, code=HAND.pieceOf(d.sn), full=want.length+(st.smoke?1:0)>0; if(!code){ if(!rest||bit) want.push({key:'sn:'+d.sn,[HAND.sips(d.sn)?'sip':'bite']:what==='s'?age:99,dur:HAND.BITE,left:what==='s'?left:1,src:rest?d.snAt:null}); }
+    else { if(!rest&&!(bit&&full)&&want.length<2) want.push({key:'sn:'+d.sn}); if(bit) eats(code,rest?d.snAt:null); } }
+  if((what==='m'||what==='p')&&b[4]){ if(age<HAND.BITE) eats(b[4],b[5]); if(what==='p') HAND.served(b); }
   return {st,want,spot}; }
 
 // ---- smoking: a match, the ember, the ash and the smoke; ~2½ minutes a cigarette, shared as presence `sm`. What happens when is FIG.smokeAt(t)
@@ -128,9 +126,9 @@ const _smC=new THREE.Color(0xffb458);
 // first person: my own arms, from the same figure, hung from the camera at eye height; only the arm that is doing something shows
 const FPV={g:new THREE.Group(),P:null,things:new Map(),smoke:null,look:''}; FPV.g.position.set(0,-1.57,0); FPV.g.visible=false; camera.add(FPV.g); FPV.smoke=smokeRig(FPV.g);
 function myDoing(){ const now=Date.now(), b=FOOD.bi; return doing({vx:ME.vx||0,vz:ME.vz||0,yaw:ME.yaw,seat:ME.seat,jy:ME.jy,fly:ME.fly,crouch:ME.crouch,posture:myLook.p,emote:myEmote?[myEmote[0],(now-myEmote[1])/1000]:null,smoke:mySmoke?[(now-mySmoke)/1000,mySmokeType]:null,
-  dk:myDrink,cupOnTable:ME.seat>=0&&myCup.visible,sn:mySnack,bt:window.__cineBt??-1,sip:mySip?(now-mySip.a)/1000:99,bi:b?[b[0],b[1],(now-b[2])/1000,b[3]]:null}); }
-function tickFPV(dt){ const on=VIEW.mode==='walk'&&!VIEW.thirdPerson; let D=null; if(on){ D=myDoing(); D.st.fp=true; D.st.punch=punchAnimTimer>0?punchAnimTimer/.22:0; if(D.st.emote&&D.st.emote[0]!=='give') D.st.emote=null; const w=window.__petHand?.(FPV.g); if(w) D.st.pet=w; window.__birdHand?.(FPV.g,D.st); }
-  const show=!!D&&(D.want.length>0||!!D.st.smoke||D.st.punch>0||!!D.st.pet||!!D.st.perch); FPV.g.visible=show; if(!show) return; dressFigure(FPV,myColor,myLook,{arms:true}); holdSmoke(FPV,D.st.smoke); poseFigure(FPV,D.st,D.want,dt); FPV.P.arm.forEach((a,i)=>{ a.visible=!!FPV.P.busy[i]||(i===1&&D.st.punch>0); }); }
+  dk:myDrink,dkAt:myCup.position,sn:mySnack,snAt:mySnackMesh.position,bt:window.__cineBt??-1,...HAND.coffeeOf(mySip&&mySip.k==='cf'+myCoffeeAt?mySip:null,mySip?(now-mySip.a)/1000:99),bi:b?[b[0],b[1],(now-b[2])/1000,b[3],b[4],b[5]?new THREE.Vector3(...b[5]):null]:null}); }
+function tickFPV(dt){ const on=VIEW.mode==='walk'&&!VIEW.thirdPerson; let D=null; if(on){ D=myDoing(); D.st.fp=true; D.st.punch=punchAnimTimer>0?punchAnimTimer/.22:0; if(D.st.emote&&D.st.emote[0]!=='give') D.st.emote=null; const w=window.__petHand?.(FPV.g); if(w) D.st.pet=w; window.__birdHand?.(FPV.g,D.st); if(ME.reach){ FPV.g.updateWorldMatrix(true,false); D.st.grab=FPV.g.worldToLocal(ME.reach.getWorldPosition(new THREE.Vector3())); } }
+  const show=!!D&&(D.want.length>0||!!D.st.grab||!!D.st.smoke||D.st.punch>0||!!D.st.pet||!!D.st.perch); FPV.g.visible=show; if(!show) return; dressFigure(FPV,myColor,myLook,{arms:true}); holdSmoke(FPV,D.st.smoke); poseFigure(FPV,D.st,D.want,dt); FPV.P.arm.forEach((a,i)=>{ a.visible=!!FPV.P.busy[i]||(i===1&&D.st.punch>0); }); }
 // what is smoked sits between the fingers of the right hand
 function holdSmoke(av,s){ const S=av.smoke, k=s?s.type:''; av.P.cigL=S.len; if(S.in===k||!k) return; S.in=k; FIG.hold(av.P,1,S.R,k,true); S.home=S.R.position.clone(); av.P.hand[0].add(S.match,S.tin); S.match.position.set(.012,-.128,-.03); S.tin.position.set(.035,-.075,-.012); S.tin.rotation.z=-Math.PI/2; }
 // C: with nothing lit, the row to choose from (capUI, 08-chat-map-gestures.js); while smoking, put it out
@@ -148,7 +146,6 @@ ZL_ANIM.push(dt=>{ const now=Date.now();
   camera.getWorldPosition(_mouth.p); _mouth.p.y-=.08; _mouth.f.set(-Math.sin(ME.yaw),0,-Math.cos(ME.yaw)); _mouth.p.addScaledVector(_mouth.f,.15);
   const fp=VIEW.mode==='walk'&&!VIEW.thirdPerson;
   setSmokeType(FPV.smoke,mySmokeType); poseSmoke(FPV.smoke,fp&&FPV.g.visible?t:-1,dt,_mouth,!!FPV.P?.leftUp);
-  const sb=$('#bSmoke'); if(sb){ sb.classList.toggle('on',!!mySmoke); }
   // in third person, and everyone else: out of the figure's own mouth
   const lips=av=>{ _mouth.p.set(0,-.055,-.13); av.P.head.localToWorld(_mouth.p); _mouth.f.set(-Math.sin(av.g.rotation.y),0,-Math.cos(av.g.rotation.y)); return _mouth; };
   if(ME.av){ setSmokeType(ME.av.smoke,mySmokeType); poseSmoke(ME.av.smoke,VIEW.mode==='walk'&&VIEW.thirdPerson?t:-1,dt,lips(ME.av),ME.av.P.leftUp); }

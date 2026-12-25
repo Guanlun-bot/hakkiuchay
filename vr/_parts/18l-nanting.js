@@ -356,7 +356,7 @@ const NANGUAN={};
     draw(); if(document.fonts&&document.fonts.load) document.fonts.load('200px Reisho',NT('nt.board',0)).then(()=>document.fonts.load('200px ReishoFull',NT('nt.board',0))).then(draw).catch(()=>{});
     const g=grp(X0+.14,ZC,Math.PI/2,3.3); g.rotation.order='YXZ'; g.rotation.x=.12; B(1.66,.54,.05,dark,0,0,0,g); const o=new THREE.Mesh(new THREE.PlaneGeometry(1.58,.47),new THREE.MeshStandardMaterial({map:tx,roughness:.55})); o.position.z=.027; g.add(o); }
 
-  /* ---- 南廳, over the door from the 第二進 garden: old black lacquer, gilt clerical characters and a dark red frame, a pair with the board of the 過廳 (vr/plaque-benlaian.jpg).
+  /* ---- 南廳, over the door from the 第二進 garden: old black lacquer, gilt clerical characters and a dark red frame, a pair with the board of the 過廳 (vr/plaque-benlaiju.jpg).
      It hangs in the shade of the eaves, so it is painted lighter than it should look */
   { const w=1500, h=500, tx=textCanvas(w,h,()=>{}), q=tx.image.getContext('2d'), T=[...NT('nt.door',0)].slice(0,4), n=Math.max(1,T.length), step=Math.min(560,1260/n), fs=Math.min(330,step*.94);
     const draw=()=>{ const R=rnd(83), b=42; q.fillStyle='#74201b'; q.fillRect(0,0,w,h);

@@ -275,9 +275,9 @@ function buildPlaques(){
       g.drawImage(sh,x+3,y+4); g.drawImage(off,x,y); tex.needsUpdate=true; };
     img.src='plaque-longjiang.png';
     const m=plaqueMesh(tex,W,H,0,3.34,4.35,0,hall); m.scale.x=1/(hall.scale.x||1); }   // 後大廳 has no plaque
-  // 過廳 plaque, over the door from the 第一進: 本來庵 (read right to left), chosen by the owner: old black lacquer, dim
-  // gold, a dark red frame, all painted in vr/plaque-benlaian.jpg (lettering: 演示夏行楷). Scaled back like the one above.
-  { const tex=new THREE.TextureLoader().load('plaque-benlaian.jpg'); tex.colorSpace=THREE.SRGBColorSpace; tex.anisotropy=8;
+  // 過廳 plaque, over the door from the 第一進: 本來居 (read right to left), chosen by the owner: old black lacquer, dim
+  // gold, a dark red frame, all painted in vr/plaque-benlaiju.jpg (lettering: 演示夏行楷). Scaled back like the one above.
+  { const tex=new THREE.TextureLoader().load('plaque-benlaiju.jpg'); tex.colorSpace=THREE.SRGBColorSpace; tex.anisotropy=8;
     gatePlaque.clear(); const m=plaqueMesh(tex,2.0,.5,0,0,0,0,gatePlaque); m.scale.x=1/(gateHall.scale.x||1); }
 plaqueMesh(plaque('獺祭魚書庫',1.6,0.4,{font:'Reisho',bg:'#efe6cf',fg:'#a8343a',size:.62,frame:'#5a3a26'}),1.6,0.4,-7.95*roomWidthScale,3.4,-0.4,Math.PI/2,scene,{type:'case',ci:0});
 }

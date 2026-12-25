@@ -20,7 +20,7 @@ function enterHouse(){ const G=window.__gate||{}; const nm=String(G.name||'').tr
   else { toast('換好了。'); if(roomChanged){ room?.disconnect?.(); room=null; for(const [,o] of others) scene.remove(o.av.g); others.clear(); connectRoom(); } }
   pushPresence(); renderPeople(); try{ $('#c').focus(); }catch{} }
 
-const SEAT_SPOT={desk:[.45,.85],lounge:[1.25,.51],gongfu:[.36,.645],irori:[.32,TATAMI.h+.045],modern:[.42,ZP.modern.h+.045]};
+const SEAT_SPOT={desk:[.45,.866],lounge:[1.25,.51],gongfu:[.36,.645],irori:[.32,TATAMI.h+.045],modern:[.42,ZP.modern.h+.045]};
 /* ---------- per frame ---------- */
 function tickZhiliao(dt){ const now=Date.now(), tt=performance.now()/1000;
   // the fire: sprites lick upward at their own pace, the light flickers with them
@@ -29,7 +29,7 @@ function tickZhiliao(dt){ const now=Date.now(), tt=performance.now()/1000;
   for(const f of ZL_ANIM) f(dt);
   // my snack in front of me
   const st=ME.seat>=0?SEATS[ME.seat]:null, sp=st&&SEAT_SPOT[st.kind];
-  mySnackMesh.visible=mySnack>=0&&!!sp&&sp[0]>0&&!(FOOD.bi&&FOOD.bi[3]==='s'&&now-FOOD.bi[2]<2000);   // in the hand while it is being eaten
+  mySnackMesh.visible=mySnack>=0&&!!sp&&sp[0]>0&&!(FOOD.bi&&FOOD.bi[3]==='s'&&HAND.snackAway(mySnack,(now-FOOD.bi[2])/1000));   // in the hand while it is being eaten
   if(mySnackMesh.visible){ const [fx,fz]=lookY(st.yaw); mySnackMesh.position.set(st.x+fx*(sp[0]+.08)+fz*.2,sp[1]-.04,st.z+fz*(sp[0]+.08)-fx*.2); mySnackMesh.rotation.y=st.yaw; }
 }
 function teaStatus(kind){ const f=kind==='gongfu'?['gf',myGF,GF_SERVE]:kind==='modern'?['md',myMD,MD_SERVE]:['ir',myIR,IR_SERVE]; const s=sharedLatest(f[0],f[1]); if(!s) return ''; const el=(Date.now()-s.at)/1000; return el>=f[2]&&el<TEA_LAST?'・'+TEAS[s.t][0]:el>=0&&el<f[2]?'・泡茶中':''; }
@@ -105,10 +105,9 @@ function showCoffee(){ const body=openPanel('咖啡',`<p class="meta">點一杯�
   body.querySelector('.list').onclick=e=>{ const li=e.target.closest('li[data-d]'); if(!li) return; if(brewing){ toast('咖啡機正在做上一杯。'); return; } const i=+li.dataset.d; closePanel();
     brewing={i,t0:performance.now(),dur:9000}; grind(1.6); setTimeout(()=>hiss(5.5),1700); toast(`磨${BEANS[myBean][0]}，做${DRINKS[i][0]}……`,9000); }; }
 function grind(sec){ try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); actx.resume(); const o=actx.createOscillator(), n=actx.createGain(), f=actx.createBiquadFilter(); o.type='sawtooth'; o.frequency.value=95; f.type='lowpass'; f.frequency.value=900; n.gain.setValueAtTime(.0001,actx.currentTime); n.gain.exponentialRampToValueAtTime(.05,actx.currentTime+.1); n.gain.exponentialRampToValueAtTime(.0001,actx.currentTime+sec); o.connect(f).connect(n).connect(actx.destination); o.start(); o.stop(actx.currentTime+sec+.05); }catch{} }
-function setDrink(i){ if(i>=0&&i!==myDrink||i>=0&&myDrink<0) myCoffeeAt=Date.now(); myDrink=i; $('#drink').classList.toggle('hide',i<0); if(i>=0) $('#dname').textContent='☕ '+DRINKS[i][0]+(i<DRINKS_BASE?'（'+BEANS[myBean][0]+'）':''); pushPresence(); renderPeople(); }
+function setDrink(i){ if(i>=0&&i!==myDrink||i>=0&&myDrink<0) { myCoffeeAt=Date.now(); if(mySip&&/^cf/.test(mySip.k)) mySip=null; } myDrink=i; $('#drink').classList.toggle('hide',i<0); if(i>=0) $('#dname').textContent='☕ '+DRINKS[i][0]+(i<DRINKS_BASE?'（'+BEANS[myBean][0]+'）':''); pushPresence(); renderPeople(); }
 $('#dfin').onclick=()=>setDrink(-1); $('#dsip').onclick=()=>takeSip();
-const myCup=classicCup(scene,0,0,0,{saucer:true}); myCup.visible=false;
-if(false){ const crema=new THREE.Mesh(new THREE.CircleGeometry(.04,16),new THREE.MeshStandardMaterial({color:0x9a6a3e,roughness:.6})); crema.rotation.x=-Math.PI/2; crema.position.y=.042; myCup.add(crema); }
+const myCup=new THREE.Group(); myCup.visible=false; scene.add(myCup);   // filled by HAND.setCup with the drink that was made
 
 /* ---------------- record player ---------------- */
 const BUILTIN_MUSIC=[
@@ -206,7 +205,7 @@ function tickExtras(dt){
     if(k>=1){ const i=brewing.i; brewing=null; for(const s of steam) s.sp.visible=false; setDrink(i); bell(); toast(ME.seat>=0?`${DRINKS[i][0]}送到你的座位了。`:`${DRINKS[i][0]}好了，先拿在手上；坐下時會放到你面前。`); } }
   // my cup on the table in front of me
   const st=ME.seat>=0?SEATS[ME.seat]:null; const spot=st&&SEAT_SPOT[st.kind];
-  myCup.visible=myDrink>=0&&!!spot; if(myCup.visible){ myCup.position.set(st.x-Math.sin(st.yaw)*spot[0]+Math.cos(st.yaw)*.18,spot[1]-.045,st.z-Math.cos(st.yaw)*spot[0]-Math.sin(st.yaw)*.18); }
+  myCup.visible=myDrink>=0&&!!spot; if(myCup.visible){ myCup.position.set(st.x-Math.sin(st.yaw)*spot[0]+Math.cos(st.yaw)*.18,spot[1]-.045,st.z-Math.cos(st.yaw)*spot[0]-Math.sin(st.yaw)*.18); const D=HAND.coffeeOf(mySip&&mySip.k==='cf'+myCoffeeAt?mySip:null,mySip?(Date.now()-mySip.a)/1000:99); HAND.setCup(myCup,myDrink,D.dl,D.sip); }
   // doors: follow the shared state; leaves swing first, then the bar slides in (reverse when opening)
   for(const key in DOORS){ const d=DOORS[key]; const want=doorState(key); if(want!==d.open) d.open=want;
     const sp=dt*1.4, show=d.open||!d.hush&&(d.room&&doorSleeper(d)?npcThrough(key):npcAtDoor(key));   // somebody asleep in there: opened only for who is really going in or out, not for people passing by

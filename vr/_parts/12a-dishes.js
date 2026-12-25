@@ -18,15 +18,15 @@ const DISH=(()=>{
   const col=h=>{ let c=cols.get(h); if(!c) cols.set(h,c=new THREE.Color(h)); return c; };
   const SPH=new THREE.SphereGeometry(1,9,6), DOME=new THREE.SphereGeometry(1,12,4,0,Math.PI*2,0,Math.PI/2), BOX=new THREE.BoxGeometry(1,1,1), CYL=new THREE.CylinderGeometry(1,1,1,12), GRAIN=new THREE.OctahedronGeometry(1,0), DISC=new THREE.CylinderGeometry(1,1,1,28);
   const VES={ plate:{r:.118,y:.017,in:.092}, oval:{r:.125,y:.017,in:.095}, dark:{r:.112,y:.02,in:.088}, bowl:{r:.1,y:.042,in:.084}, deep:{r:.155,y:.085,in:.138}, clay:{r:.15,y:.112,in:.134}, tub:{r:.105,y:.095,in:.094}, basket:{r:.13,y:.055,in:.112}, jug:{r:.07,y:.1,in:.05}, saucer:{r:.078,y:.014,in:.058} };
-  function maker(seed){ let s=seed||1; const P=[], N=[], C=[], I=[]; const rnd=()=>(s=(s*48271)%2147483647)/2147483647, rr=(a,b)=>a+(b-a)*rnd();
-    const k={rnd,rr,P,N,C,I};
+  function maker(seed){ let s=seed||1; const P=[], N=[], C=[], I=[], S=[]; const rnd=()=>(s=(s*48271)%2147483647)/2147483647, rr=(a,b)=>a+(b-a)*rnd();
+    const k={rnd,rr,P,N,C,I,S};   // S: where each part begins, so that a mouthful can be cut out (12c)
     // a ready shape, put somewhere; c2 and t(x,y,z) give a second colour (0–1) over the shape
-    k.put=(g,c,x,y,z,sx,sy,sz,rx=0,ry=0,rz=0,c2,t,j=.07)=>{ const b=P.length/3, a=g.attributes.position, n=g.attributes.normal, A=col(c), B=c2!=null?col(c2):null, l=1+(rnd()-.5)*2*j; _m.compose(_p.set(x,y,z),_q.setFromEuler(_e.set(rx,ry,rz,'YXZ')),_s.set(sx,sy,sz)); _nm.getNormalMatrix(_m);
+    k.put=(g,c,x,y,z,sx,sy,sz,rx=0,ry=0,rz=0,c2,t,j=.07)=>{ const b=P.length/3; S.push(b); const a=g.attributes.position, n=g.attributes.normal, A=col(c), B=c2!=null?col(c2):null, l=1+(rnd()-.5)*2*j; _m.compose(_p.set(x,y,z),_q.setFromEuler(_e.set(rx,ry,rz,'YXZ')),_s.set(sx,sy,sz)); _nm.getNormalMatrix(_m);
       for(let i=0;i<a.count;i++){ _v.fromBufferAttribute(a,i); const u=B?Math.max(0,Math.min(1,t?t(_v.x,_v.y,_v.z):.5+.5*_v.y)):0; _v.applyMatrix4(_m); _n.fromBufferAttribute(n,i).applyMatrix3(_nm).normalize(); P.push(_v.x,_v.y,_v.z); N.push(_n.x,_n.y,_n.z); C.push(l*(A.r+(B?(B.r-A.r)*u:0)),l*(A.g+(B?(B.g-A.g)*u:0)),l*(A.b+(B?(B.b-A.b)*u:0))); }
       if(g.index) for(const q of g.index.array) I.push(b+q); else for(let i=0;i<a.count;i++) I.push(b+i); };
     // a surface of w × h points from f(u,v) → [x,y,z], with a colour for each
-    k.sheet=(w,h,f,cf,out)=>{ const b=P.length/3; for(let j=0;j<h;j++) for(let i=0;i<w;i++){ const u=i/(w-1), v=j/(h-1), p=f(u,v), a=f(Math.min(1,u+.02),v), a0=f(Math.max(0,u-.02),v), d=f(u,Math.min(1,v+.02)), d0=f(u,Math.max(0,v-.02)), c=cf(u,v);
-        _v.set(a[0]-a0[0],a[1]-a0[1],a[2]-a0[2]); _n.set(d[0]-d0[0],d[1]-d0[1],d[2]-d0[2]); _n.cross(_v).normalize(); if(out||_n.y<0) _n.negate(); P.push(p[0],p[1],p[2]); N.push(_n.x||0,_n.y||1,_n.z||0); C.push(c.r,c.g,c.b); }
+    k.sheet=(w,h,f,cf,out)=>{ const b=P.length/3; S.push(b); for(let j=0;j<h;j++) for(let i=0;i<w;i++){ const u=i/(w-1), v=j/(h-1), p=f(u,v), a=f(Math.min(1,u+.02),v), a0=f(Math.max(0,u-.02),v), d=f(u,Math.min(1,v+.02)), d0=f(u,Math.max(0,v-.02)), c=cf(u,v);
+        _v.set(a[0]-a0[0],a[1]-a0[1],a[2]-a0[2]); _n.set(d[0]-d0[0],d[1]-d0[1],d[2]-d0[2]); _n.cross(_v).normalize(); if(out||_n.y<0) _n.negate(); P.push(p[0],p[1],p[2]); N.push(_n.x||0,_n.lengthSq()<.5?1:_n.y,_n.z||0); C.push(c.r,c.g,c.b); }
       for(let j=0;j<h-1;j++) for(let i=0;i<w-1;i++){ const q=b+j*w+i; I.push(q,q+w,q+1,q+1,q+w,q+w+1); } };
     const _c=new THREE.Color();
     // a leaf: a pale rib, a wavy edge, bent over what it lies on
@@ -34,7 +34,7 @@ const DISH=(()=>{
       k.sheet(5,7,(u,v)=>{ const w=W*Math.sin(Math.PI*Math.min(1,.12+v*.88))*(u-.5)*2, d=(v-.35)*L, h=rise*v*L-bend*L*(v-.35)*(v-.35)+Math.abs(u-.5)*W*.5+Math.sin(v*13+ph+u*4)*W*wave*Math.abs(u-.5)*2; return [x+cy*d-sy*w,y+h,z+sy*d+cy*w]; },
         (u,v)=>{ const m=Math.max(0,1-Math.abs(u-.5)*7)*(.5-v*.35)+Math.max(0,.16-v)*4; return _c.copy(A).multiplyScalar(l*(.82+.3*Math.abs(u-.5)*2)).lerp(R,Math.min(1,m)); }); };
     // a round strip along points: noodles, shreds, beans, stalks. fl: flatness
-    k.tube=(pts,r,c,c2,sg=5,fl=1,j=.08)=>{ const b=P.length/3, A=col(c), B=c2!=null?col(c2):A, n=pts.length, l=1+(rnd()-.5)*2*j;
+    k.tube=(pts,r,c,c2,sg=5,fl=1,j=.08)=>{ const b=P.length/3; S.push(b); const A=col(c), B=c2!=null?col(c2):A, n=pts.length, l=1+(rnd()-.5)*2*j;
       for(let i=0;i<n;i++){ const p=pts[i], q=pts[Math.min(n-1,i+1)], o=pts[Math.max(0,i-1)]; _v.set(q[0]-o[0],q[1]-o[1],q[2]-o[2]).normalize(); _s.set(_v.z,0,-_v.x); if(_s.lengthSq()<1e-6) _s.set(1,0,0); _s.normalize(); _p.crossVectors(_v,_s); const e=(i===0||i===n-1)?.55:1, u=i/(n-1);
         for(let a=0;a<sg;a++){ const t=a/sg*Math.PI*2, ca=Math.cos(t), sa=Math.sin(t)*fl; P.push(p[0]+(_s.x*ca+_p.x*sa)*r*e,p[1]+(_s.y*ca+_p.y*sa)*r*e,p[2]+(_s.z*ca+_p.z*sa)*r*e); N.push(_s.x*ca+_p.x*sa,_s.y*ca+_p.y*sa,_s.z*ca+_p.z*sa); C.push(l*(A.r+(B.r-A.r)*u),l*(A.g+(B.g-A.g)*u),l*(A.b+(B.b-A.b)*u)); } }
       for(let i=0;i<n-1;i++) for(let a=0;a<sg;a++){ const q=b+i*sg+a, w=b+i*sg+(a+1)%sg; I.push(q,w,q+sg,w,w+sg,q+sg); } };
@@ -163,10 +163,10 @@ const DISH=(()=>{
   const won=(k,x,y,z)=>{ k.put(SPH,0xf8eccc,x,y+.005,z,.0155,.0095,.0125,0,k.rnd()*6,0,0xe0b888,(X,Y)=>Math.max(0,Y)*.6); k.leaf(0xfbf3da,0xf6ead0,x+.008,y+.009,z,.03,.012,k.rnd()*6,.3,.35); };
   const cache=new Map();
   // the dish of a name: its mesh data, the size of its vessel, how it is cooked, whether it steams
-  function of(nm){ let d=cache.get(nm); if(d) return d; const L=find(nm), k=maker(hash(nm)); k.nm=nm; k.v={r:VES[L[1]].in,y:VES[L[1]].y}; k.won=(x,y,z)=>won(k,x,y,z); vessel[L[1]](k); const b=k.C.length; L[3](k,nm);
+  function of(nm){ let d=cache.get(nm); if(d) return d; const L=find(nm), k=maker(hash(nm)); k.nm=nm; k.v={r:VES[L[1]].in,y:VES[L[1]].y}; k.won=(x,y,z)=>won(k,x,y,z); vessel[L[1]](k); const b=k.C.length, first=k.S.length; L[3](k,nm);
     // the colours of the food itself, for what flies about in the wok
     const pal=[]; for(let i=0;i<24;i++){ const j=b+3*Math.floor((k.C.length-b)/3*(.12+.86*i/24)); pal.push(new THREE.Color(k.C[j],k.C[j+1],k.C[j+2])); }
-    d={name:nm,kind:L[4]||(/粥|稀飯/.test(nm)?'congee':/飯/.test(nm)?'rice':L[1]==='deep'||L[2]==='noodle'?'noodle':L[1]==='clay'&&/湯|羹/.test(nm)?'soup':''),geo:k.done(),ves:L[1],r:VES[L[1]].r*(L[1]==='oval'?1.1:1),how:L[2]==='pot'&&/炒/.test(nm)?'wok':L[2],hot:L[2]!=='cold',top:VES[L[1]].y,pal}; cache.set(nm,d); return d; }
+    d={name:nm,kind:L[4]||(/粥|稀飯/.test(nm)?'congee':/飯/.test(nm)?'rice':L[1]==='deep'||L[2]==='noodle'?'noodle':L[1]==='clay'&&/湯|羹/.test(nm)?'soup':''),geo:k.done(),ves:L[1],r:VES[L[1]].r*(L[1]==='oval'?1.1:1),how:L[2]==='pot'&&/炒/.test(nm)?'wok':L[2],hot:L[2]!=='cold',top:VES[L[1]].y,pal}; d.geo.userData.parts=k.S; d.geo.userData.food=first; cache.set(nm,d); return d; }
   // a menu line into its dishes: 「小菜三碟」 and 「配兩碟小菜」 become so many little dishes
   const SIDES=['泡菜','滷海帶','涼拌小黃瓜','滷豆干'];
   function list(menu){ const out=[]; for(const s of String(menu||'').split(/[、，,\n]+/).map(x=>x.trim()).filter(Boolean)){ const m=/小菜/.test(s)&&(/([一兩二三四])碟/.exec(s)); if(/小菜/.test(s)) out.push(...SIDES.slice(0,m?{一:1,兩:2,二:2,三:3,四:4}[m[1]]:2)); else out.push(s); } return [...new Set(out)].slice(0,11); }

@@ -15,7 +15,7 @@ const LOAD=new Map(Object.entries({
   'data':400, 'cloth':30, '01-core':115, '02-compound-lights':100, '02a-bodhi-tree':85, 'shelves':15, '03-xuejiu-furniture':10, '03z-teaware':20,
   'zl1':55, 'zl2':120, '04-zhiliao':20, '04a-rainforest-tank':400, '04b-tea-brew':55, '05-looks-plan':5, '06-gate-controls-ui':2,
   '07-network-voice':2, '08-chat-map-gestures':2, '09-vr-loop-perf':2, '10-eaves-windows-beds':35, '11a-npc-hands':2, '11c-npc-habits':2,
-  '11b-npc-body':2, '11-npc':120, '12-kitchen-dining':125, '12a-dishes':15, '12b-dishes-menu':10, '13-classroom':2, '13a-classroom-decor':30,
+  '11b-npc-body':2, '11-npc':120, '12-kitchen-dining':125, '12a-dishes':15, '12b-dishes-menu':10, '12c-in-hand':8, '13-classroom':2, '13a-classroom-decor':30,
   '13y-youtube':35, '14-cinema':40, '14a-laundry':10, '14b-cinema-play':5, '15-staff-pages':5, '16-talk':5, '16a-drama':2, '16b-drama-ui':2,
   '16c-drama-daily':2, '16d-drama-names':5, '16e-doctor':2, '16f-drama-hearth':5, '16g-drama-hall':5, '16h-drama-night':2, '17-steward':2,
   '18-snacks-gramophone':2, '18a-guoting-hall':75, '18b-guoting-play':5, '18c-guoting-poker':2, '18d-zhengting':90, '18e-house-lights':35,

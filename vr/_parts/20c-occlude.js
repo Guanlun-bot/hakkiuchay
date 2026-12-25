@@ -58,8 +58,15 @@ const OCC=(()=>{
     renderer.setOpaqueSort((a,b)=>a.groupOrder-b.groupOrder||a.renderOrder-b.renderOrder||(live&&O.sort?ring(a.object)-ring(b.object):0)||a.material.id-b.material.id||a.z-b.z||a.id-b.id);
     // a figure or a set that is put away needs no matrices until it is brought out (three.js works them out again in the frame it shows)
     scene.updateMatrixWorld=function(force){ if(this.matrixWorldNeedsUpdate||force){ THREE.Object3D.prototype.updateMatrixWorld.call(this,force); return; } const C=this.children; for(let i=0,n=C.length;i<n;i++) if(C[i].visible&&C[i].matrixWorldAutoUpdate) C[i].updateMatrixWorld(false); };
+    // of the ten thousand things in the scene only a few move in a frame: one that is where it was keeps its matrices (three.js would work out every one again)
+    { const P=THREE.Object3D.prototype, make=P.updateMatrix;
+      P.updateMatrix=function(){ const p=this.position,q=this.quaternion,s=this.scale,c=this.__at;
+        if(!c) this.__at={x:p.x,y:p.y,z:p.z,a:q._x,b:q._y,c:q._z,d:q._w,i:s.x,j:s.y,k:s.z,up:this.parent};
+        else if(c.x===p.x&&c.y===p.y&&c.z===p.z&&c.a===q._x&&c.b===q._y&&c.c===q._z&&c.d===q._w&&c.i===s.x&&c.j===s.y&&c.k===s.z&&c.up===this.parent) return;
+        else { c.x=p.x; c.y=p.y; c.z=p.z; c.a=q._x; c.b=q._y; c.c=q._z; c.d=q._w; c.i=s.x; c.j=s.y; c.k=s.z; c.up=this.parent; }
+        make.call(this); }; }
     const before=scene.onBeforeRender, after=scene.onAfterRender;
-    scene.onBeforeRender=function(r,sc,cam,rt){ before.call(this,r,sc,cam,rt); main=null; live=O.on&&cam===camera&&!rt&&VIEW.mode==='walk'; if(live) judge(); };
+    scene.onBeforeRender=function(r,sc,cam,rt){ before.call(this,r,sc,cam,rt); main=null; live=O.on&&cam===camera&&(!rt||rt===OUT.rt)&&VIEW.mode==='walk'; if(live) judge(); };
     scene.onAfterRender=function(...a){ live=false; after.apply(this,a); }; }
 
   // before the frame is sorted: read the answers that have come, and settle what to leave out

@@ -103,18 +103,20 @@ function buildBlinds(){ try{
     else if(d.o==='all'){ if(d.for&&snapFor.has(d.for)){ clearTimeout(snapFor.get(d.for)); snapFor.delete(d.for); } if(d.for&&d.for!==MY_PID) return; for(const [i,on,v,id,at] of d.list||[]) put(i|0,on,v|0,id,at); } };
 }
 
-function optimizeScene(){
+async function optimizeScene(){
   try{
   applyLighting();   // lights added after 06-gate-controls-ui.js (過廳, 正廳, the rooms' main lights…) take their brightness here
-  scene.updateMatrixWorld(true);
+  scene.updateMatrixWorld(true); await __part(.02);
   fitSeats(new Set(Object.values(NPC).map(n=>n.g)));   // while every piece is still its own mesh
+  await __part(.1);
   // anything that moves, changes visibility or is picked stays as it is
   const dyn=new Set();
   const keep=o=>{ if(o) o.traverse(c=>dyn.add(c)); };
   for(const k in DOORS){ for(const l of DOORS[k].leaves) keep(l.pv); keep(DOORS[k].bar); }
   [platter,cuckoo.g,BODHI,myCup,mySnackMesh,hl,hlGlow,marker,floorShade,...LANTERNS,...GF_CUPS,...IRORI_CUPS,...ZL_DYN,...LEAVES.map(l=>l.m),...NPC_DYN,...EAVE_PARTS].forEach(keep);
   const groups=new Map(), victims=[], still=[], pickId=new Map(), picks=new Map(), baked=[];
-  scene.traverse(o=>{ if(!o.isMesh||o.isInstancedMesh||dyn.has(o)||!o.visible) return; let p=o.parent; while(p&&p!==scene){ if(!p.visible) return; p=p.parent; }
+  const all=[]; scene.traverse(o=>{ if(o.isMesh) all.push(o); });
+  const take=o=>{ if(!o.isMesh||o.isInstancedMesh||dyn.has(o)||!o.visible) return; let p=o.parent; while(p&&p!==scene){ if(!p.visible) return; p=p.parent; }
     if(Array.isArray(o.material)) return; const m=o.material, u=o.userData&&o.userData.type?o.userData:null;
     if(!(m.isMeshStandardMaterial||m.isMeshBasicMaterial)||m.visible===false||o.geometry.morphAttributes&&Object.keys(o.geometry.morphAttributes).length) return;
     if(u&&['shelf','lamp'].includes(u.type)) return;
@@ -129,14 +131,15 @@ function optimizeScene(){
     const cm=canonical(m);
     const key=cm.m.uuid+'|'+(o.castShadow?1:0)+(o.receiveShadow?1:0)+'|'+(u?pickId.get(u):0); if(!groups.has(key)) groups.set(key,{m:cm.m,u,cast:o.castShadow,recv:o.receiveShadow,geos:[]});
     if(cm.uv&&gg.attributes.uv){ const a=gg.attributes.uv, v=new THREE.Vector3(); for(let i=0;i<a.count;i++){ v.set(a.getX(i),a.getY(i),1).applyMatrix3(cm.uv); a.setXY(i,v.x,v.y); } }
-    groups.get(key).geos.push(gg); });
-  solidWindows(); SOLID.ready=!!SOLID.body;
-  unflicker(still);
+    groups.get(key).geos.push(gg); };
+  for(let i=0;i<all.length;i++){ take(all[i]); if(i%50===49) await __part(.1+.4*i/all.length); }
+  solidWindows(); SOLID.ready=!!SOLID.body; await __part(.52);
+  unflicker(still); await __part(.6);
   const gone=new Set(victims); for(const o of victims) o.parent.remove(o);
   for(let i=pickables.length-1;i>=0;i--) if(gone.has(pickables[i])) pickables.splice(i,1);
-  for(const {m,u,cast,recv,geos} of groups.values()){ for(let i=0;i<geos.length;i+=4000){ const mesh=new THREE.Mesh(mergeGeos(geos.slice(i,i+4000)),m); mesh.castShadow=cast; mesh.receiveShadow=recv; mesh.matrixAutoUpdate=false; if(u){ mesh.userData=u; pickables.push(mesh); } scene.add(mesh); } for(const g of geos) g.dispose(); }
-  for(const {m,u,geos} of picks.values()){ const mesh=new THREE.Mesh(mergeGeos(geos),m); mesh.matrixAutoUpdate=false; mesh.userData=u; pickables.push(mesh); }   // never added to the scene: only for clicks
-  BATCH.fixed(baked);
+  for(const {m,u,cast,recv,geos} of groups.values()){ for(let i=0;i<geos.length;i+=4000){ const mesh=new THREE.Mesh(mergeGeos(geos.slice(i,i+4000)),m); mesh.castShadow=cast; mesh.receiveShadow=recv; mesh.matrixAutoUpdate=false; if(u){ mesh.userData=u; pickables.push(mesh); } scene.add(mesh); } for(const g of geos) g.dispose(); await __part(.65); }
+  for(const {m,u,geos} of picks.values()){ const mesh=new THREE.Mesh(mergeGeos(geos),m); mesh.matrixAutoUpdate=false; mesh.userData=u; pickables.push(mesh); await __part(.7); }   // never added to the scene: only for clicks
+  BATCH.fixed(baked); await __part(.85);
   { const rest=[]; scene.traverse(o=>{ if(o.isMesh&&!o.isInstancedMesh&&o.name!=='batch') rest.push(o); }); BATCH.live(rest); BATCH.puff(); }   // the people, the doors, whatever moves
   poolLights();   // again, now that everything is built and merged
   renderer.shadowMap.needsUpdate=true;
@@ -147,7 +150,7 @@ function optimizeScene(){
 // again in optimizeScene, which takes the lights afresh exactly as it always did (after the merge, in scene order).
 function poolLights(){
   scene.updateMatrixWorld(true);
-  VLIGHTS.length=0; scene.traverse(o=>{ if(o.isPointLight&&!LIGHT_POOL.includes(o)) VLIGHTS.push(o); });
+  VLIGHTS.length=0; scene.traverse(o=>{ if(o.isPointLight&&!LIGHT_POOL.includes(o)&&!PASSING.has(o)) VLIGHTS.push(o); });
   for(const l of VLIGHTS){ l.userData.wp=new THREE.Vector3().setFromMatrixPosition(l.matrixWorld); l.userData.zone=zoneOf({x:l.userData.wp.x,z:l.userData.wp.z}); l.userData.room=roomOf({x:l.userData.wp.x,z:l.userData.wp.z}); l.visible=false; }
   if(!LIGHT_POOL.length) for(let i=0;i<7;i++){ const l=new THREE.PointLight(0xffffff,0,5,2); scene.add(l); LIGHT_POOL.push(l); }
 }
@@ -162,7 +165,11 @@ function tickLights(dt){ if(!LIGHT_POOL.length) return; lightT+=dt;
   LIGHT_POOL.forEach(p=>{ const u=p.userData; if(u.k===undefined){ u.k=0; u.src=null; }
     if(u.src&&!want.has(u.src)){ u.k=Math.max(0,u.k-dt*3); if(u.k===0) u.src=null; } else if(u.src) u.k=Math.min(1,u.k+dt*3);
     if(!u.src&&queue.length){ u.src=queue.shift(); u.k=0; }
-    const v=u.src; if(!v){ p.intensity=0; return; } const A=window.__lightAdj?window.__lightAdj(v):null; p.position.copy(v.userData.wp); if(A){ p.position.add(A.off); } const c=A&&A.col||v.color; p.intensity=lampNow(v)*u.k*(A?A.m:1); p.color.copy(window.__planTint?window.__planTint(v,c):c); p.distance=v.distance; p.decay=v.decay; }); }
+    const v=u.src; if(!v){ p.intensity=0; return; } const A=window.__lightAdj?window.__lightAdj(v):null; p.position.copy(v.userData.wp); if(A){ p.position.add(A.off); } const c=A&&A.col||v.color; p.intensity=lampNow(v)*u.k*(A?A.m:1); p.color.copy(window.__planTint?window.__planTint(v,c):c); p.distance=v.distance; p.decay=v.decay; });
+  for(const l of PASSING){ let p=l.userData.at, top=l; while(top.parent) top=top.parent;
+    if(top!==scene||l.intensity<=0){ if(p){ p.userData.pass=null; p.userData.k=0; p.intensity=0; l.userData.at=null; } if(top!==scene) PASSING.delete(l); continue; }
+    if(!p){ let least=1e9; for(const q of LIGHT_POOL){ if(q.userData.pass) continue; const w=q.intensity/(1+(q.position.x-ME.x)**2+(q.position.z-ME.z)**2); if(w<least){ least=w; p=q; } } if(!p) continue; l.userData.at=p; p.userData.pass=l; }   // the lamp that is missed least
+    l.getWorldPosition(p.position); p.intensity=l.intensity; p.color.copy(l.color); p.distance=l.distance; p.decay=l.decay; } }
 poolLights();
 if(VRT.gate&&String(VRT.gate.body||'').trim()){ const s=document.getElementById('gsub'); if(s) s.textContent=String(VRT.gate.body).trim(); }
 addEventListener('resize',()=>{ camera.aspect=innerWidth/innerHeight; baseFov=fovFor(camera.aspect); if(!isRightMouseDown) targetFov=baseFov; camera.fov=targetFov; camera.updateProjectionMatrix(); renderer.setSize(innerWidth,innerHeight); });

@@ -282,7 +282,7 @@ function buildPlaques(){
 plaqueMesh(plaque('獺祭魚書庫',1.6,0.4,{font:'Reisho',bg:'#efe6cf',fg:'#a8343a',size:.62,frame:'#5a3a26'}),1.6,0.4,-7.95*roomWidthScale,3.4,-0.4,Math.PI/2,scene,{type:'case',ci:0});
 }
 
-await __yield(0.4);
+await __step('shelves');
 /* ---------------- desks, chairs, rattan chair, tea ---------------- */
 const SEATS=[];
 const OBST=[{x0:TREE.x-.42,x1:TREE.x+.42,z0:TREE.z-.42,z1:TREE.z+.42},{x0:-8.3*roomWidthScale,x1:-1.02*roomWidthScale,z0:4.08,z1:4.24},{x0:1.02*roomWidthScale,x1:8.3*roomWidthScale,z0:4.08,z1:4.24}];
@@ -336,7 +336,7 @@ function deskLamp(lx,lz){
   scene.add(light);
 }
 // 文房四寶, an ashtray with a burning cigarette and a coffee cup; local +z is the sitter's side
-const SMOKES=[];
+const SMOKES=[], TRAYS=[];   // TRAYS: every ashtray, {x, y (the table's top), z} in the house
 function deskSet(g,two){
   const y=.82, paper=new THREE.MeshStandardMaterial({color:0xf4efe2,roughness:1}), stoneInk=new THREE.MeshStandardMaterial({color:0x2b2b2d,roughness:.5});
   for(const x of two?[-.55,.55]:[0]){ box(.34,.003,.46,paper,x,y+.002,.12,g); const w=box(.3,.02,.025,M.woodDark,x,y+.014,-.08,g); }
@@ -349,11 +349,11 @@ function deskSet(g,two){
   // brush pot
   const px=two?-.85:.85; cylinder(.045,.045,.12,M.celadon,px,y+.06,-.25,g); for(let i=0;i<3;i++){ const b=cylinder(.005,.005,.22,M.wood,px+(i-1)*.015,y+.17,-.25,g); b.rotation.z=(i-1)*.15; }
   // ashtray and cigarette
-  const ash=new THREE.Mesh(new THREE.LatheGeometry([[0,0],[.055,0],[.06,.02],[.05,.022],[.045,.008],[0,.008]].map(([r,yy])=>new THREE.Vector2(r,yy)),20),new THREE.MeshStandardMaterial({color:0x8fa8a0,roughness:.2,transparent:true,opacity:.85})); ash.position.set(-.38,y,-.28); g.add(ash);
-  const cig=cylinder(.0045,.0045,.085,new THREE.MeshStandardMaterial({color:0xf5f2ea,roughness:.9}),-.38+.04,y+.026,-.28,g); cig.rotation.z=Math.PI/2+.12;
-  const filt=cylinder(.0047,.0047,.022,new THREE.MeshStandardMaterial({color:0xc98a4a}),-.38+.09,y+.032,-.28,g); filt.rotation.z=Math.PI/2+.12;
-  const ember=new THREE.Mesh(new THREE.SphereGeometry(.005,8,6),new THREE.MeshBasicMaterial({color:0xff6a2a})); ember.position.set(-.38-.003,y+.021,-.28); g.add(ember);
-  const smoke=[]; for(let i=0;i<6;i++){ const sp=new THREE.Sprite(steamMatBase.clone()); sp.material.opacity=0; g.add(sp); smoke.push({sp,t:i/6}); } SMOKES.push({smoke,x:-.383,y:y+.025,z:-.28});
+  const ash=new THREE.Mesh(new THREE.LatheGeometry([[0,0],[.055,0],[.06,.02],[.05,.022],[.045,.008],[0,.008]].map(([r,yy])=>new THREE.Vector2(r,yy)),20),new THREE.MeshStandardMaterial({color:0x8fa8a0,roughness:.2,transparent:true,opacity:.85})); const ax=.3, az=.34; ash.position.set(ax,y,az); g.add(ash); g.updateMatrixWorld(true); { const p=g.localToWorld(new THREE.Vector3(ax,y,az)); TRAYS.push({x:p.x,y:p.y,z:p.z}); }
+  const cig=cylinder(.0045,.0045,.085,new THREE.MeshStandardMaterial({color:0xf5f2ea,roughness:.9}),ax+.04,y+.026,az,g); cig.rotation.z=Math.PI/2+.12;
+  const filt=cylinder(.0047,.0047,.022,new THREE.MeshStandardMaterial({color:0xc98a4a}),ax+.09,y+.032,az,g); filt.rotation.z=Math.PI/2+.12;
+  const ember=new THREE.Mesh(new THREE.SphereGeometry(.005,8,6),new THREE.MeshBasicMaterial({color:0xff6a2a})); ember.position.set(ax-.003,y+.021,az); g.add(ember);
+  const smoke=[]; for(let i=0;i<6;i++){ const sp=new THREE.Sprite(steamMatBase.clone()); sp.material.opacity=0; g.add(sp); smoke.push({sp,t:i/6}); } SMOKES.push({smoke,x:ax-.003,y:y+.025,z:az});
   // coffee cup on its saucer
   const cx=two?.86:.6, cz=two?.14:.02;
   classicCup(g,cx,y,cz);
@@ -696,5 +696,4 @@ const DRINKS=[['濃縮','Espresso','單份濃縮，30 毫升'],['美式','Americ
   const h2=box(.7,.09,.44,stoneM,bx+.38,.425,bz,scene,{type:'seat',si:sis[1]}); h2.visible=false;
   OBST.push({x0:bx-.72,x1:bx+.72,z0:bz-.22,z1:bz+.22}); }
 
-await __yield(0.5);
 // {% endraw %}

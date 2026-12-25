@@ -411,7 +411,7 @@ const KISSA={};
     for(let i=0;i<3;i++){ const a=i/3*Math.PI*2; tube([[0,.12,0],[Math.cos(a)*.12,.08,Math.sin(a)*.12],[Math.cos(a)*.22,.02,Math.sin(a)*.22],[Math.cos(a)*.25,.03,Math.sin(a)*.25]],.02,WALD.H,g,14,6); }
     classicCup(scene,x+.1,.72,z-.08,{scale:1});
     { const b=G(x-.08,.718,z+.06,.4); B(.2,.05,.13,mat(0x6a3a1e,.4),0,.025,0,b); B(.2,.012,.13,new THREE.MeshStandardMaterial({roughness:.5,map:textCanvas(128,96,(c,w,h)=>{ c.fillStyle='#5a2e16'; c.fillRect(0,0,w,h); c.fillStyle='#e8d8a8'; c.fillRect(20,20,w-40,h-40); c.fillStyle='#a82820'; c.fillRect(28,30,w-56,8); c.fillStyle='#2a4a2a'; c.fillRect(28,52,w-56,14); })}),0,.056,0,b); }
-    Lt([[0,0],[.06,0],[.065,.02],[.05,.025],[0,.02]],glassTint,x+.1,.718,z+.1,scene,20); { const cg=new THREE.Mesh(new THREE.CylinderGeometry(.007,.007,.11,8),mat(0x5a3418,.8)); cg.rotation.z=Math.PI/2; cg.position.set(x+.12,.745,z+.1); scene.add(cg); }
+    Lt([[0,0],[.06,0],[.065,.02],[.05,.025],[0,.02]],glassTint,x+.1,.718,z+.1,scene,20); { const cg=new THREE.Mesh(new THREE.CylinderGeometry(.007,.007,.11,8),mat(0x5a3418,.8)); cg.rotation.z=Math.PI/2; cg.position.set(x+.12,.745,z+.1); scene.add(cg); } TRAYS.push({x:x+.1,y:.718,z:z+.1});
     OB(x-.3,x+.3,z-.3,z+.3); }
   pendant(26.85,6.835,2.0,.17,4,5.5);   // the fire corner's lamp: over the rug, on the fireplace's axis
   // the lamp table beside the reading chair, between it and the chaise's head

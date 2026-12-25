@@ -446,6 +446,36 @@ texts:
   - key: vgfeeder
     title: 鸚鵡食架
     body: 來哥給金剛鸚鵡搭的木架，早上和傍晚放葵瓜子、核桃和切塊的水果。
+  - key: vgmaccall
+    title: 叫鸚鵡時的提示（{鸚鵡} 會換成名字）
+    body: 叫{鸚鵡}過來
+  - key: vgmacseed
+    title: 餵手臂上的鸚鵡時的提示（{鸚鵡} 會換成名字）
+    body: 餵{鸚鵡}吃葵瓜子
+  - key: vgmacpet
+    title: 摸手臂上的鸚鵡時的提示（{鸚鵡} 會換成名字）
+    body: 摸摸{鸚鵡}
+  - key: vgmacadd
+    title: 對著食架時的提示
+    body: 添葵瓜子
+  - key: vgmacadded
+    title: 添了葵瓜子
+    body: 添了一把葵瓜子和核桃，鸚鵡會飛過來吃。
+  - key: vgmaccome
+    title: 鸚鵡停到手臂上
+    body: 停在你的手臂上了。跑起來或走出院子，牠就飛回樹上。
+  - key: vgmacate
+    title: 鸚鵡吃葵瓜子
+    body: 接過葵瓜子，用嘴把殼剝開。
+  - key: vgmacpetted
+    title: 摸鸚鵡
+    body: 低下頭，瞇起眼睛讓你搔。
+  - key: vgmacsleep
+    title: 叫睡著的鸚鵡
+    body: 睡著了，等天亮再叫牠。
+  - key: vgmacfull
+    title: 兩手都拿著東西時叫鸚鵡
+    body: 兩手都拿著東西，牠沒有地方停。
   - key: cat1
     title: 柑仔
     body: 橘貓，最胖的一隻，哪裡有吃的就往哪裡坐。誰來都給摸。
@@ -13711,6 +13741,14 @@ look:
     label: "鼠標"
   - key: "hud.fps"
     label: "FPS（鎖定視角）"
+  - key: "hud.card"
+    label: "顯示卡"
+  - key: "hud.cost"
+    label: "每格花的時間"
+  - key: "hud.costGpu"
+    label: "顯示卡"
+  - key: "hud.costCpu"
+    label: "處理器"
   - key: "hud.hand"
     label: "手模式（自由拖曳）"
   - key: "hud.acts"
@@ -13783,6 +13821,12 @@ look:
     label: "雪茄"
   - key: "smoke.longpipe"
     label: "旱菸桿"
+  - key: "smoke.outTray"
+    label: "菸捻熄在菸灰缸裡。"
+  - key: "smoke.outTin"
+    label: "菸捻熄，收進隨身的菸灰盒。"
+  - key: "smoke.outPipe"
+    label: "菸斗熄了。"
   - key: "emote.btn"
     label: "微動作 (G)"
   - key: "emote.bow"
@@ -13804,3 +13848,103 @@ loading:
   - line: "來哥在池邊餵錦鯉"
   - line: "書架上的書一本本歸位"
   - line: "壁燈點上了，請進"
+loading_rooms:
+  - key: "front"
+    name: "門埕"
+    line: "大門裡頭的磚埕，客人進出都打這兒過。"
+  - key: "yard"
+    name: "前院"
+    line: "第一進的埕。東南角有一口老井。"
+  - key: "W1Wc"
+    name: "浴室"
+    line: "有洗身處、浴缸和烤箱。門口的木牌寫著現在是女湯還是男湯。"
+  - key: "W1Wb"
+    name: "廁所"
+    line: "男女分開，門上有牌子。"
+  - key: "W1Wa"
+    name: "26 號房"
+    line: "貞姨、小穎、阿妮和阿玲住這裡。"
+  - key: "W1Ec"
+    name: "灶腳"
+    line: "鴻師的地方。蒸籠、大灶和炒鍋，開飯前最熱鬧。"
+  - key: "W1Eb"
+    name: "飯廳"
+    line: "大圓桌坐得下十二個人，三餐照時間開。"
+  - key: "W1Ea"
+    name: "22 號房"
+    line: "許總管、來哥、鴻師和阿翔住這裡。"
+  - key: "H-laund"
+    name: "洗衣間"
+    line: "後門出去就是曬衣場。"
+  - key: "H-gt"
+    name: "過廳"
+    line: "大正年間的喫茶室：吧檯、壁爐、牌桌和沙發。"
+  - key: "H-kstore"
+    name: "儲物間"
+    line: "日用品從地板排到天花板。"
+  - key: "H-kids"
+    name: "書僮房"
+    line: "書僮睡的房間，晚上九點半熄燈。"
+  - key: "W2Wc"
+    name: "教室"
+    line: "黑板可以大家一起寫，也能放投影片和影片。"
+  - key: "W2Wb"
+    name: "帳房"
+    line: "許總管在這裡記帳。不管走到哪裡，按 X 都找得到人。"
+  - key: "W2Wa"
+    name: "電影院"
+    line: "門一關，外面就聽不見。門外有爆米花機和冰箱。"
+  - key: "garden"
+    name: "花園"
+    line: "有金剛鸚鵡和七尾錦鯉。在水面撒把飼料，魚就會過來。"
+  - key: "W2Ec"
+    name: "孝親房"
+    line: "兩張單人床，留給父母。"
+  - key: "W2Eb"
+    name: "起居廳"
+    line: "一家人坐著說話的地方。"
+  - key: "W2Ea"
+    name: "客房"
+    line: "檜木總舖，留給來訪的朋友。"
+  - key: "H-cat"
+    name: "貓房"
+    line: "六隻貓的房間，有跳臺，還有曬太陽的窗台。"
+  - key: "H-wc2"
+    name: "廁所"
+    line: "在南廳旁邊，從玻璃門進去。"
+  - key: "H-nt"
+    name: "南廳"
+    line: "全家聚會的地方，有南管、鋼琴和中藥櫃。"
+  - key: "H-store"
+    name: "製茶室"
+    line: "萎凋、浪菁、炒菁、揉捻，照做茶的順序擺著。點機器會轉。"
+  - key: "NL"
+    name: "和室"
+    line: "榻榻米和一整面的松林圖。"
+  - key: "NM"
+    name: "知了間"
+    line: "與學鳩齋隔著天井相望的茶寮，掛著《玉川煎茶圖》。"
+  - key: "NR"
+    name: "茶室"
+    line: "坐下來可以泡茶，牆邊有一座雨林缸。"
+  - key: "court"
+    name: "天井"
+    line: "角落那棵菩提樹，是宅裡最老的樹。"
+  - key: "S"
+    name: "學鳩齋"
+    line: "書架上的書都可以拿下來翻，也可以在桌前坐著讀。"
+  - key: "H-dfW"
+    name: "禪堂"
+    line: "檜木地板，三面靠牆一整條禪凳。"
+  - key: "H-zt"
+    name: "正廳"
+    line: "供著地藏菩薩。每天清晨全家在這裡做早課。"
+  - key: "H-dfE"
+    name: "頭家書房"
+    line: "一張長桌，左邊工作，右邊抄經。"
+  - key: "H-dfB"
+    name: "臥房"
+    line: "在書房裡頭，隔著一道牆，擺著紅眠床。"
+  - key: "H-dfD"
+    name: "更衣間"
+    line: "整排的衣櫃，布簾當門。"

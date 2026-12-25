@@ -88,21 +88,28 @@ button{font-family:var(--f);cursor:pointer}
 #gate kbd{font-family:var(--f);font-size:.78rem;border:1px solid var(--rule);border-bottom-width:2px;border-radius:3px;padding:0 5px;background:#fffdf8;color:var(--ink-soft);margin-right:3px;text-shadow:none}
 @media (max-height:760px){ #gate .gcards.full img{height:102px} #gate .gwrap{padding-top:10px} #gate .ghead{margin-bottom:12px} }
 @media (max-width:820px){ #gate .gdress{grid-template-columns:1fr} #gate .gleft{border-right:0;border-bottom:1px solid var(--rule)} #gate .gprev{min-height:300px} }
-/* loading：推門與宅中人整理屋子的故事 */
-#loading-overlay{position:fixed;inset:0;z-index:60;background:var(--paper);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;opacity:0;pointer-events:none;transition:opacity .6s}
+/* loading：宅院平面。蓋好一間，墨線就描實一間；之後從大門往裡，一盞一盞點燈，點到正廳就進門 */
+#loading-overlay{position:fixed;inset:0;z-index:60;background:var(--paper);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(18px,4vh,36px);opacity:0;pointer-events:none;transition:opacity .6s;user-select:none}
 #loading-overlay.on{opacity:1;pointer-events:auto}
-#loading-overlay .ldoor{position:relative;width:180px;height:230px;perspective:600px;background:#f4d9a0;box-shadow:inset 0 0 40px 10px #e9b866;border:12px solid #a8a6a1;border-bottom-width:6px;outline:1px solid #8f8d88}
-#loading-overlay .ldoor i{position:absolute;top:0;bottom:0;width:50%;background:repeating-linear-gradient(90deg,#5a3a26 0 21px,#4c311f 21px 22px);will-change:transform;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}
-#loading-overlay .ldoor i:first-child{left:0;transform-origin:0 50%}
-#loading-overlay .ldoor i:last-child{right:0;transform-origin:100% 50%}
-#loading-overlay.on .ldoor i:first-child{animation:ldl 3.2s var(--ez,ease) .3s forwards}
-#loading-overlay.on .ldoor i:last-child{animation:ldr 3.2s var(--ez,ease) .3s forwards}
-@keyframes ldl{to{transform:rotateY(-72deg)}}
-@keyframes ldr{to{transform:rotateY(72deg)}}
-#loading-overlay .ltxt{font-size:15px;color:var(--ink-soft);min-height:1.6em;letter-spacing:.06em;animation:lbreath 2.4s ease-in-out infinite}
-@keyframes lbreath{50%{opacity:.55}}
-#loading-overlay .lbar{width:220px;height:2px;background:var(--rule);overflow:hidden}
-#loading-overlay .lbar b{display:block;height:100%;background:var(--ink);transform-origin:0 50%;transform:scaleX(0);transition:transform .4s cubic-bezier(.25,.8,.25,1);will-change:transform}
+#lplan{position:relative;width:min(1040px,88vw,150vh);aspect-ratio:69/28.8}
+#lplan button{position:absolute;padding:0;margin:0;border:1px solid var(--ink-soft);border-radius:0;background:transparent;color:var(--ink);font:clamp(10px,1.2vw,15px)/1.1 var(--f);display:flex;align-items:center;justify-content:center;opacity:.22;cursor:pointer;transition:opacity .5s,box-shadow .2s}
+#lplan button::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,#fbdf9b,#edbe62 95%);opacity:0;transition:opacity 1s}
+#lplan button span{position:relative;display:flex;flex-direction:column;align-items:center;gap:.08em}
+#lplan button.wide span{flex-direction:row;gap:.14em}
+#lplan button i{font-style:normal}
+#lplan button.up{opacity:1}
+#lplan button.lit::before{opacity:1}
+#lplan button.open{border-style:dashed;border-color:var(--rule);color:var(--ink-soft)}
+#lplan button.open.garden{background:rgba(120,140,92,.2)}
+#lplan button.open::before{display:none}
+#lplan button:hover,#lplan button:focus-visible{outline:none;box-shadow:inset 0 0 0 1.5px var(--seal);z-index:1}
+#loading-overlay .ltxt{font-size:16px;line-height:1.9;height:1.9em;color:var(--ink);letter-spacing:.04em;text-align:left;width:min(1040px,88vw,150vh);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#loading-overlay .ltxt b{font-weight:600;margin-right:1em}
+#loading-overlay .lrow{display:flex;align-items:center;gap:14px;width:min(1040px,88vw,150vh)}
+#loading-overlay .lbar{flex:1;height:3px;background:var(--rule);overflow:hidden}
+#loading-overlay .lbar b{display:block;height:100%;background:var(--ink);transform-origin:0 50%;transform:scaleX(0);transition:transform .2s linear;will-change:transform}
+#loading-overlay .lnum{font-size:14px;color:var(--ink-soft);width:3em;text-align:right;font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){ #loading-overlay,#lplan button,#lplan button::before,#loading-overlay .lbar b{transition:none} }
 #planlabels{position:fixed;inset:0;pointer-events:none;z-index:9}
 #planlabels .pl{position:absolute;left:0;top:0;display:flex;align-items:center;gap:4px;font-size:12px;white-space:nowrap;margin:-9px 0 0 -6px;background:rgba(241,239,232,.88);padding:1px 6px 1px 3px;border-radius:9px;box-shadow:0 1px 4px rgba(0,0,0,.25)}
 #planlabels .pl i{width:10px;height:10px;border-radius:50%;display:inline-block}
@@ -111,7 +118,7 @@ button{font-family:var(--f);cursor:pointer}
 :root{--hud-bg:rgba(244,241,234,.94);--hud-ink:#1f1d1a;--hud-soft:#5f5a52;--hud-rule:rgba(63,58,57,.22);--hud-on:#1f1d1a;--hud-on-ink:#f4f1ea;--hud-track:#d9d3c6;--hud-sh:0 4px 18px rgba(0,0,0,.22)}
 :root[data-hud="night"]{--hud-bg:rgba(24,23,21,.94);--hud-ink:#f0ece1;--hud-soft:#b5ae9f;--hud-rule:rgba(240,236,225,.22);--hud-on:#f0ece1;--hud-on-ink:#181715;--hud-track:#4a4640;--hud-sh:0 4px 18px rgba(0,0,0,.5)}
 #hud{position:fixed;inset:0;pointer-events:none;z-index:10;font-family:var(--f)}
-#hud .hp{position:absolute;pointer-events:auto;background:var(--hud-bg);color:var(--hud-ink);border-radius:4px;box-shadow:var(--hud-sh);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#hud .hp{position:absolute;pointer-events:auto;background:var(--hud-bg);color:var(--hud-ink);border-radius:4px;box-shadow:var(--hud-sh)}
 #hud button{font-family:var(--f);cursor:pointer}
 #hud .tb{background:transparent;border:1px solid var(--hud-rule);color:var(--hud-ink);font-size:13px;padding:5px 10px;border-radius:4px;letter-spacing:.06em;transition:background .2s,color .2s,border-color .2s}
 #hud .tb:hover{border-color:var(--hud-soft)}
@@ -119,11 +126,11 @@ button{font-family:var(--f);cursor:pointer}
 #hud .tb:disabled{opacity:.45;cursor:default}
 /* 一頁式儀表板：右上「選單 Tab」彈出，直排一欄 */
 #hud #utility{position:absolute;right:14px;top:12px;pointer-events:auto;color:var(--hud-ink)}
-#utility summary{list-style:none;cursor:pointer;margin-left:auto;width:max-content;background:var(--hud-bg);border:1px solid var(--hud-rule);border-radius:4px;padding:6px 12px;box-shadow:var(--hud-sh);font-size:14px;letter-spacing:.08em;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#utility summary{list-style:none;cursor:pointer;margin-left:auto;width:max-content;background:var(--hud-bg);border:1px solid var(--hud-rule);border-radius:4px;padding:6px 12px;box-shadow:var(--hud-sh);font-size:14px;letter-spacing:.08em}
 #utility summary::-webkit-details-marker{display:none}
 #utility summary kbd{font:11px var(--f);border:1px solid var(--hud-rule);border-radius:3px;padding:0 4px;color:var(--hud-soft)}
 #utility[open] summary{background:var(--hud-on);color:var(--hud-on-ink)}
-#utility-body{margin-top:8px;margin-left:auto;background:var(--hud-bg);border-radius:4px;box-shadow:var(--hud-sh);padding:14px;width:min(310px,calc(100vw - 28px));display:flex;flex-direction:column;gap:12px;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);max-height:calc(100vh - 80px);overflow:auto;transform-origin:top right;animation:dashPop .24s cubic-bezier(.2,.9,.3,1.15)}
+#utility-body{margin-top:8px;margin-left:auto;background:var(--hud-bg);border-radius:4px;box-shadow:var(--hud-sh);padding:14px;width:min(310px,calc(100vw - 28px));display:flex;flex-direction:column;gap:12px;max-height:calc(100vh - 80px);overflow:auto;transform-origin:top right;animation:dashPop .24s cubic-bezier(.2,.9,.3,1.15)}
 #utility.shut #utility-body{animation:dashShut .17s ease-in forwards}
 @keyframes dashPop{from{opacity:0;transform:translateY(-10px) scale(.9)}to{opacity:1;transform:none}}
 @keyframes dashShut{to{opacity:0;transform:translateY(-8px) scale(.94)}}
@@ -272,7 +279,7 @@ button{font-family:var(--f);cursor:pointer}
     <div class="gkeys" id="gkeys"></div>
   </div>
 </div>
-<div id="loading-overlay"><div class="ldoor"><i></i><i></i></div><div class="ltxt" id="ltxt"></div><div class="lbar"><b id="lbar"></b></div></div>
+<div id="loading-overlay"><div id="lplan"></div><div class="ltxt" id="ltxt"></div><div class="lrow"><div class="lbar" id="lprog" role="progressbar" aria-valuemin="0" aria-valuemax="100"><b id="lbar"></b></div><div class="lnum" id="lnum"></div></div></div>
 <script src="look.js?v={{ site.time | date: "%s" }}"></script>
 <script src="figure.js?v={{ site.time | date: "%s" }}"></script>
 <script src="wardrobe.js?v={{ site.time | date: "%s" }}"></script>
@@ -327,15 +334,41 @@ button{font-family:var(--f);cursor:pointer}
     const url=`${location.origin}${location.pathname}?room=${encodeURIComponent(code)}`;
     if(navigator.clipboard?.writeText) navigator.clipboard.writeText(url).then(()=>{ copyBtn.textContent=T('ui.copied'); setTimeout(()=>copyBtn.textContent=T('ui.copy'),1800); }).catch(()=>prompt(T('ui.copy'),url)); else prompt(T('ui.copy'),url); };
   inp.oninput=()=>{ G.name=inp.value; };
-  // the loading screen: the doors swing open while the household gets the place ready; the house reports its progress
-  const ov=$('#loading-overlay'), lt=$('#ltxt'), lb=$('#lbar'); let li=-1, lastP=0;
-  window.__loadStep=p=>{ p=Math.max(lastP,Math.min(1,p)); lastP=p; lb.style.transform=`scaleX(${p})`; const i=Math.min(LOADING.length-1,Math.floor(p*LOADING.length)); if(i!==li){ li=i; lt.textContent=LOADING[i]; } };
+  // the loading screen: a plan of the house, the gate on the left, 正廳 on the right. The house tells how far it is and which piece it has
+  // just finished (LOAD in 01-core.js): a room is inked in when its own piece is built, and while the rest is made ready the lamps
+  // come on from the gate inwards. Pointing at a room says what it is; a click lights its lamp at once.
+  // [id, x from, x to, z from, z to (metres, as in the house), the piece that builds it, its name until gate.json has come]
+  const PLAN=[['front',46.4,53.6,-4.5,24.1,'19-land','門埕'],['yard',33.4,45.9,4.4,15.2,'10-eaves-windows-beds','前院'],
+    ['W1Wc',41.85,45.9,15.2,24,'12-kitchen-dining','浴室'],['W1Wb',36.55,41.85,15.2,24,'12-kitchen-dining','廁所'],['W1Wa',32.5,36.55,15.2,24,'18k-staff-rooms','26 號房'],
+    ['W1Ec',41.85,45.9,-4.4,4.4,'18n-kitchen-pro','灶腳'],['W1Eb',36.55,41.85,-4.4,4.4,'12b-dishes-menu','飯廳'],['W1Ea',32.5,36.55,-4.4,4.4,'18k-staff-rooms','22 號房'],
+    ['H-laund',27.2,31.6,15.2,24,'14a-laundry','洗衣間'],['H-gt',25.4,33.4,4.4,15.2,'18c-guoting-poker','過廳'],['H-kstore',27.2,31.6,.2,4.4,'18k-staff-rooms','儲物間'],['H-kids',27.2,31.6,-4.4,.2,'18k-staff-rooms','書僮房'],
+    ['W2Wc',22.25,26.3,15.2,24,'13a-classroom-decor','教室'],['W2Wb',16.95,22.25,15.2,24,'19a-zhang-phone','帳房'],['W2Wa',12.6,16.95,15.2,24,'14b-cinema-play','電影院'],['garden',13.9,25.4,4.4,15.2,'18i-macaws','花園'],
+    ['W2Ec',22.25,26.3,-4.4,4.4,'18j-rooms','孝親房'],['W2Eb',16.95,22.25,-4.4,4.4,'18j-rooms','起居廳'],['W2Ea',12.6,16.95,-4.4,4.4,'18j-rooms','客房'],
+    ['H-cat',7.6,12,18.6,24,'18n-cats','貓房'],['H-wc2',7.6,12,15.2,18.6,'18la-guoshui','廁所'],['H-nt',5.8,13.9,4.4,15.2,'18l-nanting','南廳'],['H-store',7.6,12,-4.4,4.4,'18la-guoshui','製茶室'],
+    ['NL',2.65,7,15.2,24,'zl1','和室'],['NM',-2.65,2.65,15.2,24,'zl2','知了間'],['NR',-7,-2.65,15.2,24,'04a-rainforest-tank','茶室'],['court',-5.8,5.8,4.4,15.2,'02a-bodhi-tree','天井'],['S',-7,7,-4.4,4.4,'03-xuejiu-furniture','學鳩齋'],
+    ['H-dfW',-14.2,-7.6,15.2,24,'18g-chantang','禪堂'],['H-zt',-13.9,-5.8,4.4,15.2,'18d-zhengting','正廳'],['H-dfE',-14.2,-7.6,.2,4.4,'18j-rooms','頭家書房'],['H-dfB',-14.2,-9.8,-4.4,.2,'18j-rooms','臥房'],['H-dfD',-9.8,-7.6,-4.4,.2,'18j-rooms','更衣間']];
+  const upright=(el,name)=>{ el.replaceChildren(...(name.match(/[0-9A-Za-z]+|\S/g)||[]).map(c=>{ const i=document.createElement('i'); i.textContent=c; return i; })); };   // the names stand upright, a character to a line
+  const OPEN=['front','yard','garden','court'], X=x=>(53.6-x)/67.8*100, Z=z=>(24.1-z)/28.6*100, says={};
+  const ov=$('#loading-overlay'), lt=$('#ltxt'), lb=$('#lbar'), ln=$('#lnum'), lp=$('#lplan'); let li=-1, lastP=0, built=0, over=null, hold=0;
+  const cells=PLAN.map(([id,x0,x1,z0,z1,k,name])=>{ const b=document.createElement('button'); b.type='button'; b.className=(OPEN.includes(id)?'open '+id:'')+(x1-x0>1.3*(z1-z0)?' wide':''); b.dataset.id=id; b.dataset.k=k; b.innerHTML='<span></span>'; upright(b.firstChild,name); says[id]=[name,''];
+    b.style.cssText=`left:${X(x1)}%;width:calc(${X(x0)-X(x1)}% + 1px);top:${Z(z1)}%;height:calc(${Z(z0)-Z(z1)}% + 1px)`; lp.append(b); return b; });
+  const lamps=PLAN.map((r,i)=>[(r[1]+r[2])/2,cells[i]]).filter(([,b])=>!b.classList.contains('open')).sort((a,b)=>b[0]-a[0]).map(r=>r[1]);
+  const tell=()=>{ if(over){ const [n,s]=says[over]; lt.innerHTML='<b></b><span></span>'; lt.firstChild.textContent=n; lt.lastChild.textContent=s; } else if(li>=0) lt.textContent=LOADING[li]; };
+  const cell=e=>e.target.closest&&e.target.closest('#lplan button');
+  lp.onpointerover=e=>{ const b=cell(e); if(b){ clearTimeout(hold); over=b.dataset.id; tell(); } };
+  lp.onpointerleave=()=>{ clearTimeout(hold); hold=setTimeout(()=>{ over=null; tell(); },1200); };
+  lp.onfocusin=e=>{ const b=cell(e); if(b&&b.matches(':focus-visible')){ over=b.dataset.id; tell(); } }; lp.onfocusout=()=>{ over=null; tell(); };
+  lp.onclick=e=>{ const b=cell(e); if(b) b.classList.add('lit'); };
+  window.__loadStep=(p,k)=>{ p=Math.max(lastP,Math.min(1,p)); lastP=p; lb.style.transform=`scaleX(${p})`; const n=Math.floor(p*100+.001)+'%'; if(ln.textContent!==n){ ln.textContent=n; $('#lprog').setAttribute('aria-valuenow',parseInt(n)); }
+    if(k) for(const b of cells) if(b.dataset.k===k) b.classList.add('up'); if(k==='fonts'){ built=p; for(const b of cells) b.classList.add('up'); }
+    if(built){ const m=Math.floor((p-built)/(1-built)*lamps.length+.001); for(let i=0;i<m;i++) lamps[i].classList.add('lit'); }
+    const i=Math.min(LOADING.length-1,Math.floor(p*LOADING.length)); if(i!==li){ li=i; if(!over) tell(); } };
   window.__loadDone=()=>{ window.__loadStep(1); setTimeout(()=>ov.classList.remove('on'),450); };
   const pcOnly=matchMedia('(pointer:coarse) and (hover:none)').matches;
   function go(){ if(pcOnly) return; G.name=inp.value.trim(); if(!G.name){ inp.focus(); inp.classList.add('need'); inp.placeholder=T('ui.nameNeed'); return; }
     G.room=roomInp.value.trim().toUpperCase().slice(0,16)||'HAKKIUCHAY-01';
     if(window.__houseReady&&window.__enterHouse){ W.stop(); window.__enterHouse(); return; }
-    window.__wantEnter=true; btn.disabled=true; li=-1; lastP=0; window.__loadStep(.02); ov.classList.add('on'); setTimeout(()=>W.stop(),600); setTimeout(()=>window.__loadHouse?.(),650); }
+    window.__wantEnter=true; btn.disabled=true; li=-1; lastP=0; window.__loadStep(0); ov.classList.add('on'); setTimeout(()=>W.stop(),600); setTimeout(()=>window.__loadHouse?.(),650); }
   btn.onclick=go; inp.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); go(); } e.stopPropagation(); };
   window.__openGate=()=>{ const g=$('#gate'); inp.value=G.name; roomInp.value=G.room; btn.textContent=T('ui.change'); btn.disabled=false; g.classList.remove('hide','out'); W.start().then(()=>sync(true)); };
   window.__gateFail=()=>{ ov.classList.remove('on'); btn.textContent=T('ui.failed'); btn.disabled=false; btn.onclick=()=>location.reload(); };
@@ -353,6 +386,7 @@ button{font-family:var(--f);cursor:pointer}
     if(j.sub&&!pcOnly) $('#gsub').textContent=j.sub;
     for(const e of Array.isArray(j.look)?j.look:[]) if(e&&e.key&&String(e.label||'').trim()) K.labels[e.key]=String(e.label).trim();
     const L=(Array.isArray(j.loading)?j.loading:[]).map(x=>String(x&&x.line||x||'').trim()).filter(Boolean); if(L.length) LOADING=L;
+    for(const e of Array.isArray(j.rooms)?j.rooms:[]) if(e&&says[e.key]){ says[e.key]=[String(e.name||'').trim()||says[e.key][0],String(e.line||'').trim()]; const b=cells.find(c=>c.dataset.id===e.key); if(b) upright(b.firstChild,says[e.key][0]); }
     build(); }).catch(()=>{});
 })();
 </script>

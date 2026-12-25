@@ -227,6 +227,14 @@ collections:
             summary: "{{fields.line}}"
             fields:
               - { name: line, label: 句子, widget: string }
+          - name: loading_rooms
+            label: 載入畫面的宅院平面（每間房的名字，滑鼠指著時出現的一句話）
+            widget: list
+            summary: "{{fields.name}}：{{fields.line}}"
+            fields:
+              - { name: key, label: 代號（程式用，請不要改）, widget: string }
+              - { name: name, label: 房名, widget: string }
+              - { name: line, label: 一句話, widget: string, required: false }
       - name: text
         label: 網站文字
         file: _data/text.yml

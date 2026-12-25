@@ -648,6 +648,7 @@ function tickNPC1(dt){ const now=performance.now(), nowMs=Date.now();
     if(!moving&&!talking){ switch(n.act){
       case 'sweep': { const q=Math.sin(w*2.1), r=Math.sin(w*2.1-.5); aL=.5+r*.1; eL=1.0; aR=.4+q*.16; eR=.85; zR=.05+q*.16; turn=r*.26; lean=.17; if(n.toolG&&n.toolKind==='broom'){ n.toolG.position.x=.05; n.toolG.rotation.x=.4-(aR+eR-lean); n.toolG.rotation.z=q*.3; } headX=.25; break; }
       case 'book': aL=.35; eL=1.4; aR=.3+Math.sin(w*.7)*.05; eR=1.3; headX=.4; lean=.03; headY=Math.sin(w*.5)*.08; break;
+      case 'smoke': aL=.45; eL=1.0; aR=.5; eR=1.2; headX=.02; lean=.02; break;   // 19b-smoking.js
       case 'write': aL=.5; eL=1.0; aR=.55+Math.sin(w*1.1)*.04; eR=1.0+Math.sin(w*6)*.05; headX=.4; lean=.12; break;
       case 'prep': aL=.45+Math.sin(w*1.3)*.12; eL=.9; aR=.5; eR=.9+Math.sin(w*1.7)*.15; headX=.3; lean=.1; turn=Math.sin(w*.6)*.1; break;
       case 'water': aR=.75+Math.sin(w*1.4)*.08; eR=.5; aL=.1; eL=.35; headX=.3; lean=.14; turn=Math.sin(w*.55)*.24; if(n.toolG) n.toolG.rotation.x=-.25-(aR+eR-lean); break;

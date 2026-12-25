@@ -15,7 +15,7 @@ function enterHouse(){ const G=window.__gate||{}; const nm=String(G.name||'').tr
   if(G.ctrlMode==='hand'||G.ctrlMode==='fps'){ ctrlMode=G.ctrlMode; LS.set('hk-ctrl-mode',ctrlMode); }
   syncCtrlModeUI();
   try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); actx.resume(); }catch{}
-  const gate=document.getElementById('gate'); if(gate){ gate.classList.add('out'); setTimeout(()=>gate.classList.add('hide'),700); } window.__loadDone?.();
+  const gate=document.getElementById('gate'); if(gate){ gate.classList.add('out'); setTimeout(()=>gate.classList.add('hide'),700); }
   if(!window.__entered){ window.__entered=true; setView('entry'); connectRoom(); }
   else { toast('換好了。'); if(roomChanged){ room?.disconnect?.(); room=null; for(const [,o] of others) scene.remove(o.av.g); others.clear(); connectRoom(); } }
   pushPresence(); renderPeople(); try{ $('#c').focus(); }catch{} }
@@ -56,12 +56,16 @@ function toggleThirdPerson(){
   const b=$('#bThird'); if(b) b.textContent=VIEW.thirdPerson?'第一人稱視角 (V)':'第三人稱視角 (V)';
   toast(VIEW.thirdPerson?'切換為第三人稱背後視角（按 V 切回第一人稱）':'切換為第一人稱視角',2600);
 }
-const planClip=[new THREE.Plane(new THREE.Vector3(0,-1,0),2.35)];
+// the plan view cuts the walls at 2.35 m. The camera's near plane is laid along the cut (MIRROR.slant, 12) for the time of the picture;
+// a clipping plane on the renderer would need every shader in the house made a second time, on first opening the plan
+const planClip=new THREE.Plane(new THREE.Vector3(0,-1,0),2.35), planLens=new THREE.Matrix4();
+function drawView(){ if(VIEW.mode!=='plan'){ renderer.render(scene,camera); return; } camera.updateMatrixWorld(); camera.matrixWorldInverse.copy(camera.matrixWorld).invert(); planLens.copy(camera.projectionMatrix);
+  if(rig.position.y+camera.position.y>2.5) MIRROR.slant(camera,planClip); try{ renderer.render(scene,camera); }finally{ camera.projectionMatrix.copy(planLens); } }
 const planFill=new THREE.AmbientLight(0xfff1dc,0); scene.add(planFill);
 function setView(mode){ closePanel(); if(mode!=='plan'&&PLAN_FOG){ PLAN_FOG=false; updateSky(); }
-  if(mode==='plan'){ if(document.pointerLockElement===canvas) document.exitPointerLock(); if(ME.seat>=0) standUp(); ME.path=[]; VIEW.mode='plan'; VIEW.theta=Math.PI/2; VIEW.phi=.001; VIEW.r=62; VIEW.target.set(19.6,0,courtAxis); PLAN_FOG=true; updateSky(); renderer.clippingPlanes=planClip; planFill.intensity=1.1; $('#planbar').classList.remove('hide');
+  if(mode==='plan'){ if(document.pointerLockElement===canvas) document.exitPointerLock(); if(ME.seat>=0) standUp(); ME.path=[]; VIEW.mode='plan'; VIEW.theta=Math.PI/2; VIEW.phi=.001; VIEW.r=62; VIEW.target.set(19.6,0,courtAxis); PLAN_FOG=true; updateSky(); planFill.intensity=1.1; $('#planbar').classList.remove('hide');
     toast('俯視平面：拖曳旋轉・滾輪縮放・按 W A S D 回到行走',8000); }
-  else { VIEW.mode='walk'; renderer.clippingPlanes=[]; planFill.intensity=0; $('#planbar').classList.add('hide'); }
+  else { VIEW.mode='walk'; planFill.intensity=0; $('#planbar').classList.add('hide'); }
   if(mode==='entry'){ if(ME.seat>=0) standUp(); ME.path=[]; { let x=51.3, z=courtAxis; for(let k=0;k<30;k++){ const xx=50.5+Math.random()*1.6, zz=courtAxis+(Math.random()-.5)*6; if(walkable(xx,zz)){ x=xx; z=zz; break; } } ME.x=x; ME.z=z; } ME.yaw=Math.PI/2; ME.pitch=-.02; ME.targetYaw=null; pushPresence();
     toast((VRT.entry&&String(VRT.entry.body||'').trim())||'學鳩齋門前。走過第一進的埕，穿過過廳是第二進，再往北穿過南廳就是第三進：東廂學鳩齋、西廂知了間，正面是龍江衍派正廳。按「宅院平面」看大家在哪。',9000); } }
 function applyCamera(){
@@ -425,7 +429,7 @@ canvas.addEventListener('pointerdown',e=>{ canvas.focus();
     return;
   }
   if(e.pointerType==='mouse'&&e.button===0&&VIEW.mode==='walk'&&window.__entered){
-    if(locked()){ applyCamera(); camera.updateWorldMatrix(true,false); if(!window.__catTap?.()) tryPunchCharacter(); return; }
+    if(locked()){ applyCamera(); camera.updateWorldMatrix(true,false); if(!window.__catTap?.()&&!window.__macawTap?.()) tryPunchCharacter(); return; }
     if(ctrlMode==='fps'&&canvas.requestPointerLock){ try{ canvas.requestPointerLock()?.catch(()=>{}); return; }catch{} }
   }
   drag={id:e.pointerId,x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,t:performance.now()}; canvas.setPointerCapture(e.pointerId); });
@@ -483,6 +487,7 @@ function act(h){ const u=h.object.userData; if(!ACTION_TYPES.has(u.type)&&VRT[u.
   case 'kissa': window.__kissaAct?.(u,h); break;
   case 'fotang': window.__fotangAct?.(u,h); break;
   case 'cat': window.__catAct?.(u); break;
+  case 'macaw': case 'vgfeeder': window.__macawAct?.(u); break;
   case 'churujar': window.__catJar?.(); break;
   case 'koi': window.__koiAct?.(u,h); break;
   case 'pump': window.__pumpAct?.(); break;
@@ -636,5 +641,4 @@ $('#tbreak').onclick=()=>setFocus(timerModes[1][0],timerModes[1][1]);
 $('#tup').onclick=()=>standUp();
 setInterval(()=>{ if(focusMode&&Date.now()>=focusEnd){ const was=focusMode; setFocus('',0); bell(); toast(({focus:'專注結束，起來走走，到窗邊倒杯咖啡。',break:'休息結束，回到書桌吧。',zen:'一炷香結束，慢慢起身。',walk:'經行結束，回到蒲團。'})[was]||'時間到。'); } if(ME.seat>=0) updateTimerUI(); renderPeople(); },1000);
 
-await __yield(0.8);
 // {% endraw %}

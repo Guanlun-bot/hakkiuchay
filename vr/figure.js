@@ -137,7 +137,8 @@ function build(look,color,{arms=false}={}){ color=Col(color).lerp(Col(0xa39a8d),
     add(new THREE.CylinderGeometry(.033,.023,.23,14),SKIN,0,-.117,0,e);
     if(L.a==='watch'&&s<0){ add(new THREE.CylinderGeometry(.0272,.0262,.018,16),M_(0x2c2b2d,.5),0,-.219,0,e); add(new THREE.CylinderGeometry(.016,.016,.008,16),GOLD,-.028,-.219,0,e).rotation.z=Math.PI/2; }
     const h=new THREE.Group(); h.position.y=-.235; e.add(h); add(new THREE.SphereGeometry(.03,14,10),SKIN,0,-.03,0,h).scale.set(.5,1.15,.95); const fs=[];
-    for(const p of [0,1]){ const f=new THREE.Group(); f.position.set(0,-.056,0); h.add(f); const f2=new THREE.Group(); f2.position.y=-.03; f.add(f2); for(let i=0;i<2;i++){ const z=-.021+(p*2+i)*.0135; add(new THREE.CapsuleGeometry(.0068,.024,3,7),SKIN,0,-.014,z,f); add(new THREE.CapsuleGeometry(.0062,.018,3,7),SKIN,0,-.011,z,f2); } fs.push([f,f2]); }
+    for(const p of [0,1]){ const f=new THREE.Group(); f.position.set(0,-.056,0); h.add(f); const f2=new THREE.Group(); f2.position.y=-.03; f.add(f2); for(let i=p?0:1;i<2;i++){ const z=-.021+(p*2+i)*.0135; add(new THREE.CapsuleGeometry(.0068,.024,3,7),SKIN,0,-.014,z,f); add(new THREE.CapsuleGeometry(.0062,.018,3,7),SKIN,0,-.011,z,f2); } fs.push([f,f2]); }
+    { const f=new THREE.Group(); f.position.set(0,-.056,-.021); h.add(f); const f2=new THREE.Group(); f2.position.y=-.03; f.add(f2); add(new THREE.CapsuleGeometry(.0068,.024,3,7),SKIN,0,-.014,0,f); add(new THREE.CapsuleGeometry(.0062,.018,3,7),SKIN,0,-.011,0,f2); fs.push([f,f2]); }
     const th=new THREE.Group(); th.position.set(-s*.006,-.018,-.026); h.add(th); add(new THREE.CapsuleGeometry(.0075,.028,3,7),SKIN,0,-.016,0,th); th.rotation.x=.55; h.userData={fs,th,s}; P.arm.push(a); P.el.push(e); P.hand.push(h); curl(h,.35); }
   // how far out the arms hang so the sleeves lie on the clothes and not in them: [at the shoulder, back in at the elbow] for each side.
   // Wide shirts, an open jacket, a skirt and the bag at the right hip all push them out
@@ -161,7 +162,7 @@ let _blob=null; function blobMat(){ if(_blob) return _blob; const c=document.cre
 
 /* ---------- posing */
 // fingers: how far each pair is closed (0 straight, 1 a fist)
-function curl(h,a,b=a){ const {fs,th,s}=h.userData; [a,b].forEach((q,i)=>{ fs[i][0].rotation.z=-s*q*1.25; fs[i][1].rotation.z=-s*q*1.35; }); th.rotation.z=-s*(.3+Math.max(a,b*.6)*.7); }
+function curl(h,a,b=a,sp=0){ const {fs,th,s}=h.userData; fs[2][0].rotation.x=sp; [a,b,a].forEach((q,i)=>{ fs[i][0].rotation.z=-s*q*1.25; fs[i][1].rotation.z=-s*q*1.35; }); th.rotation.z=-s*(.3+Math.max(a,b*.6)*.7); }
 // a hand's turn: the fingers point along `down`, the thumb's side along `thumb`; written for the right hand
 const quat=(down,thumb)=>{ const y=down.clone().negate().normalize(), z=thumb.clone().negate(); z.addScaledVector(y,-z.dot(y)).normalize(); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(y.clone().cross(z),y,z)); };
 const mq=q=>new THREE.Quaternion(q.x,-q.y,-q.z,q.w), mv=v=>V(-v.x,v.y,v.z);   // the same for the left hand, mirrored
@@ -172,12 +173,27 @@ function reach(P,i,t,hint,q){ if(!i){ t=mv(t); hint=mv(hint); q=mq(q); } const a
   a.quaternion.copy(q1); e.quaternion.copy(q1).invert().multiply(q2); P.hand[i].quaternion.copy(q2).invert().multiply(q); }
 const LIP=V(0,1.506,-.1), HINT=V(.75,-.75,.25);
 const Q={mouth:quat(V(-.72,.62,-.12),V(.55,.8,.05)), hold:quat(V(-.12,-.72,-.62),V(-.1,.6,-.75)), cup:quat(V(-.25,.05,-1),V(0,1,0)), sip:quat(V(-.35,.55,-.75),V(-.1,.62,.78)), sipCup:quat(V(-.5,.18,-.8),V(-.05,.93,.3)), lap:quat(V(-.1,-.2,-1),V(-1,0,0)), behind:quat(V(-.8,-.5,0),V(-.5,.8,0)), clasp:quat(V(-.75,-.6,-.1),V(-.6,.75,0)), chin:quat(V(-.55,.8,-.1),V(.2,.25,.95)), pat:quat(V(-.08,-.42,-.9),V(-1,.1,-.1)), palm:quat(V(-.15,.5,-.85),V(0,.85,.5)), fist:quat(V(-.35,.35,-.9),V(-.2,.9,.4)), pick:quat(V(-.5,-.75,-.4),V(-.6,.1,-.8)), tray:quat(V(-.5,-.15,-.85),V(.35,.9,-.2))};
+// a hand holding a cigarette: `down` where the fingers point, `out` where its burning end points
+const qOut=(down,out)=>quat(down,out.clone().cross(down));
+const QS={mouth:qOut(V(-.7,.66,-.16),V(.12,-.1,-1)), low:qOut(V(-.06,-1,-.2),V(.9,-.1,-.4)), up:qOut(V(-.5,.8,-.3),V(.4,.3,-.85)), table:qOut(V(-.6,.12,-.8),V(.6,.42,-.55)), knee:qOut(V(-.25,-.42,-.87),V(.75,-.25,-.5)), flick:qOut(V(-.35,-.55,-.75),V(.55,-.65,-.4)), tray:qOut(V(-.72,-.2,-.62),V(-.1,-.72,-.6)), stub:quat(V(-.3,-.92,-.25),V(-.45,.05,-.9)), match:quat(V(-.62,.5,-.4),V(.3,.8,.4)), tin:quat(V(-.6,-.05,-.75),V(-.6,.1,.6)), arm:quat(V(-1,-.02,-.1),V(-.1,.75,-.65))};
+const GRIP=V(-.02,-.1,-.024);   // where the end is pinched, thumb and first finger, to be put out
 const along=(a,b,k)=>a.clone().lerp(b,k).add(V(.03,0,-.07).multiplyScalar(Math.sin(Math.PI*k)));   // out in front of the chest, not through it
 const lipAt=(q,off,lip)=>lip.clone().sub(off.clone().applyQuaternion(q));
 
 /* how each thing sits in the hand: at — where its own zero is, rx — its turn about the finger-to-palm axis, tip — the end for the lips */
-const SMOKE={cig:{at:V(0,-.088,-.0145),rx:0,tip:V(-.022,0,0),c:[.12,.72]}, cigar:{at:V(-.03,-.082,-.0145),rx:0,tip:V(0,0,0),c:[.18,.7]}, pipe:{at:V(-.075,-.055,-.03),rx:-2.23,tip:V(-.01,0,0),c:[.6,.7]}, longpipe:{at:V(-.16,-.066,-.02),rx:-2.23,tip:V(0,0,0),c:[.45,.65]}};
+const SMOKE={cig:{at:V(0,-.092,-.0145),rx:0,tip:V(-.022,0,0),c:[.14,.62],len:.07,lit:V(.07,0,0)}, cigar:{at:V(-.03,-.084,-.0145),rx:0,tip:V(0,0,0),c:[.2,.66],len:.12,lit:V(.12,0,0)}, pipe:{at:V(-.075,-.055,-.03),rx:-2.23,tip:V(-.01,0,0),c:[.6,.7],lit:V(.075,.035,0)}, longpipe:{at:V(-.16,-.066,-.02),rx:-2.23,tip:V(0,0,0),c:[.45,.65],lit:V(.395,.022,0)}};
 const ITEM={churu:{at:V(-.036,-.072,-.026),c:[.42,.65]}, cake:{at:V(-.03,-.066,-.028),c:[.42,.65]}, bar:{at:V(-.03,-.07,-.026),c:[.42,.65]}, mango:{at:V(-.042,-.056,-.02),c:[.4,.45]}, can:{at:V(-.042,-.05,-.004),c:[.62,.62],drink:1,top:.055}, cup:{at:V(-.05,-.052,.012),c:[.6,.7],drink:2,top:.075}, bag:{at:V(-.05,-.05,.02),c:[.5,.5],pick:1}, tub:{at:V(-.062,-.05,.05),c:[.3,.3],pick:1}, chop:{at:V(-.012,-.07,-.02),c:[.42,.6],from:V(.13,1.13,-.33)}};
+
+/* ---------- the course of a smoke, SMOKE_T seconds from lighting up to putting it out. Everybody's figure, the thing in its hand and
+   the smoke are worked out from the same t, so all visitors see the same: k 1 with the hand at the lips; draw, exhale 0–1; tap 0–1 the
+   ash knocked off (since: seconds after the last time); rest: which way it is held between draws; match: seconds since it was struck; stub: seconds
+   into putting it out, or -1 */
+const SMOKE_T=150, STUB=3.2, DRAWS=(()=>{ const G=[10.4,8.4,12.6,9.2,14,8.8,11.4], L=[]; let a=8.8; for(let i=0;a<SMOKE_T-STUB-5;i++){ L.push(a); a+=G[i%G.length]; } return L; })();
+const win=(x,a,b,c,d)=>ss(x,a,b)*(1-ss(x,c,d));
+function smokeAt(t){ const o={k:0,draw:0,exhale:0,tap:0,since:9,rest:0,match:-1,stub:-1}; if(t>SMOKE_T-STUB){ o.stub=t-(SMOKE_T-STUB); o.since=99; return o; }
+  if(t<8.8){ o.k=win(t,.05,.85,3.2,4.1); o.draw=win(t,1.55,1.8,2.9,3.15); o.exhale=win(t,3.7,3.9,4.7,5.5); o.match=t-.95; o.since=Math.max(0,t-1.7); return o; }
+  let i=0; while(i<DRAWS.length-1&&t>=DRAWS[i+1]) i++; const u=t-DRAWS[i], last=j=>{ while(j>=0&&j%2) j--; return j; };   // every other draw the ash comes off
+  o.k=win(u,0,.95,2.6,3.5); o.draw=win(u,1,1.3,2.3,2.55); o.exhale=win(u,3.05,3.3,4.2,5.2); o.rest=i%3; if(!(i%2)) o.tap=win(u,5.3,5.95,6.9,7.6); o.tapT=u-6.05; const j=last(i%2||u>6.3?i:i-1); o.since=j<0?t-1.7:t-DRAWS[j]-6.3; return o; }
 
 // one foot in the cycle p, S the part of it spent on the ground: f forward of the hip, up off the floor, tip of the toes
 function foot(p,a,S,lift){ let f,up,tip; if(p<S){ const u=p/S, e=Math.max(0,(u-.68)/.32); f=a*(1-2*u); up=.055*e*e; tip=-.5*e*e+.22*Math.max(0,1-u/.14); } else { const u=(p-S)/(1-S), m=u*u*(3-2*u); f=a*(2*m-1); up=.055*(1-u)*(1-u)+lift*Math.sin(Math.PI*u); tip=-.5*(1-u)*(1-u)+.22*u*u; } return {f,up,tip}; }
@@ -234,16 +250,32 @@ function tick(P,st,dt){ const S=P.s, ez=r=>1-Math.exp(-dt*r), F=P.F, fp=!!st.fp;
 
   // ---- things in the hands: what is smoked keeps the right one, the next takes the left
   const lip=fp?V(.01,1.455,-.235):LIP.clone(), busy=[false,false]; if(!fp) lip.applyAxisAngle(V(1,0,0),0); let bob=0, chew=0; P.exhale=false;
-  const lowS=fp?V(.17,1.415,-.42):table?V(.2,1.13+rise,-.3):V(.235,1.03,-.2), lowF=fp?V(.15,1.415,-.42):table?V(.17,1.13+rise,-.3):V(.17,1.12,-.24); if(go>.02&&fp){ const by=.007*Math.sin(ph*TAU*2)*go; lowS.y+=by; lowF.y+=by; }
-  if(st.smoke){ const {t:q,type}=st.smoke, C=SMOKE[type]||SMOKE.cig, u=q%9; busy[1]=true; hide=hide===1?-1:hide;
-    // lit at the lips; then a draw every nine seconds, the smoke let out as the hand comes down
-    const k=q<8?1-ss(q,2.7,3.6)*(1):u>4?ss(u,7.7,8.7):1-ss(u,1.35,2.2); const tip=C.tip.clone().applyEuler(_e.set(C.rx,0,0)).add(C.at), qq=Q.hold.clone().slerp(Q.mouth,k);
-    reach(P,1,along(lowS,lipAt(Q.mouth,tip,lip),k),HINT,qq); curl(P.hand[1],C.c[0],C.c[1]); bob+=.02*k; P.mouthK=k;
-    // the ash is tapped off now and then
-    if(q>8&&u>4.6&&u<5.1) P.hand[1].userData.fs[0][0].rotation.z-=.35*Math.sin((u-4.6)/.5*Math.PI*3);
-    // striking the match, the left hand comes up to shelter the flame
-    if(q<2.7&&!st.held?.length){ const w=ss(q,.5,1.1)*(1-ss(q,2.2,2.7)); if(w>.05){ reach(P,0,lowS.clone().lerp(V(.075,lip.y-.09,lip.z-.12),w),HINT,Q.hold.clone().slerp(Q.palm,w)); curl(P.hand[0],.3); busy[0]=true; } }
-    if(!fp){ P.head.rotation.x+=.05*(u>2.2&&u<3.4&&q>9?Math.sin((u-2.2)/1.2*Math.PI):0); } }
+  const lowF=fp?V(.15,1.415,-.42):table?V(.17,1.13+rise,-.3):V(.17,1.12,-.24), by=go>.02&&fp?.007*Math.sin(ph*TAU*2)*go:0; lowF.y+=by; P.puck=0; P.leftUp=false;
+  if(st.smoke){ const {t:q,type}=st.smoke, C=SMOKE[type]||SMOKE.cig, A=smokeAt(q), pipe=!C.len, tray=!fp&&st.tray, freeL=!st.held?.length&&!(st.umb>0)&&!st.pet&&!st.punch; busy[1]=true; hide=hide===1?-1:hide;
+    // the head goes down to the flame, back a little with the smoke, and the lips close round it
+    if(!fp){ const down=win(q,.6,1.2,2.2,2.8)*.15, ex=A.exhale; P.head.rotation.x+=-down-.035*A.k+.13*ex; P.head.rotation.y+=.2*ex*(A.rest===1?-1:1); F.rotation.x+=.022*A.draw; P.puck=Math.max(A.draw,ex*.9,A.k*.45);
+      lip.copy(LIP).sub(P.head.position).applyEuler(P.head.rotation).add(P.head.position); }
+    const mouthQ=pipe?Q.mouth:QS.mouth, tip=C.tip.clone().applyEuler(_e.set(C.rx,0,0)).add(C.at), at=lipAt(mouthQ,tip,lip), drift=V(.006*Math.sin(t*.7),.007*Math.sin(t*.9+1),.005*Math.sin(t*.6+2)).multiplyScalar(1-A.k);
+    // between draws. Standing: the arm down by the side, or the forearm up and the other hand under its elbow; at a table the wrist on its edge; otherwise the wrist on the thigh
+    let p,qr,hint=V(.45,-1,.12), fold=0; if(pipe){ p=fp?V(.17,1.415,-.42):table?V(.2,1.13+rise,-.3):V(.2,1.12,-.24); qr=Q.hold; } else if(fp){ p=V(.185,1.4,-.4); qr=QS.up; }
+    else if(table){ const up=A.rest===1; p=up?V(.24,Math.max(1.3,table.y+.2),-.25):V(.2,table.y+.05,-Math.min(table.z+.1,far)); qr=up?QS.up:QS.table; if(!up) hint=V(.95,-.25,.3); }
+    else if(sit){ p=V(.17,1.03,-.27); qr=st.seat.low?QS.table:QS.knee; hint=V(.9,-.5,.4); }
+    else if(A.rest===1||go>.3||cr>.2){ p=V(.29,.875,-.035-.05*go); qr=QS.low; hint=V(.5,-.4,1); }
+    else { p=V(.2,1.215,-.235); qr=QS.up; hint=V(.25,-1,.1); fold=freeL&&!st.emote&&!P.carry?1:0; }
+    p.y+=by; let k=A.k, c0=C.c[0], c1=C.c[1], mix=k;
+    p=along(p.add(drift),at,k); let qq=qr.clone().slerp(mouthQ,k), knock=0;
+    // the ash: over the tray if there is one in reach, or down at the side; the first finger knocks it off
+    const off=C.at.clone().add(V((P.cigL||C.len||.05)+.004,0,0)), over=(qt,d)=>{ const w=lipAt(qt,off,tray.clone().add(V(0,d,0))), sh=P.arm[1].position, r=w.clone().sub(sh); if(r.length()>L1+L2-.01) w.copy(sh).add(r.setLength(L1+L2-.01)); return w; };
+    if(A.tap>0&&!pipe){ const qt=tray?QS.tray:QS.flick; p.lerp(tray?over(qt,.03):fp?V(.24,1.37,-.4):sit?V(.27,1.05,-.27):V(.31,1.03,-.2),A.tap); qq.slerp(qt,A.tap); knock=Math.max(0,Math.sin(A.tapT*13))*(A.tapT>0&&A.tapT<.73?1:0); p.y+=.008*knock; }
+    // put out: pressed down and turned in the tray, or in a little tin from the pocket
+    if(A.stub>=0&&!pipe){ const w=win(A.stub,0,.75,2.35,3.1), press=win(A.stub,.8,1,1.9,2.1), tin=V(.04,fp?1.39:1.08,fp?-.45:-.3), T=tray||tin, qt=QS.stub; off.copy(GRIP).add(V(0,-(P.cigL||.03)-.002,0)); const goal=tray?over(qt,.04-.033*press):lipAt(qt,off,tin.clone().add(V(0,.045-.033*press,0))); goal.x+=.006*press*Math.sin(A.stub*15); p.lerp(goal,w); qq.slerp(qt,w); c0+=.24*w; c1+=.1*w; fold=0;
+      if(!tray&&freeL){ const s=win(A.stub,0,.6,2.4,3.1); if(s>.02){ reach(P,0,V(.16,.95,-.12).lerp(V(-tin.x+.05,tin.y-.02,tin.z+.09),s),V(.7,-.9,.2),QS.tin); curl(P.hand[0],.45); busy[0]=P.leftUp=true; } } }
+    reach(P,1,p,hint.lerp(V(.85,-1,.05),mix),qq); curl(P.hand[1],c0+.05*A.draw,c1,.17); if(knock) for(const f of P.hand[1].userData.fs[2]) f.rotation.z-=.5*knock; bob+=.02*k; P.mouthK=k;
+    // the match, struck and brought up in the left hand
+    if(A.match>-.55&&A.match<2.1&&freeL){ const m=A.match, w=win(m,-.55,-.05,1.55,2.1), end=C.lit.clone().applyEuler(_e.set(C.rx,0,0)).add(C.at).applyQuaternion(mouthQ).add(at).add(V(0,pipe?.008:-.012,0)), str=V(.03,lip.y-.24,lip.z-.17), goal=str.lerp(end,ss(m,.12,.62)); goal.x+=.05*(1-ss(m,-.12,.05))-.0; if(m>1.35&&m<1.8) goal.x+=.03*Math.sin(m*42); goal.y-=.06*ss(m,1.3,1.6);
+      goal.x*=-1; const wr=goal.sub(V(-.012,-.128,-.03).applyQuaternion(QS.match)); reach(P,0,V(.17,1.0,-.16).lerp(wr,w),V(.6,-1,.1),Q.hold.clone().slerp(QS.match,w)); curl(P.hand[0],.42,.6); busy[0]=P.leftUp=true; }
+    // the left arm across, its hand under the other elbow
+    else if(fold&&!fp&&!busy[0]&&idle>.6&&A.stub<0&&q>5){ reach(P,0,V(-.135,1.075,-.165),V(.7,-1,.1),QS.arm); curl(P.hand[0],.6); busy[0]=true; } }
   const held=st.held||[]; P.slot=[]; held.forEach(it=>{ const C=ITEM[it.kind]; if(!C) return; let i=C.pick?0:1; if(busy[i]) i=1-i; if(busy[i]){ P.slot.push(-1); return; } busy[i]=true; P.slot.push(i); if(hide===i) hide=-1;
     const b=it.bite??-1, s=it.sip??-1;
     const gk=st.emote&&st.emote[0]==='give'?ss(st.emote[1],0,.35)*(1-ss(st.emote[1],.9,1.4)):0, gv=fp?V(.09,1.4,-.52):V(.05,1.2,-.46);   // held out to someone
@@ -256,6 +288,8 @@ function tick(P,st,dt){ const S=P.s, ez=r=>1-Math.exp(-dt*r), F=P.F, fp=!!st.fp;
   if(st.grab&&!fp){ busy[1]=true; const c=st.grab, k=ss(c.y,1.05,1.4); reach(P,1,V(c.x+.05,c.y+.03,c.z+.05),V(.8,-.7,.2),Q.cup.clone().slerp(Q.sipCup,k)); curl(P.hand[1],.6,.7); }
   // a hand held out to something low (a cat): pet {p where, k 0–1 how far out, hold: with what is in it}
   if(st.pet){ const w=st.pet; busy[1]=true; const qq=Q.hold.clone().slerp(Q.pat,w.hold?.45*w.k:w.k); reach(P,1,lowF.clone().lerp(w.hold?lipAt(qq,ITEM.churu.at.clone().add(V(-.071,0,0)),w.p):w.p,w.k),HINT,qq); if(w.hold) curl(P.hand[1],.42,.65); else curl(P.hand[1],.16); }
+  // the left forearm held out for a parrot to stand on (vr/_parts/18i-macaws.js): perch {p where the hand is, k 0–1 how far out}
+  if(st.perch&&!busy[0]){ const w=st.perch; busy[0]=true; if(hide===0) hide=-1; reach(P,0,V(.17,1.12,-.24).lerp(V(-w.p.x,w.p.y,w.p.z),w.k),V(.75,-.75,.2),Q.hold); curl(P.hand[0],.75); }
   if(st.punch>0){ const k=Math.sin((1-st.punch)*Math.PI); reach(P,1,V(.2,1.2,-.16).lerp(fp?V(.05,1.42,-.5):V(.05,1.33,-.5),k),HINT,Q.fist); curl(P.hand[1],1); }
   // an umbrella over the shoulder, in the hand that is free (P.brolly: which one, 1 the right; vr/_parts/18r-rain.js puts it there)
   if(st.umb>0&&!fp){ const i=busy[0]&&!busy[1]?1:0; P.brolly=i; if(!busy[i]){ busy[i]=true; if(hide===i) hide=-1; reach(P,i,V(.15,1.12,-.27),V(.7,-1,.1),Q.cup); curl(P.hand[i],.85,.8); } }
@@ -264,7 +298,7 @@ function tick(P,st,dt){ const S=P.s, ez=r=>1-Math.exp(-dt*r), F=P.F, fp=!!st.fp;
   const k=S.init?ez(st.punch>0?40:17):1; S.init=1; [...P.arm,...P.el,...P.hand].forEach((o,i)=>{ P.cur[i].slerp(o.quaternion,k); o.quaternion.copy(P.cur[i]); });
   for(let i=0;i<2;i++) P.hand[i].visible=hide!==i;
   P.busy=busy; S.bob=(S.bob||0)+(bob-(S.bob||0))*ez(10);
-  if(!fp){ P.lips.scale.set(1+chew*.6,1-chew*.25,1); P.lips.position.y=-.053-chew*.003; P.head.rotation.x+=S.bob+.012*chew; if(P.tail){ P.tail.rotation.x=-.14+Math.min(.3,S.v*.09)+Math.cos(ph*TAU*2)*.06*go; P.tail.rotation.z=-s1*.14*go; }
+  if(!fp){ P.lips.scale.set((1+chew*.6)*(1-.45*(P.puck||0)),1-chew*.25+.9*(P.puck||0),1); P.lips.position.y=-.053-chew*.003; P.head.rotation.x+=S.bob+.012*chew; if(P.tail){ P.tail.rotation.x=-.14+Math.min(.3,S.v*.09)+Math.cos(ph*TAU*2)*.06*go; P.tail.rotation.z=-s1*.14*go; }
     // the trunk bends at the waist, not at the floor
     sv.set(0,.9,0).applyEuler(F.rotation); F.position.set(fx0-sv.x,fy0+.9-sv.y,-sv.z);
     if(P.skirt) drape(P); } }
@@ -297,4 +331,4 @@ function food(kind,col,inside,label){ const g=new THREE.Group(); g.userData.kind
   return g; }
 // put a thing (or null) in hand i; its turn is the hand's own, mirrored on the left
 function hold(P,i,obj,kind,smoke){ const C=smoke?SMOKE[kind]:ITEM[kind], s=i?1:-1; P.hand[i].add(obj); obj.position.set(C.at.x*s,C.at.y,C.at.z); if(smoke) obj.rotation.set(C.rx,0,0); }
-return {build,tick,food,hold,dispose,drape,HAIRS,WEAR,SMOKE,ITEM}; };
+return {build,tick,food,hold,dispose,drape,smokeAt,SMOKE_T,STUB,GRIP,HAIRS,WEAR,SMOKE,ITEM}; };

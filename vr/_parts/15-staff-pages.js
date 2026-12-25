@@ -2,12 +2,12 @@
 /* ================= 傭人作息：起床收簾、洗澡、就寢 =================
    The household's day by Taipei time (back office: day.times). At getting-up time 貞姨 walks the west side and 阿翔 the
    east, rolling up every blind as they come to it; at lights-out they go round again letting them down, then everyone
-   is in bed (the men in 22 號房, the women in 26 號房), a lamp lit on the cabinet for the first half hour. In the evening
+   is in bed (the men in 男寮, the women in 女寮), a lamp lit on the cabinet for the first half hour. In the evening
    each takes a basin from their room, changes at the lockers (towel on), washes at a station, soaks in the tub (four
    places, two facing two), sometimes sits in the sauna, dresses and goes back. The women go first, then the men.
    All of it is worked out from the clock, so everyone in the house sees the same; blinds are shared over the network. */
 // beds: 0 and 4 the single ones (貞姨, 許總管), 1–3 and 5–7 the places on the platforms, 8 and 9 the pages'
-const STAFF={bed:{yu:0,chun:1,li:2,he:3,xu:4,shui:5,huo:6,cai:7,fu:8,lai:9},round:{yu:'w',cai:'e'},R:null};   // beds 0–3: 26 號房 (west wing), 4–7: 22 號房 (east wing)
+const STAFF={bed:{yu:0,chun:1,li:2,he:3,xu:4,shui:5,huo:6,cai:7,fu:8,lai:9},round:{yu:'w',cai:'e'},R:null};   // beds 0–3: 女寮 (west wing), 4–7: 男寮 (east wing)
 // the pages keep shorter hours (back office kids.times: getting up, lights out)
 const KIDS=(()=>{ const t=String(NT('kids.times')).split(/[,，、\s]+/).map(s=>{ const m=/^(\d{1,2})[:：](\d{2})$/.exec(s.trim()); return m?+m[1]*60+ +m[2]:null; }); return {wake:t[0]??330,sleep:t[1]??1290}; })();
 const kidAsleep=m=>m<KIDS.wake||m>=KIDS.sleep;

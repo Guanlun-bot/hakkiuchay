@@ -252,12 +252,14 @@
   function hang(g,x,z,w,y0,y1,mt,folds=6){ const nu=folds*6, pos=[], uv=[], idx=[]; for(let j=0;j<=8;j++) for(let i=0;i<=nu;i++){ const v=j/8,u=i/nu; pos.push(x-w/2+w*u+Math.sin(v*2+u*9)*.004,y1+(y0-y1)*v,z+Math.sin(u*Math.PI*2*folds)*(.016+.012*v)); uv.push(u,v); }
     for(let j=0;j<8;j++) for(let i=0;i<nu;i++){ const a=j*(nu+1)+i; idx.push(a,a+nu+1,a+1,a+1,a+nu+1,a+nu+2); } const q=new THREE.BufferGeometry(); q.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); q.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); q.setIndex(idx); q.computeVertexNormals(); const o=new THREE.Mesh(q,mt); g.add(o); return sh(o); }
   // 觀音棕竹 in a glazed pot
-  function palm(x,z,H=1.7,seed=5,potM=m(0x4f5b52,.3)){ const g=grp(x,z), R=rnd(seed*97+3); L([[0,0],[.13,0],[.17,.06],[.2,.26],[.215,.3],[.195,.3],[.185,.25]],potM,0,0,0,g,28); const so=C(.183,.183,.02,m(0x3b2f24,1),0,.25,0,g,24); so.castShadow=false;
+  // w: how far the leaves may reach towards -x, +x, -z, +z (a wall there); past it they lie along the wall
+  function palm(x,z,H,seed,w,potM=m(0x4f5b52,.3)){ const g=grp(x,z), R=rnd(seed*97+3); L([[0,0],[.13,0],[.17,.06],[.2,.26],[.215,.3],[.195,.3],[.185,.25]],potM,0,0,0,g,28); const so=C(.183,.183,.02,m(0x3b2f24,1),0,.25,0,g,24); so.castShadow=false;
     const pos=[], idx=[]; const blade=(p,d,len,w)=>{ const up=new THREE.Vector3(0,1,0), sd=new THREE.Vector3().crossVectors(d,up).normalize().multiplyScalar(w), n=pos.length/3, a=p.clone().addScaledVector(d,len*.12), b=p.clone().addScaledVector(d,len*.6).add(new THREE.Vector3(0,-len*.05,0)), t=p.clone().addScaledVector(d,len).add(new THREE.Vector3(0,-len*.24,0));
         for(const v of [a.clone().addScaledVector(sd,-.55),a.clone().addScaledVector(sd,.55),b.clone().sub(sd),b.clone().add(sd),t.clone().addScaledVector(sd,-.45),t.clone().addScaledVector(sd,.45)]) pos.push(v.x,v.y,v.z); idx.push(n,n+2,n+1,n+1,n+2,n+3,n+2,n+4,n+3,n+3,n+4,n+5); };
     for(let k=0;k<8;k++){ const a=k*2.4, r=.03+R()*.09, h=H*(.45+.55*R()), lx=Math.cos(a)*(r+.09), lz=Math.sin(a)*(r+.09); tube([[Math.cos(a)*r,.25,Math.sin(a)*r],[Math.cos(a)*(r+.03),.25+(h-.25)*.5,Math.sin(a)*(r+.03)],[lx,h,lz]],.009,m(0x6a5a38,.9),g,8);
       for(let f=0;f<4;f++){ const fa=a+f*1.7+R()*.6, y=h-f*.17, el=.35+R()*.4, dir=new THREE.Vector3(Math.cos(fa)*Math.cos(el),Math.sin(el),Math.sin(fa)*Math.cos(el)), tip=new THREE.Vector3(lx*(y/h),y,lz*(y/h)), hub=tip.clone().addScaledVector(dir,.13+R()*.06); tube([tip.toArray(),hub.toArray()],.0035,m(0x5d6b3c,.9),g,2);
         for(let b=0;b<7;b++){ const t=(b-3)*.36, d=dir.clone().applyAxisAngle(new THREE.Vector3(0,1,0),t); d.y=dir.y*.55*(1-Math.abs(b-3)*.12); d.normalize(); blade(hub,d,.23+R()*.05,.0165); } } }
+    const press=(v,lo,hi)=>v<-lo?-lo+(v+lo)*.02:v>hi?hi+(v-hi)*.02:v; for(let i=0;i<pos.length;i+=3){ pos[i]=press(pos[i],w[0],w[1]); pos[i+2]=press(pos[i+2],w[2],w[3]); }
     const q=new THREE.BufferGeometry(); q.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); q.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(pos.length/3*2),2)); q.setIndex(idx); q.computeVertexNormals(); g.add(sh(new THREE.Mesh(q,m(0x4a6340,.7,{side:THREE.DoubleSide})))); OB(x-.22,x+.22,z-.22,z+.22); }
   // a standing lamp with a linen shade
   function floorLamp(x,z){ const g=grp(x,z), gm=glowM(.5); L([[0,0],[.14,0],[.145,.02],[.05,.04],[.018,.07],[.014,.7],[.022,.73],[.014,.76],[.012,1.36],[0,1.37]],teakD,0,0,0,g,24); L([[.12,1.62],[.21,1.3]],gm,0,0,0,g,30); lamp(x,1.4,z,1.6,4,gm); OB(x-.14,x+.14,z-.14,z+.14); }
@@ -275,7 +277,7 @@
 
   // ---- 頭家臥房
   bookcase(-9.66,.26+.18,0,1.08,2.05,41); bookcase(-8.56,.26+.18,0,1.08,2.05,67);
-  palm(HM.x1-.36,HM.z1-.36,1.6,3); scroll(-12.35,1.98,.29,0,43,'bamboo'); floorLamp(HM.x1-.3,1.25);
+  palm(HM.x1-.36,HM.z1-.36,1.6,3,[1,.32,1,.32]); scroll(-12.35,1.98,.29,0,43,'bamboo'); floorLamp(HM.x1-.3,1.25);
   rug(-9.1,2.6,2.0,2.7,0x6d5a45,0x4b4136);
   // 經櫃 against the inner wall: a low cabinet with closed doors for the sutras, two cloth-bound cases, a small censer and a vase on it
   { const W=2.1, D=.42, h=.96, x=HM.x1-.02-D/2, z=2.6, g=grp(x,z,-Math.PI/2); B(W,h-.1,D,teak,0,h/2+.02,0,g); B(W+.06,.035,D+.04,teakD,0,h,.005,g); B(W-.04,.07,D-.05,teakD,0,.035,0,g); for(let k=0;k<4;k++) front(g,W/4-.02,.76,-W/2+W/8+k*W/4,.49,D/2+.004,teak,teakD,k%2?'r':'l'); OB(x-D/2,x+D/2,z-W/2,z+W/2);
@@ -312,7 +314,7 @@
       L([[0,0],[.06,0],[.085,.05],[.08,.12],[.05,.15],[.055,.165]],m(0x9fb2a4,.3,{side:THREE.DoubleSide}),-.3,.473,0,g); B(.3,.07,.2,m(0xc9beab,.95),.36,.17,0,g); L([[0,0],[.05,0],[.12,.045],[.125,.055],[.115,.055],[.045,.012],[0,.01]],m(0x3c4442,.5,{side:THREE.DoubleSide}),-.35,h+.013,0,g);
       const ink2=textCanvas(1024,576,(c,w,hh)=>{ c.fillStyle='#e9e2d3'; c.fillRect(0,0,w,hh); const r=rnd(12); for(let k=0;k<4;k++){ const y0=230+k*72, gr=c.createLinearGradient(0,y0-90,0,y0+130); gr.addColorStop(0,`rgba(58,64,64,${.16+k*.12})`); gr.addColorStop(1,'rgba(58,64,64,0)'); c.fillStyle=gr; c.beginPath(); c.moveTo(0,hh); const p=r()*6; for(let q=0;q<=w;q+=8) c.lineTo(q,y0-Math.sin(q*.0042+p)*62-Math.sin(q*.011+p*2)*20-Math.sin(q*.041+p)*4); c.lineTo(w,hh); c.fill(); } });
       const f=grp(x,HM.z1-.02,Math.PI); B(1.24,.72,.025,teakD,0,1.72,0,f); B(1.2,.68,.01,m(0xefe9dc,.95),0,1.72,.011,f); const pic=new THREE.Mesh(new THREE.PlaneGeometry(1.02,.54),new THREE.MeshStandardMaterial({map:ink2,roughness:.95})); pic.position.set(0,1.72,.018); f.add(pic); }
-    palm(HM.x0+.4,HM.z1-.4,1.8,47); floorLamp(HM.x0+.3,3.45); }
+    palm(HM.x0+.4,HM.z1-.4,1.8,47,[.36,1,.27,.36]); floorLamp(HM.x0+.3,3.45); }
   /* ---------------- 北間：客房 ---------------- */
   // 總舖: a cypress sleeping platform from wall to wall, tatami on it, three beds' worth of bedding, a long shelf behind
   { const D=2.05, H=.42, xc=(N.x0+N.x1)/2, W=N.x1-N.x0-.02, zf=Z0+D; B(W,.05,D,cyp,xc,H-.025,Z0+D/2); B(W,.07,.05,cyp,xc,H-.015,zf-.02); B(W,H-.05,.02,cyp,xc,(H-.05)/2,zf-.05);
@@ -345,7 +347,7 @@
   // two cane chairs on a rug in the middle; a luggage chest and a rail for hats by the window
   rug(14.75,1.05,2.4,1.7,0x5f6256,0x43463b); cane(14.0,1.15,-Math.PI/2-.25,tea); teaTable(14.75,1.0); cane(15.5,1.15,Math.PI/2+.25,tea);
   { const x=N.x1-.27, z=2.72, g=grp(x,z,-Math.PI/2); B(1.0,.36,.42,teak,0,.24,0,g); for(const sx of [-1,1]) for(const sz of [-1,1]) B(.05,.07,.05,teakD,sx*.44,.035,sz*.16,g); B(1.04,.025,.46,teakD,0,.43,0,g); front(g,.94,.28,0,.24,.212,teak,teakD); B(.56,.17,.36,m(0x6b4630,.7),.1,.53,0,g); for(const dx of [-.08,.28]) B(.03,.176,.364,m(0x4a2f1f,.7),dx,.53,0,g); OB(x-.23,x+.23,z-.52,z+.52); }
-  palm(N.x1-.36,Z1-.36,1.55,21); pendant(14.6,.4);
+  palm(N.x1-.36,Z1-.36,1.55,21,[1,.32,1,.32]); pendant(14.6,.4);
 
   // ---- 起居廳
   // the round table in the middle of the front half, marble top, with four drum stools
@@ -355,7 +357,7 @@
     L([[0,0],[.05,0],[.085,.05],[.09,.11],[.06,.17],[.045,.19],[.055,.205]],m(0x8fa39a,.25,{side:THREE.DoubleSide}),0,.758,0,g); { const R=rnd(33), lf=m(0x465c3b,.6), fl=[m(0xefe6d8,.8),m(0xc79a93,.8)]; for(let k=0;k<7;k++){ const a=k*.9, l=.2+R()*.14, ex=Math.cos(a)*l*.7, ez=Math.sin(a)*l*.7; tube([[0,.94,0],[ex*.4,.96+l*.6,ez*.4],[ex,.96+l,ez]],.004,m(0x5a4a36,.9),g,6); for(let j=0;j<6;j++){ const u=.4+j*.12, o=new THREE.Mesh(new THREE.SphereGeometry(.03,8,5),lf); o.scale.set(1,.2,.55); o.rotation.set(j,a+j*1.3,.5); o.position.set(ex*u,.95+l*u,ez*u); g.add(sh(o)); } const f=new THREE.Mesh(new THREE.SphereGeometry(.034,10,7),fl[k%2]); f.scale.y=.65; f.position.set(ex,.965+l,ez); g.add(sh(f)); } }
     for(const a of [.6,3.6]) L([[0,0],[.025,0],[.042,.035],[.045,.06],[.043,.062],[.02,.075],[.008,.085],[0,.087]],porc,Math.cos(a)*.3,.758,Math.sin(a)*.3,g); OB(x-.44,x+.44,z-.44,z+.44);
     for(let k=0;k<4;k++){ const a=k*Math.PI/2+Math.PI/4, X=x+Math.cos(a)*.78, ZZ=z+Math.sin(a)*.78, q=grp(X,ZZ); C(.17,.17,.035,teak,0,.435,0,q,28); C(.155,.155,.03,teakD,0,.405,0,q,28); for(let e=0;e<4;e++){ const b=e*Math.PI/2; tube([[Math.cos(b)*.13,.4,Math.sin(b)*.13],[Math.cos(b)*.185,.22,Math.sin(b)*.185],[Math.cos(b)*.13,.03,Math.sin(b)*.13]],.013,teak,q,10); } const ri=new THREE.Mesh(new THREE.TorusGeometry(.13,.013,8,28),teakD); ri.rotation.x=Math.PI/2; ri.position.y=.025; q.add(sh(ri)); OB(X-.17,X+.17,ZZ-.17,ZZ+.17); } }
-  palm(17.38,-3.62,1.95,7,m(0x5a4334,.4)); palm(21.82,-3.62,1.8,11,m(0x5a4334,.4));
+  palm(17.38,-3.62,1.95,7,[.32,1,.32,1],m(0x5a4334,.4)); palm(21.82,-3.62,1.8,11,[1,.32,.32,1],m(0x5a4334,.4));
   scroll(18.3,1.96,Z0+.02,0,23,'bamboo'); scroll(20.9,1.96,Z0+.02,0,31,'orchid');
   // the wall clock over the radio, and coats on a rail over the bench
   { const g=grp(17.05,3.0,Math.PI/2,1.72); B(.3,.62,.12,teakD,0,0,.06,g); B(.34,.04,.15,teak,0,.32,.07,g); B(.34,.04,.15,teak,0,-.32,.07,g); const f=C(.115,.115,.012,m(0xeee7d4,.6),0,.14,.125,g,30); f.rotation.x=Math.PI/2; const ri=new THREE.Mesh(new THREE.TorusGeometry(.117,.008,8,34),brass); ri.position.set(0,.14,.13); g.add(ri); const h1=B(.009,.06,.004,ink,.02,.158,.134,g); h1.rotation.z=-.8; const h2=B(.007,.092,.004,ink,-.018,.18,.136,g); h2.rotation.z=.4; B(.2,.26,.006,m(0x55503f,.2),0,-.14,.121,g); C(.004,.004,.16,brass,0,-.1,.128,g,6); const p=C(.035,.035,.008,brass,0,-.2,.129,g,20); p.rotation.x=Math.PI/2; }
@@ -368,7 +370,7 @@
     const Y=H+.016; B(.42,.016,.28,teakD,-.2,Y+.008,0,g); L([[0,0],[.06,0],[.064,.02],[.064,.24],[.05,.28],[.03,.3],[.032,.33],[.026,.345],[0,.35]],m(0x7c8a78,.35),-.3,Y+.016,-.03,g,26); { const h=new THREE.Mesh(new THREE.TorusGeometry(.05,.007,8,16,Math.PI),brass); h.position.set(-.235,Y+.19,-.03); h.rotation.z=-Math.PI/2; g.add(h); } for(const [a,b] of [[-.15,.05],[-.07,-.02]]) L([[0,0],[.024,0],[.03,.07],[.028,.07]],porc,a,Y+.016,b,g);
     B(.2,.05,.14,indigo,.12,Y+.025,.02,g); B(.19,.04,.135,tea,.125,Y+.07,.02,g); L([[0,0],[.05,0],[.07,.05],[.06,.12],[.035,.16],[.045,.18]],m(0xc4b89c,.4,{side:THREE.DoubleSide}),.38,Y,0,g); { const lf=m(0x4d6340,.8); for(let k=0;k<6;k++){ const a=k*1.05; tube([[.38,Y+.16,0],[.38+Math.cos(a)*.04,Y+.28,Math.sin(a)*.04],[.38+Math.cos(a)*.11,Y+.36,Math.sin(a)*.1]],.003,m(0x5b6b3c,.9),g,6); const o=new THREE.Mesh(new THREE.SphereGeometry(.04,8,5),lf); o.scale.set(1,.2,.6); o.rotation.y=-a; o.position.set(.38+Math.cos(a)*.11,Y+.365,Math.sin(a)*.1); g.add(sh(o)); } }
     scroll(G.x1-.05,2.0,1.6,-Math.PI/2,47,'bamboo'); scroll(G.x1-.05,2.0,2.12,-Math.PI/2,53,'orchid'); }
-  palm(G.x0+.36,Z1-.36,1.55,13); floorLamp(G.x1-.3,Z1-.6);
+  palm(G.x0+.36,Z1-.36,1.55,13,[.32,1,1,.32]); floorLamp(G.x1-.3,Z1-.6);
   // leaves of the garden beds that reach through the court wall into these rooms: take those triangles out of the merged beds
   scene.traverse(o=>{ if(!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh||o.position.lengthSq()||!o.geometry.attributes.position||o.geometry.attributes.position.count<200) return; const ge=o.geometry; if(!ge.boundingBox) ge.computeBoundingBox(); const b=ge.boundingBox;
     if(!(b.min.z>1&&b.min.z<4.12&&b.max.z>4.6&&b.min.x>11&&b.max.x<27.5)) return; const p=ge.attributes.position, I=ge.index, n=I?I.count:p.count, out=[]; for(let i=0;i<n;i+=3){ const a=I?I.getX(i):i, c=I?I.getX(i+1):i+1, d=I?I.getX(i+2):i+2; if((p.getZ(a)+p.getZ(c)+p.getZ(d))/3>4.14) out.push(a,c,d); } if(out.length<n){ ge.setIndex(out); } });

@@ -7,6 +7,7 @@
    點每一樣東西看說明（texts 的 vg*）。會動或會變的東西（魚、花、夜燈）要放進 ZL_DYN，不然會被 optimizeScene 合併凍住。
    亂數（rnd）有固定的種子：在中間增減東西會讓後面的植物換位置，要加新東西請放在最後面。 */
 (function(){
+  const BEFORE=new Set(scene.children);
   const M=(c,r=.85,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:r},o));
   const add=(mesh,x,y,z,tag,p=scene)=>{ mesh.position.set(x,y,z); mesh.castShadow=true; mesh.receiveShadow=true; if(tag){ mesh.userData=tag; pickables.push(mesh); } p.add(mesh); return mesh; };
   const cyl=(r1,r2,h,m,x,y,z,tag,p=scene,seg=14)=>add(new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,seg),m),x,y,z,tag,p);
@@ -930,5 +931,11 @@
     ['vglongchuan','龍船花','龍船花修成的圓球，來哥每個月剪一次。'],
     ['vgjar','水缸','接雨水的大陶缸，來哥澆花就從這裡舀。'],
     ['vglantern','陶燈','池邊一盞陶燈，天黑了自己亮。']]) if(!VRT[key]||!String(VRT[key].body||'').trim()) VRT[key]={key,title,body};
+  /* ---------- 貼牆：長到牆外的枝葉沿著牆面收住，不穿進南廳、過廳和兩邊的房間（屋簷以下才收，高過屋頂的樹冠不動） ---------- */
+  { const X0=14.14, X1=25.06, Z0=4.32, Z1=15.28, v=V3(), inv=new THREE.Matrix4(), on=(a,lo,hi)=>a<lo&&a>lo-1.6?lo+(a-lo)*.02:a>hi&&a<hi+1.6?hi+(a-hi)*.02:a;
+    for(const c of scene.children) if(!BEFORE.has(c)) c.traverse(o=>{ if(!o.isMesh||o.isInstancedMesh||!o.geometry.attributes.position) return; o.updateWorldMatrix(true,false);
+      let g=null, a=o.geometry.attributes.position; const lo=o.material.alphaTest>0?-1:.1; for(let i=0;i<a.count;i++){ v.fromBufferAttribute(a,i).applyMatrix4(o.matrixWorld); if(v.y<lo||v.y>3) continue; const x=on(v.x,X0,X1), z=on(v.z,Z0,Z1); if(x===v.x&&z===v.z) continue;
+        if(!g){ g=o.geometry=o.geometry.clone(); a=g.attributes.position; inv.copy(o.matrixWorld).invert(); } v.set(x,v.y,z).applyMatrix4(inv); a.setXYZ(i,v.x,v.y,v.z); }
+      if(g) g.computeBoundingSphere(); }); }
 })();
 // {% endraw %}

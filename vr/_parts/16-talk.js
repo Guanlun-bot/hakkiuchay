@@ -133,7 +133,7 @@ function mealTick(dt){ if(!window.__entered) return; const now=performance.now()
   // call to the table, once a meal, if the guest is about
   if(S.phase==='eat'&&MEALRUN.called!==S.id){ MEALRUN.called=S.id; if(Math.hypot(ME.x-DINE.x,ME.z-DINE.z)<14) npcSay('huo',npcLine('huo.call')); }
   // everyone not carrying something goes to eat now; people carrying finish first and then come
-  if(S.phase==='eat') for(const id in DINE_SEAT){ const n=NPC[id]; if(n.meal===S.id||n.carry||!n.g.visible||n.lead||now<n.talk) continue; mealSend(n,S); }
+  if(S.phase==='eat') for(const id in DINE_SEAT){ const n=NPC[id]; if(n.meal===S.id||n.kid&&kidAsleep(taipeiNow().min)||n.carry||!n.g.visible||n.lead||now<n.talk) continue; mealSend(n,S); }
   // a guest who sits down during the meal gets a bowl and a word from the cook
   if(ME.seat>=0&&SEATS[ME.seat].kind==='dine'&&(S.phase==='eat'||S.phase==='serve')&&MEALRUN.bowl!==S.id){ MEALRUN.bowl=S.id; npcSay('huo',npcLine('huo.bowl')); }
   // table talk now and then

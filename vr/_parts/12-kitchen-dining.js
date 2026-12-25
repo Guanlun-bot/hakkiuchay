@@ -20,9 +20,18 @@ DINE.pick=m=>{ const f=m.raycast; m.raycast=function(r,h){ if(DINE.out) f.call(t
 const KIT={x0:41.92,x1:46.56,z0:-4.0,z1:4.0, run:{x0:45.94,z0:-3.58,z1:2.66}, tall:{z0:2.7,z1:3.98}};
 const MEAL_DYN=[], KGAS=[], KTAP={taps:[]}, KWOK={g:new THREE.Group(),r:.21,h:.1}, KFIRE={on:false,fl:[]}, KNOOD={on:false,bub:[]}, KBASIN={on:false}, WC={doors:[],seats:[],slides:[],spouts:[],incense:[],vases:[],mirrors:[]}, BATH={seats:[],sseats:[],wseats:[],steam:[],glows:[],lights:[],tubC:null,door:null,sdoor:null,shower:null,water:null,pour:null,mist:null,tray:null,wash:false}; var KITCHEN_STRIP=null; const NOODLE_STEAM={at:null,s:[]};
 // a mirror on a wall whose room lies toward −z (back: toward +z); it reflects while room(ME) is true (16-talk.js draws it)
-WC.addMirror=({x,y,z,w,h,room,back=false,geo=null})=>{ const rt=new THREE.WebGLRenderTarget(384,384), mat=new THREE.ShaderMaterial({uniforms:{map:{value:rt.texture},tm:{value:new THREE.Matrix4()}},
+// A mirror is the scene drawn again into a picture. Three.js would make every material a second shader for that (other tones, one more
+// cutting plane), and the first look into the bathroom's mirror stood still for seconds; so the picture is drawn with the very
+// shaders of the screen (isXRRenderTarget: toned as on the screen), what lies behind the glass is cut off by the camera itself
+// (a slanted near plane), and the glass turns the picture back into plain light (`light`, the ACES curve undone) before it adds its own sheen.
+const MIRROR={
+  target(w,h){ const rt=new THREE.WebGLRenderTarget(w,h,{colorSpace:renderer.outputColorSpace}); rt.isXRRenderTarget=true; return rt; },
+  light:`uniform float ex; vec3 light(vec3 c){ c=mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(.04045,c)); c=clamp(mat3(.64304,.0592687,.00596195,.311187,.931437,.063929,.0457755,.00929507,.930118)*c,0.,.96); vec3 a=.983729*c-1., b=.432951*c-.0245786, d=.238081*c+.000090537; c=(-b-sqrt(max(b*b-4.*a*d,0.)))/(2.*a); return clamp(mat3(1.76474,-.147028,-.0363365,-.67577,1.16026,-.162436,-.0889699,-.0132319,1.19877)*c*.6/ex,0.,1.); }`,
+  slant(c,plane){ const p=plane.clone().applyMatrix4(c.matrixWorldInverse), e=c.projectionMatrix.elements, q=new THREE.Vector4((Math.sign(p.normal.x)+e[8])/e[0],(Math.sign(p.normal.y)+e[9])/e[5],-1,(1+e[10])/e[14]), k=new THREE.Vector4(p.normal.x,p.normal.y,p.normal.z,p.constant); k.multiplyScalar(2/k.dot(q)); e[2]=k.x; e[6]=k.y; e[10]=k.z+1; e[14]=k.w; },
+  shoot(Mi,c){ const prev=renderer.getRenderTarget(); Mi.mat.uniforms.ex.value=renderer.toneMappingExposure; this.slant(c,Mi.clip[0]); Mi.mesh.visible=false; try{ renderer.setRenderTarget(Mi.rt); renderer.render(scene,c); }finally{ renderer.setRenderTarget(prev); Mi.mesh.visible=true; } } };
+WC.addMirror=({x,y,z,w,h,room,back=false,geo=null})=>{ const rt=MIRROR.target(384,384), mat=new THREE.ShaderMaterial({uniforms:{map:{value:rt.texture},tm:{value:new THREE.Matrix4()},ex:{value:1}},
     vertexShader:'uniform mat4 tm; varying vec4 vU; void main(){ vU=tm*modelMatrix*vec4(position,1.); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-    fragmentShader:'uniform sampler2D map; varying vec4 vU; void main(){ vec4 c=texture2DProj(map,vU); gl_FragColor=vec4(c.rgb*1.18+vec3(.035,.033,.03),1.); \n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'});
+    fragmentShader:MIRROR.light+'uniform sampler2D map; varying vec4 vU; void main(){ vec4 c=texture2DProj(map,vU); gl_FragColor=vec4(light(c.rgb)*1.18+vec3(.035,.033,.03),1.); \n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'});
   const mesh=new THREE.Mesh(geo||new THREE.PlaneGeometry(w,h),mat); mesh.position.set(x,y,z); mesh.rotation.y=back?0:Math.PI; scene.add(mesh); ZL_DYN.push(mesh);
   WC.mirrors.push({mesh,rt,cam:new THREE.PerspectiveCamera(),mat,z,room,clip:[back?new THREE.Plane(new THREE.Vector3(0,0,1),-z-.004):new THREE.Plane(new THREE.Vector3(0,0,-1),z-.004)]}); };
 Object.assign(NP,{noodle:{x:45.62,z:1.78},hob:{x:45.62,z:-2.62},sink:{x:45.62,z:-.05},pass:{x:45.62,z:-1.6},dineDoor:{x:41.25,z:-.3},tableDrop:{x:40.78,z:-1.1},tableDrop2:{x:40.5,z:.3}});
@@ -646,10 +655,10 @@ for(const sp of (NPCP.steam||[])) sp.material.map=SOFT_TEX;
       const ringT=textCanvas(256,192,(g,w,h)=>{ const im=g.createImageData(w,h), d=im.data, bx=.12*w, by=.12*h; for(let j=0;j<h;j++) for(let i=0;i<w;i++){ const dx=Math.max(bx-i,i-(w-bx),0), dy=Math.max(by-j,j-(h-by),0), r=Math.hypot(dx/bx,dy/by), k=(j*w+i)*4;
           const a=dx===0&&dy===0?0:Math.max(0,1-r)*Math.max(0,1-r); d[k]=d[k+1]=d[k+2]=255; d[k+3]=a*255; } g.putImageData(im,0,0); });
       const halo=new THREE.Mesh(new THREE.PlaneGeometry(mw/(1-.24),mh/(1-.24)),new THREE.MeshBasicMaterial({map:ringT,color:0xffc488,transparent:true,opacity:.95,depthWrite:false,blending:THREE.AdditiveBlending})); halo.position.set(X0i+.004,my,(vz0+vz1)/2); halo.rotation.y=Math.PI/2; VG.add(halo); BATH.glows.push(halo.material);
-      const rt=new THREE.WebGLRenderTarget(512,320), mcam=new THREE.PerspectiveCamera();
-      const mm=new THREE.ShaderMaterial({uniforms:{map:{value:rt.texture},tm:{value:new THREE.Matrix4()}},
+      const rt=MIRROR.target(512,320), mcam=new THREE.PerspectiveCamera();
+      const mm=new THREE.ShaderMaterial({uniforms:{map:{value:rt.texture},tm:{value:new THREE.Matrix4()},ex:{value:1}},
         vertexShader:'uniform mat4 tm; varying vec4 vU; void main(){ vU=tm*modelMatrix*vec4(position,1.); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-        fragmentShader:'uniform sampler2D map; varying vec4 vU; void main(){ vec4 c=texture2DProj(map,vU); gl_FragColor=vec4(c.rgb*1.12+vec3(.03,.03,.028),1.); \n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'});
+        fragmentShader:MIRROR.light+'uniform sampler2D map; varying vec4 vU; void main(){ vec4 c=texture2DProj(map,vU); gl_FragColor=vec4(light(c.rgb)*1.12+vec3(.03,.03,.028),1.); \n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'});
       const mirror=new THREE.Mesh(new THREE.PlaneGeometry(mw,mh),mm); mirror.position.set(mx,my,(vz0+vz1)/2); mirror.rotation.y=Math.PI/2; VG.add(mirror); MEAL_DYN.push(mirror);
       BATH.mirror={mesh:mirror,rt,cam:mcam,mat:mm,ax:'z',at:Z0i+.012,cx:VX,clip:[new THREE.Plane(new THREE.Vector3(0,0,1),-(Z0i+.016))]}; }
     // a plain hinoki bench by the glass

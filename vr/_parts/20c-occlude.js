@@ -12,7 +12,7 @@
    - A mesh with frustumCulled=false is always drawn; one whose shader moves it needs an honest boundingSphere.
    OCC.on=false in the console turns it off (window.__OCC). A thing made after the door has opened is simply always drawn. */
 const OCC=(()=>{
-  const gl=renderer.getContext(), O={on:true,items:[],asked:0,hidden:0,start}; window.__OCC=O;
+  const gl=renderer.getContext(), O={on:true,sort:true,items:[],asked:0,hidden:0,start}; window.__OCC=O;
   const V=THREE.Vector3, eye=new V(), was=new V(), dir=new V(), dir0=new V(), VP=new THREE.Matrix4(), fr=new THREE.Frustum(), bs=new THREE.Sphere(), bb=new THREE.Box3(), pt=new V();
   let live=false, main=null, turning=true, still=false, frame=0, next=0, prog=null, vao=null, loc=null;
 
@@ -53,6 +53,11 @@ const OCC=(()=>{
     // stands between the solid things and the see-through ones (glass must not count as a wall)
     const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(9),3));
     const s=new THREE.Mesh(g,new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,colorWrite:false})); s.name='occ'; s.frustumCulled=false; s.renderOrder=-1e9; s.raycast=()=>{}; s.onBeforeRender=()=>{ if(live) ask(); }; scene.add(s);
+    // near things first, in rings round you, so that what they cover is never coloured in; within a ring by material, as three.js does
+    const ring=o=>o.__occ?o.__occ.ring|0:2;
+    renderer.setOpaqueSort((a,b)=>a.groupOrder-b.groupOrder||a.renderOrder-b.renderOrder||(live&&O.sort?ring(a.object)-ring(b.object):0)||a.material.id-b.material.id||a.z-b.z||a.id-b.id);
+    // a figure or a set that is put away needs no matrices until it is brought out (three.js works them out again in the frame it shows)
+    scene.updateMatrixWorld=function(force){ if(this.matrixWorldNeedsUpdate||force){ THREE.Object3D.prototype.updateMatrixWorld.call(this,force); return; } const C=this.children; for(let i=0,n=C.length;i<n;i++) if(C[i].visible&&C[i].matrixWorldAutoUpdate) C[i].updateMatrixWorld(false); };
     const before=scene.onBeforeRender, after=scene.onAfterRender;
     scene.onBeforeRender=function(r,sc,cam,rt){ before.call(this,r,sc,cam,rt); main=null; live=O.on&&cam===camera&&!rt&&VIEW.mode==='walk'; if(live) judge(); };
     scene.onAfterRender=function(...a){ live=false; after.apply(this,a); }; }
@@ -67,6 +72,7 @@ const OCC=(()=>{
         else if(++it.wait>90){ gl.deleteQuery(it.q); it.q=null; it.wait=0; it.hid=false; it.miss=0; } }
       if(jump){ it.hid=false; it.miss=0; it.due=frame; if(it.wait) it.void=true; }   // carried somewhere else: begin again
       if(it.hid){ if(!fr.intersectsBox(it.box)){ it.hid=false; it.miss=0; } }
+      { const d=it.box.isEmpty()?9:it.box.distanceToPoint(eye); it.ring=d<1.5?0:d<4?1:d<8?2:d<14?3:d<24?4:d<40?5:6; }
       it.skip=it.hid&&!(turning&&it.part); if(it.skip) O.hidden++; } }
 
   function inside(B){ for(let i=0;i<8;i++){ pt.set(i&1?B.max.x:B.min.x,i&2?B.max.y:B.min.y,i&4?B.max.z:B.min.z); if(!fr.containsPoint(pt)) return false; } return true; }

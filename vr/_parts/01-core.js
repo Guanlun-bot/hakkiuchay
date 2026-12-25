@@ -41,13 +41,21 @@ $('#today').textContent = `${cnNum(now.getMonth()+1)}æœˆ${cnNum(now.getDate())}æ
 
 /* ---------------- renderer / scene ---------------- */
 const canvas = $('#c');
-const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true}); renderer.setClearAlpha(1); renderer.localClippingEnabled=true;   // alpha: a YouTube screen (13y) is a see-through hole onto the player behind the canvas   // seated figures are cut at the hip
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true, powerPreference:'high-performance'});   // a laptop with two graphics cards: ask for the fast one
+  renderer.setClearAlpha(1); renderer.localClippingEnabled=true;   // alpha: a YouTube screen (13y) is a see-through hole onto the player behind the canvas   // seated figures are cut at the hip
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 // lamps: three.js writes the light sum out once for every lamp, 19 times over in every shader, which is slow to compile and to run.
 // None of the point or spot lights casts a shadow or a picture, so a plain loop does the same, and skips the lamps that do not reach.
 { const cut=(s,n)=>{ const i=s.indexOf('for ( int i = 0; i < '+n+';'), a=s.lastIndexOf('#pragma unroll_loop_start',i), e='#pragma unroll_loop_end', b=s.indexOf(e,i)+e.length, info=n==='NUM_POINT_LIGHTS'?'getPointLightInfo( pointLights[ i ]':'getSpotLightInfo( spotLights[ i ]';
     return s.slice(0,a)+'for ( int i = 0; i < '+n+'; i ++ ) { '+info+', geometryPosition, directLight ); if ( directLight.visible ) { RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight ); } }'+s.slice(b); };
-  THREE.ShaderChunk.lights_fragment_begin=cut(cut(THREE.ShaderChunk.lights_fragment_begin,'NUM_POINT_LIGHTS'),'NUM_SPOT_LIGHTS'); }
+  THREE.ShaderChunk.lights_fragment_begin=cut(cut(THREE.ShaderChunk.lights_fragment_begin,'NUM_POINT_LIGHTS'),'NUM_SPOT_LIGHTS');
+  // the sun the same way: a face turned from it (or any face at night) takes nothing from it, so its shadow (17 looks at the shadow map) and its shine need not be worked out
+  { const c=THREE.ShaderChunk, a='getDirectionalLightInfo( directionalLight, directLight );', t=c.lights_fragment_begin, i=t.indexOf(a), j=t.indexOf('RE_Direct( directLight',i); if(i>0&&j>0) c.lights_fragment_begin=t.slice(0,i+a.length)+`
+		#ifndef USE_CLEARCOAT
+		if( dot( geometryNormal, directLight.direction ) > 0.0 && directLight.color != vec3( 0.0 ) ){
+		#else
+		{
+		#endif`+t.slice(i+a.length,j)+t.slice(j).replace(/RE_Direct\([^;]*;/,m=>m+' }'); } }
 renderer.setSize(innerWidth, innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;

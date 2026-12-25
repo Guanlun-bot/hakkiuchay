@@ -6,7 +6,7 @@
 import fs from 'node:fs'; import path from 'node:path'; import {fileURLToPath} from 'node:url'; import {createRequire} from 'node:module';
 const here=path.dirname(fileURLToPath(import.meta.url)), root=path.resolve(here,'../../..');
 const src=fs.readFileSync(path.join(root,'vr/douan-map.html'),'utf8');
-const hook=`window.__DOUAN=(()=>{const g=f=>{try{return f()}catch(e){return null}};return{BL,ROADS,RNAME:g(()=>RNAME),STR,FARM,PLZ,BAM,PONDS,GRAVES,TREE:g(()=>TREE),BRG,BR20,BR20b,RAIL,ST20,FAC,CENTRES,TOWNLAB:g(()=>TOWNLAB),LAB:g(()=>LAB),NAMED,TRAIL,ROPE:g(()=>ROPE),THR,MS,LEVEE:g(()=>LEVEE),M,mEl,INFO,BADDR,X0,WK,HK,FP}})();`;
+const hook=`window.__DOUAN=(()=>{const g=f=>{try{return f()}catch(e){return null}};return{BL,ROADS,RNAME:g(()=>RNAME),STR,FARM,PLZ,BAM,PONDS,GRAVES,TREE:g(()=>TREE),BRG,BR20,BR20b,RAIL,ST20,FAC,CENTRES,TOWNLAB:g(()=>TOWNLAB),LAB:g(()=>LAB),NAMED,TRAIL,ROPE:g(()=>ROPE),THR,MS,LEVEE:g(()=>LEVEE),M,mEl,INFO,BADDR,X0,WK,HK,FP,XUZHAI}})();`;
 const lines=src.split('\n'), k=lines.findIndex(l=>l.startsWith('buildHH();')); if(k<0) throw new Error('找不到 buildHH();');
 lines[k]+=hook; const tmp=path.join(root,'_site-vr'); fs.mkdirSync(tmp,{recursive:true}); const tf=path.join(tmp,'douan-export.html'); fs.writeFileSync(tf,lines.join('\n'));
 const req=createRequire(import.meta.url), PW=process.env.PLAYWRIGHT||(fs.existsSync('/opt/npm-tools/node_modules/playwright/index.mjs')?'/opt/npm-tools/node_modules/playwright/index.mjs':req.resolve('playwright'));
@@ -18,7 +18,7 @@ const out=await pg.evaluate(()=>{const D=window.__DOUAN,M=D.M,r=v=>Math.round(v*
   const nm=new Map();D.NAMED.forEach(o=>nm.set(o.L,o.n));
   const LU=Object.keys(D.INFO),luI=new Map(LU.map((c,i)=>[c,i+1]));
   const bl=D.BL.map(b=>{const o=b[6]||{},fp=D.FP[b[2]]||[0.012,0.012],a=D.BADDR.get(b);return[r(b[0]),r(b[1]),b[2],Math.round(b[3]*1000)/1000,r(o.w||fp[0]),r(o.h||fp[1]),b[4]||'',a?a.road+a.no+'號':'',o.school||'']});
-  const data={meta:{unit:'km',x:'east',y:'south',x0:D.X0,y0:0,wk:D.WK,hk:D.HK,cell:0.02,house:[4.64,7.03],houseFace:'south',lu:LU.map(c=>[c,D.INFO[c][0],D.INFO[c][2]]),
+  const data={meta:{unit:'km',x:'east',y:'south',x0:D.X0,y0:0,wk:D.WK,hk:D.HK,cell:0.02,house:D.XUZHAI,houseFace:'north',lu:LU.map(c=>[c,D.INFO[c][0],D.INFO[c][2]]),
      bl:['x','y','type','angle(rad, facing=[cos,sin])','w(across)','h(depth)','tag','address','school']},
    roads:D.ROADS.map(([c,L],i)=>({cls:c,name:(D.RNAME&&D.RNAME[i])||nm.get(L)||'',P:P(L)})),
    streets:D.STR.map(([L,w,k])=>({kind:k,w:r(w),name:nm.get(L)||'',P:P(L)})),

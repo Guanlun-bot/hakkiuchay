@@ -909,7 +909,7 @@ ZL_ANIM.push(()=>{ const want=vivLevel(); if(VIV.lights.length&&want!==VIV.level
   WX.refresh=fetchWeather;
   fetchWeather(); setInterval(fetchWeather,600000); addEventListener('hashchange',fetchWeather);
   // streaks
-  const N=2400, RECTS=[[-5.05,5.05,courtAxis-5.05,courtAxis+5.05],[14.2,24.8,4.7,14.9],[33.9,46.7,4.7,14.9],[47.0,53.1,-4.1,23.7]], TOP=11, LEN=.42, ri=new Uint8Array(N), pickRect=r=>{ const q=r(); return q<.4?0:q<.78?1:2; };
+  const N=2400, RECTS=[[-4.2,4.2,5.6,14.0],[15.4,23.8,5.6,14.0],[35.0,48.2,5.6,14.0],[48.2,53.1,-4.1,23.7]]   /* the open sky between the eaves */, TOP=11, LEN=.42, ri=new Uint8Array(N), pickRect=r=>{ const q=r(); return q<.4?0:q<.78?1:2; };
   const pos=new Float32Array(N*6), sp=new Float32Array(N), R=rnd(777);
   const reset=(i,any)=>{ const q=ri[i]=pickRect(R), [X0,X1,Z0,Z1]=RECTS[q], x=X0+R()*(X1-X0), z=Z0+R()*(Z1-Z0), y=any?R()*TOP:TOP+R()*2; pos[i*6]=x; pos[i*6+1]=y; pos[i*6+2]=z; sp[i]=8.5+R()*3.5; };
   for(let i=0;i<N;i++) reset(i,true);
@@ -922,6 +922,7 @@ ZL_ANIM.push(()=>{ const want=vivLevel(); if(VIV.lights.length&&want!==VIV.level
   const splash=new THREE.Points(sg,new THREE.PointsMaterial({color:0xdfe6ec,size:.09,sizeAttenuation:true,transparent:true,opacity:.38,depthWrite:false,map:textCanvas(32,32,(g,w,h)=>{ g.strokeStyle='#fff'; g.lineWidth=3; g.beginPath(); g.ellipse(16,16,12,6,0,0,Math.PI*2); g.stroke(); })})); splash.visible=false; splash.frustumCulled=false; scene.add(splash); ZL_DYN.push(splash);
   // wet paving
   const wetMats=[court.material,yard.material,FIRST.lawn&&FIRST.lawn.material,FIRST.pave&&FIRST.pave.material,FRONT.lawn&&FRONT.lawn.material].filter(m=>m&&m.color).map(m=>({m,c:m.color.clone(),r:m.roughness}));
+  WX.fx=[rain,splash]; WX.wetMats=wetMats;   // 18r-rain.js
   // sound: a looped hiss, brighter outdoors, low and muffled under a roof
   let snd=null;
   function rainSound(){ if(snd||!actx||actx.state!=='running') return; const sr=actx.sampleRate, n=sr*3, buf=actx.createBuffer(1,n,sr), d=buf.getChannelData(0); let b=0;
@@ -937,7 +938,7 @@ ZL_ANIM.push(()=>{ const want=vivLevel(); if(VIV.lights.length&&want!==VIV.level
     if(Math.abs(WX.rain-WX.target)<.004) WX.rain=WX.target; if(Math.abs(WX.cloud-WX.targetCloud)<.004) WX.cloud=WX.targetCloud;
     sunk+=dt; if((prevR!==WX.rain||prevC!==WX.cloud)&&sunk>.5){ sunk=0; updateSky(); }
     const r=WX.rain, show=r>.01&&VIEW.mode!=='plan'; rain.visible=splash.visible=show;
-    const wet=Math.min(1,r*1.6); for(const w of wetMats){ w.m.color.copy(w.c).multiplyScalar(1-.38*wet); w.m.roughness=w.r-(w.r-.22)*wet; }
+    const wet=Math.min(1,r*1.6); for(const w of wetMats){ w.m.color.copy(w.c).multiplyScalar(1-.16*wet); w.m.roughness=w.r-(w.r-.42)*wet; }
     if(show){ const n=Math.floor(N*Math.min(1,.25+r*.85)); rg.setDrawRange(0,n*2); rainM.opacity=.2+.2*r;
       const sl=Math.min(.7,.03+windAt(performance.now()/1000)*.045), sx=Math.cos(WIND.dir)*sl, sz=Math.sin(WIND.dir)*sl;
       for(let i=0;i<n;i++){ const k=i*6, v=sp[i]*dt, Rc=RECTS[ri[i]]; pos[k+1]-=v; pos[k]+=sx*v; pos[k+2]+=sz*v; if(pos[k+1]<0||pos[k]<Rc[0]||pos[k]>Rc[1]||pos[k+2]<Rc[2]||pos[k+2]>Rc[3]) reset(i,false); pos[k+3]=pos[k]-sx*LEN; pos[k+4]=pos[k+1]+LEN; pos[k+5]=pos[k+2]-sz*LEN; }

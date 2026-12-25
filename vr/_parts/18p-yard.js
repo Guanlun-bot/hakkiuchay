@@ -2,7 +2,7 @@
 /* ================= 前埕：抽水器、曬柑仔、下午的豆漿、麻糬 =================
    大門進來的石磚地：右手邊靠矮牆一座手壓抽水器（點了會出水），外面圍一圈紅磚矮邊，可以蹲著洗東西；兩廂的山牆下，鴻師早上把八個柑仔端出來放在地上曬，近午翻一次，傍晚收。
    When: all from the back office, plan.huo (曬柑仔、翻柑仔、收柑仔、洗菜、磨豆漿、搗麻糬) and plan.cai (翻麻糬); what is dried: dry.items
-   (every name in the list is known here or shown as dried greens), eight a day in turn; 麻糬 every mochi.every days. Nothing is put out in the rain.
+   (every name in the list is known here or shown as dried greens), eight a day in turn; 麻糬 every mochi.every days. Nothing is put out in the rain; what is out when it starts is fetched in: 18r-rain.js.
    What lies there follows from the clock, so everybody sees the same; 鴻師 only carries what the clock says. */
 { for(const [key,title,body] of [
     ['ypump','手壓抽水器','綠漆的鑄鐵泵，長長的壓桿一上一下，地下水就上來了。紅磚砌的矮邊把水圍在裡面，蹲下來洗菜、洗手都方便。'],
@@ -86,7 +86,9 @@ const FRONTYARD=(()=>{
   today();
   const win=(id,k)=>(OPLAN[id]||[]).find(e=>e.k===k), prog=(id,k)=>{ const e=win(id,k), m=taipeiNow().min+(Date.now()/1000%60)/60*0; return e&&m>=e.a&&m<e.b?(m-e.a)/(e.b-e.a):-1; };
   const S={put:-1,got:-1,day:0};
-  function isOut(i){ if(raining()) return false; const m=taipeiNow().min, a=win('huo','曬柑仔'), b=win('huo','收柑仔'); if(!a||!b||m<a.a||m>=b.b) return false;
+  // base: what the timetable says; IN: carried in out of the rain (18r-rain.js), until it is dry again
+  const IN=new Set(), isOut=i=>!IN.has(i)&&base(i);
+  function base(i){ const m=taipeiNow().min, a=win('huo','曬柑仔'), b=win('huo','收柑仔'); if(!a||!b||m<a.a||m>=b.b) return false;
     if(m<a.b){ const p=(m-a.a)/(a.b-a.a)*8, j=Math.floor(p); return i<j&&!(huo.carry==='kam'&&S.car===i)||i===j&&(S.put===i||p-j>.7&&huo.carry!=='kam'); }
     if(m>=b.a){ const p=(m-b.a)/(b.b-b.a)*8, j=7-Math.floor(p); return i<j||i===j&&S.got!==i&&p%1<.6; } return true; }
   const car=dyn(new THREE.Mesh(new THREE.BufferGeometry(),MT)); car.position.set(0,.02,-.1); car.visible=false; car.raycast=()=>{}; huo.tray.add(car);
@@ -139,5 +141,5 @@ const FRONTYARD=(()=>{
       const fl=PU.wet*(.45+.55*s), vis=PU.wet>.25; PU.st.visible=PU.dr.visible=vis; if(vis){ const top=SP.y-.03, bot=PU.pw.position.y; PU.st.scale.set(.5+fl*.7,top-bot,.5+fl*.7); PU.st.position.y=(top+bot)/2; for(let i=0;i<14;i++){ const u=(w*1.9+i*.37)%1, a=i*2.4, r=.03+.1*u; _m.makeTranslation(PU.x+Math.cos(a)*r,bot+.1*4*u*(1-u)*(.5+(i%3)*.3),SP.z+Math.sin(a)*r); PU.dr.setMatrixAt(i,_m); } PU.dr.instanceMatrix.needsUpdate=true; }
       PU.pw.position.y+=((on?.26:.15)-PU.pw.position.y)*Math.min(1,dt*(on?.12:.02)); const v=Math.max(0,1-Math.hypot(ME.x-PU.x,ME.z-PU.z)/9); const q=Math.floor(PU.ph*2); if(on&&q!==sq){ sq=q; if(v>0){ if(q) noiseBurst(.6,900,1.1,.05*v); else noiseBurst(.12,1700,14,.012*v); } } }
     { const on=huo.act==='pound'&&huo.g.visible&&!(performance.now()<huo.talk); mal.visible=on; if(KGEAR.mortar.mallet) KGEAR.mortar.mallet.visible=!on; mo.visible=on||cai.act==='fold'; if(mo.visible){ const f=beat(), p=on&&f>.6?1-sm(f,.62,.95):0; mo.scale.set(.15+.035*p,.075-.035*p,.15+.035*p); mo.rotation.y=Math.floor(Date.now()/1000/PT)*.7; const b=Math.floor(Date.now()/1000/PT); if(on&&f>.61&&hit!==b){ hit=b; const v=Math.max(0,1-Math.hypot(ME.x-PO.x,ME.z-PO.z)/10); if(v>0){ noiseBurst(.12,170,2,.22*v); noiseBurst(.07,620,2,.05*v); } } } } });
-  return {PU,SPOT,S,MESH,PO,isOut,today,stay,mochiDay}; })();
+  return {PU,SPOT,S,MESH,PO,IN,base,isOut,today,stay,mochiDay}; })();
 // {% endraw %}

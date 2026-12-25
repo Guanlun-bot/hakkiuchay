@@ -430,6 +430,7 @@ CAT.load('cat.bin?v=5').catch(e=>console.warn('cat',e));
         else if(c.pet>0&&!c.act){ c.pet-=dt; if(c.pose==='curl'||c.pose==='side') name=c.pose; else if(c.pose==='loaf') name='loaf'; }
         else if(c.act){ name=c.act.k; if(c.t>c.act.end) c.act=null; }
         else if(c.pose==='sit'&&R()<dt/14){ const k=R()<.6?'groom':'wash'; c.act={k,end:c.t+5+R()*7}; }
+        if(WX.rain>.15&&!c.up&&!(c.pet>0)&&!c.fol&&c.until>c.t+4&&openSky(c.x,c.z)){ c.until=c.t+R()*4; c.woke=2; }   // 淋到雨了：起來，往屋裡去
         if(c.t>c.until&&!(c.pet>0)&&!c.fol){ if(!c.woke&&!awake){ c.woke=1; rest(c,'loaf',4+R()*4); } else if(c.woke!==2&&R()<.65){ c.woke=2; rest(c,'stretch',2.4); }
           else { c.woke=0; if(c.near>R()*1.6&&md<7&&md>1&&day&&visit(c)){} else if(!go(c)) rest(c,c.pose==='stretch'?'sit':c.pose,1.5+R()*3); } } }
       else if(c.st==='hop'){ const H=c.hp, u=(c.t-.16)/.48; name=u<0||u>=1?'crouch':u<.3?'launch':u<.62?'tuck':'land'; if(u>0){ const k=Math.min(1,u); c.x=H.x+Math.sin(H.yaw)*.86*k; c.z=H.z+Math.cos(H.yaw)*.86*k; c.y=lerp(H.y,H.y1,k)+1.42*k*(1-k); lift=clamp((.5-k)*.8,-.4,.4); c.v=.6; } turn=H.yaw;

@@ -124,24 +124,30 @@ const mapUI=(()=>{ const tr=$('#hud-tr'), W=140, H=296, DPR=2; tr.innerHTML=`<ca
 ZL_ANIM.push(dt=>mapUI.tick(dt||.016));
 addEventListener('keydown',e=>{ if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT'||e.repeat) return; const k=e.key.toLowerCase();
   if(k==='h'){ e.preventDefault(); helpUI.toggle(); } else if(k==='n'){ e.preventDefault(); mapUI.toggle(); } else if(k==='escape'){ $('#helpbox')?.classList.remove('on'); } });
-/* ---- the little capsule rows over the action bar: what to smoke, and the gestures (G) ----
+/* ---- the little capsule rows: what to smoke (C, in the middle at the foot of the screen: a number, a click, or C again for the one
+   lit up, which is the last one smoked; it goes away by itself), and the gestures (G, over the action bar) ----
    Gestures play on the figure's arms (and a bow of the body); everyone sees them (presence `em`); moving ends them. */
 var myEmote=null;   // [id, start ms]
 const EMOTES=['bow','behind','think','clap'];
 const capUI=(()=>{ const css=document.createElement('style'); css.textContent=`
-#hud-br .caps{display:none;gap:6px;justify-content:flex-end;flex-wrap:wrap}
-#hud-br .caps.on{display:flex}
-#hud-br .caps button{background:var(--hud-bg);border:1px solid var(--hud-rule);color:var(--hud-ink);font:13px "Noto Serif TC",serif;padding:5px 12px;border-radius:999px;box-shadow:var(--hud-sh);cursor:pointer}
-#hud-br .caps button.on{background:var(--hud-on);color:var(--hud-on-ink);border-color:var(--hud-on)}`; document.head.appendChild(css);
+#smokepick{position:fixed;left:50%;bottom:112px;transform:translateX(-50%);z-index:30}
+.caps{display:none;gap:6px;justify-content:flex-end;flex-wrap:wrap}
+.caps.on{display:flex}
+.caps button{background:var(--hud-bg);border:1px solid var(--hud-rule);color:var(--hud-ink);font:13px "Noto Serif TC",serif;padding:5px 12px;border-radius:999px;box-shadow:var(--hud-sh);cursor:pointer}
+.caps button.on{background:var(--hud-on);color:var(--hud-on-ink);border-color:var(--hud-on)}`; document.head.appendChild(css);
   const br=$('#hud-br'), bar=$('#bar');
-  const mk=(id,list,key,pick)=>{ const d=document.createElement('div'); d.className='caps'; d.id=id; d.innerHTML=list.map(k=>`<button data-k="${k}">${esc(HT(key+'.'+k))}</button>`).join(''); br.insertBefore(d,bar); d.onclick=e=>{ const b=e.target.closest('button'); if(b) pick(b.dataset.k); }; return d; };
-  const sm=mk('smokepick',SMOKE_TYPES,'smoke',k=>{ mySmokeType=k; try{ localStorage.setItem('hk-smoke-type',k); }catch{} pushPresence(); sync(); });
+  const mk=(id,list,key,pick,num)=>{ const d=document.createElement('div'); d.className='caps'; d.id=id; d.innerHTML=list.map((k,i)=>`<button data-k="${k}">${num?i+1+'　':''}${esc(HT(key+'.'+k))}</button>`).join(''); num?document.body.appendChild(d):br.insertBefore(d,bar); d.onclick=e=>{ const b=e.target.closest('button'); if(b) pick(b.dataset.k); }; return d; };
+  const sm=mk('smokepick',SMOKE_TYPES,'smoke',k=>{ closeSmoke(); lightUp(k); },true);
+  let smT=0; const closeSmoke=()=>{ clearTimeout(smT); sm.classList.remove('on'); };
+  function pickSmoke(){ if(sm.classList.contains('on')){ closeSmoke(); lightUp(SMOKE_TYPES.includes(mySmokeType)?mySmokeType:'cig'); return; }
+    sm.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.k===mySmokeType)); sm.classList.add('on'); smT=setTimeout(closeSmoke,10000); }
+  addEventListener('keydown',e=>{ if(!sm.classList.contains('on')||e.target.tagName==='INPUT'||e.target.tagName==='SELECT'||e.repeat) return; const i=/^(Digit|Numpad)([1-4])$/.exec(e.code); if(i){ e.preventDefault(); e.stopImmediatePropagation(); closeSmoke(); lightUp(SMOKE_TYPES[i[2]-1]); } else if(e.key==='Escape') closeSmoke(); },true);
   const em=mk('emotepick',EMOTES,'emote',k=>{ if(myEmote&&myEmote[0]===k){ myEmote=null; } else { myEmote=[k,Date.now()]; } pushPresence(); sync(); });
   const eb=document.createElement('button'); eb.id='bEmote'; eb.textContent=HT('emote.btn'); bar.insertBefore(eb,$('#bThird')); eb.onclick=()=>toggleEmotes();
   function toggleEmotes(on){ on=on??!em.classList.contains('on'); em.classList.toggle('on',on); eb.classList.toggle('on',on||!!myEmote); }
-  function sync(){ sm.classList.toggle('on',!!mySmoke); sm.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.k===mySmokeType)); em.querySelectorAll('button').forEach(b=>b.classList.toggle('on',!!myEmote&&b.dataset.k===myEmote[0])); eb.classList.toggle('on',em.classList.contains('on')||!!myEmote); }
+  function sync(){ em.querySelectorAll('button').forEach(b=>b.classList.toggle('on',!!myEmote&&b.dataset.k===myEmote[0])); eb.classList.toggle('on',em.classList.contains('on')||!!myEmote); }
   setInterval(sync,400);
-  return {toggleEmotes,sync}; })();
+  return {toggleEmotes,pickSmoke,sync}; })();
 addEventListener('keydown',e=>{ if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT'||e.repeat) return; const k=e.key.toLowerCase();
   if(k==='g'){ e.preventDefault(); capUI.toggleEmotes(); }
   if(myEmote&&['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright',' '].includes(k)){ myEmote=null; pushPresence(); capUI.sync(); } });

@@ -133,8 +133,10 @@ function tickFPV(dt){ const on=VIEW.mode==='walk'&&!VIEW.thirdPerson; let D=null
   const show=!!D&&(D.want.length>0||!!D.st.smoke||D.st.punch>0||!!D.st.pet||!!D.st.perch); FPV.g.visible=show; if(!show) return; dressFigure(FPV,myColor,myLook,{arms:true}); holdSmoke(FPV,D.st.smoke); poseFigure(FPV,D.st,D.want,dt); FPV.P.arm.forEach((a,i)=>{ a.visible=!!FPV.P.busy[i]||(i===1&&D.st.punch>0); }); }
 // what is smoked sits between the fingers of the right hand
 function holdSmoke(av,s){ const S=av.smoke, k=s?s.type:''; av.P.cigL=S.len; if(S.in===k||!k) return; S.in=k; FIG.hold(av.P,1,S.R,k,true); S.home=S.R.position.clone(); av.P.hand[0].add(S.match,S.tin); S.match.position.set(.012,-.128,-.03); S.tin.position.set(.035,-.075,-.012); S.tin.rotation.z=-Math.PI/2; }
-function toggleSmoke(){ try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); actx.resume(); }catch{}
-  const t=(Date.now()-mySmoke)/1000; if(mySmoke&&t<SMOKE_T){ if(t<1.6){ mySmoke=0; pushPresence(); } else if(t<SMOKE_T-FIG.STUB){ mySmoke=Date.now()-(SMOKE_T-FIG.STUB)*1000; pushPresence(); } return; }   // on to the end of it, where it is put out: the others see it too
+// C: with nothing lit, the row to choose from (capUI, 08-chat-map-gestures.js); while smoking, put it out
+function toggleSmoke(){ if(!mySmoke||Date.now()-mySmoke>=SMOKE_T*1000){ capUI.pickSmoke(); return; }
+  const t=(Date.now()-mySmoke)/1000; if(t<1.6){ mySmoke=0; pushPresence(); } else if(t<SMOKE_T-FIG.STUB){ mySmoke=Date.now()-(SMOKE_T-FIG.STUB)*1000; pushPresence(); } }   // on to the end of it, where it is put out: the others see it too
+function lightUp(k){ mySmokeType=k; try{ localStorage.setItem('hk-smoke-type',k); }catch{} try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); actx.resume(); }catch{}
   mySmoke=Date.now(); pushPresence(); toast(SMOKE_TXT[mySmokeType][0],2500); noiseBurst(.03,2600,6,.06,.15);
   // the match: a scratch along the strip, the flare's hiss, then shaken out
   setTimeout(()=>{ noiseBurst(.18,3200,1.4,.07); },800); setTimeout(()=>{ noiseBurst(.45,1100,.6,.05,.02); toast(SMOKE_TXT[mySmokeType][1],3000); },1200); setTimeout(()=>noiseBurst(.08,1800,2,.03),2300); }

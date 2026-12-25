@@ -10,7 +10,7 @@ const RAINY=(()=>{
   const U={uT:{value:0},uRain:{value:0},uPh:{value:0},uT0:{value:3},uAct:{value:0},uLit:{value:new THREE.Color()},uWind:{value:new THREE.Vector2()}};
   let level=0, drip=0, start=false;
   // under the open sky: inside the drip line of a court, or out beyond the house
-  const inR=(x,z,R)=>x>R[0]&&x<R[1]&&z>R[2]&&z<R[3], COURTS=[[-4.2,4.2,5.6,14],[15.4,23.8,5.6,14],[35,48.3,5.6,14]], HOUSE_R=[-15.5,48.3,-5.7,25.3], sky=(x,z)=>COURTS.some(R=>inR(x,z,R))||!inR(x,z,HOUSE_R);
+  const inR=(x,z,R)=>x>R[0]&&x<R[1]&&z>R[2]&&z<R[3], COURTS=[[-4.2,4.2,5.6,14],[15.4,23.8,5.6,14],[35,46.9,5.6,14]], HOUSE_R=[-15.5,46.9,-5.7,25.3], sky=(x,z)=>COURTS.some(R=>inR(x,z,R))||!inR(x,z,HOUSE_R);
   const add=m=>{ m.frustumCulled=false; m.raycast=()=>{}; m.visible=false; scene.add(m); ZL_DYN.push(m); return m; };
 
   // ------------------------------------------------------------ 屋簷滴水

@@ -59,7 +59,7 @@ const OCC=(()=>{
     // a figure or a set that is put away needs no matrices until it is brought out (three.js works them out again in the frame it shows)
     scene.updateMatrixWorld=function(force){ if(this.matrixWorldNeedsUpdate||force){ THREE.Object3D.prototype.updateMatrixWorld.call(this,force); return; } const C=this.children; for(let i=0,n=C.length;i<n;i++) if(C[i].visible&&C[i].matrixWorldAutoUpdate) C[i].updateMatrixWorld(false); };
     const before=scene.onBeforeRender, after=scene.onAfterRender;
-    scene.onBeforeRender=function(r,sc,cam,rt){ before.call(this,r,sc,cam,rt); main=null; live=O.on&&cam===camera&&!rt&&VIEW.mode==='walk'; if(live) judge(); };
+    scene.onBeforeRender=function(r,sc,cam,rt){ before.call(this,r,sc,cam,rt); main=null; live=O.on&&cam===camera&&(!rt||rt===OUT.rt)&&VIEW.mode==='walk'; if(live) judge(); };
     scene.onAfterRender=function(...a){ live=false; after.apply(this,a); }; }
 
   // before the frame is sorted: read the answers that have come, and settle what to leave out

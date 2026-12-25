@@ -51,7 +51,9 @@ function buildEaves(){ scene.updateMatrixWorld(true);
       // the purlin near the edge, under the rafters (long ranges only)
       if(main){ let pr=[]; for(let i=0;i<=N;i+=2){ const u=-1+2*i/N, P=loc(u,(hd-.3)/hd,-.22); if(under(loc(u,1),R)||under(P,R)){ if(pr.length>1) purlins.push(pr); pr=[]; } else pr.push(P); } if(pr.length>1) purlins.push(pr); }
     } }
-  const inst=(geo,mat,arr)=>{ if(!arr.length) return; const im=new THREE.InstancedMesh(geo,mat,arr.length); arr.forEach((m,i)=>im.setMatrixAt(i,m)); im.castShadow=true; im.receiveShadow=true; im.instanceMatrix.needsUpdate=true; im.computeBoundingSphere(); scene.add(im); EAVE_PARTS.push(im); };
+  const inst=(geo,mat,all)=>{ const by=new Map(); for(const m of all){ const k=Math.floor(m.elements[12]/21)+','+Math.floor(m.elements[14]/21); (by.get(k)||by.set(k,[]).get(k)).push(m); }   // by 21 m squares, so that those behind you or behind a wall are left out
+    for(const arr of by.values()) one(geo,mat,arr); };
+  const one=(geo,mat,arr)=>{ const im=new THREE.InstancedMesh(geo,mat,arr.length); arr.forEach((m,i)=>im.setMatrixAt(i,m)); im.castShadow=true; im.receiveShadow=true; im.instanceMatrix.needsUpdate=true; im.computeBoundingSphere(); scene.add(im); EAVE_PARTS.push(im); };
   inst(wdGeo,clay,lists.wd); inst(rimGeo,clayD,lists.rim); inst(dsGeo,clay,lists.ds); inst(rfGeo,rafterM,lists.rf); inst(capGeo,endM,lists.cap);
   // the thin clay edge along each visible run, and the purlins
   for(const r of runs){ if(r.length<3) continue; const pts=r.filter((_,i)=>i%3===0||i===r.length-1); scene.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),Math.max(4,pts.length),.03,6,false),clayD)); }

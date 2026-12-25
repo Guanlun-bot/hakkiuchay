@@ -40,14 +40,14 @@
   /* ================= the coffee ================= */
   // places in the frame of the north run (N): +x toward the corner, +z toward whoever stands there
   const AT={head:new V(-.11,1.165,.39), mill:new V(.28,1.1,.37), mat:new V(.3,.974,.46), grate:new V(-.11,1.0825,.39), stand:new V(.158,.928,.46), jug:new V(-.57,1.082,.48), rest:new V(.425,.928,.43), warm:new V(-.19,1.5,.36)}, MA=[26.3,14.6];
-  const ORIG=KISSA.origins||[], beanC=[0x6a4020,0x5a3418,0x3a2010,0x4a2a14,0x2e1a0c,0x24140a,0x52321a];
+  const ORIG=KISSA.origins||[], beanC=[0x8a5428,0x7a4620,0x5a3216,0x68401e,0x4e2a12,0x442410,0x704422];
   const P={};
   { // the portafilter: basket, two spouts, a black handle toward you. Its powder is apart
     const pick=(o,p)=>{ const u={type:'kissa',k:'bar',p,aim:()=>KISSA.aim(p)}; o.traverse(m=>{ if(m.isMesh){ m.userData=u; pickables.push(m); } }); return o; };
     P.pf=dyn(grp(N)); P.pf.add(pick(fused(g=>{ Cy(.045,.04,.03,M(0xdfe2e5),0,0,0,g,24); Cy(.0465,.0465,.006,M(0xb4b8bc),0,.013,0,g,24); for(const x of [-.012,.012]) Cy(.006,.004,.025,M(0xd0d4d8),x,-.025,0,g,8); tube([[0,0,.04],[0,-.012,.12],[0,-.03,.21]],.015,M(0x161616),g,10); Sp(.015,M(0x161616),0,-.03,.21,g,10,8); },vcGloss),'grind'));
     P.powder=new THREE.Mesh(new THREE.ConeGeometry(.038,.02,20),mat(0x4a2c18,.95)); P.powder.position.y=.016; P.pf.add(P.powder);
     P.fall=dyn(Cy(.007,.011,1,P.powder.material,AT.mill.x,0,AT.mill.z,N,8));
-    P.beanM=mat(beanC[0],.5); ZL_LIVE.push(P.beanM); P.beans=dyn(Lt([[0,0],[.026,0],[.034,.02],[.07,.15],[.045,.158],[0,.162]],P.beanM,.28,1.303,.23,N,18));
+    P.beanM=mat(beanC[0],.85); ZL_LIVE.push(P.beanM); P.beans=dyn(Lt([[0,0],[.026,0],[.034,.02],[.07,.15],[.045,.158],[0,.162]],P.beanM,.28,1.303,.23,N,18));
     P.tamper=dyn(grp(N)); P.tamper.add(pick(fused(g=>{ Cy(.038,.038,.014,M(0xd8dcdf),0,.007,0,g,22); Cy(.009,.012,.03,M(0xc4c8cc),0,.028,0,g,12); Lt([[0,0],[.012,0],[.017,.02],[.02,.045],[.012,.055],[0,.056]],M(0x4a2a18),0,.042,0,g,16); },vcGloss),'grind'));
     // the cup: low and wide; the coffee is a disc that rises; what is drawn on it with the milk
     P.cup=dyn(grp(N)); P.cup.add(pick(fused(g=>{ const w=M(0xf4efe4); Lt([[0,0],[.024,0],[.033,.008],[.042,.03],[.044,.044],[.041,.044],[.036,.018],[0,.01]],w,0,0,0,g,28); const h=put(new THREE.Mesh(new THREE.TorusGeometry(.012,.0038,6,12,Math.PI*1.4),w),g,.046,.028,0); h.rotation.z=-.7; const r=put(new THREE.Mesh(new THREE.TorusGeometry(.0428,.0012,5,28),M(0xb8923e)),g,0,.044,0); r.rotation.x=Math.PI/2; },vcGloss),'cup'));
@@ -67,7 +67,7 @@
   const KIND=[0,2,4,5,6,8], WATER=8, MILKC={2:0x7a4626,4:0xb88a60,5:0xc79c72,6:0xb07f54,8:0x2e170b}, _c=new THREE.Color();   // the drinks that can be made by hand: their numbers in kissa.m.espresso
   const BAR=KISSA.BAR={st:0,act:null,t0:0,by:null,at:0,bean:0,kind:0,done:null,grab:[],lvl:.7}, base=[];
   const barName=(k,b)=>(L('kissa.m.espresso',1)[k]+(ORIG[b]&&ORIG[b][1]?' · '+ORIG[b][1]:'')).toUpperCase();
-  const BD=DRINKS.length, NB=Math.max(1,ORIG.length); for(const k of KIND) for(let b=0;b<NB;b++) DRINKS.push([barName(k,b),'',L('kissa.m.espresso',1)[k]]);
+  const BD=DRINKS.length, NB=Math.max(1,ORIG.length); for(const k of KIND) for(let b=0;b<NB;b++) DRINKS.push([barName(k,b),'',L('kissa.m.espresso',1)[k],{0:0,2:4,4:3,5:2,6:6,8:1}[k]]);
   const drinkOf=(k,b)=>BD+Math.max(0,KIND.indexOf(k))*NB+Math.min(NB-1,b);
   const reset=()=>{ BAR.st=0; BAR.act=null; BAR.by=null; BAR.done=null; BAR.kind=0; };
   const free=who=>!BAR.by||BAR.by===who||(!BAR.act&&now()-BAR.at>150);
@@ -160,9 +160,12 @@
   { const hm=new THREE.MeshBasicMaterial({visible:false}); SLOT.forEach((S,s)=>{ const f=Math.floor(s/3), h=dyn(put(new THREE.Mesh(new THREE.BoxGeometry(.33,[.25,.2,.17][f],[.5,.42,.32][f]),hm),C,S.x,S.y+[.125,.1,.085][f],S.z+[.02,.02,-.0][f])); h.userData={type:'kissa',k:'case',s,aim:()=>caseAim(s)}; pickables.push(h); }); }
   fillCase(); let lidTill=0, lidK=0;
   // in the hand and on the table: a slice on its plate
-  const SB=SNACKS.length; for(let k=0;k<15;k++) SNACKS.push([zh(k),'','dsrt',COLOR[k],true]); FOOD_KIND.dsrt='cake';
+  { const {BOX,CYL,DOME,SPH}=DISH.kit, B=HAND.BOOK, bar=(c,t)=>['nib',1,k=>{ k.put(BOX,c,0,.013,0,.044,.026,.044); k.put(BOX,t,0,.0265,0,.032,.002,.032); }], fork=L=>{ const f=k=>{ let y=0; for(const [c,h] of L){ k.put(BOX,c,0,y+h/2,0,.02,h,.018); y+=h; } }; return ['fork',1,f,'plate',f]; };
+    B.barmatcha=fork([[0x7d9c48,.007],[0xf6efdc,.002],[0x7d9c48,.007],[0x8fae5a,.002]]); B.barcarrot=fork([[0xb87434,.007],[0xf6efdc,.002],[0xb87434,.007],[0xf4ead2,.003]]); B.barmung=bar(0xd8c878,0xc8b860); B.barpine=bar(0xdfa654,0xc88838); B.barosman=bar(0xf0dc9a,0xe0b850);
+    B.barkueh=['nib',1,k=>{ k.put(CYL,0x3f6a34,0,.0015,0,.034,.003,.036); k.put(DOME,0xc23a34,0,.003,0,.029,.02,.032); }]; void SPH; }
+  const MOUTH=['k.4.2','k.4.3','k.4.5','s.barmatcha','s.barcarrot','s.barmung','s.barpine','s.barkueh','s.barosman','s.jiandui','k.4.6','k.4.7','k.4.9','k.4.8','s.madeleine'], SB=SNACKS.length; for(let k=0;k<15;k++) SNACKS.push([zh(k),'','dsrt',COLOR[k],true,MOUTH[k]]);   // the last: what one mouthful of it is (12c-in-hand.js)
   const snack0=snackMesh; snackMesh=i=>{ if(!SNACKS[i]||SNACKS[i][2]!=='dsrt') return snack0(i); const g=new THREE.Group(), k=i-SB, B=piece(k,0), X=[1e9,-1e9,1e9,-1e9,1e9]; for(let j=0;j<B.pos.length;j+=3){ X[0]=Math.min(X[0],B.pos[j]); X[1]=Math.max(X[1],B.pos[j]); X[2]=Math.min(X[2],B.pos[j+2]); X[3]=Math.max(X[3],B.pos[j+2]); X[4]=Math.min(X[4],B.pos[j+1]); }
-    const m=new THREE.Mesh(geoOf([[B,-(X[0]+X[1])/2,.012-X[4],-(X[2]+X[3])/2]]),vcSoft); g.add(m); Cy(.085,.06,.012,MT.porcelain,0,.006,0,g,26); return g; };
+    const m=new THREE.Mesh(geoOf([[B,-(X[0]+X[1])/2,.012-X[4],-(X[2]+X[3])/2]]),vcSoft); if(k<5){ m.scale.setScalar(.8); m.position.y=.0024; m.rotation.y=2.3; } g.add(m); Cy(.088,.062,.012,MT.porcelain,0,.006,0,g,26); return g; };
   function takeCake(s){ const k=kindAt(s); if(stock(s)<1){ toast(caseAim(s),2000); return; } if((window.__cineBt??-1)>=0) window.__cineDrink?.put?.(); const t=taken(k), d=DAY(), arr=[]; for(let i=0;i<15;i++) arr.push(taken(i)); arr[k]=t+1; hAct({ds:{d,t:arr}}); lidTill=now()+1.4; nz([27.46,14.5],.1,1500,3,.04); FOOD.biteK=''; setTimeout(()=>{ setSnack(SB+k); fillCase(); },500); }
   setInterval(()=>{ if(window.__entered&&inGT(ME)) fillCase(); },2500);
 
@@ -231,8 +234,10 @@
   // where she stands for each thing: close enough for the hands to be on it
   const ST={mill:[26.22,14.15,25.98,14.6,1],mach:[26.24,14.15,26.24,14.7,1.1],wand:[26.4,14.15,26.4,14.7,1.1],sink:[26.2,12.02,25.6,12.02,.98],rack:[26.2,12.3,25.6,12.3,1.1],board:[26.56,11.77,26.56,11.2,1],drip:[26.25,13.6,25.6,13.6,1.2],topA:[26.6,12.25,27.2,12.25,1],topB:[26.6,12.6,27.2,12.6,1],back:[26.36,12.85,25.6,12.85,.93],front:[26.42,14.1,26.42,14.8,1.25],jars:[26.22,12.75,25.5,12.75,1.6],case:[27.62,14.0,27.62,14.6,1.15],siphon:[26.24,12.63,25.6,12.63,1.0]};
   const step=(at,act,dur,on)=>{ const [x,z,fx,fz,h]=ST[at]; return {to:{x,z},face:{x:fx,z:fz},act,dur,on:m=>{ m.fp={x:fx,z:fz}; m.wh=h; m.barAuto=false; if(on) on(m); }}; };
-  const go=k=>()=>{ if(BAR.by==='chun'||!BAR.by||(!BAR.act&&now()-BAR.at>150)) run(k,'chun'); }, ms=k=>DUR[k]*1000+250;
-  const make=(k,from=0)=>{ const S=[]; if(from<1) S.push(step('mill','barista',ms('grind'),go('grind'))); if(from<2) S.push(step('mill','barista',ms('tamp'),go('tamp'))); if(from<3) S.push(step('mach','barista',ms('pull'),go('pull'))); if(k&&k!==WATER&&from<4) S.push(step('wand','barista',ms('steam'),go('steam'))); if(k&&from<5) S.push(step('wand','barista',ms('pour'),go('pour'))); return S; };
+  const go=(k,k2)=>()=>{ if(BAR.by==='chun'||!BAR.by||(!BAR.act&&now()-BAR.at>150)) run(k,'chun',k2&&(()=>{ if(BAR.by==='chun') run(k2,'chun'); })); }, ms=(...L2)=>L2.reduce((a,k)=>a+DUR[k]*1000+150,0);
+  // what is still to do, from step `from` on; grinding and tamping, steaming and pouring are done without a step aside
+  const make=(k,from=0)=>{ const S=[]; if(from<1) S.push(step('mill','barista',ms('grind','tamp'),go('grind','tamp'))); else if(from<2) S.push(step('mill','barista',ms('tamp'),go('tamp'))); if(from<3) S.push(step('mach','barista',ms('pull'),go('pull')));
+    if(k&&k!==WATER&&from<4) S.push(step('wand','barista',ms('steam','pour'),go('steam','pour'))); else if(k&&from<5) S.push(step('wand','barista',ms('pour'),go('pour'))); return S; };
   // an order: each thing at the place where it is made, as far as the time goes; what is left over she spends wiping up (18b-guoting-play.js)
   KISSA.steps=(o,left)=>{ const S=[]; let t=0; const add=(...L2)=>{ const d=L2.reduce((a,s)=>a+s.dur+900,0); if(t+d>left-3000) return false; t+=d; S.push(...L2); return true; };
     for(const [c,i,b] of o.it||[]){ if(c===0){ const k=KIND.includes(i)?i:i===3?4:i===7?5:0, L2=make(k); add(step('jars','touch',1800,()=>{ if(free('chun')){ reset(); BAR.by='chun'; BAR.at=now(); BAR.bean=b|0; BAR.kind=k; } }),...L2,step('mach','wipe',1500,()=>{ if(BAR.by==='chun') reset(); })); }

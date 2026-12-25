@@ -268,9 +268,9 @@ const KISSA={};
       tube([[x,.235,.16],[x+s*.02,.22,.26],[x+s*.04,.2,.33]],.015,blk,e,10,8); }
     { const hw=Cy(.008,.008,.08,steel,.02,.3,.15,e,8); hw.rotation.x=.3; }
     // the grinder, to the machine's left (toward the corner): a steel body, a spout and fork, beans in a clear hopper
-    const gr=G(.28,.93,.25,0,g); KISSA.grinder={x:26.145-.28,z:14.918-.25};
+    const hopperM=glassTint.clone(); hopperM.opacity=.14; const gr=G(.28,.93,.25,0,g); KISSA.grinder={x:26.145-.28,z:14.918-.25};
     B(.18,.04,.24,steelD,0,.02,0,gr); B(.15,.3,.2,steel,0,.19,-.02,gr); B(.04,.05,.08,blk,0,.24,.1,gr); B(.08,.008,.06,steelD,0,.1,.09,gr);
-    Cy(.035,.035,.02,blk,0,.36,-.02,gr,16); Lt([[.03,0],[.04,.02],[.09,.18],[.095,.2],[0,.2]],glassTint,0,.37,-.02,gr,20); Cy(.097,.097,.012,blk,0,.575,-.02,gr,20);
+    Cy(.035,.035,.02,blk,0,.36,-.02,gr,16); Lt([[.03,0],[.04,.02],[.09,.18],[.095,.2],[0,.2]],hopperM,0,.37,-.02,gr,20); Cy(.097,.097,.012,blk,0,.575,-.02,gr,20);
     KISSA.mill=gr; { const u={type:'kissa',k:'grind',aim:()=>KISSA.aim?.('grind')||''}; gr.traverse(o=>{ if(o.isMesh){ o.userData=u; pickables.push(o); } }); }
     // the other twelve cups keep warm on top of the machine
     for(let i=0;i<4;i++) for(let j=0;j<3;j++) cupAt(e,-.27+i*.18,.561,-.17+j*.14,12+i*3+j,.5+i);

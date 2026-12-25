@@ -103,7 +103,7 @@ const HAND=(()=>{
     Object.assign(g.userData,U); return g; }
 
   // ------------------------------------------------------------ the coffees of 學鳩齋 and the taps of the 過廳 (DRINKS): one group for the table with its saucer, `cup` is what goes up to the lips
-  function cupOfDrink(i){ const g=new THREE.Group(), c=new THREE.Group(); g.add(c); const n=DRINKS_BASE, CREMA=0x8a5226, U={cup:c,way:'cup',h:.075,r:.04}; let lq=null, y0=.066, s=1;
+  function cupOfDrink(i){ i=DRINKS[i]?.[3]??i; /* one made by hand at the bar (18qa) looks like this one of the first eight */ const g=new THREE.Group(), c=new THREE.Group(); g.add(c); const n=DRINKS_BASE, CREMA=0x8a5226, U={cup:c,way:'cup',h:.075,r:.04}; let lq=null, y0=.066, s=1;
     const china=(sc,color,sa=1)=>{ s=sc; const a=classicCup(g,0,0,0,{saucer:true,coffee:false,scale:sa}); [...a.children].slice(2).forEach(o=>a.remove(o)); const b=classicCup(c,0,0,0,{saucer:false,scale:sc}); lq=b.children[b.children.length-1]; lq.material.color.setHex(color); c.position.y=.012*sa; U.h=.075*sc; U.r=.041*sc; return lq; }, on=(ge,m,x,y,z)=>{ const o=new THREE.Mesh(ge,m); o.position.set(x,y,z); lq.add(o); return o; };   // lq lies on its back: its z is up
     const milk=M(0xfbf3e4,.7), tall=(h,r,L,top)=>{ s=1; const o=new THREE.Mesh(new THREE.CylinderGeometry(r+.004,r,h,22,1,true),glassMat); o.position.y=h/2; c.add(o); const b=new THREE.Mesh(new THREE.CylinderGeometry(r,r,.006,22),glassMat); b.position.y=.003; c.add(b); lq=new THREE.Group(); lq.position.y=.006; c.add(lq); let y=0; for(const [cc,hh] of L){ const q=new THREE.Mesh(new THREE.CylinderGeometry(r-.001+.003*(y+hh)/h,r-.001+.003*y/h,hh,20),M(cc,.35)); q.position.y=y+hh/2; lq.add(q); y+=hh; } if(top) top(y); U.h=h; U.r=r+.003; U.way='glass'; U.level=f=>{ lq.visible=f>0; lq.scale.y=Math.max(.02,f); }; };
     if(i===0) china(.68,0x7a4420,.8); else if(i===1) china(1,0x2a150a); else if(i===4){ china(.68,0x6a3818,.8); on(new THREE.CircleGeometry(.018,18),milk,0,0,.0012); }
@@ -170,8 +170,8 @@ const HAND=(()=>{
   const nibGeo=i=>geo('n:'+i,NIB[i]);
 
   // ------------------------------------------------------------ what was taken from the cabinet (SNACKS, 04)
-  const BITE=2.4, SIP=3, shapeOf=i=>SNACKS[i]?.[2], isSnack=i=>!!SNACKS[i]&&!/^cig/.test(shapeOf(i)), sips=i=>/bottle|can|pack|juice/.test(shapeOf(i)), pieceOf=i=>shapeOf(i)==='cfroll'?'s.changfen':NIB[i]?'n.'+i:null;   // pieceOf: what the other hand takes out of it
-  function snackIn(i){ const s=shapeOf(i), col=SNACKS[i][3]; if(sips(i)){ const g=snackMesh(i); return bottleIn(g); } if(s==='popcorn') return {obj:upright(snackMesh(i)),kind:'tub'}; if(s==='box') return {obj:flat(snackMesh(i)),kind:'box'}; if(s==='cfroll') return {obj:flat(snackMesh(i)),kind:'plate'}; return {obj:FIG.food(s,col,new THREE.Color(col).multiplyScalar(.72).getHex(),s==='bar'?0xc9a24a:undefined),kind:s}; }
+  const BITE=2.4, SIP=3, shapeOf=i=>SNACKS[i]?.[2], isSnack=i=>!!SNACKS[i]&&!/^cig/.test(shapeOf(i)), sips=i=>/bottle|can|pack|juice/.test(shapeOf(i)), pieceOf=i=>shapeOf(i)==='cfroll'?'s.changfen':shapeOf(i)==='dsrt'?SNACKS[i][5]:NIB[i]?'n.'+i:null;   // pieceOf: what the other hand takes out of it
+  function snackIn(i){ const s=shapeOf(i), col=SNACKS[i][3]; if(sips(i)){ const g=snackMesh(i); return bottleIn(g); } if(s==='popcorn') return {obj:upright(snackMesh(i)),kind:'tub'}; if(s==='box') return {obj:flat(snackMesh(i)),kind:'box'}; if(s==='cfroll'||s==='dsrt') return {obj:flat(snackMesh(i)),kind:'plate'}; return {obj:FIG.food(s,col,new THREE.Color(col).multiplyScalar(.72).getHex(),s==='bar'?0xc9a24a:undefined),kind:s}; }
   const away=(t,D)=>t>=FIG.GRAB&&t<D-FIG.GRAB, snackAway=(i,t)=>!pieceOf(i)&&(sips(i)?away(t,BITE):t<BITE);   // off the table, in the hand
   // a coffee, from presence `sp` and the seconds since: how much is in the cup
   const coffeeOf=(sp,t)=>{ const l=sp?Math.max(0,Math.min(3,+sp.l||0)):3; return {sip:sp?t:99,dl:(sp&&t<1.5?Math.min(3,l+1):l)/3}; };

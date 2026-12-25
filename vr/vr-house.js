@@ -45,6 +45,8 @@ await __step('12-kitchen-dining');
 await __step('12a-dishes');
 {% include_relative _parts/12b-dishes-menu.js %}
 await __step('12b-dishes-menu');
+{% include_relative _parts/12c-in-hand.js %}
+await __step('12c-in-hand');
 {% include_relative _parts/13-classroom.js %}
 await __step('13-classroom');
 {% include_relative _parts/13a-classroom-decor.js %}

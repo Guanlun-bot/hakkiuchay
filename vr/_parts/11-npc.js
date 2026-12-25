@@ -431,7 +431,7 @@ function npcPlan(n){
   if(n.id==='huo'&&typeof millTime==='function'&&millTime()>=0&&window.__millRun) return window.__millRun(n);   // water from the pump, then the mill: 18p-yard.js
   if(n.id==='huo'&&c!==1&&window.__cookIdle) return window.__cookIdle(n,c);
   if(n.id==='huo'){ if(Math.hypot(n.x-NP.stove.x,n.z-NP.stove.z)>.4){ n.carry=null; return npcGo(n,NP.stove,m=>{ m.yaw=0; m.act='cook'; m.busyUntil=Date.now()+1500; }); } npcPlace(n,NP.stove,0); n.act=c===2?'steam':c===1?'fire':'cook'; n.busyUntil=now+4000; return; }
-  if(n.id==='chun'){ if(c===3) return chunFetch(n); n.act=n.writeUntil>now?'write':'prep'; npcGo(n,NP.prep,m=>{ npcFace(m,{x:25.6,z:m.z}); m.act=m.writeUntil>Date.now()?'write':'prep'; m.busyUntil=Date.now()+8000; }); return; }
+  if(n.id==='chun'){ if(c===3) return chunFetch(n); if(window.__barIdle?.(n)) return; n.act=n.writeUntil>now?'write':'prep'; npcGo(n,NP.prep,m=>{ npcFace(m,{x:25.6,z:m.z}); m.act=m.writeUntil>Date.now()?'write':'prep'; m.busyUntil=Date.now()+8000; }); return; }
   if(n.id==='shui'&&raining()&&TASKS.磨剪刀理工具) return runTask(n,'磨剪刀理工具',taipeiNow().min);   // no watering or pruning in the rain
   if(n.id==='shui'){ const R=NP.gardenRound, s=R[(n.round=(n.round||0)+1)%R.length]; npcGo(n,s.p,m=>{ npcFace(m,s.f); m.act=s.act; m.tend=s.k||null; m.busyUntil=Date.now()+(s.dur||14000); }); return; }   // a round of the courtyard: 含笑, the pool, the potted trees, the areca
   if(n.id==='yu'){ const spots=NP.gateSweep; n.si=((n.si||0)+1)%(spots.length+1);

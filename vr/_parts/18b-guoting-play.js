@@ -149,14 +149,11 @@
     for(const o of L){ const T=oT(o); let R=RUN.get(o.id); if(!R){ R={st:0}; RUN.set(o.id,R); }
       if(now>=T.end){ hide(o.id); continue; }
       if(now>=T.served&&now<T.clear) show(o);
-      if(R.st<1&&now>=T.start&&now<T.ready-3000){ if(free){ R.st=1; const left=Math.max(3000,T.ready-now), coffee=(o.it||[]).some(it=>it[0]<COFFEE);
-          // for coffee she takes the beans from their jar and grinds them first, then makes it all at her worktop
-          job(coffee&&left>16000?[{to:{x:26.12,z:12.25},face:{x:25.4,z:12.25},act:'prep',dur:2600},
-            {to:{x:26.0,z:14.05},face:{x:25.9,z:14.9},act:'prep',dur:4000,on:()=>{ if(inGT(ME)) try{ grind(2.4); }catch{} }},
-            {to:()=>NP.prep,face:{x:25.6,z:NP.prep.z},act:'prep',dur:Math.max(3000,left-14000)}]
-            :[{to:()=>NP.prep,face:{x:25.6,z:NP.prep.z},act:'prep',dur:left}]); } else R.st=1; }
-      if(R.st<2&&now>=T.ready&&now<T.served+60000){ R.st=2; if(chunOK()&&(freeForRun('chun')||chun.kJob)){ job(trip(o,'unload',m=>{ show(o); if(near(m,9)) npcSay('chun',npcLine('kissa.served',titleFill())); })); } }
-      if(R.st<3&&now>=T.clear){ R.st=3; if(chunOK()&&freeForRun('chun')) job(trip(o,'load',()=>hide(o.id))); else setTimeout(()=>hide(o.id),20000); } }
+      if(R.st<1&&now>=T.start&&now<T.ready-3000){ if(free){ R.st=1; const left=Math.max(3000,T.ready-now);
+          // each thing at the place where it is made: 18qa-bar.js
+          job(KISSA.steps(o,left)); } else R.st=1; }
+      if(R.st<2&&now>=T.ready&&now<T.served+60000){ R.st=2; KISSA.clear(); if(chunOK()&&(freeForRun('chun')||chun.kJob)){ job(trip(o,'unload',m=>{ show(o); if(near(m,9)) npcSay('chun',npcLine('kissa.served',titleFill())); })); } }
+      if(R.st<3&&now>=T.clear){ R.st=3; if(chunOK()&&freeForRun('chun')) job([...trip(o,'load',()=>hide(o.id)),...KISSA.after()]); else setTimeout(()=>hide(o.id),20000); } }
     for(const id of [...SHOWN.keys()]) if(!L.some(o=>o.id===id)) hide(id);
     if(hRank()===0&&L.some(o=>now>=oT(o).end+5000)) hAct({kq:L.filter(o=>now<oT(o).end+5000)}); },1000);
   // eating: click a dish, a few bites

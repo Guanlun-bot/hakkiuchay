@@ -121,6 +121,8 @@ await __step('18o-cooking');
 await __step('18p-yard');
 {% include_relative _parts/18q-chores.js %}
 await __step('18q-chores');
+{% include_relative _parts/18qa-bar.js %}
+await __step('18qa-bar');
 {% include_relative _parts/18r-rain.js %}
 await __step('18r-rain');
 {% include_relative _parts/18s-coop.js %}

@@ -617,7 +617,8 @@
       grass:mat(ctex(128,128,(g,w,h)=>{ g.clearRect(0,0,w,h); const Rr=R0(3); for(let i=0;i<20;i++){ const x=w*(.3+Rr()*.4), t=(Rr()-.5)*w*.95; g.strokeStyle=['#2f5229','#41683a','#557d45'][i%3]; g.lineWidth=3; g.beginPath(); g.moveTo(x,h); g.quadraticCurveTo(x+t*.25,h*.3,x+t,h*(.2+Rr()*.35)); g.stroke(); } })),
       hib:mat(flower(5,'#c4302c','#7a1420','#f0c850',21),0xffffff,.22), cam:mat(flower(8,'#d9728a','#c04c68','#e8c860',18),0xffffff,.2), mai:mat(flower(5,'#f2c22c','#e09a1c','#b8641c',19),0xffffff,.25), peri:mat(flower(5,'#e9a6bd','#c9527c','#f6e8a8',19),0xffffff,.2), white:mat(flower(5,'#f5f1e6','#e2d8b4','#e8c860',19),0xffffff,.15),
       hyd:mat(ctex(128,128,(g,w,h)=>{ g.clearRect(0,0,w,h); const Rr=R0(77); for(let i=0;i<34;i++){ const a=Rr()*6.28, q=Math.sqrt(Rr())*46, x=64+Math.cos(a)*q, y=64+Math.sin(a)*q; g.fillStyle=['#7f93c8','#95a6d6','#a99bd0','#c3b2dc'][i%4]; for(let k=0;k<4;k++){ g.beginPath(); g.ellipse(x+Math.cos(k*1.57)*5,y+Math.sin(k*1.57)*5,5.5,5.5,0,0,7); g.fill(); } } }),0xffffff,.18) };
-    const put=(key,g)=>(G[key]||(G[key]=[])).push(g);
+    // leaves that would reach through the walls into the rooms either side (z 4 and 15.6: 起居廳、教室) lie against the wall instead
+    const put=(key,g)=>{ const a=g.attributes.position; for(let i=0;i<a.count;i++){ const z=a.getZ(i); if(z>15.46) a.setZ(i,15.46-(z-15.46)*.12); else if(z<4.14) a.setZ(i,4.14+(4.14-z)*.12); } (G[key]||(G[key]=[])).push(g); };
     const quad=(key,p,nn,s)=>{ const g=new THREE.PlaneGeometry(s,s), q=new THREE.Quaternion().setFromUnitVectors(V3(0,0,1),nn); g.rotateZ(rnd()*6.28); g.applyQuaternion(q); g.translate(p.x,p.y,p.z); const a=g.attributes.normal, u=nn.clone().lerp(UP,.45).normalize(); for(let i=0;i<4;i++) a.setXYZ(i,u.x,u.y,u.z); put(key,g); };
     const dir=()=>{ const v=rnd()*1.7-.7, a=rnd()*6.28, c=Math.sqrt(Math.max(0,1-v*v)); return V3(Math.cos(a)*c,v,Math.sin(a)*c); };
     // a rounded mass of leaves, denser at the skin

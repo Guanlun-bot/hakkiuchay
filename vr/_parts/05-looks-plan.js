@@ -26,7 +26,7 @@ function poseFigure(av,st,want,dt){ const P=av.P; if(!P) return;
   FIG.tick(P,st,dt);
   want.forEach((w,i)=>{ const t=av.things.get(w.key), h=P.slot[i]; if(t.hand===h) return; t.hand=h; if(h>=0){ FIG.hold(P,h,t.obj,t.kind); t.obj.scale.x=h?1:-1; } t.obj.visible=h>=0; }); }
 function dressFigure(av,color,look,opt){ const L=cleanLook(look), k=JSON.stringify(L)+color; if(av.look===k) return false; av.look=k; const old=av.P;
-  for(const t of av.things.values()){ t.obj.removeFromParent(); t.hand=-2; } if(av.smoke){ av.smoke.R.removeFromParent(); av.smoke.in=''; }
+  for(const t of av.things.values()){ t.obj.removeFromParent(); t.hand=-2; } if(av.smoke){ for(const o of [av.smoke.R,av.smoke.match,av.smoke.tin]) o.removeFromParent(); av.smoke.in=''; }
   av.P=FIG.build(L,color,opt); av.fig=av.P.g; av.g.add(av.P.g); if(old){ av.g.remove(old.g); FIG.dispose(old); } return true; }
 function makeAvatar(color,look){ const g=new THREE.Group();
   const tag=new THREE.Sprite(new THREE.SpriteMaterial({depthTest:false,transparent:true})); tag.scale.set(0.9,0.26,1); tag.position.y=1.95; tag.renderOrder=5; g.add(tag);
@@ -34,6 +34,8 @@ function makeAvatar(color,look){ const g=new THREE.Group();
   const cup=classicCup(g,.2,.88,-.34,{saucer:true}); cup.visible=false;   // on the table before a seat
   const av={g,P:null,tag,cup,snack:new THREE.Group(),snI:-1,things:new Map(),smoke:smokeRig(g),key:'',look:''}; g.add(av.snack); setAvatarLook(av,color,look); scene.add(g); return av; }
 function setAvatarLook(av,color,look){ dressFigure(av,color,look); }
+// the ashtray within reach of a seat, in the figure's own frame (TRAYS: 03; laid out in 19b)
+function trayNear(S){ if(S.trayN!==TRAYS.length){ S.trayN=TRAYS.length; S.tray=null; const p=seatPlace(S), c=Math.cos(p.yaw), s=Math.sin(p.yaw); let best=.72; for(const q of TRAYS){ const dx=q.x-p.x, dz=q.z-p.z, x=dx*c-dz*s, z=dx*s+dz*c, d=Math.hypot(x-.2,z); if(z<-.12&&d<best){ best=d; S.tray=new THREE.Vector3(x,q.y-p.y,z); } } } return S.tray; }
 const EMOTE_T={bow:2.7,clap:3,give:1.4};   // the others last until the person moves
 /* what someone is doing, for poseFigure: d = {x,z speed, yaw, seat (index), jy, fly, crouch, emote [id, sec], smoke [sec, type], dk, sn, bt, sip (sec), bi [left, before, sec, what]} */
 function doing(d){ const st={air:d.jy||0,fly:!!d.fly,crouch:!!d.crouch,posture:d.posture}, s=Math.sin(d.yaw), c=Math.cos(d.yaw); st.vf=-(d.vx*s+d.vz*c); st.vs=d.vx*c-d.vz*s;
@@ -41,7 +43,7 @@ function doing(d){ const st={air:d.jy||0,fly:!!d.fly,crouch:!!d.crouch,posture:d
   if(S&&SEAT_KIND[S.kind].lie) return {st:{vf:0,vs:0,noBlob:true},want:[],spot:null};   // in bed: straight, nothing in the hands; poseLie lays the figure down
   if(S) st.seat=seatShape(S);
   if(d.emote&&!(d.emote[1]>EMOTE_T[d.emote[0]])&&!(S&&d.emote[0]!=='give'&&d.emote[0]!=='clap')) st.emote=d.emote;
-  if(d.smoke&&d.smoke[0]>=0&&d.smoke[0]<SMOKE_T) st.smoke={t:d.smoke[0],type:d.smoke[1]};
+  if(d.smoke&&d.smoke[0]>=0&&d.smoke[0]<SMOKE_T) { st.smoke={t:d.smoke[0],type:d.smoke[1]}; st.tray=S?trayNear(S):null; }
   const want=[], b=d.bi, age=b?b[2]:99, left=b?(age<.75?b[1]:b[0]):1, what=b&&b[3];
   if(d.bt>=0&&window.__cineDrink) want.push({key:'bt:'+d.bt,sip:what==='b'?age:99,dur:2});
   if(d.dk>=0&&DRINKS[d.dk]&&!d.cupOnTable&&!(spot&&!(d.sip<2.4))) want.push({key:'cup:0',sip:d.sip,dur:2.4});
@@ -49,57 +51,77 @@ function doing(d){ const st={air:d.jy||0,fly:!!d.fly,crouch:!!d.crouch,posture:d
   if((what==='m'||what==='p')&&age<1.7) want.push({key:what==='m'?(TABLEFUL.west()?'chop:1':'chop:0'):'piece:0',bite:age,left:age<.75?1:.5});
   return {st,want,spot}; }
 
-// ---- smoking: a silver case, a lighter's flame, the ember and smoke; ~2½ minutes a cigarette, shared as presence `sm`
-var mySmoke=0; const SMOKE_T=150;
-const smokeMat=()=>{ const m=steamMatBase.clone(); m.color=new THREE.Color(0xd8d6d2); m.opacity=0; return m; };
+// ---- smoking: a match, the ember, the ash and the smoke; ~2½ minutes a cigarette, shared as presence `sm`. What happens when is FIG.smokeAt(t)
+//      (../figure.js), for the hands and for the smoke alike
+var mySmoke=0; const SMOKE_T=FIG.SMOKE_T;
+/* all the smoke there is, whoever smokes (visitors, 許總管, the ashtrays): one mesh of soft patches, one draw, none when nobody does.
+   kind 0 smoke, 1 a glow (the match, the ember; added to what is behind), 2 a crumb of ash. A patch close before the eyes thins out */
+const WISP=(()=>{ const N=120, L=[...Array(N)].map(()=>({t:1,T:0})); let at=0; const g=new THREE.InstancedBufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3)); g.setIndex([0,1,2,0,2,3]);
+  const iP=new THREE.InstancedBufferAttribute(new Float32Array(N*4),4), iD=new THREE.InstancedBufferAttribute(new Float32Array(N*4),4); for(const a of [iP,iD]) a.setUsage(THREE.DynamicDrawUsage); g.setAttribute('iP',iP); g.setAttribute('iD',iD); g.instanceCount=0;
+  const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,uniforms:{uL:{value:1}},
+    vertexShader:'attribute vec4 iP,iD; varying vec2 vU; varying vec4 vD; void main(){ vU=position.xy; vD=iD; float c=cos(iD.z),s=sin(iD.z); vec2 q=position.xy*iP.w; vec4 p=modelViewMatrix*vec4(iP.xyz,1.); if(iD.y<.5) vD.x*=smoothstep(.1,.5,-p.z); p.xy+=vec2(q.x*c-q.y*s,q.x*s+q.y*c); gl_Position=projectionMatrix*p; }',
+    fragmentShader:`uniform float uL; varying vec2 vU; varying vec4 vD;
+      float h(vec2 p){ return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5); } float ns(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
+      void main(){ float d=length(vU), a; if(d>1.) discard;
+        if(vD.y<.5){ a=vD.x*pow(1.-d,1.4)*(.45+.8*ns(vU*2.3+vD.zw*vec2(1.7,2.)+5.)); gl_FragColor=vec4(vec3(.9,.91,.93)*uL*a,a); }
+        else if(vD.y<1.5){ a=vD.x*pow(1.-d,2.2); gl_FragColor=vec4(vec3(1.,.56,.2)*a,0.); }
+        else { a=vD.x*smoothstep(1.,.5,d); gl_FragColor=vec4(vec3(.62)*uL*a,a); } }`});
+  const mesh=new THREE.Mesh(g,m); mesh.frustumCulled=false; mesh.visible=false; mesh.raycast=()=>{}; mesh.renderOrder=6; scene.add(mesh);
+  // r0→r1 the size over its life T; a: strength; k: kind; g: how fast it falls
+  const put=(p,o)=>{ const q=L[at]; at=(at+1)%N; Object.assign(q,{x:p.x,y:p.y,z:p.z,k:o.k||0,vx:o.vx||0,vy:o.vy||0,vz:o.vz||0,g:o.g||0,r0:o.r0,r1:o.r1??o.r0,a:o.a,T:o.T,t:0,rot:Math.random()*6.28,ph:Math.random()*6.28}); };
+  const once=[]; const glow=(p,r,a)=>once.push([p.x,p.y,p.z,r,a]);   // a glow for this frame only
+  const step=dt=>{ let n=0; const T=performance.now()/1000, w=typeof windAt==='function'?windAt(T)*.03:0, wx=Math.cos(WIND.dir)*w, wz=Math.sin(WIND.dir)*w;
+    for(const q of L){ if(q.t>=q.T) continue; q.t+=dt; const u=Math.min(1,q.t/q.T); q.vy-=q.g*dt; if(!q.k){ const e=Math.exp(-dt*1.5); q.vx=wx+(q.vx-wx)*e; q.vz=wz+(q.vz-wz)*e; q.vy=.11+(q.vy-.11)*e; }
+      const sw=q.k?0:.035*u; q.x+=(q.vx+sw*Math.sin(T*2.1+q.ph))*dt; q.y+=q.vy*dt; q.z+=(q.vz+sw*Math.cos(T*1.7+q.ph))*dt; iP.setXYZW(n,q.x,q.y,q.z,q.r0+(q.r1-q.r0)*(q.k?u:Math.sqrt(u))); iD.setXYZW(n++,q.a*(q.k?1-u*u:Math.min(1,u*7)*(1-u)),q.k,q.rot+u*.5,u); }
+    for(const o of once){ if(n>=N) break; iP.setXYZW(n,o[0],o[1],o[2],o[3]); iD.setXYZW(n++,o[4],1,0,0); } once.length=0;
+    g.instanceCount=n; mesh.visible=n>0; if(n){ iP.needsUpdate=iD.needsUpdate=true; m.uniforms.uL.value=.4+.6*Math.max(SKY_DAY,.55); } };
+  return {put,glow,step,mesh}; })();
+// smoke curling up from something that burns; S.next: until the next patch
+const curl1=(S,p,dt,k=1)=>{ S.next=(S.next||0)-dt; if(S.next>0) return; S.next=.21+Math.random()*.06; WISP.put(p,{vx:(Math.random()-.5)*.02,vz:(Math.random()-.5)*.02,vy:.17,r0:.007,r1:.075,a:.34*k,T:2.3}); };
 // four things to smoke, all lit with a match: 紙菸 a cigarette, 菸斗 a briar pipe, 雪茄 a cigar, 旱菸桿 a long pipe with a
-// small brass bowl. In the rig, x runs from the mouth end (0) out to where it burns. The match flares, is held to the tip,
-// then shaken out.
+// small brass bowl. In the rig, x runs from the mouth end (0) out to where it burns. The match is struck in the left hand.
 var mySmokeType=(()=>{ try{ return localStorage.getItem('hk-smoke-type')||'cig'; }catch{ return 'cig'; } })();
 const SMOKE_TYPES=['cig','pipe','cigar','longpipe'];
-function smokeRig(parent){ const R=new THREE.Group(); parent.add(R); R.visible=false;
+function smokeRig(parent,only){ const R=new THREE.Group(); parent.add(R); R.visible=false;
   const M_=(c,r=.7,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:r,...o});
-  const C=(r1,r2,h,m,seg=10)=>{ const o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,seg),m); return o; };
-  const tools={}, ember=new THREE.Mesh(new THREE.SphereGeometry(.0055,8,6),new THREE.MeshBasicMaterial({color:0xff6a1a}));
-  { const g=new THREE.Group(); const paper=C(.0045,.0045,.07,M_(0xf6f3ec,.85)); paper.rotation.z=Math.PI/2; paper.position.x=.035; g.add(paper); const f=C(.0047,.0047,.022,M_(0xc89a5a,.8)); f.rotation.z=Math.PI/2; f.position.x=-.011; g.add(f); tools.cig={g,burn:paper,tip:.071,len:.07}; }
-  { const g=new THREE.Group(), wood=M_(0x5a2f1a,.4); const st=C(.004,.0055,.08,M_(0x1a1715,.3)); st.rotation.z=Math.PI/2; st.position.x=.03; g.add(st);
+  const C=(r1,r2,h,m,seg=10)=>new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,seg),m), lie=(o,x,g)=>{ o.rotation.z=Math.PI/2; o.position.x=x; g.add(o); return o; };
+  const tools={}, ember=C(.0046,.0044,.004,new THREE.MeshBasicMaterial({color:0xff6a1a}),10), ash=C(.0036,.0045,1,M_(0xa7a49e,1),10);
+  { const g=new THREE.Group(), paper=lie(C(.0045,.0045,.07,M_(0xf6f3ec,.85)),.035,g); lie(C(.0047,.0047,.022,M_(0xc89a5a,.8)),-.011,g); tools.cig={g,burn:paper,tip:.07,len:.07,r:1}; }
+  if(!only){
+  { const g=new THREE.Group(), wood=M_(0x5a2f1a,.4); lie(C(.004,.0055,.08,M_(0x1a1715,.3)),.03,g);
     const bowl=C(.016,.013,.04,wood,14); bowl.position.set(.075,.012,0); g.add(bowl); const rim=C(.012,.012,.002,M_(0x241008,.9)); rim.position.set(.075,.032,0); g.add(rim); tools.pipe={g,tip:[.075,.033,0]}; }
-  { const g=new THREE.Group(); const body=C(.0085,.009,.12,M_(0x6b4226,.75)); body.rotation.z=Math.PI/2; body.position.x=.06; g.add(body); const band=C(.0092,.0092,.012,M_(0xb0302a,.4,{metalness:.3})); band.rotation.z=Math.PI/2; band.position.x=.018; g.add(band); tools.cigar={g,burn:body,tip:.121,len:.12}; }
-  { const g=new THREE.Group(); const jade=C(.005,.005,.03,M_(0x6f9a7a,.3)); jade.rotation.z=Math.PI/2; jade.position.x=.015; g.add(jade); const stem=C(.0045,.0045,.36,M_(0x3a2416,.6)); stem.rotation.z=Math.PI/2; stem.position.x=.21; g.add(stem);
-    const bowl=C(.011,.008,.022,M_(0xb8913e,.35,{metalness:.7}),12); bowl.position.set(.395,.009,0); g.add(bowl); tools.longpipe={g,tip:[.395,.021,0]}; }
+  { const g=new THREE.Group(), body=lie(C(.0085,.009,.12,M_(0x6b4226,.75)),.06,g); lie(C(.0092,.0092,.012,M_(0xb0302a,.4,{metalness:.3})),.018,g); tools.cigar={g,burn:body,tip:.12,len:.12,r:1.85}; }
+  { const g=new THREE.Group(); lie(C(.005,.005,.03,M_(0x6f9a7a,.3)),.015,g); lie(C(.0045,.0045,.36,M_(0x3a2416,.6)),.21,g);
+    const bowl=C(.011,.008,.022,M_(0xb8913e,.35,{metalness:.7}),12); bowl.position.set(.395,.009,0); g.add(bowl); tools.longpipe={g,tip:[.395,.021,0]}; } }
   for(const k in tools){ R.add(tools[k].g); tools[k].g.visible=false; }
-  R.add(ember);
-  // the match
-  const match=new THREE.Group(); R.add(match); const stick=C(.0018,.0018,.05,M_(0xe6d2a6,.8),6); stick.rotation.z=Math.PI/2; stick.position.x=-.025; match.add(stick);
-  const head=new THREE.Mesh(new THREE.SphereGeometry(.0035,8,6),M_(0x8a1f1f,.6)); match.add(head);
-  const flame=new THREE.Mesh(new THREE.ConeGeometry(.006,.026,8),new THREE.MeshBasicMaterial({color:0xffb347,transparent:true,opacity:.92,depthWrite:false})); flame.position.y=.012; match.add(flame);
-  const glow=new THREE.PointLight(0xff9a40,0,1.2,2); match.add(glow);
-  const puffs=[]; for(let i=0;i<10;i++){ const s=new THREE.Sprite(smokeMat()); scene.add(s); puffs.push({s,t:1,v:new THREE.Vector3()}); }
-  return {R,tools,ember,match,head,flame,glow,puffs,next:0,type:null}; }
-function setSmokeType(S,type){ if(!SMOKE_TYPES.includes(type)) type='cig'; if(S.type===type) return; S.type=type; for(const k in S.tools) S.tools[k].g.visible=k===type; }
-const _tip=new THREE.Vector3();
-// t: seconds since starting (-1 when not smoking). The match flares at 1.1, is at the tip 1.6–2.25, then shaken out;
-// smoke rises from the tip after that, and there is a draw every nine seconds (figure.js moves the hand to the same clock)
-function poseSmoke(S,t,dt,mouth){ const on=t>=0&&t<SMOKE_T; S.R.visible=on; if(!on){ for(const p of S.puffs) p.s.material.opacity=0; S.glow.intensity=0; return; }
-  const T=S.tools[S.type]||S.tools.cig, burnt=Math.min(1,t/SMOKE_T);
-  let tip;
-  if(T.burn){ T.burn.scale.y=1-burnt*.6; T.burn.position.x=(T===S.tools.cig?.035:.06)-burnt*.3*T.len; tip=[T.tip-burnt*.6*T.len,0,0]; } else tip=T.tip;
-  S.ember.position.set(tip[0],tip[1],tip[2]);
-  S.match.visible=t>1.1&&t<2.6;
-  if(S.match.visible){ let x,y,z, f;
-    if(t<1.6){ const k=(t-1.1)/.5; x=tip[0]+.035*(1-k); y=tip[1]-.012-.04*(1-k); z=tip[2]+.03*(1-k); f=1.6-k*.6; }   // the flare, brought up behind the other hand
-    else if(t<2.25){ x=tip[0]; y=tip[1]-.012; z=tip[2]; f=1; }
-    else { x=tip[0]+.02*Math.sin(t*60); y=tip[1]-.02; z=tip[2]+.01; f=Math.max(0,1-(t-2.25)*6); }   // shaken out
-    S.match.position.set(x,y,z); S.flame.visible=f>0; S.flame.scale.set(f,f*(1+.15*Math.sin(t*40)),f); S.glow.intensity=.05*f; } else S.glow.intensity=0;
-  S.ember.visible=t>2.0;
-  const draw=(t%9)<1.2&&t>3; S.ember.material.color.setHex(draw?0xffb050:0xff5a10); S.ember.scale.setScalar((draw?1.4:1)*(S.type==='pipe'?1.6:1));
-  S.ember.getWorldPosition(_tip);
-  S.next-=dt; if(t>2.4&&S.next<=0){ S.next=S.type==='cig'?.28:.4; const p=S.puffs.find(p=>p.t>=1); if(p){ p.t=0; p.big=false; p.s.position.copy(_tip);
-      // the wind carries the smoke
-      const w=typeof windAt==='function'?windAt(performance.now()/1000)*.03:0; p.v.set((Math.random()-.5)*.02+Math.cos(WIND.dir)*w,.12,(Math.random()-.5)*.02+Math.sin(WIND.dir)*w); } }
-  if(t>3&&(t%9)>2.2&&(t%9)<2.2+dt*1.01&&mouth){ for(let i=0;i<(S.type==='cigar'?4:3);i++){ const p=S.puffs.find(p=>p.t>=1); if(!p) break; p.t=0; p.big=true; p.s.position.copy(mouth.p); p.v.copy(mouth.f).multiplyScalar(.25+i*.05).add(new THREE.Vector3(0,.05,0)); } }
-  for(const p of S.puffs){ if(p.t>=1){ p.s.material.opacity=0; continue; } p.t+=dt/(p.big?2.6:3.2); p.s.position.addScaledVector(p.v,dt); p.v.y+=dt*.02; p.v.multiplyScalar(1-dt*.4);
-    p.s.material.opacity=(p.big?.5:.4)*Math.sin(Math.min(1,p.t)*Math.PI); p.s.scale.setScalar((p.big?.07:.03)+p.t*(p.big?.4:.26)); } }
+  R.add(ember,ash);
+  // the match, for the other hand: from its head (0) back along the fingers; and the little tin the end goes into where there is no ashtray
+  const match=new THREE.Group(), stick=C(.0016,.0016,.052,M_(0xe6d2a6,.8),6); stick.position.y=.026; match.add(stick);
+  match.add(new THREE.Mesh(new THREE.SphereGeometry(.0033,8,6),M_(0x3a1a14,.8)));
+  const flame=new THREE.Mesh(new THREE.SphereGeometry(.0055,10,8),new THREE.MeshBasicMaterial({color:0xffc56a,transparent:true,opacity:.92,depthWrite:false})); match.add(flame); match.visible=false;
+  const tin=new THREE.Group(), steel=M_(0xaeb2b5,.3,{metalness:.7}); { const a=C(.034,.034,.014,steel,20); tin.add(a); const q=C(.03,.03,.002,M_(0x4a4844,.9),20); q.position.y=.0072; tin.add(q); const l=C(.034,.034,.004,steel,20); l.position.set(-.034,.034,0); l.rotation.z=1.35; tin.add(l); } tin.visible=false;
+  for(const o of [R,match,tin]) o.traverse(q=>{ q.raycast=()=>{}; });
+  return {R,tools,ember,ash,match,flame,tin,next:0,type:null,b:-1}; }
+function setSmokeType(S,type){ if(!S.tools[type]) type='cig'; if(S.type===type) return; S.type=type; S.b=-1; for(const k in S.tools) S.tools[k].g.visible=k===type; }
+const _tip=new THREE.Vector3(), _smq=new THREE.Quaternion();
+// t: seconds since starting (-1 when not smoking). mouth: {p, f} the lips and the way they face. left: the other hand has the match (or the tin)
+function poseSmoke(S,t,dt,mouth,left=true){ const on=t>=0&&t<SMOKE_T; S.R.visible=on; if(!on){ S.match.visible=S.tin.visible=false; S.b=-1; return; }
+  const T=S.tools[S.type]||S.tools.cig, A=FIG.smokeAt(t), lit=t>1.65&&A.stub<1, want=Math.min(1,t/SMOKE_T); let tip;
+  S.b=S.b<0||want<S.b?want:Math.min(want,S.b+dt*.02);   // put out early, it does not shrink all at once
+  if(T.burn){ const L=T.len*(1-.62*S.b); T.burn.scale.y=L/T.len; T.burn.position.x=L/2; const a=lit?Math.min(.011,.0012+A.since*.0007):A.stub>=1?.001:.0005, sq=A.stub>=1?.8:1; tip=[L*sq,0,0]; T.burn.scale.y*=sq; T.burn.position.x*=sq;
+    // a glowing ring, and the ash before it
+    S.ember.visible=lit; S.ash.visible=t>1.65; for(const o of [S.ember,S.ash]){ o.rotation.z=Math.PI/2; o.position.y=o.position.z=0; } S.ember.position.x=tip[0]+.0012; S.ember.scale.set(T.r,1,T.r); S.ash.position.x=tip[0]+.002+a/2; S.ash.rotation.z=-Math.PI/2; S.ash.scale.set(T.r,a,T.r); }
+  else { tip=T.tip; S.ash.visible=false; S.ember.visible=lit; S.ember.rotation.z=0; S.ember.position.set(...tip); S.ember.scale.set(1.9,.4,1.9); }
+  // put out, it is taken by thumb and finger with its burning end down; then it is left there
+  if(S.home){ const g=T.burn?THREE.MathUtils.smoothstep(A.stub,.05,.6):0; S.R.position.lerpVectors(S.home,FIG.GRIP,g); S.R.rotation.z=-Math.PI/2*g; S.len=T.burn?tip[0]:0; for(const o of [T.g,S.ember,S.ash]) if(A.stub>2.1&&T.burn) o.visible=false; else if(o===T.g) o.visible=true; }
+  const puff=t<3.2?A.draw*(.6+.4*Math.sin(t*7)):A.draw; S.ember.material.color.setHex(T.burn?0xd23a08:0x8a2606).lerp(_smC,.25+.75*puff);
+  S.match.visible=left&&A.match>-.5&&A.match<1.75; S.tin.visible=left&&!!T.burn&&A.stub>.12&&A.stub<2.95;
+  if(S.match.visible){ const m=A.match, f=m<0?0:m<.14?m/.14*1.7:m<.3?1.7-.7*(m-.14)/.16:m<1.35?1:Math.max(0,1-(m-1.35)*7); S.flame.visible=f>0; if(f>0){ S.match.getWorldQuaternion(_smq).invert(); S.flame.quaternion.copy(_smq); S.flame.position.set(0,.012*f,0).applyQuaternion(_smq); S.flame.scale.set(f*.8,f*(2.1+.25*Math.sin(t*37)),f*.8); S.match.getWorldPosition(_tip); _tip.y+=.01; WISP.glow(_tip,.13*f,.5*f*(.9+.1*Math.sin(t*31))); }
+    else if(m>1.4){ S.match.getWorldPosition(_tip); curl1(S,_tip,dt*2,.8); } }
+  if(S.ember.visible){ S.ember.getWorldPosition(_tip); if(puff>.05) WISP.glow(_tip,.028,.5*puff); if(t>2) curl1(S,_tip,dt,T.burn?1:.75); if(A.tap>.9&&A.tapT>.08&&S.tapN!==Math.floor(t)){ S.tapN=Math.floor(t); for(let i=0;i<3;i++) WISP.put(_tip,{k:2,vx:(Math.random()-.5)*.08,vz:(Math.random()-.5)*.08,g:2.2,r0:.003,r1:.002,a:.9,T:.45}); } }
+  // breathed out: a narrow stream that spreads and hangs
+  if(A.exhale>.05&&mouth){ S.out=(S.out||0)+dt*(9*A.exhale+2); while(S.out>1){ S.out--; const v=.5*A.exhale+.12, f=mouth.f, q=()=>(Math.random()-.5)*.1; WISP.put(mouth.p,{vx:f.x*v+q(),vy:-.05+q()*.5,vz:f.z*v+q(),r0:.014,r1:.17,a:(S.type==='cigar'?.3:.23)*(.5+.5*A.exhale),T:2.1+Math.random()*.7}); } } }
+const _smC=new THREE.Color(0xffb458);
 // first person: my own arms, from the same figure, hung from the camera at eye height; only the arm that is doing something shows
 const FPV={g:new THREE.Group(),P:null,things:new Map(),smoke:null,look:''}; FPV.g.position.set(0,-1.57,0); FPV.g.visible=false; camera.add(FPV.g); FPV.smoke=smokeRig(FPV.g);
 function myDoing(){ const now=Date.now(), b=FOOD.bi; return doing({vx:ME.vx||0,vz:ME.vz||0,yaw:ME.yaw,seat:ME.seat,jy:ME.jy,fly:ME.fly,crouch:ME.crouch,posture:myLook.p,emote:myEmote?[myEmote[0],(now-myEmote[1])/1000]:null,smoke:mySmoke?[(now-mySmoke)/1000,mySmokeType]:null,
@@ -107,9 +129,9 @@ function myDoing(){ const now=Date.now(), b=FOOD.bi; return doing({vx:ME.vx||0,v
 function tickFPV(dt){ const on=VIEW.mode==='walk'&&!VIEW.thirdPerson; let D=null; if(on){ D=myDoing(); D.st.fp=true; D.st.punch=punchAnimTimer>0?punchAnimTimer/.22:0; if(D.st.emote&&D.st.emote[0]!=='give') D.st.emote=null; const w=window.__petHand?.(FPV.g); if(w) D.st.pet=w; }
   const show=!!D&&(D.want.length>0||!!D.st.smoke||D.st.punch>0||!!D.st.pet); FPV.g.visible=show; if(!show) return; dressFigure(FPV,myColor,myLook,{arms:true}); holdSmoke(FPV,D.st.smoke); poseFigure(FPV,D.st,D.want,dt); FPV.P.arm.forEach((a,i)=>{ a.visible=!!FPV.P.busy[i]||(i===1&&D.st.punch>0); }); }
 // what is smoked sits between the fingers of the right hand
-function holdSmoke(av,s){ const S=av.smoke, k=s?s.type:''; if(S.in===k||!k) return; S.in=k; FIG.hold(av.P,1,S.R,k,true); }
+function holdSmoke(av,s){ const S=av.smoke, k=s?s.type:''; av.P.cigL=S.len; if(S.in===k||!k) return; S.in=k; FIG.hold(av.P,1,S.R,k,true); S.home=S.R.position.clone(); av.P.hand[0].add(S.match,S.tin); S.match.position.set(.012,-.128,-.03); S.tin.position.set(.035,-.075,-.012); S.tin.rotation.z=-Math.PI/2; }
 function toggleSmoke(){ try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); actx.resume(); }catch{}
-  if(mySmoke&&(Date.now()-mySmoke)/1000<SMOKE_T){ mySmoke=0; pushPresence(); toast('把菸捻熄了。'); return; }
+  const t=(Date.now()-mySmoke)/1000; if(mySmoke&&t<SMOKE_T){ if(t<1.6){ mySmoke=0; pushPresence(); } else if(t<SMOKE_T-FIG.STUB){ mySmoke=Date.now()-(SMOKE_T-FIG.STUB)*1000; pushPresence(); } return; }   // on to the end of it, where it is put out: the others see it too
   mySmoke=Date.now(); pushPresence(); toast(SMOKE_TXT[mySmokeType][0],2500); noiseBurst(.03,2600,6,.06,.15);
   // the match: a scratch along the strip, the flare's hiss, then shaken out
   setTimeout(()=>{ noiseBurst(.18,3200,1.4,.07); },800); setTimeout(()=>{ noiseBurst(.45,1100,.6,.05,.02); toast(SMOKE_TXT[mySmokeType][1],3000); },1200); setTimeout(()=>noiseBurst(.08,1800,2,.03),2300); }
@@ -117,16 +139,17 @@ const SMOKE_TXT={cig:['從菸盒取出一支菸。','劃一根火柴，點著了
 const _mouth={p:new THREE.Vector3(),f:new THREE.Vector3()};
 ZL_ANIM.push(dt=>{ const now=Date.now();
   // mine
-  const t=mySmoke?(now-mySmoke)/1000:-1; if(mySmoke&&t>=SMOKE_T){ mySmoke=0; pushPresence(); toast('菸抽完了，捻熄在菸灰缸裡。'); }
+  const t=mySmoke?(now-mySmoke)/1000:-1; if(mySmoke&&t>=SMOKE_T){ mySmoke=0; pushPresence(); toast(HT(/pipe/.test(mySmokeType)?'smoke.outPipe':ME.seat>=0&&trayNear(SEATS[ME.seat])?'smoke.outTray':'smoke.outTin')); }
   camera.getWorldPosition(_mouth.p); _mouth.p.y-=.08; _mouth.f.set(-Math.sin(ME.yaw),0,-Math.cos(ME.yaw)); _mouth.p.addScaledVector(_mouth.f,.15);
   const fp=VIEW.mode==='walk'&&!VIEW.thirdPerson;
-  setSmokeType(FPV.smoke,mySmokeType); poseSmoke(FPV.smoke,fp&&FPV.g.visible?t:-1,dt,_mouth);
+  setSmokeType(FPV.smoke,mySmokeType); poseSmoke(FPV.smoke,fp&&FPV.g.visible?t:-1,dt,_mouth,!!FPV.P?.leftUp);
   const sb=$('#bSmoke'); if(sb){ sb.classList.toggle('on',!!mySmoke); }
   // in third person, and everyone else: out of the figure's own mouth
   const lips=av=>{ _mouth.p.set(0,-.055,-.13); av.P.head.localToWorld(_mouth.p); _mouth.f.set(-Math.sin(av.g.rotation.y),0,-Math.cos(av.g.rotation.y)); return _mouth; };
-  if(ME.av){ setSmokeType(ME.av.smoke,mySmokeType); poseSmoke(ME.av.smoke,VIEW.mode==='walk'&&VIEW.thirdPerson?t:-1,dt,lips(ME.av)); }
+  if(ME.av){ setSmokeType(ME.av.smoke,mySmokeType); poseSmoke(ME.av.smoke,VIEW.mode==='walk'&&VIEW.thirdPerson?t:-1,dt,lips(ME.av),ME.av.P.leftUp); }
   if(typeof others==='undefined') return;
-  for(const [,o] of others){ const S=o.av.smoke, at=num(o.p.sm,0); setSmokeType(S,str(o.p.sk,10)||'cig'); poseSmoke(S,at>0?(now-at)/1000:-1,dt,lips(o.av)); } });
+  for(const [,o] of others){ const S=o.av.smoke, at=num(o.p.sm,0); setSmokeType(S,str(o.p.sk,10)||'cig'); poseSmoke(S,at>0?(now-at)/1000:-1,dt,lips(o.av),o.av.P.leftUp); } });
+ZL_ANIM.push(dt=>WISP.step(Math.min(dt,.1)));
 
 // ---- others' looks follow their presence
 ZL_ANIM.push(()=>{ if(typeof others==='undefined') return; for(const [,o] of others){ const c=/^#[0-9a-f]{6}$/i.test(o.p.c)?o.p.c:'#888888'; setAvatarLook(o.av,c,o.p.av); } });

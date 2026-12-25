@@ -469,9 +469,12 @@ function npcPlan(n){
   if(n.id==='huo'&&c!==1&&window.__cookIdle) return window.__cookIdle(n,c);
   if(n.id==='huo'){ if(Math.hypot(n.x-NP.stove.x,n.z-NP.stove.z)>.4){ n.carry=null; return npcGo(n,NP.stove,m=>{ m.yaw=0; m.act='cook'; m.busyUntil=Date.now()+1500; }); } npcPlace(n,NP.stove,0); n.act=c===2?'steam':c===1?'fire':'cook'; n.busyUntil=now+4000; return; }
   if(n.id==='chun'){ if(c===3) return chunFetch(n); n.act=n.writeUntil>now?'write':'prep'; npcGo(n,NP.prep,m=>{ npcFace(m,{x:25.6,z:m.z}); m.act=m.writeUntil>Date.now()?'write':'prep'; m.busyUntil=Date.now()+8000; }); return; }
+  if(n.id==='shui'&&raining()&&TASKS.磨剪刀理工具) return runTask(n,'磨剪刀理工具',taipeiNow().min);   // no watering or pruning in the rain
   if(n.id==='shui'){ const R=NP.gardenRound, s=R[(n.round=(n.round||0)+1)%R.length]; npcGo(n,s.p,m=>{ npcFace(m,s.f); m.act=s.act; m.tend=s.k||null; m.busyUntil=Date.now()+(s.dur||14000); }); return; }   // a round of the courtyard: 含笑, the pool, the potted trees, the areca
   if(n.id==='yu'){ const spots=NP.gateSweep; n.si=((n.si||0)+1)%(spots.length+1);
-    if(n.si===spots.length) return npcGo(n,{x:NP.stool.x-.1,z:NP.stool.z-.45},m=>{ npcFace(m,{x:47,z:m.z}); m.act='sit'; m.busyUntil=Date.now()+12000; });
+    const wet=raining(); if(wet) n.si=n.si%2?spots.length:0;   // in the rain: no sweeping, under the umbrella on the stool, up now and then for a look out of the gate
+    if(n.si===spots.length) return npcGo(n,{x:NP.stool.x-.1,z:NP.stool.z-.45},m=>{ npcPlace(m,NP.stool); npcFace(m,{x:47,z:m.z}); m.act='sit'; m.busyUntil=Date.now()+(wet?45000:12000); });
+    if(wet) return npcGo(n,spots[0],m=>{ npcFace(m,{x:56,z:9.8}); m.act='idle'; m.busyUntil=Date.now()+9000; });
     npcGo(n,spots[n.si],m=>{ m.act='sweep'; m.busyUntil=Date.now()+9000; }); return; }
   if(n.id==='xu'){ if(n.lead) return; const si=typeof ZHANG!=='undefined'?ZHANG.si:-1;
     if(si>=0&&n.sSi===si){ n.act=Math.random()<.7?'write':'book'; n.busyUntil=now+20000+Math.random()*20000; return; }

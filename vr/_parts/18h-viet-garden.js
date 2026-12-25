@@ -200,7 +200,7 @@
     const pondG=()=>{ const h=new THREE.Shape(); for(let i=0;i<=64;i++){ const a=i/64*Math.PI*2, q=pondR(a)+.06, u=[POND.x+Math.cos(a)*q-cx,-(POND.z+Math.sin(a)*q-cz)]; i?h.lineTo(...u):h.moveTo(...u); } return new THREE.ShapeGeometry(h); };
     { const f=new THREE.Mesh(pondG(),std(pebTex,1,1,{roughness:1})); f.rotation.x=-Math.PI/2; f.position.set(cx,.06,cz); f.receiveShadow=true; scene.add(f); }
     const water=new THREE.Mesh(pondG(),new THREE.MeshStandardMaterial({color:0x4d6d62,roughness:.05,metalness:.1,transparent:true,opacity:.5,depthWrite:false}));
-    water.rotation.x=-Math.PI/2; water.castShadow=false; water.userData=feedT; water.position.set(cx,P.wy,cz); scene.add(water); pickables.push(water);
+    water.rotation.x=-Math.PI/2; water.castShadow=false; water.userData=feedT; water.position.set(cx,P.wy,cz); scene.add(water); pickables.push(water); window.__PONDW=water;
     /* ---- 池中一座山（參考齋主給的山水盆照片）：深色的石頭被青苔包住，頂面和凸面綠、垂直面露出黑石、碰水的地方濕暗；石上有山洞，水從主峰的山洞流出來。
        山在池子中間偏後偏南廳，一側高而密（主峰、次峰、配峰），往前、往東（面向中軸與過廳）一級級低下來入水，正面和東面空出一片開闊的水。
        石上長滿植物，但有主次：蕨、文竹狀的細葉、六月雪（白花）、一株青楓（隨月份轉色）、一株懸崖松、一棵真柏，薜荔從石壁垂下來；峰頂只有青苔。 */

@@ -2,12 +2,12 @@
 /* ================= 傭人作息：起床收簾、洗澡、就寢 =================
    The household's day by Taipei time (back office: day.times). At getting-up time 貞姨 walks the west side and 阿翔 the
    east, rolling up every blind as they come to it; at lights-out they go round again letting them down, then everyone
-   is in bed (the men in 22 號房, the women in 26 號房), a lamp lit on the cabinet for the first half hour. In the evening
+   is in bed (the men in 男寮, the women in 女寮), a lamp lit on the cabinet for the first half hour. In the evening
    each takes a basin from their room, changes at the lockers (towel on), washes at a station, soaks in the tub (four
    places, two facing two), sometimes sits in the sauna, dresses and goes back. The women go first, then the men.
    All of it is worked out from the clock, so everyone in the house sees the same; blinds are shared over the network. */
 // beds: 0 and 4 the single ones (貞姨, 許總管), 1–3 and 5–7 the places on the platforms, 8 and 9 the pages'
-const STAFF={bed:{yu:0,chun:1,li:2,he:3,xu:4,shui:5,huo:6,cai:7,fu:8,lai:9},round:{yu:'w',cai:'e'},R:null};   // beds 0–3: 26 號房 (west wing), 4–7: 22 號房 (east wing)
+const STAFF={bed:{yu:0,chun:1,li:2,he:3,xu:4,shui:5,huo:6,cai:7,fu:8,lai:9},round:{yu:'w',cai:'e'},R:null};   // beds 0–3: 女寮 (west wing), 4–7: 男寮 (east wing)
 // the pages keep shorter hours (back office kids.times: getting up, lights out)
 const KIDS=(()=>{ const t=String(NT('kids.times')).split(/[,，、\s]+/).map(s=>{ const m=/^(\d{1,2})[:：](\d{2})$/.exec(s.trim()); return m?+m[1]*60+ +m[2]:null; }); return {wake:t[0]??330,sleep:t[1]??1290}; })();
 const kidAsleep=m=>m<KIDS.wake||m>=KIDS.sleep;
@@ -162,11 +162,10 @@ ZL_ANIM.push(dt=>{ if(!window.__entered) return; dt=dt||.016; const w=performanc
 window.__staff={STAFF,BEDS,STANDS,BEDSIDE,staffRoutes,DAY}; window.__staffPlan=staffPlan; window.__staffTL=staffTL; window.__staffPose=staffPose;
 /* ================= 阿妮、阿玲、阿睿、阿恩：作息、對話、呼喚 =================
    Each of the four keeps a day written in the back office (plan.li, plan.he, plan.fu, plan.lai: "05:00 禮拜、05:20 收衣…");
-   meals, the women's bath and lights out are the household's. The pages answer only to the master (the name in
-   boss.name): F calls 阿睿, R calls 阿恩 (or the buttons), again to send them back; they come even from bed, walk a step
+   meals, the women's bath and lights out are the household's. The pages answer to whoever is
+   in the house: F calls 阿睿, R calls 阿恩 (or the buttons), again to send them back; they come even from bed, walk a step
    behind, wait outside the bath and the toilets, sit with you at the pictures, and 阿恩 carries a lantern after dark. */
-const isBoss=()=>{ try{ return String(myName||'').trim()===String(NT('boss.name')).trim()&&!!String(NT('boss.name')).trim(); }catch{ return false; } };
-const titleFill=()=>({稱呼:NT('boss.title',isBoss()?0:1)});
+const titleFill=()=>({稱呼:NT('boss.title')});   // everyone in the house is the master: no name has more to do here than another
 const say2=(id,key)=>npcSay(id,npcLine(key,titleFill()));
 const seatsOf=k=>SEATS.map((s,i)=>s.kind===k?i:-1).filter(i=>i>=0);
 const DPLAN={};
@@ -298,18 +297,18 @@ window.__kidPlan=(n,m)=>{ if(kidAsleep(m)){ if(n.task!=='sleep'){ leaveSpot(n); 
 { const f0=window.__seatNpc; for(const id in DINE_SEAT2) if(DINE.seats[DINE_SEAT2[id]]) DINE_SEAT[id]=DINE.seats[DINE_SEAT2[id]].si; }
 // ---- calling the pages
 const FOLLOW={last:{x:0,z:0,t:Date.now()}};
-function callKid(id){ if(!isBoss()) return; const n=NPC[id]; if(!n) return;
+function callKid(id){ const n=NPC[id]; if(!n) return;
   if(n.follow){ n.follow=false; n.errand=false; n.teaRun=false; n.busyUntil=0; n.path=[]; n.act='idle'; if(n.sSi>=0) npcStand(n,SEATS[n.sSi].ap); n.task=null; say2(id,id+'.bye'); renderKidUI(); return; }
   const woke=!!n.lie; leaveSpot(n); n.next=null; n.then=null; n.errand=false; n.task=null; n.follow=true; n.busyUntil=Infinity; n.carry=null; FOLLOW.last={x:ME.x,z:ME.z,t:Date.now()};
   npcSay(id,String(NT(id+'.call',woke?1:0)||NT(id+'.call',0)).replace('{稱呼}',titleFill().稱呼)); renderKidUI(); }
 const kidUI=document.createElement('div'); kidUI.style.cssText='position:fixed;left:14px;bottom:132px;display:none;flex-direction:column;gap:5px;z-index:27';
 document.body.append(kidUI);
-function renderKidUI(){ const show=window.__entered&&isBoss(); kidUI.style.display=show?'flex':'none'; if(!show) return;
+function renderKidUI(){ const show=window.__entered; kidUI.style.display=show?'flex':'none'; if(!show) return;
   const btn=(label,fn)=>{ const b=document.createElement('button'); b.type='button'; b.textContent=label; b.style.cssText='font:13px "Noto Serif TC",serif;padding:4px 10px;background:#f3ead8e8;color:#2a211a;border:1px solid #8a6a48;border-radius:2px;cursor:pointer;text-align:left'; b.onclick=e=>{ e.stopPropagation(); fn(); }; return b; };
   kidUI.innerHTML=''; for(const [id,key] of [['fu','F'],['lai','R']]){ const n=NPC[id]; kidUI.append(btn(String(NT('kid.callL',n.follow?1:0)).replace('{名}',npcName(id))+'（'+key+'）',()=>callKid(id))); }
   const L=NPC.lai; if(L.follow&&ME.seat>=0&&!L.teaRun) kidUI.append(btn(NT('lai.teaL'),teaRun)); }
 setInterval(renderKidUI,1200);
-addEventListener('keydown',e=>{ if(e.repeat||e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'||panel.classList.contains('open')||!window.__entered||!isBoss()) return; const k=e.key.toLowerCase();
+addEventListener('keydown',e=>{ if(e.repeat||e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'||panel.classList.contains('open')||!window.__entered) return; const k=e.key.toLowerCase();
   if(k==='f'){ e.preventDefault(); callKid('fu'); } else if(k==='r'){ e.preventDefault(); callKid('lai'); } });
 function teaRun(){ const n=NPC.lai; if(!n.follow) return; n.teaRun=true; say2('lai','lai.teaGo'); n.path=[]; npcGo(n,{x:10.4,z:-2.2},k=>{ npcFace(k,{x:10.4,z:-4.5}); k.act='load'; k.busyUntil=Infinity; setTimeout(()=>{ k.carry=null; k.teaBack=true; k.path=[]; },4000); }); renderKidUI(); }
 // where the followers stand: a step behind, one each side; outside the bath or the toilets; at the pictures, on the front sofa
@@ -341,6 +340,6 @@ function tease(k){ const n=NPC.he, now=Date.now(); if(now-(n.teaseAt||0)>5*60000
 
 // 阿玲 sometimes speaks first when you pass; the master is welcomed home at the gate, and the pages nearby say hello
 window.__npcNear=(n,now)=>{ if(n.id==='he'&&Math.random()<.35){ say2('he','he.hi'); return true; }
-  if(n.id==='yu'&&isBoss()&&!FOLLOW.greeted){ FOLLOW.greeted=true; say2('yu','yu.boss'); for(const id of ['fu','lai']){ const k=NPC[id]; if(!k.follow&&!k.lie&&Math.hypot(k.x-ME.x,k.z-ME.z)<15) setTimeout(()=>say2(id,id+'.hi'),1500); } return true; }
+  if(n.id==='yu'&&!FOLLOW.greeted){ FOLLOW.greeted=true; say2('yu','yu.boss'); for(const id of ['fu','lai']){ const k=NPC[id]; if(!k.follow&&!k.lie&&Math.hypot(k.x-ME.x,k.z-ME.z)<15) setTimeout(()=>say2(id,id+'.hi'),1500); } return true; }
   return false; };
 // {% endraw %}

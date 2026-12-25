@@ -22,6 +22,7 @@ const NANGUAN={};
     'nt.jars':['紅棗 枸杞 菊花 桂圓 百合 陳皮 人蔘 靈芝 蓮子',''],
     'nt.teas':['老烏龍｜1976；老包種｜1981；凍頂｜1979；鐵觀音｜1985；老紅茶｜1968；普洱｜1988；白毫｜1983；陳皮茶｜1991；六堡｜1978；紅水烏龍｜1990',''],
     'nt.board':['許合發','學鳩齋'],
+    'nt.door':['南廳',''],
     'nt.plaque.w':['德重鄉邦','許海潮先生當選鄉長誌慶｜立法院院長　黃國書　敬題｜中華民國五十三年吉旦'],
     'nt.plaque.e':['世濟其美','許海潮先生當選鄉長誌慶｜竹石市市長　黃正元　敬題｜中華民國五十三年吉旦'],
     'nt.plaque.sw':['斯文在茲','許俊雄先生當選鄉長誌慶｜竹石縣縣長　蔡明德　敬題｜中華民國七十九年吉旦'],
@@ -354,6 +355,21 @@ const NANGUAN={};
       q.strokeStyle='#8a6a38'; q.lineWidth=5; q.strokeRect(24,24,976,272); q.textAlign='center'; q.textBaseline='middle'; q.font='214px '+LI; [...NT('nt.board',0)].slice(0,3).reverse().forEach((ch,i)=>{ q.fillStyle='rgba(0,0,0,.6)'; q.fillText(ch,232+i*280+4,166+5); const s=q.createLinearGradient(0,60,0,270); s.addColorStop(0,'#d9b768'); s.addColorStop(1,'#a67f3c'); q.fillStyle=s; q.fillText(ch,232+i*280,166); }); speck(q,1024,320,1600,['#1a120c','#6a5030'],.35); tx.needsUpdate=true; };
     draw(); if(document.fonts&&document.fonts.load) document.fonts.load('200px Reisho',NT('nt.board',0)).then(()=>document.fonts.load('200px ReishoFull',NT('nt.board',0))).then(draw).catch(()=>{});
     const g=grp(X0+.14,ZC,Math.PI/2,3.3); g.rotation.order='YXZ'; g.rotation.x=.12; B(1.66,.54,.05,dark,0,0,0,g); const o=new THREE.Mesh(new THREE.PlaneGeometry(1.58,.47),new THREE.MeshStandardMaterial({map:tx,roughness:.55})); o.position.z=.027; g.add(o); }
+
+  /* ---- 南廳, over the door from the 第二進 garden: old black lacquer, gilt clerical characters and a dark red frame, a pair with the board of the 過廳 (vr/plaque-benlaian.jpg).
+     It hangs in the shade of the eaves, so it is painted lighter than it should look */
+  { const w=1500, h=500, tx=textCanvas(w,h,()=>{}), q=tx.image.getContext('2d'), T=[...NT('nt.door',0)].slice(0,4), n=Math.max(1,T.length), step=Math.min(560,1260/n), fs=Math.min(330,step*.94);
+    const draw=()=>{ const R=rnd(83), b=42; q.fillStyle='#74201b'; q.fillRect(0,0,w,h);
+      for(let i=0;i<260;i++){ q.fillStyle=`rgba(${R()<.5?'40,6,4':'170,70,58'},${.05+R()*.13})`; if(i%4) q.fillRect(R()*w,R()<.5?R()*b:h-R()*b,80+R()*420,1+R()*2); else q.fillRect(R()<.5?R()*b:w-R()*b,R()*h,1+R()*2,60+R()*160); }
+      q.strokeStyle='rgba(30,4,3,.55)'; q.lineWidth=2; for(const [x,y,u,v] of [[0,0,b,b],[w,0,w-b,b],[0,h,b,h-b],[w,h,w-b,h-b]]){ q.beginPath(); q.moveTo(x,y); q.lineTo(u,v); q.stroke(); }   // the mitred corners
+      q.fillStyle='#0d0806'; q.fillRect(b-2,b-2,w-2*b+4,h-2*b+4); q.fillStyle='#231c18'; q.fillRect(b+5,b+5,w-2*b-10,h-2*b-10);
+      q.save(); q.beginPath(); q.rect(b+5,b+5,w-2*b-10,h-2*b-10); q.clip(); for(let i=0;i<190;i++){ q.strokeStyle=`rgba(${R()<.55?'8,5,4':'98,62,42'},${.08+R()*.17})`; q.lineWidth=1+R()*3; const Y=R()*h; q.beginPath(); q.moveTo(0,Y); q.bezierCurveTo(w*.33,Y+R()*8,w*.66,Y-R()*8,w,Y); q.stroke(); } q.restore();
+      q.strokeStyle='#bd9448'; q.lineWidth=3; q.strokeRect(b+12,b+12,w-2*b-24,h-2*b-24);
+      q.textAlign='center'; q.textBaseline='middle'; q.font=`${fs}px `+LI; const gold=q.createLinearGradient(0,90,0,410); gold.addColorStop(0,'#fad680'); gold.addColorStop(1,'#deac54');
+      T.slice().reverse().forEach((ch,i)=>{ const x=w/2+(i-(n-1)/2)*step, y=h/2+6; q.fillStyle='rgba(0,0,0,.7)'; q.fillText(ch,x+6,y+7); q.fillStyle='#8c6d38'; q.fillText(ch,x-4,y-3); q.fillStyle=gold; q.fillText(ch,x,y); });
+      tx.needsUpdate=true; };
+    draw(); if(document.fonts&&document.fonts.load){ const t=T.join(''); document.fonts.load('200px Reisho',t).then(()=>document.fonts.load('200px ReishoFull',t)).then(draw).catch(()=>{}); }
+    nanPlaque.clear(); const o=plaqueMesh(tx,1.5,.5,0,0,0,0,nanPlaque); o.scale.x=1/(axialHalls[1].hall.scale.x||1); }
 
   /* ---- the boards given to the two of the family who held office, high on the two end walls and evenly either side of the doors; read from the right, the dedication at the right, the giver and the year at the left.
      北牆, red lacquer gone dull: 許海潮, elected 鄉長 in 1964. 南牆, black lacquer and newer gold: 許俊雄, elected 鄉長 in 1990 (from the 縣長) and 立法委員 at the end of 1998 (from the 行政院長) */

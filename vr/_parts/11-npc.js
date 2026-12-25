@@ -216,8 +216,9 @@ function npcFigure(o){ const g=new THREE.Group(), R=new THREE.Group(), waistP=ne
   if(o.glasses){ const gm=new THREE.MeshStandardMaterial({color:0x2a2622,metalness:.6,roughness:.4}); for(const sx of [-1,1]){ const r=new THREE.Mesh(new THREE.TorusGeometry(.024,.003,6,16),gm); r.position.set(sx*.037,.01,-.1); head.add(r); } const br=new THREE.Mesh(new THREE.BoxGeometry(.026,.003,.003),gm); br.position.set(0,.014,-.101); head.add(br); }
   if(o.bun==='high') S(.06,hair,0,.07,.09,head); if(o.bun==='low') S(.065,hair,0,-.06,.1,head);
   if(o.temples){ const gm=m(0x9a978f); for(const sx of [-1,1]) B(.02,.06,.05,gm,sx*.1,-.01,0,head); }
-  const eyes=[]; let tail=null;
-  for(const sx of [-1,1]){ const e=new THREE.Mesh(new THREE.SphereGeometry(.011,6,5),hair); eyes.push(e); e.scale.set(1,.7,.5); e.position.set(sx*.037,.01,-.096); head.add(e); }
+  const eyes=[], eyeM=m(0x1d1714);   // dark whatever the hair: grey hair used to give grey eyes
+  let tail=null;
+  for(const sx of [-1,1]){ const e=new THREE.Mesh(new THREE.SphereGeometry(.011,6,5),eyeM); eyes.push(e); e.scale.set(1,.7,.5); e.position.set(sx*.037,.01,-.096); head.add(e); }
   // brows and a mouth in two halves (what they show is worked out in npcFaceTick, 16a-drama.js)
   const brows=[], lips=[]; let mouthO=null; { const lm=m(o.dark?0x6b352a:0x9a5347);
     for(const sx of [-1,1]){ const b=new THREE.Mesh(NPC_BROW,hair); b.position.set(sx*.037,.036,-.0935); b.rotation.y=sx*-.36; head.add(b); brows.push(b);

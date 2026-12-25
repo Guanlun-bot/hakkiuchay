@@ -11,6 +11,8 @@ function buildEaves(){ scene.updateMatrixWorld(true);
   const tmp=new THREE.Vector3();
   // is this world point tucked under another roof?
   const under=(P,self)=>{ for(const R of ROOFS){ if(R===self) continue; tmp.copy(P).applyMatrix4(R.inv); const u=tmp.x/(R.p.width/2), v=Math.abs(tmp.z)/R.p.halfDepth; if(Math.abs(u)<=1&&v<=1&&tmp.y<roofH(R.p,u,v)-.03) return true; } return false; };
+  // what a drop off this edge lands on: a lower roof, or the ground (18r-rain.js)
+  const below=(P,self)=>{ let y=0; for(const R of ROOFS){ if(R===self) continue; tmp.copy(P).applyMatrix4(R.inv); const u=tmp.x/(R.p.width/2), v=Math.abs(tmp.z)/R.p.halfDepth; if(Math.abs(u)<=1&&v<=1){ const h=roofH(R.p,u,v); if(h<P.y) y=Math.max(y,h); } } return y; };
   const clay=new THREE.MeshStandardMaterial({color:0x96523a,roughness:.8}), clayD=new THREE.MeshStandardMaterial({color:0x7c4330,roughness:.85}),
     rafterM=new THREE.MeshStandardMaterial({color:0x4a3324,roughness:.75}), endM=new THREE.MeshStandardMaterial({color:0x2f2219,roughness:.8});
   // shapes: a round tile end with a raised rim, a drip tile like an upturned leaf, a rafter (unit long, along +y)
@@ -40,7 +42,7 @@ function buildEaves(){ scene.updateMatrixWorld(true);
           const t=loc(Math.min(1,u+.01),1).sub(loc(Math.max(-1,u-.01),1)).normalize();
           const n=out.clone(); q.setFromRotationMatrix(m4.makeBasis(t,new THREE.Vector3().crossVectors(n,t).normalize(),n));
           if(k%2){ m4.compose(P.clone().addScaledVector(n,.02).add(new THREE.Vector3(0,-.02,0)),q,sc); lists.wd.push(m4.clone()); m4.compose(P.clone().addScaledVector(n,.04).add(new THREE.Vector3(0,-.02,0)),q,sc); lists.rim.push(m4.clone()); }
-          else { m4.compose(P.clone().addScaledVector(n,.012).add(new THREE.Vector3(0,-.035,0)),q,sc); lists.ds.push(m4.clone()); }
+          else { m4.compose(P.clone().addScaledVector(n,.012).add(new THREE.Vector3(0,-.035,0)),q,sc); lists.ds.push(m4.clone()); EAVE_DRIPS.push([P.x+n.x*.03,P.y-.15,P.z+n.z*.03,below(P,R)]); }
           // rafters under the deep eaves, every other tile
           if(main&&k%2===1){ const w0=loc(u,wallZ/hd,-.15), w1=loc(u,1,-.15); const mid=w0.clone().lerp(w1,.5);
             if(!under(mid,R)&&!under(w0,R)){ const d=w1.clone().sub(w0), L=d.length(); q.setFromUnitVectors(Y,d.normalize()); m4.compose(w0,q,new THREE.Vector3(1,L+.04,1)); lists.rf.push(m4.clone());
@@ -54,7 +56,7 @@ function buildEaves(){ scene.updateMatrixWorld(true);
   // the thin clay edge along each visible run, and the purlins
   for(const r of runs){ if(r.length<3) continue; const pts=r.filter((_,i)=>i%3===0||i===r.length-1); scene.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),Math.max(4,pts.length),.03,6,false),clayD)); }
   for(const r of purlins){ if(r.length<3) continue; scene.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(r),Math.max(4,r.length),.055,8,false),rafterM)); } }
-const EAVE_PARTS=[];
+const EAVE_PARTS=[], EAVE_DRIPS=[];   // EAVE_DRIPS: every 滴水 [x, y, z, y it falls to]
 buildEaves();
 
 /* ================= 24、28 號房南牆：石框竹節窗 =================

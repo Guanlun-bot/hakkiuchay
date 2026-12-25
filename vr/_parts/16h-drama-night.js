@@ -31,7 +31,7 @@ function doorVoice(what,sec=1.8){ const v=.05*Math.max(0,1-mDist({x:17,z:-.3})/9
 // ================= the nights
 // about three in seven, the same for everyone who works it out from the date; never the night of the scene itself
 const nightOf=day=>DR.done.door&&dayKey(DR.done.door)<day&&(Math.imul(Math.floor(Date.parse(day)/864e5),2654435761)>>>0)/4294967296<.43;
-function nightPlanOf(m){ if(GNI.s){ if(Date.now()<GNI.s.out.xu+6e5) return GNI.s; GNI.s=null; } if(!isBoss()||!asleepAt(m)||m>=DAY.wake) return null; const now=Date.now(), day=dayKey(now); if(!nightOf(day)) return null;
+function nightPlanOf(m){ if(GNI.s){ if(Date.now()<GNI.s.out.xu+6e5) return GNI.s; GNI.s=null; } if(!asleepAt(m)||m>=DAY.wake) return null; const now=Date.now(), day=dayKey(now); if(!nightOf(day)) return null;
   const a=now-m*60e3, b=(DAY.sleep>=1440?DAY.sleep-1440:0)+30; return {in:{xu:a+b*60e3,chun:a+(b+10)*60e3},out:{chun:a+(DAY.wake-35)*60e3,xu:a+(DAY.wake-25)*60e3}}; }
 // inside: not drawn, and lying down as far as the door, the bells and the telephone are concerned
 function guestIn(n){ npcStand(n,GR.inn); n.path=[]; n.then=null; n.task=null; n.carry=null; n.away=true; n.lie=true; n.g.visible=false; n.act='lie'; n.guest=2; n.busyUntil=Date.now()+15000; }
@@ -47,7 +47,7 @@ ZL_ANIM.push(()=>{ const t=performance.now(), dt=Math.min(.1,(t-nightT)/1000); n
   const on=GNI.shut||A.guest===2||B.guest===2; D.hush=on&&!inGR(ME)&&A.guest!==1&&B.guest!==1; GNI.k=Math.max(0,Math.min(1,GNI.k+(on?dt:-dt)*.9)); const k=GNI.k*GNI.k*(3-2*GNI.k); for(const o of GNI.L) o.visible=k>0; GNI.pane.opacity=.96*k;
   const lit=GNI.lamp?1:0; GNI.glow+=(lit-GNI.glow)*Math.min(1,dt*(lit?6:3)); GNI.pane.emissiveIntensity=.55*GNI.glow*k;
   { const d=on||lit?1-GNI.glow:0, g=GNI.glass; GNI.gk=(GNI.gk||0)+(d-(GNI.gk||0))*Math.min(1,dt*6); g.color.setScalar(1-.74*GNI.gk); g.emissiveIntensity=.35*(1-GNI.gk)+1.5*GNI.glow; }   // the panes of this door: lit from inside, then dark if(ST&&(ST.k==='door'||ST.k==='dawn')) guestLamps(GNI.lamp?1:2); else { GNI.lamp=0; GNI.shut=false; guestLamps(on?2:0); }
-  if(t<GNI.said) return; GNI.said=t+3000; const m=taipeiNow().min, day=dayKey(Date.now()), after=isBoss()&&!on&&(DR.pick.doorDay===day||nightOf(day))&&m>=DAY.wake-25&&m<720; GNI.left.position.y=after&&DR.pick.watch!==day?.451:-60;
+  if(t<GNI.said) return; GNI.said=t+3000; const m=taipeiNow().min, day=dayKey(Date.now()), after=!on&&(DR.pick.doorDay===day||nightOf(day))&&m>=DAY.wake-25&&m<720; GNI.left.position.y=after&&DR.pick.watch!==day?.451:-60;
   if(after&&m>=DAY.wake+20&&!DR.pick.guest){ DR.pick.guest=1; phoneEvent('door'); } });
 // a thing looked at: the watch goes into the notebook, and is gone by the next time
 window.__dThing=k=>{ if(k==='rmwatch'){ noteAdd('watch',''); setTimeout(()=>{ DR.pick.watch=dayKey(Date.now()); drSave(); },60e3); } };
@@ -57,7 +57,7 @@ SCN.door={knot:1,night:1,after:[2],cast:['xu','chun','yu'],at:P2(18.2,-.1),clear
   *run(){ const x=NPC.xu, c=NPC.chun, y=NPC.yu; GNI.lamp=1; const w=walkTo('chun',P2(18.65,-.7),'xu',.95); yield* line('01','chun',{to:'xu',turn:false}); yield* all([w]); npcFace(x,c); yield* line('02','xu',{to:'chun',f:'n'}); yield* line('03','chun',{to:'xu',f:'smile'}); yield* line('04','xu',{to:'chun',f:'hold'}); yield* line('05','chun',{to:'xu'}); yield* line('06','xu',{to:'chun',f:'worry'}); yield* line('07','chun',{to:'xu',f:'smile'}); yield* line('08','xu',{to:'chun',f:'n'}); yield 700; yield* line('09','chun',{to:'xu',f:'smile'}); x.face='smile'; gest(x,'unstrap',2600); yield 2500; yield* line('10','xu',{to:'chun',f:'smile'}); yield* line('11','chun',{to:'xu',f:'hold'});
     yield* hug('xu','chun',2600); yield 300; gest(c,'giveL',1700); yield 500; gest(x,'take',1300); yield 1200; const a=walkTo('xu',P2(14.9,.1),null,.95); yield 700; const b=walkTo('chun',P2(15.1,-.35),null,.95); yield* all([a,b],9000); if(inGR(ME)){ sceneBreak(); return; }
     GNI.shut=true; yield 1500; for(const n of [x,c]){ n.g.visible=false; n.away=true; n.guest=3; } nightStay(); yield 900; doorVoice('laugh'); yield 1100; yield* line('13','chun',{f:'smile'}); yield* line('14','xu',{f:'hold'}); yield* line('15','chun',{f:'smile'}); doorVoice('laugh'); yield 900; GNI.lamp=0; yield 2200;
-    const v=walkTo('yu',P2(18.1,.05),{x:16.9,z:-.2},.85); yield* all([v],14000); y.lookAt={x:16.9,z:-.2}; yield 900; yield* line('12','yu',{f:'n',note:'guest'}); yield 600; if(!isBoss()||mDist(y)>6.4) return;
+    const v=walkTo('yu',P2(18.1,.05),{x:16.9,z:-.2},.85); yield* all([v],14000); y.lookAt={x:16.9,z:-.2}; yield 900; yield* line('12','yu',{f:'n',note:'guest'}); yield 600; if(mDist(y)>6.4) return;
     y.lookAt='me'; npcFace(y,ME); const r=DR.pick.door=yield* askBoss('yu',{f:'n',ms:32000}); yield 500; if(r==='a'){ yield* line('a1','yu',{f:'n'}); yield* line('a2','yu',{f:'smile'}); } else if(r==='b'){ yield* line('b1','yu',{f:'smile'}); yield* line('b2','yu',{f:'n',g:'nod',gm:1200}); } else yield* line('c1','yu',{f:'n'}); yield 900; },
   end(){ if(!GNI.s) nightStay(); const m=taipeiNow().min; DR.pick.doorDay=dayKey(Date.now()+(m>720?864e5:0)); setMood('xu','near',30); setMood('chun','near',30); if(DR.pick.door==='a') later('yu','door.a'); else if(DR.pick.door==='b') later('chun','door.b'); }};
 // how long they stay: until before getting-up after midnight, twenty minutes of an evening; she leaves first

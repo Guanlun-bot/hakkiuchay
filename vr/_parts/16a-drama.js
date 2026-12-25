@@ -15,7 +15,7 @@ const H1=3600e3, trust=(id,k=0)=>{ if(k){ DR.trust[id]=Math.max(-3,Math.min(12,(
 const moodOf=id=>{ const m=DR.mood[id]; return m&&m.u>Date.now()?m.k:'calm'; };
 function setMood(id,k,h=20){ DR.mood[id]={k,u:Date.now()+h*H1}; drSave(); }
 // ---- what is on your mind: a line heard or seen, where and from whom
-function noteAdd(k,who){ if(DR.notes[k]||!NT('n.'+k)||!isBoss()) return false; const z=typeof npcZone==='function'&&npcZone(ME); DR.notes[k]={t:Date.now(),w:who||'',z:z?NT('zone.'+z,0):''}; drSave(); if(window.__dNote) window.__dNote(k); return true; }
+function noteAdd(k,who){ if(DR.notes[k]||!NT('n.'+k)) return false; const z=typeof npcZone==='function'&&npcZone(ME); DR.notes[k]={t:Date.now(),w:who||'',z:z?NT('zone.'+z,0):''}; drSave(); if(window.__dNote) window.__dNote(k); return true; }
 const NOTE_LINK=[['flat','out','q1'],['flat','gap','q1'],['flat','page','q1'],['out','first','q2'],['first','car','q2'],['out','car','q2'],['tape','voice','q3'],['voice','recite','q3'],['first','been','q4'],['out','been','q4'],['car','been','q4'],['gap','tape','q5'],['page','tape','q5'],['gap','recite','q5'],['page','recite','q5']];
 const noteLink=(a,b)=>{ const L=NOTE_LINK.find(l=>(l[0]===a&&l[1]===b)||(l[0]===b&&l[1]===a)); return L?L[2]:null; };
 // answers with a choice after them, and the tone of each choice (t 說實話, h 瞞著, a 反問, s 不說話)
@@ -171,7 +171,7 @@ const KNOT=[], DAILY=[];
 function pickScene(){ if(typeof DR_TEST==='string') return SCN[DR_TEST]&&!DR.done[DR_TEST]&&!DR.day[DR_TEST]?DR_TEST:0; const free=k=>sceneDue(k)&&SCN[k].cast.every(id=>DR_TEST||canAct(NPC[id],SCN[k].night));
   const k=[1,2,3,4].find(k=>!DR.done[k]); if(k&&free(k)) return k; if(DR_TEST) return 0; const q=KNOT.find(k=>!DR.done[k]&&free(k)); if(q) return q;
   if(Date.now()-DR.dayAt<40*60e3) return 0; const L=DAILY.filter(free); return L.length?L[Math.floor(Math.random()*L.length)]:0; }
-function sceneDue(k){ if(DR_TEST) return true; const now=Date.now(), p=DR.done[k-1]; const C=SCN[k]; if((k>2||C.knot)&&!isBoss()) return false; if((DR.next[k]||0)>now) return false;
+function sceneDue(k){ if(DR_TEST) return true; const now=Date.now(), p=DR.done[k-1]; const C=SCN[k]; if((DR.next[k]||0)>now) return false;
   if(C.daily){ if(DR.day[k]===dayKey(now)||(C.when&&!C.when())) return false; } else if(C.knot){ if(C.when&&!C.when()) return false; if([].concat(C.after).some(a=>!DR.done[a]||dayKey(DR.done[a])===dayKey(now))) return false; } else if(k>1&&(!p||(k===3?now-p<1.5*H1:dayKey(p)===dayKey(now)))) return false;
   const m=taipeiNow().min; if(!SCN[k].win.some(([a,b])=>m>=a&&m<b)) return false; if(mealState().phase) return false; const M=nextMeal(); return !(M.at>m&&M.at-m<9); }
 function sceneStart(k){ const C=SCN[k]; ST={k,C,ph:'set',t0:performance.now(),log:[],heard:0,n:0,wait:null,ready:{},called:false}; if(C.prep) C.prep(); for(const id of C.cast){ castTake(NPC[id]); const [p,f,act]=C.set[id]; const n=NPC[id], far=mDist(n)>22&&mDist(p)>22; if(far){ npcPlace(n,p); } ST.ready[id]=walkTo(id,p,f,1.35); } }

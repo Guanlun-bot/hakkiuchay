@@ -1,6 +1,6 @@
 // {% raw %}
 /* ================= 南廳的音樂：竹石南管班、小穎的鋼琴 =================
-   南管: the steward's panel (今天) sends for the society. The five of them come up the road, are at the gate a minute later, walk
+   南管: the menu (影音) sends for the society. The five of them come up the road, are at the gate a minute later, walk
    to the little stage in the 南廳, take up the instruments and ask the master what to play from the list in the back office
    (nanguan); after it they ask again, until he has heard enough.
    鋼琴: 小穎 plays at the hours in piano.times (甲 = from-to, several with 、; 乙 = every how many days), or when the steward asks her
@@ -175,7 +175,7 @@
     if(S&&S.k==='nan'){ const L=TR[0], id=S.m.t0;
       if((S.ph==='ready'||S.ph==='play')&&S.el>LEAD.nan+25) for(const n of TR) if(!n.pose&&DINE_SEAT[n.id]==null&&!near(n,9)){ n.away=false; n.g.visible=true; sit(n); }     // held up on the way, and nobody there to see
       if(!inHall()) asked2=null;
-      if(S.open&&L.pose==='nanguan'&&asked2!==S.round+id&&isBoss()&&inHall()&&!npcBox._list&&!panel.classList.contains('open')&&t>=subUntil){ asked2=S.round+id; which(); }     // he comes into the hall, or a piece has ended
+      if(S.open&&L.pose==='nanguan'&&asked2!==S.round+id&&inHall()&&!npcBox._list&&!panel.classList.contains('open')&&t>=subUntil){ asked2=S.round+id; which(); }     // he comes into the hall, or a piece has ended
       if(!S.open&&boxFor===L.id) closeChoices();
       if(said!==id&&S.ph==='come'&&!L.away&&L.x<53){ said=id; say(L,'music.come'); }
       if(stay!==id&&S.ph==='stay'&&L.pose){ stay=id; if(near(L,14)) npcSay(L.id,HF('music.meal',{},0)); }
@@ -184,7 +184,7 @@
     const m=HOUSE.mus; if(m&&hRank()===0&&(m.k==='off'?Date.now()-m.t0>40*60000:S&&S.ph==='leave'&&Date.now()-(S.go||S.end)>(m.k==='nan'?100000:3000))) hAct({mus:null}); });
 
   /* ---- talking: not while they play ---- */
-  const talkD=window.__dTalk; window.__dTalk=id=>{ const n=NPC[id]; if(n.pose==='nanguan'&&S&&S.open&&isBoss()){ which(); return true; } if(n.pose==='nanguan'||n.pose==='piano'){ toast(NT('music.hush',0),2600); return true; } if(n.mus==='hear'&&n.act!=='walk'){ npcSay(id,NT('music.hush',1)); return true; } return talkD?talkD(id):false; };
+  const talkD=window.__dTalk; window.__dTalk=id=>{ const n=NPC[id]; if(n.pose==='nanguan'&&S&&S.open){ which(); return true; } if(n.pose==='nanguan'||n.pose==='piano'){ toast(NT('music.hush',0),2600); return true; } if(n.mus==='hear'&&n.act!=='walk'){ npcSay(id,NT('music.hush',1)); return true; } return talkD?talkD(id):false; };
   const talk0=window.__npcTalk2; window.__npcTalk2=id=>{ if(!NPC[id].troupe) return talk0?talk0(id):false; sayK(id,'mt.'+id); return true; };
 
   /* ---- the steward's buttons ---- */

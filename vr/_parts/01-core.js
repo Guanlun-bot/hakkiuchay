@@ -17,7 +17,7 @@ const LOAD=new Map(Object.entries({
   '07-network-voice':2, '08-chat-map-gestures':2, '09-vr-loop-perf':2, '10-eaves-windows-beds':35, '11a-npc-hands':2, '11c-npc-habits':2,
   '11b-npc-body':2, '11-npc':120, '12-kitchen-dining':125, '12a-dishes':15, '12b-dishes-menu':10, '13-classroom':2, '13a-classroom-decor':30,
   '13y-youtube':35, '14-cinema':40, '14a-laundry':10, '14b-cinema-play':5, '15-staff-pages':5, '16-talk':5, '16a-drama':2, '16b-drama-ui':2,
-  '16c-drama-daily':2, '16d-drama-names':5, '16e-doctor':2, '16f-drama-hearth':5, '16g-drama-hall':5, '16h-drama-night':2, '17-steward':2,
+  '16c-drama-daily':2, '16d-drama-names':5, '16e-doctor':2, '16f-drama-hearth':5, '16g-drama-hall':5, '16h-drama-night':2, '17-steward':2, '17a-menu':1,
   '18-snacks-gramophone':2, '18a-guoting-hall':75, '18b-guoting-play':5, '18c-guoting-poker':2, '18d-zhengting':90, '18e-house-lights':35,
   '18f-light-panel':2, '18g-chantang':5, '18gk-koi':5, '18h-viet-garden':685, '18i-macaws':155, '18j-rooms':125, '18k-staff-rooms':70,
   '18l-nanting':175, '18la-guoshui':380, '18m-music':45, '18n-kitchen-pro':10, '18n-cats':10, '18o-cooking':20, '18p-yard':25, '18q-chores':2,

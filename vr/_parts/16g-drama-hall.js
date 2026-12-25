@@ -77,7 +77,7 @@ Object.assign(SCN,{
 // at the day-book: writing (小穎 with the left)
 GEST.write2=(o,m,t,w,H,y,n)=>{ const s=n.wl?0:1; m('headX',.42); m('lean',.26); H(s,{p:[.02+.035*Math.sin(w*1.1)+.004*Math.sin(w*13),.99,-.42],n:[-.5,-.8,.1],g:[-.3,-.35,-.9],sh:'pinch'}); H(1-s,{p:[.14,.95,-.4],n:[0,-1,0],g:[-.3,-.1,-1],sh:'flat'}); };
 // somebody who is not on the stage waits for 頭家 (somebody who is looks out for him)
-function* waitFor(who,j,at,id){ const near=()=>isBoss()&&mDist(at)<4.6; if(!near()){ NPC[id].lookAt='me'; yield until(near,40000); } if(near()) return true; ST.void=true; yield* line(j,who,{at}); return false; }
+function* waitFor(who,j,at,id){ const near=()=>mDist(at)<4.6; if(!near()){ NPC[id].lookAt='me'; yield until(near,40000); } if(near()) return true; ST.void=true; yield* line(j,who,{at}); return false; }
 function* afuGo(){ const g=DOBJ.afu.g, to=function*(x,z,ms){ const a=DOBJ.afu.at; g.rotation.y=Math.atan2(-(x-a.x),-(z-a.z)); objTo('afu',{x,y:0,z},ms); yield ms; }; yield* to(54.5,9.7,1700); yield* to(54.6,2.6,6000); objTo('afu',null); }
 KNOT.push('paper','light','hall','morn');
 NOTE_LINK.push(['sheet','tape','q14'],['sheet','voice','q14'],['sheet','load','q14'],['load','tape','q14']);

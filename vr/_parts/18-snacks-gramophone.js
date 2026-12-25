@@ -1,6 +1,6 @@
 // {% raw %}
 /* ================= 茶點與客飯：現做的茶點送到茶室、待客的飯菜 =================
-   An order (from 小穎 or from 許總管's panel; guests may order too) goes into the shared state with its time: a runner
+   An order (from 小穎 or from the menu) goes into the shared state with its time: a runner
    takes it to the kitchen (許總管's way: 阿恩, else 阿睿, else 小穎 herself), 鴻師 makes it at its station for its minutes,
    and 小穎 carries it with a pot of tea to the tea room (茶室). Everyone sees the same: the dish is on the tea table from
    the same moment for all (served = ordered + 1 min + the minutes + 1 min), and someone coming in later finds it there.
@@ -201,10 +201,9 @@ setInterval(()=>{ const G=HOUSE.gmeal, now=Date.now(); if(!window.__entered) ret
     job('chun',[{to:P(43.2,-1.2),act:'load',dur:2500,prop:'tray'},{to:NP.tableDrop,face:()=>({x:DINE.x,z:DINE.z}),act:'unload',drop:true,dur:4000,on:m=>{ if(near(m,14)) npcSay('chun',npcLine('gm.call',{人:G.n})); toast(NT('gm.toast'),6000); }}]);
     job('he',[{to:P(43.2,-.6),act:'load',dur:3000,prop:'tray'},{to:P(39.2,-.45),face:()=>({x:DINE.x,z:DINE.z}),act:'unload',drop:true,dur:4000}]); }
   if(GM.st<3&&now>=T.lay){ GM.st=3; } },1500);
-FOOD_EXTRA.push((pane,boss)=>{ const G=HOUSE.gmeal, d=document.createElement('div');
+FOOD_EXTRA.push(pane=>{ const G=HOUSE.gmeal, d=document.createElement('div');
   if(G){ d.innerHTML=`<h4>${esc(NT('gm.title'))}</h4><p>${esc(String(NT('gm.set')).replace('{人}',G.n).replace('{時}',hhmm(((taipeiNow().min+(G.at-Date.now())/60000)%1440+1440)%1440)).replace('{誰}',G.by||''))}</p><p class="meta">${esc(String(NT('gm.menu')).split(/\n+/).join('、'))}</p><div class="bl"><button type="button" id="bgmx">${esc(NT('gm.cancel'))}</button></div>`;
     d.querySelector('#bgmx').onclick=()=>{ hAct({gmeal:null}); bRender(); }; pane.append(d); return; }
-  if(!boss) return;
   d.innerHTML=`<h4>${esc(NT('gm.title'))}</h4><p>${esc(NT('gm.how'))}　<select id="bgmn">${[2,3,4,5,6,7,8].map(n=>`<option>${n}</option>`).join('')}</select>　<input id="bgmt" type="time" value="${hhmm(Math.ceil((taipeiNow().min+30)/5)*5%1440)}"></p><p class="meta">${esc(String(NT('gm.menu')).split(/\n+/).join('、'))}</p><div class="bl"><button type="button" id="bgmgo">${esc(NT('gm.at'))}</button><button type="button" id="bgmnow">${esc(NT('gm.now'))}</button></div>`;
   const go=at=>{ const n=+d.querySelector('#bgmn').value; hAct({gmeal:{n,at,t0:Date.now(),by:myName}}); npcSay('xu',npcLine('gm.ok',{人:n})); bRender(); };
   d.querySelector('#bgmgo').onclick=()=>{ const m=/^(\d{1,2}):(\d{2})/.exec(d.querySelector('#bgmt').value); if(!m) return; let dm=(+m[1]*60+ +m[2])-taipeiNow().min; if(dm<0) dm+=1440; go(Date.now()+Math.max(8,dm)*60000); };

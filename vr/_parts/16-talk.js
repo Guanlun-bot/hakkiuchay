@@ -6,15 +6,14 @@
 const slotOf=m=>m>=300&&m<480?'dawn':m>=480&&m<660?'morn':m>=660&&m<840?'noon':m>=840&&m<1020?'aft':m>=1020&&m<1200?'dusk':'night';
 const wxOf=()=>{ try{ if(raining()) return 'rain'; }catch{} const t=WX&&WX.temp; return t>=30?'hot':t!=null&&t<=15?'cold':null; };
 const sayK=(id,key)=>{ const t=npcLine(key,titleFill()); if(t) npcSay(id,t); return !!t; };
-// life stories: s.<id>.1, .2 … told one per chat. Guests hear only the first GUEST_STORY parts, then s.<id>.guest;
-// the later parts speak to the master of the house. Progress is kept per device (key npcStory3, reset when the stories were rewritten).
-const GUEST_STORY=4;
+// life stories: s.<id>.1, .2 … told one per chat. After the last one, s.<id>.end.
+// Progress is kept per device (key npcStory3, reset when the stories were rewritten).
 const STORY=(()=>{ try{ return JSON.parse(localStorage.getItem('npcStory3')||'{}'); }catch{ return {}; } })();
-function tellStory(id){ const k=(STORY[id]||0)+1, t=(isBoss()||k<=GUEST_STORY)?NT('s.'+id+'.'+k,0):'';
+function tellStory(id){ const k=(STORY[id]||0)+1, t=NT('s.'+id+'.'+k,0);
   if(t){ STORY[id]=k; try{ localStorage.setItem('npcStory3',JSON.stringify(STORY)); }catch{} npcSay(id,String(t).replace(/\{稱呼\}/g,titleFill().稱呼)); }
-  else sayK(id,isBoss()?'s.'+id+'.end':'s.'+id+'.guest'); }
+  else sayK(id,'s.'+id+'.end'); }
 function greet(id){ const m=taipeiNow().min, w=wxOf(), r=Math.random();
-  if(isBoss()&&r<.3) return sayK(id,'b.'+id); if(w&&r<.55) return sayK(id,'w.'+id+'.'+w); return sayK(id,'g.'+id+'.'+slotOf(m)); }
+  if(r<.3) return sayK(id,'b.'+id); if(w&&r<.55) return sayK(id,'w.'+id+'.'+w); return sayK(id,'g.'+id+'.'+slotOf(m)); }
 const MEALN={b:'早飯',l:'午飯',d:'晚飯',n:'宵夜'};
 function sayMenu(id){ const M=nextMeal(), T=taipeiNow(), dish=menuOf(T.dow,M.k); if(!dish) return sayK(id,'ask.menuNone'); npcSay(id,String(NT('ask.menu')).replace('{餐}',MEALN[M.k]||'').replace('{菜}',dish)); }
 // ---- one-off errands the master gives
@@ -39,9 +38,9 @@ const ORDERS={
 };
 function teaFetch(id){ errandSay(id); const back=()=>nearMe(1.0); doErrand(NPC[id],[{to:P(10.4,-2.2),face:P(10.4,-4.5),act:'load',dur:5000},{to:back,face:()=>ME,dur:6000,on:m=>sayK(m.id,id==='lai'?'lai.tea':'chun.served')}]); }
 // ---- the menu
-function talkMenu(id){ const n=NPC[id], boss=isBoss(), back=[NT('ui.back'),()=>talkMenu(id)], say=k=>npcSay(id,npcLine(k)), c=NS.cake.st;
+function talkMenu(id){ const n=NPC[id], back=[NT('ui.back'),()=>talkMenu(id)], say=k=>npcSay(id,npcLine(k)), c=NS.cake.st;
   const chat=[[NT('ui.today2'),()=>sayK(id,'g.'+id+'.'+slotOf(taipeiNow().min))],[NT('ui.weather'),()=>{ const w=wxOf(); w?sayK(id,'w.'+id+'.'+w):sayK(id,'g.'+id+'.'+slotOf(taipeiNow().min)); }],[NT('ui.story'),()=>tellStory(id)]];
-  if(boss) chat.push([NT('ui.boss'),()=>sayK(id,'b.'+id)]);
+  chat.push([NT('ui.boss'),()=>sayK(id,'b.'+id)]);
   if(id==='li') chat.push(['家鄉在哪裡？',()=>say2('li','li.home')]); if(id==='he') chat.push([NT('he.chatL'),()=>say2('he','he.chat')]); if(id==='fu') chat.push([NT('fu.bookL'),()=>say2('fu','fu.book')]); if(id==='lai') chat.push([NT('lai.askL'),()=>say2('lai','lai.ask')]);
   const ask=[[NT('ui.busy'),()=>sayK(id,'k.'+id)],[NT('ui.menu'),()=>sayMenu(id)]];
   if(id==='xu') ask.unshift([NT('ui.find'),findMenu],[NT('ui.today'),()=>say(c===5?'xu.today':'xu.todayWait')],[NT('ui.book'),npcBookList]);
@@ -53,7 +52,7 @@ function talkMenu(id){ const n=NPC[id], boss=isBoss(), back=[NT('ui.back'),()=>t
   if(id==='xu') top.unshift([NT('ui.lead'),()=>openButler('lead')],[NT('h.title',1),()=>openButler()]);
   if(id==='chun'){ top.unshift([NT('snack.order'),()=>window.__food&&window.__food.snackMenu('chun')]); const ko=window.__kissaOpt&&window.__kissaOpt(); if(ko) top.unshift(ko); }
   if(id==='he') top.unshift(['逗她',()=>npcChoices('he',[1,2,3,4,5].map(k=>[NT('he.t'+k,1),()=>tease(k)]).concat([back]))]);
-  if(boss&&ORDERS[id]) top.push([NT('ui.order'),()=>npcChoices(id,ORDERS[id]().concat([back]))]);
+  if(ORDERS[id]) top.push([NT('ui.order'),()=>npcChoices(id,ORDERS[id]().concat([back]))]);
   if(window.__dTop) window.__dTop(id,top);
   npcChoices(id,top); }
 window.__npcTalk2=id=>{ const n=NPC[id];

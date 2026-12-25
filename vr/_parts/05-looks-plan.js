@@ -148,7 +148,6 @@ ZL_ANIM.push(dt=>{ const now=Date.now();
   camera.getWorldPosition(_mouth.p); _mouth.p.y-=.08; _mouth.f.set(-Math.sin(ME.yaw),0,-Math.cos(ME.yaw)); _mouth.p.addScaledVector(_mouth.f,.15);
   const fp=VIEW.mode==='walk'&&!VIEW.thirdPerson;
   setSmokeType(FPV.smoke,mySmokeType); poseSmoke(FPV.smoke,fp&&FPV.g.visible?t:-1,dt,_mouth,!!FPV.P?.leftUp);
-  const sb=$('#bSmoke'); if(sb){ sb.classList.toggle('on',!!mySmoke); }
   // in third person, and everyone else: out of the figure's own mouth
   const lips=av=>{ _mouth.p.set(0,-.055,-.13); av.P.head.localToWorld(_mouth.p); _mouth.f.set(-Math.sin(av.g.rotation.y),0,-Math.cos(av.g.rotation.y)); return _mouth; };
   if(ME.av){ setSmokeType(ME.av.smoke,mySmokeType); poseSmoke(ME.av.smoke,VIEW.mode==='walk'&&VIEW.thirdPerson?t:-1,dt,lips(ME.av),ME.av.P.leftUp); }

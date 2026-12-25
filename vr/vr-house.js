@@ -79,6 +79,8 @@ await __step('16g-drama-hall');
 await __step('16h-drama-night');
 {% include_relative _parts/17-steward.js %}
 await __step('17-steward');
+{% include_relative _parts/17a-menu.js %}
+await __step('17a-menu');
 {% include_relative _parts/18-snacks-gramophone.js %}
 await __step('18-snacks-gramophone');
 {% include_relative _parts/18a-guoting-hall.js %}

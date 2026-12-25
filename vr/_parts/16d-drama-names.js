@@ -33,7 +33,7 @@ Object.assign(GEST,{
 const DAYTIME=[[530,678],[775,838],[870,1035]], EVENING=[[1110,1202],[1225,1310]];
 const later=(id,k)=>{ if(NT('say.'+k+'.'+id)){ DR.say[id]=k; drSave(); } };
 // wait for 頭家 to come close; nobody comes: it is put off to another day
-function* waitBoss(id,j){ const near=()=>isBoss()&&mDist(NPC[id])<4; if(!near()){ NPC[id].lookAt='me'; yield until(near,40000); } if(near()) return true; ST.void=true; yield* line(j,id,{f:'sad'}); return false; }
+function* waitBoss(id,j){ const near=()=>mDist(NPC[id])<4; if(!near()){ NPC[id].lookAt='me'; yield until(near,40000); } if(near()) return true; ST.void=true; yield* line(j,id,{f:'sad'}); return false; }
 Object.assign(SCN,{
  mirror:{knot:1,open:1,after:4,cast:['chun','fu','huo','yu'],at:P2(28.6,12),clear:5.6,faint:11,win:[[960,1036],...EVENING],
   set:{chun:[P2(26.5,12.2),P2(28.6,12.2)],fu:[P2(28.75,12.6),P2(26.5,12.2)],huo:[P2(29.6,11.2),P2(27.4,12.2)],yu:[P2(30.6,9.4),P2(28.6,12)]},

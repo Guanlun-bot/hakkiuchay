@@ -670,7 +670,8 @@ function doorState(key){ const D=DOORS[key], nap=D&&D.room&&doorSleeper(D); if(n
   if(best&&best.o&&(nap||GUOSHUI_DOORS.has(key))&&Date.now()-best.at>GUOSHUI_OPEN&&!meInDoor(key)) return false;   // a 過水 door: shut again behind whoever opened it
   return best?best.o:nap?false:doorDefault(key); }
 // a shut door swings open for one of the household walking through it, and shuts again behind them (only in the picture)
-function npcAtDoor(key){ const now=Date.now(); for(const id in NPC){ const n=NPC[id]; if(n&&n.doorKey===key&&now<n.doorUntil) return true; }   // someone on their way through it (11-npc.js npcDoorAhead)
+const npcThrough=key=>{ const now=Date.now(); for(const id in NPC){ const n=NPC[id]; if(n&&n.doorKey===key&&now<n.doorUntil) return true; } return false; };   // someone on their way through it (11-npc.js npcDoorAhead)
+function npcAtDoor(key){ if(npcThrough(key)) return true;
   for(const b of DOOR_BLOCKS){ if(b.key!==key) continue; for(const id in NPC){ const n=NPC[id]; if(n&&n.act==='walk'&&n.path&&n.path.length&&n.x>b.x0-.6&&n.x<b.x1+.6&&n.z>b.z0-.6&&n.z<b.z1+.6) return true; } } return false; }
 function toggleDoor(key){ const d=DOORS[key]; if(!d) return; if(d.hush){ toast(NT('door.hush')); return; } const nap=d.room&&doorSleeper(d), open=!d.open;
   myDoors={...myDoors,[key]:[open?1:0,Date.now()]}; pushPresence(); d.open=open; if(nap&&open){ toast(NT('door.sleep')); return; } knock(); toast(d.slide?NT('sdoor.msg',open?0:1):d.euro?NT('edoor.msg',open?0:1):NT('door.msg',open?0:1)); }

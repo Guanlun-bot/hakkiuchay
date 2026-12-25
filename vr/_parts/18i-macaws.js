@@ -163,7 +163,9 @@ const MACAW=(()=>{
   if(SPOT.length<5) return;
   const birds=[0,0,1,1].map((k,i)=>{ const B=MACAW.make(k,i+1); scene.add(B.root); ZL_DYN.push(B.root); const at=SPOT[i]; at.by=B;
     return Object.assign(B,{i,mate:i^1,at,st:'perch',t:0,go:14+R()*30+(i>1?40:0),fl:R()*6,pos:at.top.clone(),yaw:at.yaw,roll:0,pitch:.95,perch:1,e:0,f:0,h:0,w:0,tp:0,hy:0,hp:0,hr:0,ty:0,tpn:0,tr:0,look:0,act:null,at0:0,blk:2,eL:0,eR:0,jw:0,scale:1}); });
-  window.__MACAWS={birds,SPOT};
+  // 餵食：18q-chores.js 立了食架（stand），有人在餵的時候（feed）最近的一對飛下來吃，餵完各自飛回枝上
+  let feeding=false; window.__MACAWS={birds,SPOT,stand:L=>{ for(const p of L) SPOT.push({p:V(p.x,p.y,p.z),top:V(p.x,p.y,p.z),yaw:0,sl:0,food:true}); },
+    feed:on=>{ if(on===feeding) return; feeding=on; if(on) birds.slice(0,2).forEach((B,i)=>{ B.go=Math.min(B.go,2+i*1.6); }); else for(const B of birds) if(B.at&&B.at.food) B.go=3+B.i*2; }};
 
   // 飛行的路線：離枝、爬升、在院子上空繞、從院子中間進來落枝
   function route(B,to,wide){ const a=B.pos.clone(), pts=[a], ang=p=>Math.atan2(p.z-C.z,p.x-C.x), out=V(Math.sin(B.yaw),0,Math.cos(B.yaw)); pts.push(a.clone().addScaledVector(out,.7).add(V(0,-.06,0)),a.clone().addScaledVector(out,1.9).add(V(0,.75,0)));
@@ -171,7 +173,7 @@ const MACAW=(()=>{
     for(let i=1;i<n;i++){ const f=i/n, th=A0+s*span*f, k=Math.min(1,Math.min(f,1-f)*(wide?4:5)); pts.push(V(C.x+Math.cos(th)*rx*lerp(.45,1,k),lerp(4.9,y0+.5*Math.sin(th*1.7+B.i),k),C.z+Math.sin(th)*rz*lerp(.45,1,k))); }
     const face=V(Math.sin(to.yaw),0,Math.cos(to.yaw)); pts.push(to.top.clone().addScaledVector(face,2.0).add(V(0,.75,0)),to.top.clone().addScaledVector(face,.75).add(V(0,-.02,0)),to.top.clone().add(V(0,.02,0)));
     const c=new THREE.CatmullRomCurve3(pts,false,'centripetal'); c.arcLengthDivisions=Math.min(400,pts.length*24); return {c,L:c.getLength()}; }
-  function takeOff(B,wide){ const free=SPOT.filter(s=>!s.by&&s!==B.at); if(!free.length) return; const M=birds[B.mate], near=M.dest||M.at; free.sort((a,b)=>a.top.distanceTo(near.top)-b.top.distanceTo(near.top)); const to=free[Math.floor(R()*Math.min(3,free.length))]; to.by=B; B.at.by=null; B.dest=to; B.st='crouch'; B.t=0; B.wide=wide; B.act=null; }
+  function takeOff(B,wide){ const eat=feeding&&!(B.at&&B.at.food)&&B.i<2, free=SPOT.filter(s=>!s.by&&s!==B.at&&!!s.food===eat); if(!free.length) return; if(eat) wide=false; const M=birds[B.mate], near=M.dest||M.at; free.sort((a,b)=>a.top.distanceTo(near.top)-b.top.distanceTo(near.top)); const to=free[Math.floor(R()*Math.min(3,free.length))]; to.by=B; B.at.by=null; B.dest=to; B.st='crouch'; B.t=0; B.wide=wide; B.act=null; }
 
   const T0=V(0,0,0), P0=V(0,0,0), P1=V(0,0,0); let far=false;
   ZL_ANIM.push(dt=>{ dt=Math.min(dt,.06); const dist=Math.hypot(ME.x-C.x,ME.z-C.z); if(dist>58){ if(!far){ far=true; for(const B of birds) B.root.visible=false; } return; } if(far){ far=false; for(const B of birds) B.root.visible=true; }
@@ -179,12 +181,14 @@ const MACAW=(()=>{
     for(const B of birds){ B.t+=dt; B.fl+=dt; let te=0, tf=0, th=0, tw=0, tfan=0, ttp=0;
       if(B.st==='perch'){ B.pos.copy(B.at.top); B.perch=1; const sleep=!day;
         // 什麼時候飛：時間到、有人在底下跑、伴飛走了
+        if(B.at.food&&feeding){ B.go=6+B.i*2; if(!B.act&&B.look<.1){ B.act='eat'; B.at0=0; B.len=2.2+R()*1.6; } }
         if(day&&(B.go-=dt)<=0){ B.go=45+R()*80; const M=birds[B.mate], wide=R()<.4; takeOff(B,wide); if(M.st==='perch'&&R()<.85) M.go=Math.min(M.go,.35+R()*.6), M.dir=B.dir, M.nextWide=wide; }
         else if(day&&run>3.4&&Math.hypot(ME.x-B.pos.x,ME.z-B.pos.z)<1.6&&B.t>4) takeOff(B,false);
         // 停著做什麼：張望、理毛、伸翅膀、抖一抖
         if((B.look-=dt)<=0&&!sleep){ B.look=.7+R()*2.6; B.ty=(R()-.5)*2.3; B.tpn=(R()-.45)*.55; B.tr=R()<.22?(R()-.5)*1.1:0; const md=Math.hypot(ME.x-B.pos.x,ME.z-B.pos.z); if(md<4&&R()<.55){ const a=Math.atan2(ME.x-B.pos.x,ME.z-B.pos.z)-B.yaw; B.ty=clamp(Math.atan2(Math.sin(a),Math.cos(a)),-1.5,1.5); B.tpn=-.5; B.tr=(R()-.5)*.7; } }
         if(!B.act&&!sleep&&B.t>3&&R()<dt/7){ const q=R(); B.act=q<.5?'preen':q<.72?'stretch':q<.9?'shake':'call'; B.at0=0; B.side=R()<.5?-1:1; B.len=B.act==='preen'?4+R()*5:B.act==='stretch'?3.2:B.act==='shake'?.9:1.1; }
         let eL=0, eR=0, jw=0, shake=0; ttp=-.04; if(B.act){ const u=(B.at0+=dt)/B.len, w=ss(0,.18,u)*(1-ss(.84,1,u)); if(B.act==='preen'){ B.ty=B.side*lerp(1.5,2.05,w); B.tpn=-.75*w+.12*Math.sin(k*9)*w; B.tr=-B.side*.5*w; B.look=.5; if(B.side>0) eR=.10*w; else eL=.10*w; jw=.12*Math.max(0,Math.sin(k*13))*w; }
+          else if(B.act==='eat'){ B.ty=B.side*.25*w; B.tpn=-1.25*w+.10*Math.sin(k*7)*w; B.tr=0; B.look=.5; jw=.35*Math.max(0,Math.sin(k*9))*w; }
           else if(B.act==='stretch'){ if(B.side>0) eR=.80*w; else eL=.80*w; tfan=.55*w; tf=-.55; tw=.1; } else if(B.act==='shake'){ shake=Math.sin(k*46)*.10*w; eL=eR=.09*w; tfan=.4*w; } else { B.tpn=.25*w; jw=.42*Math.max(0,Math.sin(u*Math.PI*3))*w; } if(u>=1) B.act=null; }
         if(sleep){ B.act=null; B.ty=2.35*(B.i%2?1:-1); B.tpn=-.35; B.tr=0; }
         B.eL+=(eL-B.eL)*Math.min(1,dt*7); B.eR+=(eR-B.eR)*Math.min(1,dt*7); B.jw+=(jw-B.jw)*Math.min(1,dt*18); B.e=0; B.pitch+=(.95+.03*Math.sin(k*1.1+B.i)+(sleep?.1:0)-B.pitch)*Math.min(1,dt*5); B.roll+=(shake-B.roll)*Math.min(1,dt*30); { const a=B.at.yaw-B.yaw; B.yaw+=Math.atan2(Math.sin(a),Math.cos(a))*Math.min(1,dt*6); }

@@ -1,12 +1,12 @@
 // {% raw %}
 /* ================= 教室的擺設 =================
    兩個書僮用這間教室的樣子（黑板、講桌、桌椅在 12 的檔尾；黑板與投影的操作在 13）：東牆一幅斗安鄉掛圖、一條晾字的繩子；
-   朝院子的牆上兩幅裱好的大字；門邊的布告板（課表、阿睿畫的火車、阿恩畫的山）；後排靠東牆那張是他們的桌子，左右各有自己的功課；
+   門邊的布告板（課表、阿睿畫的火車、阿恩畫的山）；後排靠東牆那張是他們的桌子，左右各有自己的功課；
    書包、矮書櫃上的地球儀、算盤、筆架、木頭小火車；黑板上方的掛鐘走臺北時間。
    都貼著牆或放在桌面、櫃面上，走道、講台和擦黑板的位置不放東西。字都在後台 npc 的 cls.*。
    The papers share one picture (PAPER), so that they are drawn in one go. The map's land is vr/cls-map.jpg (tools/make-cls-map.py). */
 { const TXT={'cls.map':['斗安 福尾 吳厝 若葉 渡頭 羅灣 里亞 卡拉洛安 芎蕉寮 磺水嶺 斗灣潭 大陂溪 太平洋 中央山脈 學鳩齋','斗安鄉全圖'],
-    'cls.art':['學','鳩'],'cls.copy':['天地玄黃 宇宙洪荒 日月盈昃','寒來暑往 秋收冬藏 閏餘成歲'],'cls.sign':['阿睿','阿恩'],
+    'cls.copy':['天地玄黃 宇宙洪荒 日月盈昃','寒來暑往 秋收冬藏 閏餘成歲'],'cls.sign':['阿睿','阿恩'],
     'cls.plan':['課表 一 二 三 四 五','讀經 習字 讀經 習字 讀經｜國文 數學 自然 數學 國文｜習字 地理 國文 歷史 圖畫'],
     'cls.line':['芎蕉寮 吳厝 福尾 斗安 渡頭 羅灣','山海線'],'cls.book':['數學習作','國文']};
   for(const k in TXT) if(!NPC_TXT[k]) NPC_TXT[k]=TXT[k];
@@ -22,14 +22,14 @@
   // a cushion-edged block (bags, pencil case)
   const soft=(w,h,d,r,mt,x,y,z,g)=>{ const s=new THREE.Shape(), a=w/2-r, b=h/2-r; s.moveTo(-a,-b-r); s.lineTo(a,-b-r); s.quadraticCurveTo(a+r,-b-r,a+r,-b); s.lineTo(a+r,b); s.quadraticCurveTo(a+r,b+r,a,b+r); s.lineTo(-a,b+r); s.quadraticCurveTo(-a-r,b+r,-a-r,b); s.lineTo(-a-r,-b); s.quadraticCurveTo(-a-r,-b-r,-a,-b-r);
     const e=Math.min(r,d*.4)*.6, q=new THREE.ExtrudeGeometry(s,{depth:d-2*e,bevelEnabled:true,bevelThickness:e,bevelSize:e,bevelOffset:-e,bevelSegments:3,curveSegments:6}); q.translate(0,0,-(d-2*e)/2); const o=new THREE.Mesh(q,mt); o.position.set(x,y,z); g.add(o); return sh(o); };
-  const wood=WD_WAL, dark=WD_WALD, pale=WD_HHD, brassM=m(0xb5945b,.35,{metalness:.45}), cord=m(0xb9a57c,.95), ink=m(0x1d1c1b,.45), bamboo=m(0xb18a4c,.6), silk=m(0xb9b39b,.9), cream=m(0xefe6cf,.9);
+  const wood=WD_WAL, dark=WD_WALD, pale=WD_HHD, brassM=m(0xb5945b,.35,{metalness:.45}), cord=m(0xb9a57c,.95), ink=m(0x1d1c1b,.45), bamboo=m(0xb18a4c,.6), cream=m(0xefe6cf,.9);
 
   /* ---------------- the papers, all on one picture ---------------- */
   const KAI='"Kaiti TC","BiauKai","STKaiti","KaiTi","DFKai-SB","TW-Kai","Noto Serif TC","Noto Serif CJK TC",serif', INK='#1f1c1a', PEN='#3b4a63', RED='#b23a2c';
   const A=2048, R={}; const cv=document.createElement('canvas'); cv.width=cv.height=A; const q=cv.getContext('2d');
   const PT=new THREE.CanvasTexture(cv); PT.colorSpace=THREE.SRGBColorSpace; PT.anisotropy=MAXANI; const PAPER=new THREE.MeshStandardMaterial({map:PT,roughness:.92,side:THREE.DoubleSide});
   for(let i=0;i<6;i++) R['s'+i]=[i*341+2,2,332,470];
-  Object.assign(R,{big0:[2,482,500,500],big1:[512,482,500,500],plan:[1022,482,500,340],train:[1532,482,512,340],hill:[1022,832,500,340],math:[2,992,640,450],now:[652,992,332,470],b0:[2,1472,250,350],b1:[262,1472,250,350],globe:[1024,1536,1024,512]});
+  Object.assign(R,{plan:[1022,482,500,340],train:[1532,482,512,340],hill:[1022,832,500,340],math:[2,992,640,450],now:[652,992,332,470],b0:[2,1472,250,350],b1:[262,1472,250,350],globe:[1024,1536,1024,512]});
   // one character in a boy's hand: 阿睿 quick and a little crooked, 阿恩 slow and heavy
   function hand(ch,x,y,s,who,r,c=INK){ q.save(); q.translate(x+(r()-.5)*s*.07,y+(r()-.5)*s*.07); q.rotate((r()-.5)*(who?.07:.19)); q.transform(1,0,who?0:-.05,1,0,0); const k=.94+r()*.12; q.scale(k*(who?1.04:.96),k); q.font=`600 ${s}px ${KAI}`; q.textAlign='center'; q.textBaseline='middle'; q.fillStyle=q.strokeStyle=c; q.lineJoin='round'; q.fillText(ch,0,0); if(who){ q.lineWidth=s*.035; q.strokeText(ch,0,0); } q.restore(); }
   const sheet=(a,c,sd)=>{ const [x,y,w,h]=a, r=rnd(sd); q.save(); q.beginPath(); q.rect(x-1,y-1,w+2,h+2); q.clip(); q.fillStyle=c; q.fillRect(x-1,y-1,w+2,h+2); for(let i=0;i<w*h/900;i++){ q.fillStyle=r()<.5?'rgba(140,110,70,.07)':'rgba(255,255,250,.16)'; q.fillRect(x+r()*w,y+r()*h,2+r()*7,1); } return r; };
@@ -38,7 +38,7 @@
     for(let i=0;i<2;i++) for(let j=0;j<3;j++){ const X=gx+i*s, Y=gy+j*s*.98, S=s*.98; q.lineWidth=2.4; q.setLineDash([]); q.strokeRect(X,Y,s,S); q.lineWidth=1; q.setLineDash([6,5]); q.beginPath(); q.moveTo(X,Y); q.lineTo(X+s,Y+S); q.moveTo(X+s,Y); q.lineTo(X,Y+S); q.moveTo(X+s/2,Y); q.lineTo(X+s/2,Y+S); q.moveTo(X,Y+S/2); q.lineTo(X+s,Y+S/2); q.stroke(); } q.setLineDash([]);
     const cs=[...tx], at=k=>[gx+(k<2?1.5:.5)*s,gy+(k%2+.5)*s*.98]; cs.slice(0,done).forEach((ch,k)=>hand(ch,...at(k),s*.8,who,r)); if(done>=4){ [...NT('cls.sign',who)].slice(0,3).forEach((ch,k)=>hand(ch,gx+s*.5,gy+s*1.96+42+k*44,38,who,r)); const k=Math.floor(r()*4), [cx,cy]=at(k); q.strokeStyle='rgba(188,52,38,.8)'; q.lineWidth=5; q.beginPath(); q.ellipse(cx,cy,s*.47,s*.45,r(),.2,6.3); q.stroke(); } q.restore(); }
   function paint(){ q.clearRect(0,0,A,A); q.textBaseline='middle';
-    [0,1].forEach(w=>{ const L=words(NT('cls.copy',w)); for(let i=0;i<3;i++) practice(R['s'+(i*2+w)],L[i]||'',w,31+i*7+w); const r=sheet(R['big'+w],'#efe5cb',61+w), [x,y,W,H]=R['big'+w]; hand([...NT('cls.art',w)][0]||'',x+W*.48,y+H*.48,390,w,r); const sg=[...NT('cls.sign',w)]; sg.forEach((ch,k)=>hand(ch,x+34,y+H-40-(sg.length-1-k)*34,30,w,r)); q.fillStyle=RED; q.fillRect(x+20,y+H-22,28,18); q.restore(); });
+    [0,1].forEach(w=>{ const L=words(NT('cls.copy',w)); for(let i=0;i<3;i++) practice(R['s'+(i*2+w)],L[i]||'',w,31+i*7+w); });
     practice(R.now,words(NT('cls.copy',1))[1]||'',1,97,2);
     // the week's lessons
     { const [x,y,w,h]=R.plan; sheet(R.plan,'#f6f1e2',5); const H=words(NT('cls.plan',0)), rows=words(NT('cls.plan',1),/[｜|]/).map(t=>words(t)); const x0=x+20, y0=y+66, n=Math.max(1,H.length-1), cw=(w-40)/n, rh=(h-84)/(rows.length+1); q.fillStyle=INK; q.textAlign='center'; q.font=`700 32px ${KAI}`; q.fillText(H[0]||'',x+w/2,y+36); q.strokeStyle='#8a7a5e'; q.lineWidth=2;
@@ -98,10 +98,7 @@
     tube(Array.from({length:13},(_,i)=>{ const x=-half+i*half/6; return [x,sag(x),.07]; }),.0028,cord,g,36,5); for(const s of [-1,1]){ C(.008,.008,.09,brassM,s*half,y0,.04,g,10).rotation.x=Math.PI/2; }
     for(let i=0;i<6;i++){ const x=-1.3+i*.52, y=sag(x), p=G(x,y,.07,(i%3-1)*.07,g); p.rotation.z=(i*7%5-2)*.008; paper('s'+i,.4,.566,0,-.275,.004,p,.028+(i%3)*.012); for(const s of [-1,1]) B(.011,.052,.018,pale.V,s*.15,-.006,.004,p); } }
 
-  /* ---------------- 朝院子的牆：兩幅大字；矮書櫃上的東西 ---------------- */
-  for(const w of [0,1]){ const g=G(w?23.2:26.02,1.98,Z0+.014,0), W=.62, H=1.12; B(W,H,.006,silk,0,0,.012,g); B(W-.06,.012,.008,cream,0,H/2-.17,.013,g); B(W-.06,.012,.008,cream,0,-H/2+.17,.013,g); paper('big'+w,.52,.52,0,.02,.0165,g);
-    const a=C(.009,.009,W+.03,dark.H,0,H/2,.014,g,10); a.rotation.z=Math.PI/2; const b=C(.016,.016,W+.02,dark.H,0,-H/2-.008,.02,g,14); b.rotation.z=Math.PI/2; for(const s of [-1,1]) C(.021,.021,.03,ink,s*(W/2+.022),-H/2-.008,.02,g,14).rotation.z=Math.PI/2;
-    tube([[-W*.3,H/2+.006,.014],[0,H/2+.1,.012],[W*.3,H/2+.006,.014]],.0025,cord,g,8,5); C(.006,.006,.04,brassM,0,H/2+.1,.014,g,8).rotation.x=Math.PI/2; }
+  /* ---------------- 矮書櫃上的東西 ---------------- */
   { const T=.8, zt=Z0+.19;
     // the globe, on a turned foot, its axis leaning in a brass half ring; this side of the world to the room
     { const g=G(25.72,T,zt,0), r=.118, yc=.2; L([[0,0],[.07,0],[.074,.01],[.05,.02],[.018,.032],[.013,.05],[.018,.062],[0,.066]],dark.V,0,0,0,g,28); const t=G(0,yc,0,0,g); t.rotation.z=-.41; const ge=uvTo(new THREE.SphereGeometry(r,40,28),[R.globe[0]+1,R.globe[1]+1,R.globe[2]-2,R.globe[3]-2]), b=new THREE.Mesh(ge,PAPER); b.rotation.y=-Math.PI/2-120*Math.PI/180+Math.PI*.04; t.add(sh(b)); const ar=new THREE.Mesh(new THREE.TorusGeometry(r+.012,.0045,8,36,Math.PI),brassM); ar.rotation.z=Math.PI/2; ar.rotation.y=0; t.add(sh(ar)); for(const s of [-1,1]) C(.004,.004,.022,brassM,0,s*(r+.004),0,t,8); C(.007,.007,.05,brassM,-.028,.075,0,g,8).rotation.z=.5; }

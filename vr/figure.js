@@ -256,6 +256,8 @@ function tick(P,st,dt){ const S=P.s, ez=r=>1-Math.exp(-dt*r), F=P.F, fp=!!st.fp;
   if(st.grab&&!fp){ busy[1]=true; const c=st.grab, k=ss(c.y,1.05,1.4); reach(P,1,V(c.x+.05,c.y+.03,c.z+.05),V(.8,-.7,.2),Q.cup.clone().slerp(Q.sipCup,k)); curl(P.hand[1],.6,.7); }
   // a hand held out to something low (a cat): pet {p where, k 0–1 how far out, hold: with what is in it}
   if(st.pet){ const w=st.pet; busy[1]=true; const qq=Q.hold.clone().slerp(Q.pat,w.hold?.45*w.k:w.k); reach(P,1,lowF.clone().lerp(w.hold?lipAt(qq,ITEM.churu.at.clone().add(V(-.071,0,0)),w.p):w.p,w.k),HINT,qq); if(w.hold) curl(P.hand[1],.42,.65); else curl(P.hand[1],.16); }
+  // the left forearm held out for a parrot to stand on (vr/_parts/18i-macaws.js): perch {p where the hand is, k 0–1 how far out}
+  if(st.perch&&!busy[0]){ const w=st.perch; busy[0]=true; if(hide===0) hide=-1; reach(P,0,V(.17,1.12,-.24).lerp(V(-w.p.x,w.p.y,w.p.z),w.k),V(.75,-.75,.2),Q.hold); curl(P.hand[0],.75); }
   if(st.punch>0){ const k=Math.sin((1-st.punch)*Math.PI); reach(P,1,V(.2,1.2,-.16).lerp(fp?V(.05,1.42,-.5):V(.05,1.33,-.5),k),HINT,Q.fist); curl(P.hand[1],1); }
   // an umbrella over the shoulder, in the hand that is free (P.brolly: which one, 1 the right; vr/_parts/18r-rain.js puts it there)
   if(st.umb>0&&!fp){ const i=busy[0]&&!busy[1]?1:0; P.brolly=i; if(!busy[i]){ busy[i]=true; if(hide===i) hide=-1; reach(P,i,V(.15,1.12,-.27),V(.7,-1,.1),Q.cup); curl(P.hand[i],.85,.8); } }

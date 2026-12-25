@@ -446,6 +446,36 @@ texts:
   - key: vgfeeder
     title: 鸚鵡食架
     body: 來哥給金剛鸚鵡搭的木架，早上和傍晚放葵瓜子、核桃和切塊的水果。
+  - key: vgmaccall
+    title: 叫鸚鵡時的提示（{鸚鵡} 會換成名字）
+    body: 叫{鸚鵡}過來
+  - key: vgmacseed
+    title: 餵手臂上的鸚鵡時的提示（{鸚鵡} 會換成名字）
+    body: 餵{鸚鵡}吃葵瓜子
+  - key: vgmacpet
+    title: 摸手臂上的鸚鵡時的提示（{鸚鵡} 會換成名字）
+    body: 摸摸{鸚鵡}
+  - key: vgmacadd
+    title: 對著食架時的提示
+    body: 添葵瓜子
+  - key: vgmacadded
+    title: 添了葵瓜子
+    body: 添了一把葵瓜子和核桃，鸚鵡會飛過來吃。
+  - key: vgmaccome
+    title: 鸚鵡停到手臂上
+    body: 停在你的手臂上了。跑起來或走出院子，牠就飛回樹上。
+  - key: vgmacate
+    title: 鸚鵡吃葵瓜子
+    body: 接過葵瓜子，用嘴把殼剝開。
+  - key: vgmacpetted
+    title: 摸鸚鵡
+    body: 低下頭，瞇起眼睛讓你搔。
+  - key: vgmacsleep
+    title: 叫睡著的鸚鵡
+    body: 睡著了，等天亮再叫牠。
+  - key: vgmacfull
+    title: 兩手都拿著東西時叫鸚鵡
+    body: 兩手都拿著東西，牠沒有地方停。
   - key: cat1
     title: 柑仔
     body: 橘貓，最胖的一隻，哪裡有吃的就往哪裡坐。誰來都給摸。

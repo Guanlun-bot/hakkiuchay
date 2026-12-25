@@ -425,7 +425,7 @@ canvas.addEventListener('pointerdown',e=>{ canvas.focus();
     return;
   }
   if(e.pointerType==='mouse'&&e.button===0&&VIEW.mode==='walk'&&window.__entered){
-    if(locked()){ applyCamera(); camera.updateWorldMatrix(true,false); if(!window.__catTap?.()) tryPunchCharacter(); return; }
+    if(locked()){ applyCamera(); camera.updateWorldMatrix(true,false); if(!window.__catTap?.()&&!window.__macawTap?.()) tryPunchCharacter(); return; }
     if(ctrlMode==='fps'&&canvas.requestPointerLock){ try{ canvas.requestPointerLock()?.catch(()=>{}); return; }catch{} }
   }
   drag={id:e.pointerId,x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,t:performance.now()}; canvas.setPointerCapture(e.pointerId); });
@@ -483,6 +483,7 @@ function act(h){ const u=h.object.userData; if(!ACTION_TYPES.has(u.type)&&VRT[u.
   case 'kissa': window.__kissaAct?.(u,h); break;
   case 'fotang': window.__fotangAct?.(u,h); break;
   case 'cat': window.__catAct?.(u); break;
+  case 'macaw': case 'vgfeeder': window.__macawAct?.(u); break;
   case 'churujar': window.__catJar?.(); break;
   case 'koi': window.__koiAct?.(u,h); break;
   case 'pump': window.__pumpAct?.(); break;

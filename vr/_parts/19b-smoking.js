@@ -7,10 +7,11 @@
    書僮 is near, nor when he is wanted elsewhere: then the cigarette is left in the ashtray, where it burns out. */
 const ASHTRAYS=[[20.0,.881,22.36,'glass'],      // 帳房櫃檯
   [-9.31,.741,2.61,'celadon'],                    // 東大房，書桌
-  [-12.5,.408,2.42,'glass'],                       // 東大房，待客的圓几
+  [-12.48,.408,1.97,'glass'],                       // 東大房，待客的圓几
   [31.46,.752,13.08,'brass'],                      // 過廳，牌桌
   [32.1,.448,6.54,'glass'],                       // 過廳，沙發前的茶几
-  [17.6,.495,6.2,'stone']];                       // 二進院子，藤椅旁的小几
+  [17.6,.495,6.2,'stone'],                        // 二進院子，藤椅旁的小几
+  [12.06,.438,12.62,'celadon']];                  // 南廳，沙發前的茶几（相簿和沙發之間）
 { const M=(c,r,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:r,...o}), mats={glass:M(0x9fb0ae,.12,{metalness:.25}),celadon:M(0x9fb2a4,.25),brass:M(0xa8854a,.32,{metalness:.75}),stone:M(0x6e6c66,.85)}, ashM=M(0x9a9792,1), paper=M(0xefebe2,.9), filt=M(0xc48f55,.8), char=M(0x2a2622,1);
   // a thick round dish with three notches for a cigarette, and a little ash with two ends in it
   const prof=[[0,.007],[.036,.007],[.041,.012],[.044,.024],[.047,.027],[.053,.026],[.056,.022],[.054,.004],[.05,0],[0,0]].map(([r,y])=>new THREE.Vector2(r,y)).reverse();

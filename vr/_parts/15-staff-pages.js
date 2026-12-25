@@ -85,6 +85,7 @@ function staffPlan(n){ if(!BEDS.length||n.lead) return false; if(n.follow||n.err
   const F=!!n.look0fem; if(m>=(F?DAY.wm:DAY.sleep)&&m<1440&&!asleepAt(m)){ if(n.look) npcBathLook(n,null); if(n.pose!=='bedsit') bedSit(n,Date.now()+60000); else n.busyUntil=Date.now()+60000; return true; }
   if(window.__dayPlan&&window.__hasPlan(n)) return window.__dayPlan(n,m);
   if(window.__oplan&&window.__oplan(n,m)) return true;
+  if(n.id==='xu'&&n.pose==='dsit'&&!n.look&&typeof ZHANG!=='undefined'&&n.sSi===ZHANG.si) return false;   // nothing else to do: 許總管 stays at the desk (npcPlan goes on from there; npcGo gets them up)
   if(n.pose||n.look||n.atBed){ npcBathLook(n,null); const p=n.sSi>=0?SEATS[n.sSi].ap:n.lie?bedAp(bedOf(n)):null; npcStand(n,p); n.carry=n.carry==='basin'?null:n.carry; }
   return false; }
 for(const id in NPC) NPC[id].look0fem=!!NPCS.find(d=>d.id===id).look.fem;

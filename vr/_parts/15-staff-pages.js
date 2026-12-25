@@ -257,7 +257,8 @@ function runTask(n,key,m){ const T=TASKS[key]||TASKS.休息, now=Date.now(); if(
   if(T.bed){ if(n.pose===T.pose&&n.atBed){ n.busyUntil=now+30000; return true; } leaveSpot(n); bedSit(n,now+30000,T.pose); return true; }
   if(T.dine){ const si=T.at!=null?DINE.seats[T.at].si:DINE_SEAT[n.id];   // 學寫字: beside 小穎, who teaches
     if(n.sSi===si){ n.busyUntil=now+30000; return true; } leaveSpot(n); seatAt(n,si,'dsit',now+30000); return true; }
-  if(T.cls){ if(n.sSi>=0&&SEATS[n.sSi].kind==='cls'){ n.busyUntil=now+30000; return true; } leaveSpot(n); const si=seatsOf('cls').reverse().find(i=>i!==ME.seat&&!occupied(i)); if(si==null){ n.busyUntil=now+15000; return true; } seatAt(n,si,'class',now+30000); return true; }
+  if(T.cls){ if(n.sSi>=0&&SEATS[n.sSi].kind==='cls'){ n.busyUntil=now+30000; return true; } leaveSpot(n); const own=seatsOf('cls').reverse(); if(n.id==='lai') [own[0],own[1]]=[own[1],own[0]];   // each at his own side of their desk (13a): 阿睿 by the wall, 阿恩 by the aisle
+    const si=own.find(i=>i!==ME.seat&&!occupied(i)); if(si==null){ n.busyUntil=now+15000; return true; } seatAt(n,si,'class',now+30000); return true; }
   if(T.zaoke){ const Z=window.__ZT, si=Z&&Z.READ&&Z.ZK_SEAT&&Z.READ.seats[Z.ZK_SEAT[n.id]];                  // 早課: one's own seat at the reading tables
     if(si==null){ leaveSpot(n); npcGo(n,P(-9.9,9.8),k=>{ npcFace(k,P(-13.8,9.8)); k.act='idle'; k.busyUntil=Date.now()+30000; }); return true; }
     if(n.sSi===si){ n.busyUntil=now+30000; return true; }

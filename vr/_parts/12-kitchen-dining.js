@@ -862,7 +862,8 @@ for(const sp of (NPCP.steam||[])) sp.material.map=SOFT_TEX;
         B(w,.03,d,hd.H,x,sy-.015,z,scene,sp);
         for(const s2 of [-1,1]){ B(.035,sy-.03,.035,hd.V,x+s2*(w/2-.03),(sy-.03)/2,z+d/2-.03,scene,sp); B(.035,sy+.5,.035,hd.V,x+s2*(w/2-.03),(sy+.5)/2,bz,scene,sp); B(.025,.025,d-.06,hd.H,x+s2*(w/2-.03),.16,z); }
         B(w+.04,.04,.045,hd.H,x,sy+.5,bz,scene,sp); B(.15,.4,.018,hd.V,x,sy+.26,bz-.004,scene,sp); B(w-.06,.025,.02,hd.H,x,.16,z+d/2-.03);
-        // on the desk: a thread-bound book, a pad of paper with a brush, a small inkstone
+        // on the desk: a thread-bound book, a pad of paper with a brush, a small inkstone (the boys' own desk, the last by the east wall, is laid in 13a)
+        if(cx===COLS[1][0]&&ri===2){ CLS_ROOM.kids={x:cx,z:cz,y:DH}; continue; }
         const T=DH, bk=B(.17,.016,.24,rr()<.5?blueCover:blueCover2,x-.12+rr()*.04,T+.008,cz-.06+rr()*.04); bk.rotation.y=(rr()-.5)*.3;
         if(rr()<.5){ const b2=B(.17,.014,.24,blueCover2,bk.position.x+.01,T+.023,bk.position.z-.01); b2.rotation.y=(rr()-.5)*.4; }
         const pp=B(.2,.006,.27,cream,x+.1,T+.003,cz-.08); pp.rotation.y=(rr()-.5)*.15;

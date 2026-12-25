@@ -24,6 +24,7 @@
 {% include_relative _parts/12a-dishes.js %}
 {% include_relative _parts/12b-dishes-menu.js %}
 {% include_relative _parts/13-classroom.js %}
+{% include_relative _parts/13a-classroom-decor.js %}
 {% include_relative _parts/13y-youtube.js %}
 {% include_relative _parts/14-cinema.js %}
 {% include_relative _parts/14a-laundry.js %}

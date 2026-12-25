@@ -17,7 +17,7 @@ const CHORES=(()=>{
   const AREA={ZT:[-13.8,-5.8,4.68,14.92],NM:[-2.6,2.6,15.4,23],NR:[2.9,7.5,15.4,23.4],TEA:[-7.6,-2.7,15.4,23.4],XJ:[-7.6,7.6,-3.9,3.9],YARD2:[17.4,24.8,5.0,14.8],YARD3:[-5.2,5.4,5.0,14.6],FRONT:[47.2,51.6,-2.8,22.8],BAR:[25.9,26.9,11.4,14.0]}, memo=new Map();
   const box4=id=>{ if(AREA[id]) return AREA[id]; const R=ROOMS.find(r=>r.id===id); return R?[R.x0,R.x1,R.z0,R.z1]:null; };
   function cells(id){ const key='c'+id; if(memo.has(key)) return memo.get(key); const B=box4(id), S=.2, was=NPC_WALK, L=[]; if(!B) return L; NPC_WALK=true; const nx=Math.floor((B[1]-B[0])/S), nz=Math.floor((B[3]-B[2])/S), ok=new Uint8Array(nx*nz), pt=i=>({x:B[0]+(i%nx+.5)*S,z:B[2]+(Math.floor(i/nx)+.5)*S});
-    for(let i=0;i<nx*nz;i++){ const p=pt(i); ok[i]=walkable(p.x,p.z)?1:0; } NPC_WALK=was;
+    for(let i=0;i<nx*nz;i++){ const p=pt(i); ok[i]=walkable(p.x,p.z)&&bodyIn(p.x,p.z)<100?1:0; } NPC_WALK=was;
     let best=[]; for(let i=0;i<nx*nz;i++) if(ok[i]===1){ const c=[i]; ok[i]=2; for(let k=0;k<c.length;k++){ const j=c[k], a=j%nx; for(const q of [a>0?j-1:-1,a<nx-1?j+1:-1,j-nx,j+nx]) if(q>=0&&q<nx*nz&&ok[q]===1){ ok[q]=2; c.push(q); } } if(c.length>best.length) best=c; }   // the largest piece of floor: never a gap shut in behind furniture
     const set=new Set(best); for(const i of best){ const p=pt(i), a=i%nx; p.in=a>0&&a<nx-1&&set.has(i-1)&&set.has(i+1)&&set.has(i-nx)&&set.has(i+nx); L.push(p); }
     memo.set(key,L); return L; }
@@ -32,7 +32,7 @@ const CHORES=(()=>{
   // round the big dining table, in the gaps between the stools (the small one is put away after the meal)
   const DINEAT=once('dineat',()=>{ const was=NPC_WALK, L=[]; NPC_WALK=true; const t=DINE.tables[0]; for(const a of [.25,.75,1.25,1.75]) for(let d=.8;d<2;d+=.05){ const x=t.x+Math.cos(a*Math.PI)*d, z=t.z+Math.sin(a*Math.PI)*d; if(walkable(x,z)){ L.push(Q(x,z,t.x,t.z,.8)); break; } } NPC_WALK=was; return L; });
   // the closest place to stand by something: by = [x, z of the thing, how high it is]
-  const by=(...L)=>once('by'+L.join(),()=>{ const was=NPC_WALK, out=[]; NPC_WALK=true; for(const [x,z,h] of L){ let b=null; for(let d=.4;d<2&&!b;d+=.08) for(let a=0;a<16;a++){ const px=x+Math.cos(a*Math.PI/8)*d, pz=z+Math.sin(a*Math.PI/8)*d; if(walkable(px,pz)&&walkable(px+(px-x)/d*.15,pz+(pz-z)/d*.15)){ b=Q(px,pz,x,z,h); break; } } if(b) out.push(b); } NPC_WALK=was; return out; });
+  const by=(...L)=>once('by'+L.join(),()=>{ const was=NPC_WALK, out=[]; NPC_WALK=true; for(const [x,z,h] of L){ let b=null; for(let d=.4;d<2&&!b;d+=.08) for(let a=0;a<16;a++){ const px=x+Math.cos(a*Math.PI/8)*d, pz=z+Math.sin(a*Math.PI/8)*d; if(walkable(px,pz)&&bodyIn(px,pz)<100&&walkable(px+(px-x)/d*.15,pz+(pz-z)/d*.15)){ b=Q(px,pz,x,z,h); break; } } if(b) out.push(b); } NPC_WALK=was; return out; });
   const both=(...F)=>()=>F.flatMap(f=>typeof f==='function'?f():f);
 
   // ------------------------------------------------------------ what is held (made the first time it is needed)
@@ -130,13 +130,13 @@ const CHORES=(()=>{
     // 許總管
     查客房和起居廳:T(both(floor('W2Ea',2),floor('W2Eb',3)),'check'), 打掃帳房和上擺鐘發條:T(both(floor('W2Wb',4),[Q(19.6,22.9,19.6,24,1.8,'touch')]),'sweep'), 點儲物間備品:T(side('H-kstore',4),'check'), 查廁所浴室備品:T(both(()=>[Q(37.9,21.4,37.9,23,.95),Q(40.8,21.4,40.8,23,.95),Q(39.2,22.4,39.2,23.6,.95)],side('W1Wc',2)),'check'),
     檢查電影院音響:T([Q(16.1,17.6,17,17.3,1.5,'touch'),Q(16.1,22.2,17,22.6,1.5,'touch'),Q(15.0,21.2,14.6,23.6,0,'check')],'check'), 檢查教室投影:T([Q(24.0,20.0,24.6,23.5),Q(23.4,22.6,24.6,22.4,.95,'touch')],'check'),
-    過廳和南廳迎客:T([Q(31.4,9.9,40,9.9),Q(28.8,10.4,34,9.9),Q(8.6,9.6,20,9.8)],'idle',60000), 到大門點收包裹:T([GATE,Q(50.2,12.0,52.6,13)],'check',L1), 查藥櫃和茶葉:T([Q(8.9,6.2,7.2,5.0),Q(10.4,-2.7,11.3,-3.3),Q(-6.4,22.8,-7.4,22.8)],'check',L1),
+    過廳和南廳迎客:T([Q(31.4,9.9,40,9.9),Q(28.8,10.4,34,9.9),Q(8.6,9.6,20,9.8)],'idle',60000), 到大門點收包裹:T([GATE,Q(50.2,12.0,52.6,13)],'check',L1), 查藥櫃和茶葉:T([Q(8.9,6.2,7.2,5.0),Q(10.4,-2.7,11.3,-3.3),Q(-6.45,22.1,-7.4,22.1)],'check',L1),
     到灶腳點貨:T([Q(43.4,2.9,44.4,4),FRIDGE,Q(42.7,2.6,42.6,4)],'check'), 傍晚巡房:T(both(floor('W2Eb',1),floor('H-gt',1),floor('H-nt',1),floor('H-zt',1),[Q(39.2,9.8),Q(20,9.8),Q(0,9.8)]),'idle',9000),
     // 小穎
     擦過廳桌椅和玻璃櫃:T(()=>[Q(33.1,7.0,34.1,7.0,0.79),Q(26.3,13.6,25.3,13.6,0.95),Q(33.1,14.2,34.1,14.2,1.05),Q(27.1,5.4,27.1,4.4,0.89),Q(29.7,14.8,30.7,14.8,0.79),Q(31.7,11.4,31.7,12.4,0.48),Q(27.1,10.6,27.1,11.6,1.01),Q(29.9,6.6,30.9,6.6,0.55),Q(28.5,13.0,27.5,13.0,0.76)],'wipe',25000), 補甜點櫃:T([Q(26.4,12.5,28,12.5),Q(26.4,13.3,28,13.3)],'load',20000), 擦洗茶具:T([Q(-6.3,18.0,-7.4,18.0)],'wash',L2), 雨林缸噴水擦玻璃:T([Object.assign({},TANK,{act:'spray'}),Q(-6.3,19.9,-7.4,19.9,1.15),Q(-6.3,19.1,-7.4,19.1,1.15)],'wipe',D),
-    焙茶:T([Q(10.65,3.45,11.4,3.45,.8)],'toss',L2), 整理普洱和老茶:T([Q(-6.4,22.7,-7.4,22.8,1.2,'dust'),Q(-6.3,19.3,-7.4,19.2,.95,'touch')],'dust',L1), 排和室茶席:T(both([Q(5.6,16.4,4.6,16.4,.45)],floor('NR',2)),'wipe',D), 洗杯子收吧台:T([Q(26.4,12.0,25,12.0,.95,'wash'),Q(26.4,13.2,28,13.2)],'wipe',L1), 開吧台磨豆:T([Q(26.4,12.0,25,12.0,1.0,'mill'),Q(26.4,13.0,28,13.0)],'wipe',D),
+    焙茶:T([Q(10.65,3.45,11.4,3.45,.8)],'toss',L2), 整理普洱和老茶:T([Q(-6.45,22.1,-7.4,22.1,1.2,'dust'),Q(-6.3,19.3,-7.4,19.2,.95,'touch')],'dust',L1), 排和室茶席:T(both([Q(5.6,16.4,4.6,16.4,.45)],floor('NR',2)),'wipe',D), 洗杯子收吧台:T([Q(26.4,12.0,25,12.0,.95,'wash'),Q(26.4,13.2,28,13.2)],'wipe',L1), 開吧台磨豆:T([Q(26.4,12.0,25,12.0,1.0,'mill'),Q(26.4,13.0,28,13.0)],'wipe',D),
     // 貞姨
-    擦供桌和佛具:T([Q(-11.67,8.9,-13.4,8.9),Q(-11.67,10.7,-13.4,10.7),Q(-9.95,9.8,-11.5,9.8)],'wipe',D), 打掃孝親房:T(both(floor('W2Ec',4),()=>[Q(24.1,0.5,24.1,1.5,0.58),Q(25.1,3.9,25.1,4.9,0.53),Q(24.6,-2.7,25.6,-2.7,0.57)]),'sweep'), 打掃起居廳:T(both(floor('W2Eb',5)),'sweep'), 擦南廳照片和匾額:T([Q(7.4,5.9,7.4,4.6,1.72),Q(10.0,5.4,10,4.6,1.72),Q(10.0,14.1,10,15,1.72),Q(6.4,7.7,5.7,7.7,1.75)],'dust',D),
+    擦供桌和佛具:T([Q(-11.67,8.9,-13.4,8.9),Q(-11.67,10.7,-13.4,10.7),Q(-9.95,9.8,-11.5,9.8)],'wipe',D), 打掃孝親房:T(both(floor('W2Ec',4),()=>[Q(24.1,0.5,24.1,1.5,0.58),Q(24.9,2.6,24.9,3.6,0.53),Q(24.6,-2.7,25.6,-2.7,0.57)]),'sweep'), 打掃起居廳:T(both(floor('W2Eb',5)),'sweep'), 擦南廳照片和匾額:T([Q(7.4,5.9,7.4,4.6,1.72),Q(10.0,5.4,10,4.6,1.72),Q(10.0,14.1,10,15,1.72),Q(6.4,7.7,5.7,7.7,1.75)],'dust',D),
     挑菜:T([Q(43.55,-.9,44.4,-.9)],'prep',L2,{hold:'greens'}), 剝豆挑菜:T([Q(43.55,.3,44.4,.3)],'prep',L2,{hold:'greens'}), 打掃書僮房和儲物間:T(both(floor('H-kids',3),floor('H-kstore',2)),'sweep'), 打掃頭家書房:T(both(floor('H-dfE',3),()=>[Q(-10.2,2.1,-9.2,2.1,0.75),Q(-11.8,3.7,-11.8,4.7,0.84),Q(-9.6,4.1,-9.6,5.1,0.91)]),'sweep'), 拍禪堂蒲團:T(side('H-dfW',8,.45),'pat',20000),
     收飯廳碗盤擦桌:T(DINEAT,'wipe',20000,{h:.8}), 補蒲團:{bed:true,pose:'mend'}, 關大門和檢查門窗:T([Q(51.8,9.8,54,9.8,1.2),Q(45.2,9.8,47,9.8,1.2),Q(33.6,9.8,30,9.8,1.2),Q(14.4,9.8,12,9.8,1.2)],'touch',15000),
     // 來哥

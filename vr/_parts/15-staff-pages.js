@@ -19,14 +19,14 @@ function npcStand(n,p){ n.pose=null; n.sSi=-1; n.inSauna=false; n.lie=false; n.a
 // the two rounds: from the bed, each blind on their side in turn (nearest next), a few seconds at each
 function staffRoutes(){ if(STAFF.R) return STAFF.R; try{ if(!BLINDS.length||!BEDS.length) return null; }catch{ return null; } const SPD=1.05, DW=3500, R={};
   const todo={e:[],w:[]}; BLINDS.forEach((b,i)=>{ b.g.updateMatrixWorld(true); const c=b.g.getWorldPosition(new THREE.Vector3()), n=new THREE.Vector3(0,0,1).applyQuaternion(b.g.getWorldQuaternion(new THREE.Quaternion())).setY(0).normalize();
-    const sides=[1,-1].map(s=>({x:c.x+n.x*s*.75,z:c.z+n.z*s*.75})).filter(p=>walkable(p.x,p.z)); b.off=0; if(sides.length) todo[c.z<courtAxis?'e':'w'].push({i,sides,c}); });
+    const sides=[1,-1].map(s=>({x:c.x+n.x*s*.75,z:c.z+n.z*s*.75})).filter(p=>walkable(p.x,p.z)&&bodyIn(p.x,p.z)<100); b.off=0; if(sides.length) todo[c.z<courtAxis?'e':'w'].push({i,sides,c}); });
   for(const id of ['yu','cai']){ const side=STAFF.round[id], list=todo[side].slice(), start=bedAp(BEDS[STAFF.bed[id]]); let cur=start, t=0; const pts=[{x:start.x,z:start.z,t:0}], hits=[];
     while(list.length){ let bi=0, bd=1e9; list.forEach((L,k)=>{ const d=Math.hypot(L.c.x-cur.x,L.c.z-cur.z); if(d<bd){ bd=d; bi=k; } }); const L=list.splice(bi,1)[0];
       const to=L.sides.reduce((a,p)=>Math.hypot(p.x-cur.x,p.z-cur.z)<Math.hypot(a.x-cur.x,a.z-cur.z)?p:a);
-      const path=(route(cur,to)||[to]).slice(1); for(const q of path){ const last=pts[pts.length-1]; t+=Math.hypot(q.x-last.x,q.z-last.z)/SPD*1000; pts.push({x:q.x,z:q.z,t}); }
+      const path=(route(cur,to)||[to]).slice(); for(const q of path){ const last=pts[pts.length-1]; t+=Math.hypot(q.x-last.x,q.z-last.z)/SPD*1000; pts.push({x:q.x,z:q.z,t}); }
       if(!path.length){ t+=Math.hypot(to.x-cur.x,to.z-cur.z)/SPD*1000; pts.push({x:to.x,z:to.z,t}); }
       const at=t; t+=DW; pts.push({x:to.x,z:to.z,t,face:L.c,dwell:true}); hits.push({i:L.i,t:at+1200}); BLINDS[L.i].off=at+1200; BLINDS[L.i].who=id; cur=to; }
-    const back=(route(cur,start)||[start]).slice(1); for(const q of back){ const last=pts[pts.length-1]; t+=Math.hypot(q.x-last.x,q.z-last.z)/SPD*1000; pts.push({x:q.x,z:q.z,t}); }
+    const back=route(cur,start)||[start]; for(const q of back){ const last=pts[pts.length-1]; t+=Math.hypot(q.x-last.x,q.z-last.z)/SPD*1000; pts.push({x:q.x,z:q.z,t}); }
     R[id]={pts,total:t,hits}; }
   return STAFF.R=R; }
 // is a round on now for this person? then put them on it
@@ -37,7 +37,9 @@ function roundOn(n,m){ if(!STAFF.round[n.id]) return false; const R=staffRoutes(
 function staffTL(n,dt){ const T=n.tl, r=T.r, e=Date.now()-T.start; if(e>=r.total){ n.tl=null; n.busyUntil=0; n.act='idle'; return; }
   const P=r.pts; let k=1; while(k<P.length-1&&P[k].t<e) k++; const a=P[k-1], b=P[k], f=b.t>a.t?Math.min(1,Math.max(0,(e-a.t)/(b.t-a.t))):1;
   n.x=a.x+(b.x-a.x)*f; n.z=a.z+(b.z-a.z)*f; const still=b.dwell||(Math.hypot(b.x-a.x,b.z-a.z)<.01);
-  if(still){ n.act='blind'; if(b.face) npcFace(n,b.face); } else { n.act='walk'; const want=Math.atan2(-(b.x-a.x),-(b.z-a.z)); let dy=want-n.yaw; dy=Math.atan2(Math.sin(dy),Math.cos(dy)); n.yaw=want; } }
+  if(still){ n.act='blind'; if(b.face) npcFace(n,b.face); } else { n.act='walk'; const want=Math.atan2(-(b.x-a.x),-(b.z-a.z)); let dy=want-n.yaw; dy=Math.atan2(Math.sin(dy),Math.cos(dy)); n.yaw=want; }
+  // the round keeps to the clock and cannot wait at a door: one it comes to within the next two seconds, round a corner too, is opened in time
+  for(let i=k,p=n;i<P.length&&P[i-1].t<e+2000;p=P[i++]){ const dk=npcDoorAhead(p,P[i]); if(dk){ n.doorKey=dk; n.doorUntil=Date.now()+2500; break; } } }
 // lying down and getting up
 function goLie(n,now){ const b=bedOf(n); if(!b) return; const lie=()=>{ npcStand(n,null); n.lie=true; n.atBed=true; n.yaw=b.yaw; const lz=b.L/2-.1-1.7*(n.hh||1); n.x=b.x+Math.sin(b.yaw)*lz; n.z=b.z+Math.cos(b.yaw)*lz; n.path=[]; n.act='lie'; n.busyUntil=Date.now()+30000; };
   if(now) return lie(); npcGo(n,bedAp(b),()=>lie()); }
@@ -77,13 +79,13 @@ function staffPlan(n){ if(!BEDS.length||n.lead) return false; if(n.follow||n.err
   if(asleepAt(m)){ if(n.look) npcBathLook(n,null); n.carry=null;
     if(!n.lie){ const late=minsSince(m,DAY.sleep%1440)>20; goLie(n,late||Math.hypot(ME.x-n.x,ME.z-n.z)>30); } else { n.act='lie'; n.busyUntil=Date.now()+30000; }
     return true; }
-  if(n.lie){ const b=bedOf(n); npcStand(n,bedAp(b)); }
+  if(n.lie&&!(TASKS[n.task]&&TASKS[n.task].nap)){ const b=bedOf(n); npcStand(n,bedAp(b)); }   // having a nap they stay down; runTask gets them up for the next thing
   if(bathPlan(n,m)) return true;
   // after their bath and before lights out: sitting on the bed, a lamp on
   const F=!!n.look0fem; if(m>=(F?DAY.wm:DAY.sleep)&&m<1440&&!asleepAt(m)){ if(n.look) npcBathLook(n,null); if(n.pose!=='bedsit') bedSit(n,Date.now()+60000); else n.busyUntil=Date.now()+60000; return true; }
   if(window.__dayPlan&&window.__hasPlan(n)) return window.__dayPlan(n,m);
   if(window.__oplan&&window.__oplan(n,m)) return true;
-  if(n.pose||n.look||n.atBed){ npcBathLook(n,null); const p=n.sSi>=0?SEATS[n.sSi].ap:null; npcStand(n,p); n.carry=n.carry==='basin'?null:n.carry; }
+  if(n.pose||n.look||n.atBed){ npcBathLook(n,null); const p=n.sSi>=0?SEATS[n.sSi].ap:n.lie?bedAp(bedOf(n)):null; npcStand(n,p); n.carry=n.carry==='basin'?null:n.carry; }
   return false; }
 for(const id in NPC) NPC[id].look0fem=!!NPCS.find(d=>d.id===id).look.fem;
 window.__seatNpc0=window.__seatNpc; window.__seatNpc=si=>{ if(window.__seatNpc0&&window.__seatNpc0(si)) return true; for(const id in NPC) if(NPC[id].sSi===si) return true; return false; };
@@ -188,19 +190,19 @@ const TASKS={
   幫忙茶具:{spots:[P(26.4,12.0)],act:'prep',dur:60000,face:P(25.6,12.0)},   // behind the bar in the 過廳
   聊天:{dine:true},
   掃地:{spots:[P(36.2,5.3),P(43.6,5.3),P(43.6,14.25),P(36.2,14.25),P(39.2,9.8)],act:'sweep',dur:40000},
-  擦拭:{spots:[P(22,5.3),P(17,5.3),P(22,14.25),P(20,9.8)],act:'prep',dur:40000},
-  掃三進:{spots:[P(0,5.6),P(3,1),P(-5.5,2.5),P(5.5,2.5)],act:'sweep',dur:40000},
+  擦拭:{spots:[P(20.9,5.3),P(18.3,5.3),P(20.7,13.4),P(20,9.8)],act:'prep',dur:40000},
+  掃三進:{spots:[P(0,5.6),P(3,1),P(-5.5,2.5),P(3.2,2.6)],act:'sweep',dur:40000},
   浴室:{spots:[P(42.9,22.4),P(44.8,19.6),P(43.2,18.2)],act:'sweep',dur:45000},
   幫廚:{spots:[()=>NP.sink],act:'wash',dur:60000,face:P(47,-.05)},
   // a Vietnamese meal: across the work table from 鴻師 (rolling, picking herbs), the washing of the leaves, back again
   越南菜:{spots:[P(43.58,-1.14),()=>NP.sink],act:'prep',dur:45000,face:()=>NPC.he&&NPC.he.x>45?P(47,-.05):P(44.24,-.85)},
   乘涼:{spots:[P(39.2,13.9)],act:'idle',dur:60000,face:P(39.2,9.8),hum:true},
   磨墨:{spots:[P(3,1)],act:'write',dur:60000,face:P(3,-1)},
-  撣塵:{spots:[P(5.5,2.5),P(-5.5,2.5),P(6.5,-1),P(-6.5,-1)],act:'sweep',dur:35000},
+  撣塵:{spots:[P(3.2,2.6),P(-5.5,2.5),P(6.5,-1),P(-6.5,-1)],act:'sweep',dur:35000},
   整理書房:{spots:[P(3,1),P(0,2.8),P(-5.5,2.5)],act:'prep',dur:40000},
   溫書:{spots:[P(0,2.8),P(3,1)],act:'book',dur:60000},
   茶室:{spots:[P(-6.3,20.7),P(-3,19.9)],act:'sweep',dur:40000},
-  掃院:{spots:[P(39.2,9.8),P(36.2,5.3),P(20,9.8),P(17,5.3)],act:'sweep',dur:35000},
+  掃院:{spots:[P(39.2,9.8),P(36.2,5.3),P(20,9.8),P(18.3,5.3)],act:'sweep',dur:35000},
   收茶具:{spots:[P(-6.3,20.7),P(10.4,-2.2)],act:'load',dur:15000},
   上課:{cls:true},
   外出:{out:P(108,3.8)},   // 阿玲 goes down to 渡頭 in the afternoon (out of sight at the river end of the road until she is due back)
@@ -240,7 +242,7 @@ function seatAt(n,si,pose,until,then){ n.sSi=si; const s=SEATS[si]; npcGo(n,s.ap
 // at a task where they stand quietly (TASKS › still): nobody stops off with them, and people passing get a turn of the head, not of the feet
 const standsStill=n=>!!(n.task&&TASKS[n.task]&&TASKS[n.task].still&&n.act!=='walk');
 function leaveSpot(n){ if(n.away){ n.away=false; if(n.g) n.g.visible=true; }
-  if(n.lie||n.pose||n.atBed){ const p=n.sSi>=0?SEATS[n.sSi].ap:n.atBed||n.lie?bedAp(bedOf(n)):null; npcStand(n,p); }   // sitting or lying: stand up beside it
+  if(n.lie||n.pose||n.atBed){ const p=n.sSi>=0?SEATS[n.sSi].ap:n.pose==='pray'?null:n.atBed||n.lie?bedAp(bedOf(n)):null; npcStand(n,p); }   // sitting or lying: stand up beside it
   else if(n.sSi>=0) n.sSi=-1; }   // only on the way to a seat: give the booking up where they are, no jump
 function runTask(n,key,m){ const T=TASKS[key]||TASKS.休息, now=Date.now(); if(n.task!==key){ leaveSpot(n); if(n.away){ n.away=false; n.g.visible=true; n.carry=null; } n.task=key; n.ti=0; }
   if(T.run) return T.run(n,m);   // looks after itself: 18p-yard.js, the carrying in 18q-chores.js
@@ -255,7 +257,8 @@ function runTask(n,key,m){ const T=TASKS[key]||TASKS.休息, now=Date.now(); if(
   if(T.bed){ if(n.pose===T.pose&&n.atBed){ n.busyUntil=now+30000; return true; } leaveSpot(n); bedSit(n,now+30000,T.pose); return true; }
   if(T.dine){ const si=T.at!=null?DINE.seats[T.at].si:DINE_SEAT[n.id];   // 學寫字: beside 小穎, who teaches
     if(n.sSi===si){ n.busyUntil=now+30000; return true; } leaveSpot(n); seatAt(n,si,'dsit',now+30000); return true; }
-  if(T.cls){ if(n.sSi>=0&&SEATS[n.sSi].kind==='cls'){ n.busyUntil=now+30000; return true; } leaveSpot(n); const si=seatsOf('cls').reverse().find(i=>i!==ME.seat&&!occupied(i)); if(si==null){ n.busyUntil=now+15000; return true; } seatAt(n,si,'class',now+30000); return true; }
+  if(T.cls){ if(n.sSi>=0&&SEATS[n.sSi].kind==='cls'){ n.busyUntil=now+30000; return true; } leaveSpot(n); const own=seatsOf('cls').reverse(); if(n.id==='lai') [own[0],own[1]]=[own[1],own[0]];   // each at his own side of their desk (13a): 阿睿 by the wall, 阿恩 by the aisle
+    const si=own.find(i=>i!==ME.seat&&!occupied(i)); if(si==null){ n.busyUntil=now+15000; return true; } seatAt(n,si,'class',now+30000); return true; }
   if(T.zaoke){ const Z=window.__ZT, si=Z&&Z.READ&&Z.ZK_SEAT&&Z.READ.seats[Z.ZK_SEAT[n.id]];                  // 早課: one's own seat at the reading tables
     if(si==null){ leaveSpot(n); npcGo(n,P(-9.9,9.8),k=>{ npcFace(k,P(-13.8,9.8)); k.act='idle'; k.busyUntil=Date.now()+30000; }); return true; }
     if(n.sSi===si){ n.busyUntil=now+30000; return true; }

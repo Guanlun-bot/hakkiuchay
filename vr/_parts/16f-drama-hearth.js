@@ -1,11 +1,11 @@
 // {% raw %}
-/* ================= 灶前、溫室、金順發號：三條線，九場戲（一次一場，各隔一天） =================
+/* ================= 灶前、歌本、金順發號：三條線，九場戲（一次一場，各隔一天） =================
    Built on 16a (the stage), 16b, 16c and in the same way as 16d.
    灶前      knife → dry → stove     whose knife it is, and what 鴻師 has not told his father
-   溫室      hum → oil → back        the hymn book, and how it goes home
+   歌本      hum → oil → back        the hymn book, and how it goes home
    金順發號  sea, boys → boat        four people, each with somebody tied to the same ship
    DR.pick keeps what 頭家 answered in stove, back and boat. What becomes of the ship is left open here.
-   Also here: 來哥's little greenhouse against the back wall. Words: the back office (npc: d.<場>.<句>, ask., seen., news., n., ev., say.) */
+   Words: the back office (npc: d.<場>.<句>, ask., seen., news., n., ev., say.) */
 Object.assign(GEST,{
   // the knife comes down on the board: the right hand cuts, the left holds
   chop:(o,m,t,w,H)=>{ m('lean',.16); m('headX',.36); H(1,{p:[.1,1.0+.035*Math.max(0,Math.sin(w*8.5)),-.42],n:[-1,0,0],g:[-.15,-.1,-1],sh:'cup',grip:true}); H(0,{p:[.07,.96,-.42],n:[0,-1,0],g:[-.35,-.25,-.9],sh:'soft'}); },
@@ -33,28 +33,7 @@ Object.assign(GEST,{
     for(const i of [0,1]){ const sx=i?1:-1; Q.legs[i].rotation.set(1.38,sx*-.1,0); Q.knees[i].rotation.x=-1.2; Q.arms[i].rotation.set(.86,0,sx*.06); Q.elbows[i].rotation.x=.42; } Q.waist.rotation.x=-.1; Q.head.rotation.y=1.05;
     const h=new THREE.Mesh(new THREE.SphereGeometry(.132,26,14,0,Math.PI*2,0,Math.PI/1.75),M(0xe9e6df,.35)); h.position.set(0,.022,.012); h.rotation.x=-.32; Q.head.add(h); });
   Object.assign(HOLD_FLAT,{hymnal:1,hymnopen:1}); }
-// ================= 來哥's greenhouse: a glazed case on legs against the wall behind the house, orchids and seedlings on two shelves
-const GLH={x:23.5,z:26.42,w:1.9,d:.56,y:.86};
-{ const g=new THREE.Group(), wood=new THREE.MeshStandardMaterial({color:0x5c4632,roughness:.75}), glass=new THREE.MeshStandardMaterial({color:0xdfeae6,roughness:.06,metalness:.15,transparent:true,opacity:.2,depthWrite:false,side:THREE.DoubleSide});
-  const W=GLH.w/2, D=GLH.d/2, box=(w,h,d,x,y,z,m=wood)=>{ const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m); b.position.set(x,y,z); g.add(b); return b; };
-  for(const x of [-W,0,W]) for(const z of [-D,D]) box(.045,z<0?2.02:1.78,.045,x,z<0?1.01:.89,z);
-  for(const y of [.28,GLH.y]) box(GLH.w,.03,GLH.d,0,y,0); for(const y of [.06,1.76]) box(GLH.w,.045,.045,0,y,D); box(GLH.w,.045,.045,0,2.0,-D);
-  for(const s of [-1,1]){ box(.04,.04,GLH.d,s*W,1.88,0).rotation.x=Math.atan2(.24,GLH.d); const e=new THREE.Mesh(new THREE.PlaneGeometry(GLH.d,1.7),glass); e.rotation.y=Math.PI/2; e.position.set(s*W,.98,0); g.add(e); }
-  const roof=new THREE.Mesh(new THREE.PlaneGeometry(GLH.w,Math.hypot(GLH.d,.24)),glass); roof.rotation.x=-Math.PI/2+Math.atan2(.24,GLH.d); roof.position.set(0,1.89,0); g.add(roof);
-  // the left pane is shut, the right one stands open
-  const pane=new THREE.Mesh(new THREE.PlaneGeometry(W-.04,1.62),glass); pane.position.set(-W/2,.92,D); g.add(pane);
-  const dr=new THREE.Group(); dr.position.set(W,0,D+.02); dr.rotation.y=2.95; const dp=new THREE.Mesh(new THREE.PlaneGeometry(W-.04,1.62),glass); dp.position.set(-W/2,.92,0); dr.add(dp); for(const y of [.11,1.73]){ const b=new THREE.Mesh(new THREE.BoxGeometry(W-.04,.04,.03),wood); b.position.set(-W/2,y,0); dr.add(b); } for(const x of [-.02,-W+.02]){ const b=new THREE.Mesh(new THREE.BoxGeometry(.04,1.66,.03),wood); b.position.set(x,.92,0); dr.add(b); } g.add(dr);
-  // pots, leaves, a few flowers; the working half of the upper shelf is kept clear
-  const clay=new THREE.MeshStandardMaterial({color:0xa5603f,roughness:.85}), leaf=new THREE.MeshStandardMaterial({color:0x4f7a4a,roughness:.7,side:THREE.DoubleSide}), petal=new THREE.MeshStandardMaterial({color:0xe9c9d6,roughness:.6,side:THREE.DoubleSide}), soil=new THREE.MeshStandardMaterial({color:0x3c2f25,roughness:1});
-  const potG=new THREE.CylinderGeometry(.055,.04,.09,16), soilG=new THREE.CircleGeometry(.05,16), leafG=new THREE.CapsuleGeometry(.013,.16,3,8), petG=new THREE.SphereGeometry(.016,8,6), stemG=new THREE.CylinderGeometry(.003,.004,.3,5);
-  const P=[[-.78,GLH.y,.02,1],[-.58,GLH.y,-.1,0],[-.4,GLH.y,.05,1],[-.2,GLH.y,-.12,0],[-.75,.28,0,0],[-.45,.28,.06,0],[-.15,.28,-.05,0],[.2,.28,.04,0],[.5,.28,-.04,0],[.78,.28,.03,0]];
-  P.forEach(([x,y,z,fl],i)=>{ const p=new THREE.Mesh(potG,clay); p.position.set(x,y+.06,z); const s=new THREE.Mesh(soilG,soil); s.rotation.x=-Math.PI/2; s.position.set(x,y+.106,z); g.add(p,s); for(let k=0;k<5;k++){ const l=new THREE.Mesh(leafG,leaf), a=k*1.257+i; l.scale.set(1,1,.35); l.position.set(x+Math.cos(a)*.04,y+.17,z+Math.sin(a)*.04); l.rotation.set(Math.sin(a)*.5,-a,-Math.cos(a)*.5); g.add(l); }
-    if(fl){ const st=new THREE.Mesh(stemG,leaf); st.position.set(x+.02,y+.25,z); st.rotation.z=-.15; g.add(st); for(let k=0;k<6;k++){ const q=new THREE.Mesh(petG,petal); q.scale.set(1.2,1,.5); q.position.set(x+.03+k*.012,y+.4-k*.026,z+(k%2-.5)*.03); g.add(q); } } });
-  g.position.set(GLH.x,-.03,GLH.z); scene.add(g);
-  const hit=new THREE.Mesh(new THREE.BoxGeometry(GLH.w,1.95,GLH.d),new THREE.MeshBasicMaterial({visible:false})); hit.position.set(GLH.x,.98,GLH.z); hit.userData={type:'shuiglass'}; pickables.push(hit); scene.add(hit);
-  if(!VRT.shuiglass) VRT.shuiglass={key:'shuiglass',title:'小溫室',body:'來哥的小溫室，養蘭花和還沒長好的苗。'};
-  PATH_POSTS=PATH_POSTS||[]; for(let x=GLH.x-W+.1;x<=GLH.x+W+.01;x+=.34) PATH_POSTS.push([x,GLH.z],[x,GLH.z+.2]); PATH_POSTS.push([GLH.x+W+.3,GLH.z+.2],[GLH.x+W+.7,GLH.z+.1]); }
-const GLS=(dx,y=.02)=>({x:GLH.x+dx,y:GLH.y+y,z:GLH.z+.06}), KTOP=(z,dx=0)=>({x:44.2+dx,y:.872,z});
+const CLOTH={x:23.9,y:0,z:24.5}, KTOP=(z,dx=0)=>({x:44.2+dx,y:.872,z});
 // ================= the scenes
 const YARD=[[870,1036]], NIGHTK=[[1110,1202],[1225,1325]];
 Object.assign(SCN,{
@@ -83,15 +62,15 @@ Object.assign(SCN,{
     s.act='idle'; s.noLook=false; const v=walkTo('shui',P2(20.85,9.6),'lai',1.2); yield* all([v]); npcFace(a,s); gest(s,'study',2600); yield* line('07','shui',{to:'lai',f:'worry'}); yield* line('08','shui',{to:'lai',f:'worry'}); yield* line('09','lai',{to:'shui',f:'sad'}); s.face='shock'; yield 700; yield* line('10','shui',{to:'lai',f:'hold'}); yield* line('11','lai',{to:'shui',f:'n'}); yield* line('12','shui',{to:'lai',f:'worry'});
     ST.wit=true; a.lookAt=null; gest(a,'hum',5600); humNotes(a); yield* line('13','lai',{f:'n',note:'hymn',wait:2600}); s.face='shock'; gest(s,'freeze',2400); yield* line('14','fu',{to:'lai',f:'smile'}); yield* line('15','shui',{to:'lai',f:'hold'}); yield* line('16','lai',{to:'shui',f:'n'}); yield* line('17','fu',{to:'lai',f:'n'}); s.lookAt=a; yield 900; yield* line('18','shui',{f:'hold',g:'pat',gm:1800,to:'lai'}); f.noLook=a.noLook=true; const e=walkTo('fu',P2(25,9.7),null,1.4), q=walkTo('lai',P2(25,10.3),null,1.2); s.face='sad'; gest(s,'stare',3600); yield* all([e,q],4500); },
   end(){ NPC.lai.noLook=NPC.fu.noLook=NPC.shui.noLook=false; setMood('lai','worry',24); setMood('shui','worry',30); learn('shui','hymn','me'); learn('fu','thief','me'); phoneEvent('hum'); }},
- oil:{knot:1,after:['hum','case'],cast:['shui','li','lai'],at:P2(23.7,27.0),clear:3,faint:9.5,wit:'lai',win:YARD,
-  set:{shui:[P2(23.7,27.05),P2(23.7,26.2)],li:[P2(25.4,27.7),P2(23.7,27)],lai:[P2(20.4,27.4),P2(24,27.2)]},
-  *run(){ const s=NPC.shui, l=NPC.li, a=NPC.lai; a.noLook=true; objTo('cloth',GLS(.42)); objTo('hymnal','shui'); objTo('towel','li'); gest(s,'read',4200); const w=walkTo('li',P2(24.55,27.35),'shui',.95); yield* all([w]); yield* line('01','li',{to:'shui',f:'n'}); yield* line('02','shui',{to:'li',f:'smile'}); yield* line('03','li',{to:'shui',f:'hold'}); yield* line('04','shui',{to:'li',f:'sad'}); yield* line('05','li',{to:'shui',f:'worry'}); yield* line('06','shui',{f:'worry',to:'li',note:'book'}); yield* line('07','li',{to:'shui'}); gest(s,'clutch',5200); yield* line('08','shui',{f:'hold'}); yield* line('09','li',{to:'shui',f:'n'}); yield* line('10','shui',{to:'li',f:'sad'});
-    a.noLook=false; const v=walkTo('lai',P2(23.1,27.75),'shui',.9); yield 1700; ST.wit=true; s.face=l.face='shock'; yield* line('11','lai',{f:'hold'}); npcFace(s,a); npcFace(l,a); yield* line('12','shui',{to:'lai',f:'shock'}); yield* all([v],4000); yield* line('13','lai',{to:'shui',f:'n'}); objTo('hymnal',null); objTo('hymnopen','shui'); gest(s,'read',3000); yield* line('14','shui',{to:'lai',f:'worry'}); yield* line('15','lai',{to:'shui',f:'n',note:'name'}); s.face='shock'; l.face='sad'; yield 1300; yield* line('16','li',{to:'lai',f:'smile'}); gest(a,'wipe',1700); yield 1800;
+ oil:{knot:1,after:['hum','case'],cast:['shui','li','lai'],at:P2(23.7,25.1),clear:3,faint:9.5,wit:'lai',win:YARD,
+  set:{shui:[P2(23.7,25.15),P2(23.7,24.3)],li:[P2(25.4,25.8),P2(23.7,25.1)],lai:[P2(20.4,25.5),P2(24,25.3)]},
+  *run(){ const s=NPC.shui, l=NPC.li, a=NPC.lai; a.noLook=true; objTo('cloth',CLOTH); objTo('hymnal','shui'); objTo('towel','li'); gest(s,'read',4200); const w=walkTo('li',P2(24.55,25.45),'shui',.95); yield* all([w]); yield* line('01','li',{to:'shui',f:'n'}); yield* line('02','shui',{to:'li',f:'smile'}); yield* line('03','li',{to:'shui',f:'hold'}); yield* line('04','shui',{to:'li',f:'sad'}); yield* line('05','li',{to:'shui',f:'worry'}); yield* line('06','shui',{f:'worry',to:'li',note:'book'}); yield* line('07','li',{to:'shui'}); gest(s,'clutch',5200); yield* line('08','shui',{f:'hold'}); yield* line('09','li',{to:'shui',f:'n'}); yield* line('10','shui',{to:'li',f:'sad'});
+    a.noLook=false; const v=walkTo('lai',P2(23.1,25.85),'shui',.9); yield 1700; ST.wit=true; s.face=l.face='shock'; yield* line('11','lai',{f:'hold'}); npcFace(s,a); npcFace(l,a); yield* line('12','shui',{to:'lai',f:'shock'}); yield* all([v],4000); yield* line('13','lai',{to:'shui',f:'n'}); objTo('hymnal',null); objTo('hymnopen','shui'); gest(s,'read',3000); yield* line('14','shui',{to:'lai',f:'worry'}); yield* line('15','lai',{to:'shui',f:'n',note:'name'}); s.face='shock'; l.face='sad'; yield 1300; yield* line('16','li',{to:'lai',f:'smile'}); gest(a,'wipe',1700); yield 1800;
     gest(s,'give',1500,1,'lai'); gest(a,'take',1700,1,'shui'); yield 520; objTo('hymnopen','lai',400); yield 700; gest(a,'read',9000); yield* line('17','lai',{f:'sad'}); yield* line('18','shui',{f:'smile',to:'lai'}); yield 1500; },
   end(){ setMood('lai','near',24); setMood('shui','worry',30); setMood('li','calm'); phoneEvent('oil'); }},
- back:{knot:1,open:1,must:1,after:'oil',cast:['shui','lai'],at:P2(23.6,27.2),clear:4.6,faint:9.5,win:YARD,
-  set:{shui:[P2(23.3,27.1),P2(23.6,28.4)],lai:[P2(24.4,27.2),P2(23.8,28.4)]},
-  *run(){ const s=NPC.shui, a=NPC.lai; objTo('cloth',GLS(.42)); objTo('hymnal',GLS(.42,.045)); yield* line('01','shui',{to:'lai',f:'smile'}); yield* line('02','lai',{to:'shui',f:'n'}); npcFace(s,ME); if(!(yield* waitBoss('shui','z1'))) return; a.lookAt='me'; npcFace(a,ME); npcFace(s,{x:GLH.x+.3,z:GLH.z}); gest(s,'take',1100); yield 480; objTo('hymnal','shui',420); yield 700; npcFace(s,ME); s.lookAt='me';
+ back:{knot:1,open:1,must:1,after:'oil',cast:['shui','lai'],at:P2(23.6,25.3),clear:4.6,faint:9.5,win:YARD,
+  set:{shui:[P2(23.3,25.2),P2(23.6,26.5)],lai:[P2(24.4,25.3),P2(23.8,26.5)]},
+  *run(){ const s=NPC.shui, a=NPC.lai; objTo('cloth',CLOTH); objTo('hymnal','shui'); yield* line('01','shui',{to:'lai',f:'smile'}); yield* line('02','lai',{to:'shui',f:'n'}); npcFace(s,ME); if(!(yield* waitBoss('shui','z1'))) return; a.lookAt='me'; npcFace(a,ME); yield 700; npcFace(s,ME); s.lookAt='me';
     yield* line('03','shui',{f:'n'}); s.lookAt='me'; yield* line('04','shui',{f:'worry'}); s.lookAt='me'; yield* line('05','shui',{f:'sad',g:'clutch'}); yield* line('06','lai',{f:'frown'}); a.lookAt='me'; const r=DR.pick.back=yield* askBoss('shui',{f:'hold',ms:32000}); yield 600; npcFace(s,a);
     if(r==='a'){ yield* line('a1','shui',{f:'worry'}); yield* line('a2','lai',{to:'shui',f:'n',g:'hum',gm:3200}); s.face='shock'; yield 900; yield* line('a3','shui',{to:'lai',f:'smile',g:'pat',gm:1800}); }
     else if(r==='b'){ yield* line('b1','shui',{f:'smile'}); yield* line('b2','lai',{to:'shui',f:'hold'}); s.face='sad'; yield 800; npcFace(s,ME); yield* line('b3','shui',{f:'n'}); s.lookAt='me'; }

@@ -19,6 +19,8 @@
 | `09-vr-loop-perf.js` | 主迴圈、效能（合併網格、燈光池） |
 | `10-eaves-windows-beds.js` | 屋簷、石框竹節窗、22／26 號房的床 |
 | `11a-npc-hands.js` | 宅中人物的手：手掌與五指、手腕、伸手去碰東西、各種工作與說話的手勢（接在 `11-npc.js` 之前） |
+| `11c-npc-habits.js` | 閒下來的手：各人站著的樣子（`STANCE`）、小動作（`HABIT`）、誰做哪些（`HAB_OF`），坐著和走路時也用（接在 `11a` 之後） |
+| `11b-npc-body.js` | 宅中人物的身體與衣服：肩、胸、腰、臀的曲面 `trunkOf()`，衣服皺褶，各種衣褲鞋（`npcWear()`），洗澡時圍毛巾的身體（`npcBare()`）；接在 `11-npc.js` 之前 |
 | `11-npc.js` | 宅中人物：地點、道具、人物模型、字幕、對話框 |
 | `12-kitchen-dining.js` | 灶腳與飯廳、三餐；檔尾是教室的房間本體 |
 | `12a-dishes.js` | 菜色：菜名對到器皿、做法、模型（`DISH_BOOK`），圓桌擺盤（`TABLEFUL`） |
@@ -36,7 +38,7 @@
 | `16c-drama-daily.js` | 日常小場面（每天最多各一次）、「只看見前面那一個」三場、吵架與和好、手機群組、一起做事、第二批的雙人動作與道具 |
 | `16d-drama-names.js` | 〈名單〉與〈小穎〉兩條線的九場戲（dream、grab、case、last；mirror、cup、plaster、own；lamp）、頭家的選擇與後果 |
 | `16e-doctor.js` | 中醫師吳玉蘭：隔天來南廳抓藥、送藥材到灶腳、對話 |
-| `16f-drama-hearth.js` | 〈灶前〉〈溫室〉〈金順發號〉三條線的九場戲（knife、dry、stove；hum、oil、back；sea、boys、boat）、宅後來哥的小溫室、大門外騎機車的少年 |
+| `16f-drama-hearth.js` | 〈灶前〉〈歌本〉〈金順發號〉三條線的九場戲（knife、dry、stove；hum、oil、back；sea、boys、boat）、大門外騎機車的少年 |
 | `16g-drama-hall.js` | 〈正廳那一晚〉：前面的線收在一起的四場戲（paper、light、hall、morn）、油燈桌、走進大門的阿福 |
 | `16h-drama-night.js` | 〈客房的燈〉（door）：小穎和許總管夜裡去客房、客房的門和燈、隔天早上枕頭邊的手錶 |
 | `17-steward.js` | 許總管面板 |

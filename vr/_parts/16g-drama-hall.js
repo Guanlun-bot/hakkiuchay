@@ -25,7 +25,7 @@ const HLAMP=i=>({x:HL.x+(i<6?.085:-.085),z:HL.z-.65+(i%6)*.26});
     g.userData.lamps=F; });
   // 阿福, from outside: he stands, turns and walks, no more than that
   mk('afu',g=>{ const b=npcFigure({mod:1,top:0x8794a0,low:0x3c4048,hair:0x1b1816,crop:0x2a2522,part:1,glasses:1,blazer:0xeceae4,shoe:0x35302b,h:1}), Q=b.userData.parts; g.add(b); window.__AFU=b; Q.arms.forEach((a,i)=>{ a.rotation.set(.1,0,(i?1:-1)*.09); Q.elbows[i].rotation.x=.24; });
-    let ph=0, lt=0; Q.body.onBeforeRender=()=>{ const t=performance.now()/1000, dt=Math.min(.1,t-lt); lt=t; const go=!!DOBJ.afu.mv; ph+=go?dt*6.2:0; const k=go?1:0; Q.legs.forEach((l,i)=>{ const s=Math.sin(ph+i*Math.PI); l.rotation.x=.42*s*k; Q.knees[i].rotation.x=-.55*k*Math.max(0,Math.cos(ph+i*Math.PI)); if(!(i&&b.umb&&b.umb.k>.02)) Q.arms[i].rotation.x=.1-.3*s*k; }); Q.head.rotation.x=go?0:.08+.03*Math.sin(t*.7); }; });
+    let ph=0, lt=0; Q.head.children[0].onBeforeRender=()=>{ const t=performance.now()/1000, dt=Math.min(.1,t-lt); lt=t; const go=!!DOBJ.afu.mv; ph+=go?dt*6.2:0; const k=go?1:0; Q.legs.forEach((l,i)=>{ const s=Math.sin(ph+i*Math.PI); l.rotation.x=.42*s*k; Q.knees[i].rotation.x=-.55*k*Math.max(0,Math.cos(ph+i*Math.PI)); if(!(i&&b.umb&&b.umb.k>.02)) Q.arms[i].rotation.x=.1-.3*s*k; }); Q.head.rotation.x=go?0:.08+.03*Math.sin(t*.7); }; });
   Object.assign(HOLD_FLAT,{sheet:1}); }
 function lampLit(i){ const f=DOBJ.hlamps.g.userData.lamps[i]; if(f) f.visible=true; }
 const lampsOut=()=>DOBJ.hlamps.g.userData.lamps.forEach(f=>{ f.visible=false; });

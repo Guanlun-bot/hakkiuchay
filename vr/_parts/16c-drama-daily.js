@@ -27,7 +27,7 @@ Object.assign(GEST,{
   sheet:(o,m,t,w,H)=>{ const q=Math.sin(w*5)*.035; m('headX',.12); m('lean',.05); for(const i of [0,1]) H(i,{p:[.36,1.06+q,-.33],n:[-.35,-1,0],g:[-.1,0,-1],sh:'pinch'}); },
   sky:(o,m,t,w,H,y,n)=>{ m('headX',-.5); m('lean',-.05); H(1,{head:true,p:[.05,.075,-.135],n:[0,-1,.25],g:[-.95,.05,0],sh:'flat',pole:[1,-.4,-.1]}); },
   skyp:(o,m,t,w,H)=>{ m('headX',-.5); H(1,{p:[.24,1.68,-.3],n:[-.6,0,-.8],g:[.05,.85,-.5],sh:'point'}); },
-  stretch:(o,m,t,w,H)=>{ const u=Math.sin(t*Math.PI); H(1,{p:[.21,1.2+.6*u,-.22+.17*u],n:[-.3,0,-1],g:[0,1,.05],sh:'open',pole:[1,-.3,.1]}); m('lean',-.08*u); m('headX',-.22*u); },
+  stretch:(o,m,t,w,H)=>{ const u=Math.sin(t*Math.PI); H(1,{p:[-.105,1.425,-.028],n:[.12,-1,.1],g:[-.5,-.05,.87],sh:Math.sin(w*4.6)>0?'cup':'lap',pole:[.25,-1,-.55]}); m('lean',-.06*u); m('headY',.25*u); },
   five:(o,m,t,w,H,y,n,mid)=>{ m('headX',-.05); const q=mid(.32); if(t<.3||!q) H(1,{p:[.2,1.38,-.16],n:[0,0,-1],g:[0,1,.1],sh:'open',quick:true}); else if(t<.6) H(1,{at:q,n:[0,0,-1],g:[.05,1,-.05],sh:'flat',quick:true}); else H(1,{p:[.17,1.2,-.3],n:[0,0,-1],g:[0,1,-.1],sh:'open'}); },
   poke:(o,m,t,w,H,y)=>{ m('headX',.05); m('lean',.08); const q=y('shoulder',1), k=Math.max(0,Math.sin(w*11)); H(1,q?{at:q,off:[.01,-.09,.1+.05*k],n:[-.5,-.85,0],g:[-.05,0,-1],sh:'point',quick:true}:{p:[.05,1.25,-.42],n:[-.5,-.85,0],g:[0,0,-1],sh:'point'}); },
   startle:(o,m,t,w,H)=>{ m('headY',o.away*(t<.5?.7:0)); m('lean',-.07); H(1,{p:[.16,1.17,-.25],n:[-.3,0,-1],g:[.1,1,-.15],sh:'open',quick:true}); },

@@ -213,7 +213,7 @@ ZL_ANIM.push(dt=>{ dt=dt||.016; const w=performance.now()/1000, k=Math.min(1,dt*
     Pp.z=2*Mi.at-Pp.z; Dv.z=-Dv.z; U.z=-U.z; const c=Mi.cam; c.fov=62; c.aspect=1.6; c.near=.05; c.far=30; c.position.copy(Pp); c.up.copy(U); c.lookAt(Pp.clone().add(Dv)); c.updateProjectionMatrix(); c.updateMatrixWorld();
     Mi.mat.uniforms.tm.value.set(.5,0,0,.5, 0,.5,0,.5, 0,0,.5,.5, 0,0,0,1).multiply(c.projectionMatrix).multiply(c.matrixWorldInverse);
     const av=ME.av, avVis=av&&av.g.visible; if(av&&!avVis){ av.g.position.set(ME.x,floorY(ME.x,ME.z),ME.z); av.g.rotation.y=ME.yaw; av.g.visible=true; if(av.tag) av.tag.visible=false; }
-    const clip=renderer.clippingPlanes, prev=renderer.getRenderTarget(); Mi.mesh.visible=false; renderer.clippingPlanes=Mi.clip; renderer.setRenderTarget(Mi.rt); renderer.render(scene,c); renderer.setRenderTarget(prev); renderer.clippingPlanes=clip; Mi.mesh.visible=true;
+    MIRROR.shoot(Mi,c);
     if(av&&!avVis) av.g.visible=false; } } });
 { const smk=[]; const sm=new THREE.SpriteMaterial({color:0xe8e4dc,transparent:true,opacity:0,depthWrite:false,map:SOFT_TEX});
   for(const I of WC.incense) for(let k=0;k<4;k++){ const s=new THREE.Sprite(sm.clone()); s.scale.set(.05,.05,1); scene.add(s); smk.push({s,I,ph:k/4}); NPC_DYN.push(s); }
@@ -231,7 +231,7 @@ ZL_ANIM.push(dt=>{ dt=dt||.016; const w=performance.now()/1000, k=Math.min(1,dt*
       P.z=2*Mi.z-P.z; Dv.z=-Dv.z; U.z=-U.z; const c=Mi.cam; c.fov=60; c.aspect=1; c.near=.05; c.far=40; c.position.copy(P); c.up.copy(U); c.lookAt(P.clone().add(Dv)); c.updateProjectionMatrix(); c.updateMatrixWorld();
       Mi.mat.uniforms.tm.value.set(.5,0,0,.5, 0,.5,0,.5, 0,0,.5,.5, 0,0,0,1).multiply(c.projectionMatrix).multiply(c.matrixWorldInverse);
       const av=ME.av, avVis=av&&av.g.visible; if(av&&!avVis){ av.g.position.set(ME.x,floorY(ME.x,ME.z),ME.z); av.g.rotation.y=ME.yaw; av.g.visible=true; if(av.tag) av.tag.visible=false; }
-      const clip=renderer.clippingPlanes, prev=renderer.getRenderTarget(); Mi.mesh.visible=false; renderer.clippingPlanes=Mi.clip; renderer.setRenderTarget(Mi.rt); renderer.render(scene,c); renderer.setRenderTarget(prev); renderer.clippingPlanes=clip; Mi.mesh.visible=true;
+      MIRROR.shoot(Mi,c);
       if(av&&!avVis) av.g.visible=false; } }
     for(const S2 of WC.seats){ const up=S2.open||sitting(S2.si); S2.lid.rotation.x+=((up?1.45:0)-S2.lid.rotation.x)*k; S2.led.emissiveIntensity=up?1.2:0; }
     if(WC.dryer){ const Dr=WC.dryer; Dr.t=Math.max(0,Dr.t-dt); const on=Math.min(1,Dr.t*2); Dr.led.emissiveIntensity=on*1.4; Dr.air.material.opacity=on*(.07+Math.sin(w*23)*.015); }

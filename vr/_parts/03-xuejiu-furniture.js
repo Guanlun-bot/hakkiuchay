@@ -282,7 +282,7 @@ function buildPlaques(){
 plaqueMesh(plaque('獺祭魚書庫',1.6,0.4,{font:'Reisho',bg:'#efe6cf',fg:'#a8343a',size:.62,frame:'#5a3a26'}),1.6,0.4,-7.95*roomWidthScale,3.4,-0.4,Math.PI/2,scene,{type:'case',ci:0});
 }
 
-await __yield(0.4);
+await __step('shelves');
 /* ---------------- desks, chairs, rattan chair, tea ---------------- */
 const SEATS=[];
 const OBST=[{x0:TREE.x-.42,x1:TREE.x+.42,z0:TREE.z-.42,z1:TREE.z+.42},{x0:-8.3*roomWidthScale,x1:-1.02*roomWidthScale,z0:4.08,z1:4.24},{x0:1.02*roomWidthScale,x1:8.3*roomWidthScale,z0:4.08,z1:4.24}];
@@ -696,5 +696,4 @@ const DRINKS=[['濃縮','Espresso','單份濃縮，30 毫升'],['美式','Americ
   const h2=box(.7,.09,.44,stoneM,bx+.38,.425,bz,scene,{type:'seat',si:sis[1]}); h2.visible=false;
   OBST.push({x0:bx-.72,x1:bx+.72,z0:bz-.22,z1:bz+.22}); }
 
-await __yield(0.5);
 // {% endraw %}

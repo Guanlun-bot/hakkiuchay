@@ -609,7 +609,7 @@ for(const side of [1,-1]){ const x=side*(ZR.wallX-.38), yaw=side>0?Math.PI/2:-Ma
       if(i%3===0){ for(let k=0;k<5;k++){ const b=new THREE.Mesh(new THREE.SphereGeometry(.009,8,6),berry); b.position.copy(p).add(new THREE.Vector3((R()-.5)*.03,-.01-(R())*.015,(R()-.5)*.03)); g.add(b); } }
       else { const l=new THREE.Mesh(new THREE.SphereGeometry(.012,6,4),leaf); l.scale.set(1.6,.35,.8); l.position.copy(p).add(new THREE.Vector3((R()-.5)*.02,.005,(R()-.5)*.02)); l.rotation.y=R()*3; g.add(l); } }); clampPenjing(g); }
 }
-await __yield(0.6);
+await __step('zl1');
 /* ================= right: the tea room ================= */
 // the tea cabinet along the right wall, light zelkova, 1.5 m high like the teapot case on the back wall. Its ends are blind fillers
 // exactly as deep as the cabinets that meet it (the front low cabinet, the back teapot case), so both corners close flush.
@@ -774,7 +774,7 @@ zlCabinet(-2.72,ZP.right+ZP.display.d);
 /* ---------- the hall's lamp: the same two-tier bronze chandelier with crystal drops as the study's ---------- */
 { const ch=chandelier.clone(true); ch.position.set(0,2.72,19.6); scene.add(ch); ch.traverse(o=>{ if(o.isMesh){ o.userData={type:'chandelier2'}; } }); softLight(0,2.55,19.6,6,8); }
 
-await __yield(0.68);
+await __step('zl2');
 /* ================= v29: 書院 in the washitsu, 博古架, a dragon spout, a censer, light that has a shape ================= */
 
 // ---- a noren at the washitsu's door (the room itself is built above, with the mats)
@@ -1121,5 +1121,4 @@ function tickSips(){ const now=Date.now(), done=new Set();
   const sb=$('#dsip'), sv=!!c&&left>0; if(sb&&sb.classList.contains('hide')===sv) sb.classList.toggle('hide',!sv);
   const fb=$('#dfin'), fv=myDrink>=0; if(fb&&fb.classList.contains('hide')===fv) fb.classList.toggle('hide',!fv); }
 
-await __yield(0.74);
 // {% endraw %}

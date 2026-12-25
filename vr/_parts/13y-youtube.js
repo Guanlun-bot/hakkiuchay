@@ -28,7 +28,7 @@ function ytCss(){ return YTL.css||(YTL.css=import('https://cdn.jsdelivr.net/npm/
   document.body.prepend(d); YTL.R.setSize(innerWidth,innerHeight); addEventListener('resize',()=>YTL.R.setSize(innerWidth,innerHeight)); YTL.S=new THREE.Scene(); }).catch(e=>{ YTL.css=null; throw e; })); }
 // after each picture of the house: move every player onto its screen
 { const draw=renderer.render.bind(renderer);
-  renderer.render=function(s,c){ draw(s,c); if(s!==scene||c!==camera||renderer.getRenderTarget()!==null||!YTL.R) return;
+  renderer.render=function(s,c){ draw(s,c); if(s!==scene||c!==camera||(renderer.getRenderTarget()!==null&&renderer.getRenderTarget()!==OUT.rt)||!YTL.R) return;
     let any=false; for(const Y of YT_SCREENS) any=Y.place()||any; YTL.R.domElement.style.display=any?'':'none'; if(any) YTL.R.render(YTL.S,camera); }; }
 const YT_HOLE=new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:0,blending:THREE.NoBlending,depthWrite:true});
 

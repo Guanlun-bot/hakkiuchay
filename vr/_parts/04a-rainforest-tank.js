@@ -73,6 +73,7 @@
   for(const [x,z,s] of [[-.60,.33,1],[-.575,.345,.7],[-.625,.35,.55],[-.555,.325,.5],[-.95,.38,.8],[-.93,.395,.55]]){ const y=ground(x,z)-.002, hh=.026*s, lx=(R()-.5)*.008, cap=col(0xc8783a), pale=col(0xe6d6b4); limb([[x,y,z],[x+lx,y+hh*.6,z],[x+lx*1.6,y+hh,z]],.0018*s,.0013*s,{seg:5,rad:6,moss:0,rough:0,cols:[0xe6d6b4,0xe6d6b4,0xcbb68c]});
     sheet(HARD,12,6,(u,v)=>{ const a=u*PI*2, r=sin(v*PI*.62)*.010*s; return [x+lx*1.6+cos(a)*r,y+hh+(cos(v*PI*.62)-.35)*.0075*s,z+sin(a)*r]; },(px,py,pz,nx,ny,nz,u,v)=>({c:cmix(cap,pale,v*v*.8),w:.6}),true); }
 
+  await __part(0.2);
   /* ---------- one sheet of leaf pictures, 4 × 4 ---------- */
   const CS=512, CELL={fern:0,maiden:1,heart:2,fitt:3,jewel:4,strap:5,moss:6,fig:7,litter:8,sela:9,orchid:10,lance:11,leca:12,soil:13,grass:14,drops:15};
   const atlas=(()=>{ const N=CS*4, mk=()=>{ const c=document.createElement('canvas'); c.width=c.height=N; return c.getContext('2d',{willReadFrequently:true}); }, gc=mk(), ga=mk();
@@ -116,6 +117,7 @@
   const topAt=(x,z,r=.018,below=9)=>{ let y=-1,n=[0,1,0]; const P=HARD.p, N=HARD.n; for(let i=0;i<P.length;i+=3) if(P[i+1]>y&&P[i+1]<below&&abs(P[i]-x)<r&&abs(P[i+2]-z)<r&&N[i+1]>.2){ y=P[i+1]; n=[N[i],N[i+1],N[i+2]]; } return {p:[x,y,z],n}; };
   const onLimb=(F,t,a=0)=>{ const f=F.F[Math.round(t*(F.F.length-1))], r=F.r(t)*.85; return [f.p.x,f.p.y+r*cos(a),f.p.z+r*sin(a)]; };
 
+  await __part(0.35);
   /* ---------- planting ---------- */
   const fern=(p,n,L,{up=.9,cell='fern',w=.42,arc=1.5,b=1,lean=[0,0,.25],spread=PI*2,a0=0}={})=>{ for(let i=0;i<n;i++){ const a=a0+i/n*spread+R()*.5, k=.7+R()*.45; const c=tint(.14,b); blade(p,[cos(a)+lean[0],up*(1+R()*.8)+lean[1],sin(a)*.75+lean[2]],L*k,L*k*w,cell,{arc:arc*(.8+R()*.5),seg:8,fold:.22,c0:cmul(c,.8),c1:cmul(c,1.15),sway:.8}); } };
   const G0=(x,z)=>{ const p=onGround(x,z); p[1]-=.004; return p; };
@@ -154,6 +156,7 @@
   // behind the glass at the very front: clay balls, then soil, then the moss on top
   for(let k=0;k<158;k++){ const xs=[k,k+1].map(q=>-W/2+.004+q/158*(W-.008)), us=[(k%8)/8,(k%8+1)/8], z=GZ-.001, base=LEAF.count; for(const [i,x] of xs.entries()){ const top=ground(x,GZ-.004)+.003, m=min(.036,top); for(const [y,v,name] of [[0,0,'leca'],[m,.5,'leca'],[m,0,'soil'],[max(top,m),cl((top-m)/.09),'soil']]){ const uv=uvOf(name,us[i],v), sh=mix(.55,1,cl(y/.1)); vert(LEAF,x,y,z,0,.35,.94,uv[0],uv[1],[sh,sh,sh],0); } } LEAF.i.push(base,base+4,base+1,base+1,base+4,base+5,base+2,base+6,base+3,base+3,base+6,base+7); }
 
+  await __part(0.55);
   /* ---------- how much of the tube each point sees: leaves and wood strewn through a coarse grid, then short walks through it ---------- */
   const GC=.016, NX=Math.ceil(W/GC)+2, NY=Math.ceil(HT/GC)+2, NZ=Math.ceil(.46/GC)+2, DENS=new Float32Array(NX*NY*NZ);
   const at=(x,y,z)=>{ const i=floor((x+W/2)/GC)+1,j=floor(y/GC)+1,k=floor(z/GC)+1; return i<0||j<0||k<0||i>=NX||j>=NY||k>=NZ?-1:(k*NY+j)*NX+i; };
@@ -164,6 +167,7 @@
   const seen=(x,y,z,nx,ny,nz)=>{ const X=x+nx*.010,Y=y+ny*.010,Z=z+nz*.010, up=max(.05,HT-Y), n=min(26,Math.ceil(up/GC)); let a=0; for(const tx of [-.55,0,.55]){ const d=nrm([tx*up,up,LZ-Z]); a+=walk(X,Y,Z,d[0],d[1],d[2],n)/3; } let o=0; for(const d of ROUND) o+=walk(X,Y,Z,d[0],d[1],d[2],6)/5; return [a,o]; };
   for(const B of [HARD,LEAF]) for(let i=0;i<B.p.length;i+=3){ const f=B===LEAF?0:1, q=seen(B.p[i],B.p[i+1],B.p[i+2],B.n[i]*f,B.n[i+1]*f+(1-f)*.6,B.n[i+2]*f+(1-f)*.6); B.s[i]=q[0]; B.s[i+1]=q[1]; }
 
+  await __part(0.75);
   /* ---------- materials ---------- */
   const LV={value:.7}, TM={value:0}, TI={value:V.matrixWorld.clone().invert()}, TR={value:new THREE.Matrix3().setFromMatrix4(V.matrixWorld)};
   const dress=(m,kind)=>{ m.onBeforeCompile=sh=>{ Object.assign(sh.uniforms,{uLv:LV,uTm:TM,uTI:TI,uTR:TR});
@@ -219,6 +223,7 @@
   const treeG=frogGeo(TREE,[0x4c9a20,0x6cb42c,0x3a7a1c],[0xe8641a,0xf08030,0xd05010],{eye:[0x4fa81c,0xd01408],eyeR:.0044,pad:.0019});
   const TREEF=[[1,.29,.5,.7],[0,.66,.6,-.6]].map(([l,t,a,yaw])=>{ const F=mkFrog(treeG,1.5), p=onLimb(LIMBS[l],t,a), q=topAt(p[0],p[2],.012,p[1]+.02), P=q.p[1]>p[1]-.03?q:{p,n:[0,1,0]}; F.f.position.set(P.p[0],P.p[1]+.003,P.p[2]); stand(F.f,P,yaw); F.ph=R()*6; return F; });
 
+  await __part(0.85);
   /* ---------- water ---------- */
   const NOI=`float h2(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); } float n2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y); } float fb(vec2 p){ return n2(p)*.55+n2(p*2.1)*.29+n2(p*4.3)*.16; }`;
   const ROOM={value:.13};   // a little of the room's own light, so the water does not go black with the tube off

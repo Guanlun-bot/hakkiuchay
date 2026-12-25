@@ -82,6 +82,9 @@ const curl1=(S,p,dt,k=1)=>{ S.next=(S.next||0)-dt; if(S.next>0) return; S.next=.
 // small brass bowl. In the rig, x runs from the mouth end (0) out to where it burns. The match is struck in the left hand.
 var mySmokeType=(()=>{ try{ return localStorage.getItem('hk-smoke-type')||'cig'; }catch{ return 'cig'; } })();
 const SMOKE_TYPES=['cig','pipe','cigar','longpipe'];
+// lights that come and go (the flash of the portal): never lamps of their own, for one lamp more or less means every shader in the
+// house made again. tickLights (20) lends each a place of the seven while it burns
+const PASSING=new Set();
 function smokeRig(parent,only){ const R=new THREE.Group(); parent.add(R); R.visible=false;
   const M_=(c,r=.7,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:r,...o});
   const C=(r1,r2,h,m,seg=10)=>new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,seg),m), lie=(o,x,g)=>{ o.rotation.z=Math.PI/2; o.position.x=x; g.add(o); return o; };
@@ -126,8 +129,8 @@ const _smC=new THREE.Color(0xffb458);
 const FPV={g:new THREE.Group(),P:null,things:new Map(),smoke:null,look:''}; FPV.g.position.set(0,-1.57,0); FPV.g.visible=false; camera.add(FPV.g); FPV.smoke=smokeRig(FPV.g);
 function myDoing(){ const now=Date.now(), b=FOOD.bi; return doing({vx:ME.vx||0,vz:ME.vz||0,yaw:ME.yaw,seat:ME.seat,jy:ME.jy,fly:ME.fly,crouch:ME.crouch,posture:myLook.p,emote:myEmote?[myEmote[0],(now-myEmote[1])/1000]:null,smoke:mySmoke?[(now-mySmoke)/1000,mySmokeType]:null,
   dk:myDrink,cupOnTable:ME.seat>=0&&myCup.visible,sn:mySnack,bt:window.__cineBt??-1,sip:mySip?(now-mySip.a)/1000:99,bi:b?[b[0],b[1],(now-b[2])/1000,b[3]]:null}); }
-function tickFPV(dt){ const on=VIEW.mode==='walk'&&!VIEW.thirdPerson; let D=null; if(on){ D=myDoing(); D.st.fp=true; D.st.punch=punchAnimTimer>0?punchAnimTimer/.22:0; if(D.st.emote&&D.st.emote[0]!=='give') D.st.emote=null; const w=window.__petHand?.(FPV.g); if(w) D.st.pet=w; }
-  const show=!!D&&(D.want.length>0||!!D.st.smoke||D.st.punch>0||!!D.st.pet); FPV.g.visible=show; if(!show) return; dressFigure(FPV,myColor,myLook,{arms:true}); holdSmoke(FPV,D.st.smoke); poseFigure(FPV,D.st,D.want,dt); FPV.P.arm.forEach((a,i)=>{ a.visible=!!FPV.P.busy[i]||(i===1&&D.st.punch>0); }); }
+function tickFPV(dt){ const on=VIEW.mode==='walk'&&!VIEW.thirdPerson; let D=null; if(on){ D=myDoing(); D.st.fp=true; D.st.punch=punchAnimTimer>0?punchAnimTimer/.22:0; if(D.st.emote&&D.st.emote[0]!=='give') D.st.emote=null; const w=window.__petHand?.(FPV.g); if(w) D.st.pet=w; window.__birdHand?.(FPV.g,D.st); }
+  const show=!!D&&(D.want.length>0||!!D.st.smoke||D.st.punch>0||!!D.st.pet||!!D.st.perch); FPV.g.visible=show; if(!show) return; dressFigure(FPV,myColor,myLook,{arms:true}); holdSmoke(FPV,D.st.smoke); poseFigure(FPV,D.st,D.want,dt); FPV.P.arm.forEach((a,i)=>{ a.visible=!!FPV.P.busy[i]||(i===1&&D.st.punch>0); }); }
 // what is smoked sits between the fingers of the right hand
 function holdSmoke(av,s){ const S=av.smoke, k=s?s.type:''; av.P.cigL=S.len; if(S.in===k||!k) return; S.in=k; FIG.hold(av.P,1,S.R,k,true); S.home=S.R.position.clone(); av.P.hand[0].add(S.match,S.tin); S.match.position.set(.012,-.128,-.03); S.tin.position.set(.035,-.075,-.012); S.tin.rotation.z=-Math.PI/2; }
 // C: with nothing lit, the row to choose from (capUI, 08-chat-map-gestures.js); while smoking, put it out

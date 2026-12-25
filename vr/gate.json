@@ -2,4 +2,4 @@
 layout: null
 permalink: /vr/gate.json
 ---
-{"look":{{ site.data.vr.look | jsonify }},"loading":{{ site.data.vr.loading | jsonify }}}
+{"look":{{ site.data.vr.look | jsonify }},"loading":{{ site.data.vr.loading | jsonify }},"rooms":{{ site.data.vr.loading_rooms | jsonify }}}

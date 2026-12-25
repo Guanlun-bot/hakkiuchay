@@ -6,7 +6,7 @@
    南廳門兩邊一對檳榔；六盞石燈立在路邊，夜裡只照亮腳邊的石板和草（GLAMP）。
    點每一樣東西看說明（texts 的 vg*）。會動或會變的東西（魚、花、夜燈）要放進 ZL_DYN，不然會被 optimizeScene 合併凍住。
    亂數（rnd）有固定的種子：在中間增減東西會讓後面的植物換位置，要加新東西請放在最後面。 */
-(function(){
+await (async function(){
   const BEFORE=new Set(scene.children);
   const M=(c,r=.85,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:r},o));
   const add=(mesh,x,y,z,tag,p=scene)=>{ mesh.position.set(x,y,z); mesh.castShadow=true; mesh.receiveShadow=true; if(tag){ mesh.userData=tag; pickables.push(mesh); } p.add(mesh); return mesh; };
@@ -192,6 +192,7 @@
   /* POOL 是池子的外框（水面高、座位、障礙用它算），真正的岸線是上面的 POND／pondR。
      風吹植物會擺、水面漂幾片葉子、夏天蜻蜓、白天偶爾白頭翁來喝水、院子裡有鳥叫蟲鳴風聲。七尾錦鯉會討食、搶食、受驚。入夜有燈。 */
   const POOL={x0:14.65,x1:18.25,z0:11.55,z1:15.15, wy:.36, rim:.38, h:.45};
+  await __part(0.15);
   { const P=POOL, cx=(P.x0+P.x1)/2, cz=(P.z0+P.z1)/2, W=P.x1-P.x0, D=P.z1-P.z0, R=P.rim, H=P.h, t=tag('vgpool'), feedT={type:'koi'};
 
     const pebTex=ctex(256,256,(g,w,h)=>{ g.fillStyle='#3a3d36'; g.fillRect(0,0,w,h); const Rr=(k=>()=>(k=(k*48271)%2147483647)/2147483647)(71);
@@ -588,6 +589,7 @@
   OB(15.5,16,5.3,5.8);      // 柚樹的樹腳
 
   /* 南廳門兩邊一對檳榔 */
+  await __part(0.4);
   {
     // 檳榔：細直的灰幹、一圈圈葉痕，頂上一輪羽葉
     { const ringTex=ctex(512,16,(g,w,h)=>{ g.fillStyle='#98988a'; g.fillRect(0,0,w,h); const Rr=(k=>()=>(k=(k*48271)%2147483647)/2147483647)(15); for(let i=0;i<34;i++){ const x=i*w/34; g.fillStyle='rgba(222,220,204,.75)'; g.fillRect(x,0,3,h); g.fillStyle='rgba(84,84,70,.5)'; g.fillRect(x+3,0,2,h); } for(let k=0;k<160;k++){ g.fillStyle=`rgba(90,104,72,${Rr()*.25})`; g.fillRect(Rr()*w,Rr()*h,4+Rr()*10,2+Rr()*4); } });
@@ -632,6 +634,7 @@
     return {MT,mass,blooms,quad,bake,put,MON,touch}; })();
 
   /* 中間層的樹與灌木：一處只種一種，花只留山茶的粉紅，其餘都是綠 */
+  await __part(0.5);
   { const {mass,blooms,bake,touch}=PLT;
     const tufts=(pts,s0=.2)=>{ for(const [x0,z0] of pts) for(let k=0;k<4;k++){ const s=s0*(.75+rnd()*.5), x=x0+(rnd()-.5)*.13, z=z0+(rnd()-.5)*.13; const a=k*1.05+rnd()*.5, g=new THREE.PlaneGeometry(s*1.25,s); g.translate(0,s*.46,0); g.rotateY(a); g.translate(x,PLT.lift||0,z); const n=g.attributes.normal; for(let i=0;i<4;i++) n.setXYZ(i,0,1,0); PLT.put('grass',g); } };
 
@@ -643,6 +646,7 @@
       const e=[]; for(let i=0;i<22;i++){ const a=i/22*6.283; e.push([15.75+Math.cos(a)*.62,5.55+Math.sin(a)*.5]); } PLT.lift=LY; tufts(e); PLT.lift=0; }
 
   /* 石板路、盆景與池邊：照齋主給的順化庭園照片——草地上彎彎一條石板路；盆景坐在矮矮的植栽裡，盆是舊陶；磚牆前寬葉與修圓的矮叢；一株老雞蛋花；彎曲的池子疊石為岸，池邊一盞陶燈 */
+  await __part(0.55);
   { const {mass,bake,put,touch,quad}=PLT; rndS=9090;
     /* ---- 彎彎的石板路：從過廳門到南廳門 */
     { const G=[]; const f=x=>9.8+.42*Math.sin((x-14.75)/10.1*Math.PI*2);
@@ -841,6 +845,7 @@
     bake();
   }
   // 石板小坪上一張圓藤椅配小几
+  await __part(0.85);
   { const cap=M(0x1e1e1e,.5);
     if(!SEAT_KIND.rattan) SEAT_KIND.rattan={eye:1.0,pitch:.02,front:true,sink:-.47,label:'小坐',hello:(VRT.vgrattan&&VRT.vgrattan.body)||'在藤椅上坐下，看院子。',status:()=>(VRT.vgrattan&&VRT.vgrattan.title)||'在藤椅上坐著'};
     // in the chair's own frame the front is -z: a low lip, the seat, a tall back leaning toward +z
@@ -932,6 +937,7 @@
     ['vglongchuan','龍船花','龍船花修成的圓球，來哥每個月剪一次。'],
     ['vgjar','水缸','接雨水的大陶缸，來哥澆花就從這裡舀。'],
     ['vglantern','陶燈','池邊一盞陶燈，天黑了自己亮。']]) if(!VRT[key]||!String(VRT[key].body||'').trim()) VRT[key]={key,title,body};
+  await __part(0.92);
   /* ---------- 貼牆：長到牆外的枝葉沿著牆面收住，不穿進南廳、過廳和兩邊的房間（屋簷以下才收，高過屋頂的樹冠不動） ---------- */
   { const X0=14.14, X1=25.06, Z0=4.32, Z1=15.28, v=V3(), inv=new THREE.Matrix4(), on=(a,lo,hi)=>a<lo&&a>lo-1.6?lo+(a-lo)*.02:a>hi&&a<hi+1.6?hi+(a-hi)*.02:a;
     for(const c of scene.children) if(!BEFORE.has(c)) c.traverse(o=>{ if(!o.isMesh||o.isInstancedMesh||!o.geometry.attributes.position) return; o.updateWorldMatrix(true,false);

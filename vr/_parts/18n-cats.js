@@ -257,7 +257,8 @@ CAT.load('cat.bin?v=5').catch(e=>console.warn('cat',e));
     [7.2,10.8,1.2,['loaf','sit'],0],[9.2,8.4,.4,['sit','curl'],0],[12.6,9.0,1.6,['sit','sphinx'],0],                    // 南廳
     [2.0,2.4,.2,['loaf','curl'],0],[-1.2,1.2,1.2,['sit','loaf'],0],                                                    // 學鳩齋
     [43.2,1.0,2.6,['sit','loaf'],0],[17.6,20.2,3.0,['loaf','curl'],0],[39.4,19.6,0,['sit','loaf'],0],                   // 灶腳、帳房前、西廂明間
-    [36.6,6.6,.6,['side','sphinx'],1],[42.8,8.0,1.3,['sit','loaf'],1],[40.2,13.2,2.4,['loaf','side'],1],[49.0,9.0,1.6,['sit','sphinx'],1]], PERCH=[
+    [36.6,6.6,.6,['side','sphinx'],1],[42.8,8.0,1.3,['sit','loaf'],1],[40.2,13.2,2.4,['loaf','side'],1],[49.0,9.0,1.6,['sit','sphinx'],1],
+    [11.3,24.75,.3,['side','loaf','sphinx'],1],[12.6,24.8,-.3,['sit','loaf'],1]], PERCH=[   // 貓房後門外曬太陽，從貓門出去
     // 要跳上去的高處：[x, z, 離地高, 從哪裡起跳 x, z, 適合的姿勢]；東西搬走了（那裡沒有檯面）就自動略過。佛堂、供桌、放食物的桌子和灶腳不去
     [-5,1,.82,-5,1.48,'t'],[-2,1,.82,-2,1.48,'t'],[3,3.75,.78,3,3.27,'t'],[5,2.6,.82,5.56,2.6,'t'],                       // 學鳩齋：長桌、矮櫃、寫字的桌
     [-13,-.85,.42,-12.36,-.85,'b'],[-9.65,2.4,.74,-10.13,2.4,'t'],[13.6,3.5,.75,13.12,3.5,'t'],   // 頭家與客人的房間：榻、書桌
@@ -277,7 +278,7 @@ CAT.load('cat.bin?v=5').catch(e=>console.warn('cat',e));
   // 低矮的東西也算障礙（花盆、石頭、桌腳），貓比人矮，走路時看離地 20 到 40 公分；門檻跨得過去
   catIn=(x,z)=>{ const S=SOLID; if(!S.ready||sill(x,z)) return 0; const lo=Math.max(0,Math.floor((floorY(x,z)+.09)*5)), m=2<<lo; return solidAt(S.body,x,z)&m||solidAt(S.body,x+.07,z)&m||solidAt(S.body,x-.07,z)&m||solidAt(S.body,x,z+.07)&m||solidAt(S.body,x,z-.07)&m; };
   /* 找路：全宅一張 15 公分的格子，每一格畫面重看幾百格（幾秒看完一輪，門開門關自己會跟上），不必每次重量；連不到的地方先標出來，不去找 */
-  const GD={h:.15,x0:-15,z0:-4.6,nx:454,nz:192,at:0,ok:null,lab:null,ready:false}; { const n=GD.nx*GD.nz; GD.ok=new Uint8Array(n); GD.lab=new Int32Array(n); GD.g=new Float32Array(n); GD.from=new Int32Array(n); GD.done=new Uint8Array(n); GD.q=new Int32Array(n); }
+  const GD={h:.15,x0:-15,z0:-4.6,nx:454,nz:206,at:0,ok:null,lab:null,ready:false}; { const n=GD.nx*GD.nz; GD.ok=new Uint8Array(n); GD.lab=new Int32Array(n); GD.g=new Float32Array(n); GD.from=new Int32Array(n); GD.done=new Uint8Array(n); GD.q=new Int32Array(n); }
   function scan(count){ const G=GD, n=G.nx*G.nz; asCat(()=>{ for(let c=0;c<count;c++){ const k=G.at; G.ok[k]=walkable(G.x0+(k%G.nx)*G.h,G.z0+Math.floor(k/G.nx)*G.h)?1:0; if(++G.at>=n){ G.at=0; label(); break; } } }); }
   function label(){ const G=GD, {ok,lab,q,nx}=G, n=nx*G.nz; lab.fill(0); let id=0; for(let s=0;s<n;s++){ if(!ok[s]||lab[s]) continue; id++; let a=0, b=0; q[b++]=s; lab[s]=id; while(a<b){ const k=q[a++], i=k%nx; for(const m of [i?k-1:-1,i<nx-1?k+1:-1,k-nx,k+nx]) if(m>=0&&m<n&&ok[m]&&!lab[m]){ lab[m]=id; q[b++]=m; } } } G.ready=true; }
   function near(p){ const G=GD, i0=Math.round((p.x-G.x0)/G.h), j0=Math.round((p.z-G.z0)/G.h); let best=-1, bd=9; for(let a=-4;a<=4;a++) for(let b=-4;b<=4;b++){ const i=i0+a, j=j0+b; if(i<0||j<0||i>=G.nx||j>=G.nz) continue; const k=j*G.nx+i, d=Math.hypot(a,b); if(G.ok[k]&&d<bd){ bd=d; best=k; } } return best; }
@@ -418,7 +419,7 @@ CAT.load('cat.bin?v=5').catch(e=>console.warn('cat',e));
   const openSky=(x,z)=>{ const zn=zoneOf({x,z}); return zn==='C'||(zn==='F'&&x>14.2&&x<24.9&&z>4.6&&z<15)||x>33.8&&!(Math.abs(z-courtAxis)>5.2&&x<46.8); };
   const glare=c=>{ const out=openSky(c.x,c.z), sun=SKY_DAY*(.42+.54*ss(.05,.85,SKY_ALT))*(1-.35*WX.cloud)*(1-.25*WX.rain); return out?Math.max(.02,sun):Math.max(.16*(1-SKY_DAY),sun*.5); };
   window.__catGlare=(x,z)=>glare({x,z});
-  function tick(dt){ if(!(dt>0)||!SOLID.ready) return; dt=Math.min(dt,.08); if(!set){ set=true; setup(); } clk+=dt; scan(250); const day=SKY_DAY>.4, prun=Math.hypot(ME.vx||0,ME.vz||0); walkers(); treat(dt);
+  function tick(dt){ if(!(dt>0)||!SOLID.ready) return; dt=Math.min(dt,.08); if(!set){ set=true; setup(); } clk+=dt; scan(250); for(const f of CAT_FLAP) f.step(dt,cats); const day=SKY_DAY>.4, prun=Math.hypot(ME.vx||0,ME.vz||0); walkers(); treat(dt);
     const crowd=Math.min(1,2/cats.reduce((s,c)=>s+(c.root.visible?CAT.thick(c.md??99):0),.001));   // 好幾隻一起圍過來時，每隻少畫一點毛
     for(const c of cats){ if(!c.root.visible) continue; c.t+=dt; c.fr++; const dx=ME.x-c.x, dz=ME.z-c.z, md=Math.hypot(dx,dz); let tv=0, name=c.pose, turn=null, lift=0; c.dgt=(c.dgt||0)-dt; c.tap=Math.max(0,c.tap-dt/3); if(!dodge(c)) follow(c,dt);
       if(c.st==='rest'){ const awake=!(c.pose==='curl'||c.pose==='side');

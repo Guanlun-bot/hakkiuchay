@@ -160,13 +160,22 @@ addEuroDoor('dcine',19.6-ZR.wallX,(ZR.door.z0+ZR.door.z1)/2,-Math.PI/2,(ZR.door.
 const GDOOR={wood:new THREE.MeshStandardMaterial({color:0x5a4030,roughness:.55}), dark:new THREE.MeshStandardMaterial({color:0x3e2c21,roughness:.6}),
   black:new THREE.MeshStandardMaterial({color:0x1a1a1a,metalness:.5,roughness:.4}),
   glass:new THREE.MeshStandardMaterial({map:textCanvas(64,64,(g,w,h)=>{ for(let x=0;x<w;x++){ const k=.5+.5*Math.sin(x/w*Math.PI*2*6); g.fillStyle=`rgb(${200+k*40|0},${140+k*35|0},${70+k*25|0})`; g.fillRect(x,0,1,h); } }),transparent:true,opacity:.72,roughness:.25,emissive:0x3a2208,emissiveIntensity:.35})};
-function addGlassDoor(key,x,z,rot,width,H,wallT,{solid,mats,...opt}={}){ const g=new THREE.Group(); g.position.set(x,0,z); g.rotation.y=rot; scene.add(g);
-  const n=width<1.1?1:2, lh=Math.min(H,2.25), lw=width/n-.012, t=.042, zi=-(wallT/2+.03), pick={type:'door',key}, W=mats?{...GDOOR,...mats}:GDOOR, leaves=[];   // solid: no glass; mats: another wood than the walnut
+// 貓門（flap）：門板下面開一個洞，掛一片琥珀玻璃的小門，貓走過去時往前頂開，過了再自己晃回來（只給 rot 是 0 的門用）
+function catFlap(B,pv,cx,W,lw,t,w,top,wx,wz,key){ const sw=(lw-.14-w)/2, y0=.025, h=top-y0;
+  B(w,y0,t,W.wood,0,y0/2,0); for(const s of [-1,1]){ B(sw,.12,t,W.wood,s*(w+sw)/2,.06,0); B(sw,top-.12,t*.6,W.wood,s*(w+sw)/2,(top+.12)/2,0); } B(lw-.14,.96-top,t*.6,W.wood,0,(top+.96)/2,0);
+  for(const f of [-1,1]){ const z=f*(t/2+.004); B(lw-.3,.38,.012,W.dark,0,.7,f*(t*.3+.006)); B(lw-.36,.32,.014,W.wood,0,.7,f*(t*.3+.012)); for(const s of [-1,1]) B(.026,h+.03,.02,W.dark,s*(w/2+.013),y0+h/2+.004,z); B(w+.052,.026,.02,W.dark,0,top+.013,z); }
+  const fl=new THREE.Group(); fl.position.set(cx,top-.006,0); pv.add(fl); const pick={type:'door',key}, fh=h-.016, fw=w-.016; box(fw-.04,fh-.04,.006,W.glass,0,-fh/2,0,fl,pick); for(const s of [-1,1]) box(.022,fh,.014,W.wood,s*(fw/2-.011),-fh/2,0,fl,pick); for(const y of [-.011,-fh+.011]) box(fw-.044,.022,.014,W.wood,0,y,0,fl,pick);
+  ZL_DYN.push(fl); let a=0, v=0; CAT_FLAP.push({key,x:wx,z:wz,g:fl,step(dt,cats){ dt=Math.min(dt,.05); let to=0; if(DOORS[key].k<.15) for(const c of cats){ const d=c.z-wz; if(!c.root.visible||Math.abs(c.x-wx)>.3||Math.abs(d)>.42) continue; const s=Math.cos(c.yaw)>0?1:-1; to=-s*1.25*Math.min(1,(.42-Math.abs(d))/.16); }
+    if(!to&&Math.abs(a)<.002&&Math.abs(v)<.01){ a=v=0; } else { v+=((to-a)*(to?160:46)-v*(to?22:2.6))*dt; a+=v*dt; } fl.rotation.x=a; }}); }
+const CAT_FLAP=[];
+function addGlassDoor(key,x,z,rot,width,H,wallT,{solid,mats,flap,...opt}={}){ const g=new THREE.Group(); g.position.set(x,0,z); g.rotation.y=rot; scene.add(g);
+  const n=width<1.1?1:2, lh=Math.min(H,2.25), lw=width/n-.012, t=.042, zi=-(wallT/2+.03), FW=.27, FH=.4, pick={type:'door',key}, W=mats?{...GDOOR,...mats}:GDOOR, leaves=[];   // solid: no glass; mats: another wood than the walnut
   for(let i=0;i<n;i++){ const side=n===1?-1:(i?1:-1), pv=new THREE.Group(); pv.position.set(side*width/2,0,zi); g.add(pv); const cx=-side*lw/2;
     const B=(w,h,d,m,px,py,pz)=>box(w,h,d,m,cx+px,py,pz,pv,pick);
     B(.07,lh,t,W.wood,-lw/2+.035,lh/2,0); B(.07,lh,t,W.wood,lw/2-.035,lh/2,0);                 // stiles
-    for(const [y,hh] of [[.06,.12],[.98,.09],[lh-.05,.1]]) B(lw-.14,hh,t,W.wood,0,y,0);          // bottom, lock and top rails
-    B(lw-.14,.84,t*.6,W.wood,0,.54,0); for(const fz of [-1,1]){ B(lw-.3,.66,.012,W.dark,0,.54,fz*(t*.3+.006)); B(lw-.36,.6,.014,W.wood,0,.54,fz*(t*.3+.012)); }   // the raised panel
+    for(const [y,hh] of [[.06,.12],[.98,.09],[lh-.05,.1]]) if(!flap||y>.1) B(lw-.14,hh,t,W.wood,0,y,0);          // bottom, lock and top rails
+    if(flap) catFlap(B,pv,cx,W,lw,t,FW,FH,x+(cx+side*width/2)*Math.cos(rot),z+zi,key);
+    else B(lw-.14,.84,t*.6,W.wood,0,.54,0); if(!flap) for(const fz of [-1,1]){ B(lw-.3,.66,.012,W.dark,0,.54,fz*(t*.3+.006)); B(lw-.36,.6,.014,W.wood,0,.54,fz*(t*.3+.012)); }   // the raised panel
     const gy0=1.03, gy1=lh-.1, gh=gy1-gy0, gw=lw-.14, gm=(gy0+gy1)/2;
     if(solid){ B(gw,gh,t*.6,W.wood,0,gm,0); for(const fz of [-1,1]){ B(gw-.16,gh-.18,.012,W.dark,0,gm,fz*(t*.3+.006)); B(gw-.22,gh-.24,.014,W.wood,0,gm,fz*(t*.3+.012)); } }   // no glass: a second raised panel
     else { B(gw,gh,.008,W.glass,0,gm,0); B(.03,gh,t,W.wood,0,gm,0); for(const k of [1,2]) B(gw,.03,t,W.wood,0,gy0+gh*k/3,0); }  // the glazing bars: two by three
@@ -188,7 +197,7 @@ function addGlassDoor(key,x,z,rot,width,H,wallT,{solid,mats,...opt}={}){ const g
   addGlassDoor('dlaundB',(LDRY.door.x0+LDRY.door.x1)/2,LDRY.door.z,0,LDRY.door.x1-LDRY.door.x0,LDRY.door.h,.3);   // and its back door
   addGlassDoor('dprep',courtAxis,4.584,0,1.3,2.75,.3,{room:[7.64,11.96,-4.3,4.49]});                            // 製茶室 (南廳's south 過水, 18la)
   addGlassDoor('dstore',courtAxis,2*courtAxis-4.584,Math.PI,1.3,2.75,.3,{room:[7.64,11.96,15.11,CATR.wall-.05]});        // 廁所 (南廳's north 過水, 18la)
-  addGlassDoor('dcatB',(CATR.door.x0+CATR.door.x1)/2,CATR.door.z,0,CATR.door.x1-CATR.door.x0,CATR.door.h,.3);   // 貓房的後門 (18la)
+  addGlassDoor('dcatB',(CATR.door.x0+CATR.door.x1)/2,CATR.door.z,0,CATR.door.x1-CATR.door.x0,CATR.door.h,.3,{flap:true});   // 貓房的後門，下面有貓門 (18la)
   addGlassDoor('ddfE',-10.87,4.584,0,1.3,2.75,.3);                                                           // 東大房 (beside the 正廳)
   addGlassDoor('ddfW',-10.87,2*courtAxis-4.584,Math.PI,1.3,2.75,.3); }                                       // 西大房, the 禪堂
 // {% endraw %}

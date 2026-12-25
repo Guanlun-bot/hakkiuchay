@@ -298,8 +298,8 @@ function groundCode(x,z){ const S=GROUND, posts=PATH_POSTS?PATH_POSTS.length:0;
 function walkable(x,z){ const c=groundCode(x,z); if(c!==1) return c===2;
   for(const o of GROUND.moving) if(x>o.x0-0.22&&x<o.x1+0.22&&z>o.z0-0.22&&z<o.z1+0.22) return false;
   if(NPC_WALK&&!secretOpen()&&x>7.1&&x<7.9&&z>CATR.secret.z0-.1&&z<CATR.secret.z1+.1) return false;   // 暗門：傭人下雨天才走
-  if(CAT_WAY&&z>23.4&&z<24.3&&x>9&&x<10.6) return false;   // 貓也不走後門
-  if(!NPC_WALK) for(const b of DOOR_BLOCKS){ if(CAT_WAY&&b.key==='dsecret') continue;   /* 貓自己會推暗門 */ const d=DOORS[b.key]; if(d&&!d.open&&x>b.x0-.12&&x<b.x1+.12&&z>b.z0-.12&&z<b.z1+.12) return false; }
+  if(CAT_WAY&&z>23.35&&z<27){ if(z<24.3){ const u=x-(CATR.door.x0+CATR.door.x1)/2; if(x>9&&x<10.6&&(u<-.18||u>.07)) return false; }   /* 找路的格子裡只有 9.75 那一排進得來，剛好對著貓門 */ else if(x>13.4||x<9||z>CATR.lane.z1) return false; }   // 貓從後門中間的貓門出去，只在門外那一小段宅後
+  if(!NPC_WALK) for(const b of DOOR_BLOCKS){ if(CAT_WAY&&(b.key==='dsecret'||b.key==='dcatB')) continue;   /* 貓自己會推暗門，後門有貓門 */ const d=DOORS[b.key]; if(d&&!d.open&&x>b.x0-.12&&x<b.x1+.12&&z>b.z0-.12&&z<b.z1+.12) return false; }
   return !(MY_WAY&&bodyIn(x,z)||CAT_WAY&&catIn(x,z)); }
 const ZONE_DIR={S:[0,-1],N:[0,1],W:[-1,0],E:[1,0]};
 function zoneOf(p){ const dx=p.x, dz=p.z-courtAxis, ax=Math.abs(dx), az=Math.abs(dz);

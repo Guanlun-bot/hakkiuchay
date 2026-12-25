@@ -272,12 +272,12 @@ const NPCS=[
   // seats, beds and back-office keys stay as they were: yu 守門, xu 管家, chun 茶房, shui 庭園, huo 廚房, cai 挑水劈柴, li 洗衣, he 打掃, fu／lai 書僮
   {id:'yu', look:{fem:1,mod:1,top:0xe6e0d6,low:0x3b3a42,hair:0x9b9791,short0:1,puffer:0x5b4657,leg:1.18,shoe:0x6d6872,sole:0xf0eeea,h:.95}, home:NP.gate, tool:'broom'},
   {id:'xu', look:{mod:1,top:0x3d434d,low:0x2b2f38,hair:0x1b1917,crop:0x2b2826,part:1,blazer:0xf3f3f1,watch:0x1a1c20,shoe:0xeeeeec,sole:0xffffff,thin:1,h:1.05}, home:NP.porch[0], tool:'book'},
-  {id:'chun', look:{fem:1,bust:.034,mod:1,top:0x26282c,low:0x5b7391,hair:0x3a2a20,tail:1,crew:1,bib:0x2f4a3e,rolled:1,leg:1.25,shoe:0xe9e6df,sole:0xffffff,h:.99}, home:NP.prep, tool:'tray'},
+  {id:'chun', look:{fem:1,bust:.052,mod:1,top:0x26282c,low:0x5b7391,hair:0x3a2a20,tail:1,crew:1,bib:0x2f4a3e,rolled:1,leg:1.25,shoe:0xe9e6df,sole:0xffffff,h:.99}, home:NP.prep, tool:'tray'},
   {id:'shui', look:{mod:1,top:0x6f7f5c,low:0x5a5140,hair:0x191614,crop:0x2a2522,dark:1,hat:'straw',crew:1,short:1,sunsleeve:0x3a4048,belt:0x3b2c1e,boot:1,shoe:0x2c3a33,h:1.02}, home:NP.garden, tool:'can'},
   {id:'huo', look:{mod:1,top:0xf4f2ec,low:0x33363b,hair:0x1f1c1a,crop:0x35302d,hat:'skull',hatc:0x23262c,apron:0x2b3d5c,chef:1,short:1,wide:1,shoe:0x1d1e21,h:1.02}, home:NP.stove, tool:null},
   {id:'cai', look:{mod:1,top:0x23262c,low:0x5a5f58,hair:0x4a3222,crop:0x2a1f19,dark:1,wide:1,sleeveless:1,loose:1,hat:'ball',hatc:0x8c3b30,waistcloth:0xe6e0d2,earbud:1,cuff:1,shoe:0xe4e2dc,sole:0xc9553f,h:1.07}, home:NP.woodpile, tool:'pole'},
-  {id:'li', look:{fem:1,bust:.034,mod:1,long:1,top:0x4a6270,low:0x35333a,hair:0x1d1a17,hijab:0xb58f86,leg:1.2,shoe:0xd9d5cf,sole:0xffffff,h:.97}, home:{x:44.2,z:6.4}, tool:null},
-  {id:'he', look:{fem:1,bust:.034,mod:1,top:0xa9c2a0,low:0x6d87a6,hair:0x16130f,tail:1,crew:1,loose:1,short:1,strap:0xe9e0cf,leg:1.28,shoe:0xf0efeb,sole:0xffffff,thin:1,h:.98}, home:{x:36.2,z:5.3}, tool:'broom'},
+  {id:'li', look:{fem:1,bust:.052,mod:1,long:1,top:0x4a6270,low:0x35333a,hair:0x1d1a17,hijab:0xb58f86,leg:1.2,shoe:0xd9d5cf,sole:0xffffff,h:.97}, home:{x:44.2,z:6.4}, tool:null},
+  {id:'he', look:{fem:1,bust:.052,mod:1,top:0xa9c2a0,low:0x6d87a6,hair:0x16130f,tail:1,crew:1,loose:1,short:1,strap:0xe9e0cf,leg:1.28,shoe:0xf0efeb,sole:0xffffff,thin:1,h:.98}, home:{x:36.2,z:5.3}, tool:'broom'},
   {id:'fu', look:{mod:1,top:0xd08a3e,low:0x39434f,hair:0x1a1714,crop:0x26211d,hood:1,glasses:1,watch:0x3f7fb5,cuff:1,shoe:0x3f5f86,sole:0xffffff,thin:1,h:.8,w:.86,kid:1}, home:{x:3,z:1}, tool:'duster'},
   {id:'lai', look:{mod:1,top:0x2f5d8a,low:0x24364f,hair:0x14110f,crop:0x2b231f,dark:1,track:0xf0efe9,side:0xf0efe9,shoe:0xe8e8e6,sole:0x2b2d31,h:.86,w:.98,kid:1}, home:{x:0,z:2.8}, tool:'broom'},
   // from outside the house (ext): 吳玉蘭, the Chinese-medicine doctor, every other day (16e-doctor.js)
@@ -287,7 +287,7 @@ const NPCS=[
   {id:'ngb', ext:1, troupe:'pipa', look:{mod:1,tang:1,top:0x3a4b63,low:0x24262c,hair:0x8f8b86,crop:0x9a9691,glasses:1,shoe:0x1f1c1a,h:1.0}, home:{x:108,z:3.8}, tool:null},
   {id:'ngc', ext:1, troupe:'xiao', look:{mod:1,tang:1,top:0x3a4b63,low:0x24262c,hair:0x2a2624,crop:0x35302c,part:1,thin:1,shoe:0x1f1c1a,h:1.03}, home:{x:108,z:3.8}, tool:null},
   {id:'ngd', ext:1, troupe:'sanxian', look:{mod:1,tang:1,top:0x3a4b63,low:0x24262c,hair:0x1a1715,crop:0x24201d,wide:1,shoe:0x1f1c1a,h:1.02}, home:{x:108,z:3.8}, tool:null},
-  {id:'nge', ext:1, troupe:'erxian', look:{fem:1,bust:.034,mod:1,tang:1,top:0x3a4b63,low:0x24262c,hair:0x1b1816,tail:1,leg:1.2,shoe:0x2b2422,h:.98}, home:{x:108,z:3.8}, tool:null},
+  {id:'nge', ext:1, troupe:'erxian', look:{fem:1,bust:.052,mod:1,tang:1,top:0x3a4b63,low:0x24262c,hair:0x1b1816,tail:1,leg:1.2,shoe:0x2b2422,h:.98}, home:{x:108,z:3.8}, tool:null},
 ];
 const NPC={};
 for(const d of NPCS){ const g=npcFigure(d.look); scene.add(g); NPC_DYN.push(g);

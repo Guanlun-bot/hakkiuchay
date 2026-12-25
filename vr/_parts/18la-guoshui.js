@@ -189,7 +189,7 @@ for(const x of [9.18,10.58]){ B(.1,CY,SZ-.05-za,cream,x,CY/2,(za+SZ-.05)/2); OB(
       // 洗手台：橡木台下兩片門的櫃子，毛巾收在裡面；石碗、竹筒出水、一面方鏡
       const bx=8.42, bz=zb-.27, cw=1.0;
       { const D=.46, z=zb-D/2; B(cw,.05,.48,oakH,bx,.76,zb-.24); for(const e of [-1,1]) B(.03,.615,D,oak,bx+e*(cw/2-.015),.4275,z); B(cw-.06,.03,D,oakH,bx,.135,z); B(cw-.06,.6,.015,oak,bx,.43,zb-.01); B(cw-.02,.12,.03,oakH,bx,.06,zb-.2);
-        for(const e of [-1,1]){ const w=cw/2-.024; B(w,.585,.02,oak,bx+e*(w/2+.004),.4275,zb-D-.004); B(.012,.13,.014,oakH,bx+e*.045,.6,zb-D-.02); }   // 兩片關著的門，毛巾收在裡面
+        for(const e of [-1,1]){ const w=cw/2-.024; B(w-.004,.575,.02,oak,bx+e*(w/2+.006),.4275,zb-D-.008); B(.012,.13,.016,bambooD,bx+e*.05,.58,zb-D-.027); } B(cw-.05,.59,.006,m(0x4a3826,.9),bx,.4275,zb-D+.004);   // 兩片關著的門，毛巾收在裡面
         OB(bx-cw/2,bx+cw/2,zb-.48,zb);
         const bowl={type:'wcbowl'}, tag={type:'wcspout',i:WC.spouts.length}; pick(L([[0,0],[.2,0],[.25,.05],[.265,.14],[.245,.17],[.19,.17],[.17,.1],[0,.08]],m(0x8f8b84,.95,{map:T.granite}),bx,.785,bz),bowl); const py=.92, pool=disc(.187,m(0xb4c6c4,.05,{transparent:true,opacity:.7}),bx,py,bz);
         const pipe=pick(C(.024,.024,.27,bamboo,bx,1.17,zb-.135,scene,12),tag); pipe.rotation.x=Math.PI/2; for(const d of [.05,.2]){ const n=new THREE.Mesh(new THREE.TorusGeometry(.025,.005,5,12),bambooD); n.position.set(bx,1.17,zb-d); scene.add(n); } const tip=pick(C(.02,.024,.07,bamboo,bx,1.145,bz+.01,scene,12),tag); tip.rotation.x=-.6;
@@ -265,8 +265,8 @@ for(const x of [9.18,10.58]){ B(.1,CY,SZ-.05-za,cream,x,CY/2,(za+SZ-.05)/2); OB(
         B(S*6,.025,.26,cy,x0+S*3,y-.0125,z); for(const e of [.1,3,5.9]) B(.03,y-.025,.22,cyD,x0+S*e,(y-.025)/2,z); const bw=(mt,x)=>L([[0,.004],[.045,.004],[.066,.038],[.062,.042],[.042,.012],[0,.012]],mt,x,y,z-.06,scene,24);
         for(let i=0;i<6;i++){ const x=x0+S*(i+.5); bw(white,x-.069); mound([[0,.036],[.035,.034],[.056,.03]],dry,x-.069,y,z-.06,scene,20); bw(cel,x+.069); const w=mound([[0,.044],[.02,.042],[.038,.034],[.05,.026]],wet,x+.069,y,z-.06,scene,18); w.visible=false; ZL_DYN.push(w); WET.push(w); }
         hit('gsbowl',S*6,.2,.28,x0+S*3,.12,z); for(const k of [1.2,4.6]){ ROOM.feed.push(stand(x0+S*k,z-.72,x0+S*k,z,.12)); ROOM.bowls.push(stand(x0+S*k,z-.5,x0+S*k,z,.12,'wipe')); } OB(x0,x0+S*6,zq-.2,zq);
-        // 罐頭：照作息裡「餵貓」的時間（阿恩，後台 plan.lai），四分鐘後六碗都有，貓一隻一隻吃完，趕在「洗貓碗換水」以前
-        const T=Object.values(typeof DPLAN!=='undefined'?DPLAN:{}).flat().filter(e=>e.k==='餵貓').map(e=>e.at+4), since=()=>{ const t=taipeiNow().min; return Math.min(999,...T.map(a=>(t-a+1440)%1440)); }; let nx=0, was=false; const full=i=>{ const q=since(); return q<6+i; };
+        // 罐頭：照作息裡「餵貓」的時間（阿恩，後台 plan.lai），兩分鐘後六碗都有，貓一隻一隻吃完，趕在「洗貓碗換水」以前
+        const T=Object.values(typeof DPLAN!=='undefined'?DPLAN:{}).flat().filter(e=>e.k==='餵貓').map(e=>e.at+2), since=()=>{ const t=taipeiNow().min; return Math.min(999,...T.map(a=>(t-a+1440)%1440)); }; let nx=0, was=false; const full=i=>{ const q=since(); return q<9+i; };
         ZL_ANIM.push(()=>{ const n=performance.now(); if(n<nx) return; nx=n+2000; WET.forEach((w,i)=>w.visible=full(i)); const on=since()<8; if(on&&!was&&window.__CATS) for(const c of window.__CATS.cats) if(c.st==='rest') c.until=Math.min(c.until,c.t+Math.random()*70); was=on; });
         for(let i=0;i<6;i++){ const x=x0+S*(i+.5)+.069; spot(x,z-.48,0,null,[],['eat'],0,{sec:22,far:1,bias:c=>c.kind===i?(full(i)?-45:0):30}); }
         // 飲水機：白瓷的，水從上面的小碟滿出來，流回底下的盤子。放在左牆，離碗和砂盆都遠一點

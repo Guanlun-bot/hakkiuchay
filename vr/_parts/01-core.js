@@ -21,7 +21,7 @@ const LOAD=new Map(Object.entries({
   '18-snacks-gramophone':2, '18a-guoting-hall':75, '18b-guoting-play':5, '18c-guoting-poker':2, '18d-zhengting':90, '18e-house-lights':35,
   '18f-light-panel':2, '18g-chantang':5, '18gk-koi':5, '18h-viet-garden':685, '18i-macaws':155, '18j-rooms':125, '18k-staff-rooms':70,
   '18l-nanting':175, '18la-guoshui':380, '18m-music':45, '18n-kitchen-pro':10, '18n-cats':10, '18o-cooking':20, '18p-yard':25, '18q-chores':2,
-  '18r-rain':10, '18z-township':2, '19-land':150, '19a-zhang-phone':10, '19y-batch':2, '20-blinds':365, '20a-solid':145, '20b-light-plan':15,
+  '18r-rain':10, '18z-township':2, '19-land':150, '19a-zhang-phone':10, '19b-smoking':5, '19y-batch':2, '20-blinds':365, '20a-solid':145, '20b-light-plan':15,
   '20c-occlude':2, '20d-sharp':2, '21-tmap-fly':2, 'fonts':100, 'writing':900, 'pictures':300, 'merge':2000, 'shaders':3000, 'upload':1800, 'first':900}));
 const __load=(()=>{ let mine={}; try{ mine=JSON.parse(localStorage.getItem('hk-load')||'{}')||{}; }catch{} const took={}, gone=new Set(); let t0=performance.now(), done=0, drawn=t0;
   const cost=k=>Math.max(1,+mine[k]>0?+mine[k]:LOAD.get(k)??60); let all=0; for(const k of LOAD.keys()) all+=cost(k);

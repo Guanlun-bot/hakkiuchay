@@ -129,6 +129,8 @@ await __step('18z-township');
 await __step('19-land');
 {% include_relative _parts/19a-zhang-phone.js %}
 await __step('19a-zhang-phone');
+{% include_relative _parts/19b-smoking.js %}
+await __step('19b-smoking');
 {% include_relative _parts/19y-batch.js %}
 await __step('19y-batch');
 {% include_relative _parts/20-blinds.js %}

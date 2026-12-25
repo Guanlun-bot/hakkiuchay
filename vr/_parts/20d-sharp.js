@@ -51,12 +51,13 @@ const OUT=(()=>{
     q=q||gl.createQuery(); gl.beginQuery(T.TIME_ELAPSED_EXT,q); return true; }
   O.forget=()=>{ took.length=0; O.gpu=null; if(wait){ gl.deleteQuery(q); q=null; wait=0; } };   // after a change of size the old answers no longer hold
 
+  const house=()=>typeof drawView==='function'?drawView():renderer.render(scene,camera);   // drawView (06): the plan view cuts the roofs off as it draws
   function draw(){ const on=clockOn();
-    try{ if(FPS.k>=1) renderer.render(scene,camera);
+    try{ if(FPS.k>=1) house();
       else { renderer.getDrawingBufferSize(size); const W=size.x, H=size.y, w=Math.max(1,Math.round(W*FPS.k)), h=Math.max(1,Math.round(H*FPS.k));
         if(!O.rt){ const o={internalFormat:'RGBA8',colorSpace:renderer.outputColorSpace,minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter}; O.rt=new THREE.WebGLRenderTarget(w,h,{...o,samples:4,stencilBuffer:true}); O.rt.isXRRenderTarget=true; mid=new THREE.WebGLRenderTarget(W,H,{...o,depthBuffer:false}); mid.isXRRenderTarget=true; }
         fit(O.rt,w,h); fit(mid,W,H); px.value=h/H;
-        try{ renderer.setRenderTarget(O.rt); renderer.render(scene,camera); }finally{ px.value=1; renderer.setRenderTarget(null); }
+        try{ renderer.setRenderTarget(O.rt); house(); }finally{ px.value=1; renderer.setRenderTarget(null); }
         grow.uniforms.from.value.set(w,h); grow.uniforms.to.value.set(W,H);
         try{ if(O.sharp){ put(grow,O.rt.texture,mid); put(crisp,mid.texture,null); } else put(grow,O.rt.texture,null); }finally{ renderer.setRenderTarget(null); } } }
     finally{ if(on){ gl.endQuery(T.TIME_ELAPSED_EXT); wait=1; } } }

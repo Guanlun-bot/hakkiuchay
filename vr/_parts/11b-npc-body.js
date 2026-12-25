@@ -156,4 +156,22 @@ function npcBare(o,G){ const T=trunkOf(o,{fold:0,ease:o.fem?.6:.3}), out=[], add
   // the towel is always on: round the hips, or from under the arms
   const tm=new THREE.MeshStandardMaterial({color:0xf3efe6,roughness:.95,side:THREE.DoubleSide,normalMap:CLOTH_N()}); add(sheet(36,16,(u,v)=>{ const a=u*Math.PI*2, y0=.72, y1=o.fem||o.kid?1.29:.97; return V.copy(T.at(y0+(y1-y0)*v,a,.014+.003*crease(a*6+v*3),true)); },{round:true,ru:3}),G.F,tm);
   return out; }
+// ---- a sun hat of plaited straw: the braid runs round and round from the middle of the crown to the edge of the brim.
+// Worn down to the forehead; the crown is pinched in front, the brim bends down before and behind and up at the sides.
+let _strawT=null; const STRAW_T=()=>{ if(_strawT) return _strawT; const W=256, H=64, c=document.createElement('canvas'); c.width=W; c.height=H; const g=c.getContext('2d'); let s=7; const R=()=>(s=(s*16807)%2147483647)/2147483647;
+  g.fillStyle='#a88a52'; g.fillRect(0,0,W,H); g.lineCap='round';
+  for(let r=0;r<4;r++) for(let i=0;i<32;i++){ const x=i*8, y=r*16+8, k=R(); for(const d of [1,-1]){ if((i+(d>0?0:1))%2) continue; g.strokeStyle=`hsl(${40+R()*5},${38+R()*12}%,${64+k*13}%)`; g.lineWidth=5; for(const o of [-W,0,W]){ g.beginPath(); g.moveTo(x-5+o,y+5*d); g.lineTo(x+7+o,y-5*d); g.stroke(); } } }
+  g.fillStyle='rgba(74,54,24,.5)'; for(let r=0;r<4;r++) g.fillRect(0,r*16,W,1.6);
+  _strawT=new THREE.CanvasTexture(c); _strawT.wrapS=_strawT.wrapT=THREE.RepeatWrapping; _strawT.colorSpace=THREE.SRGBColorSpace; _strawT.anisotropy=8; return _strawT; };
+function npcStraw(band){ const V=new THREE.Vector3(), g=new THREE.Group();
+  // how far along the braid; half width, height
+  const K=[[0,0,.166],[.12,.04,.167],[.24,.078,.158],[.33,.098,.136],[.42,.107,.1],[.5,.113,.066],[.54,.121,.056],[.62,.15,.053],[.8,.2,.047],[1,.252,.036]];
+  const at=(a,t,e=0)=>{ const r=lerpK(K,t,1)+e, c=Math.cos(a), s=Math.sin(a), out=sst(t,.54,1), top=1-sst(t,.2,.46);
+    const y=lerpK(K,t,2)-top*(.02*Math.exp(-((s*r/.026)**2))*sst(c*r,-.09,.05)+.004*c)+out*(-.013*c*c+.02*s*s+.004*Math.sin(a*3+.8)+.0025*Math.sin(a*7+2));
+    return V.set(s*r*(1-.05*top*sst(c,.1,.9)),y,-c*r*1.1+.008); };
+  const M=new THREE.MeshStandardMaterial({map:STRAW_T(),color:0xf0e2bd,roughness:.92,side:THREE.DoubleSide}), B=new THREE.MeshStandardMaterial({color:band,roughness:.85,side:THREE.DoubleSide});
+  for(const [geo,m] of [[sheet(48,26,(u,v)=>at(u*Math.PI*2,v),{round:true,ru:7,rv:5,up:1}),M],
+    [sheet(48,4,(u,v)=>at(u*Math.PI*2,.415+.095*v,.0035+.002*Math.sin(v*Math.PI)),{round:true}),B],
+    [sheet(48,5,(u,v)=>{ const q=at(u*Math.PI*2,1), w=v*Math.PI*2; q.y+=.0035*Math.sin(w); const L=Math.hypot(q.x,q.z), k=1+.0045*Math.cos(w)/L; q.x*=k; q.z*=k; return q; },{ru:9,rv:.25}),M]]){ const k=new THREE.Mesh(geo,m); k.castShadow=k.receiveShadow=true; g.add(k); }
+  g.rotation.x=.07; g.position.y=.006; return g; }
 // {% endraw %}

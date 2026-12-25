@@ -228,6 +228,7 @@ function npcFigure(o){ const g=new THREE.Group(), R=new THREE.Group(), waistP=ne
   else if(o.hat==='cap'){ const cm=m(0x1c2438), crown=C(.118,.11,.075,cm,0,.115,0,head,18); extra.push(crown); extra.push(C(.121,.121,.018,m(0xc9a24a),0,.09,0,head,18)); const vis=new THREE.Mesh(new THREE.CylinderGeometry(.11,.11,.008,16,1,false,Math.PI/2,Math.PI),m(0x111111)); vis.position.set(0,.085,-.05); vis.scale.set(1,1,.7); head.add(vis); extra.push(vis); extra.push(S(.012,m(0xc9a24a),0,.12,-.115,head)); }
   else if(o.hat==='ball'){ const cm=m(o.hatc||0x23262c), k=new THREE.Mesh(new THREE.SphereGeometry(.116,22,10,0,Math.PI*2,0,Math.PI/2.15),cm); k.position.set(0,.024,.006); k.rotation.x=-.12; head.add(k); extra.push(k); const v=new THREE.Mesh(new THREE.CylinderGeometry(.088,.088,.01,18,1,false,-Math.PI/2,Math.PI),cm); v.position.set(0,.03,.095); v.rotation.x=.2; head.add(v); extra.push(v); }
   else if(o.hat==='skull'){ const cm=m(o.hatc||0x23262c), k=new THREE.Mesh(new THREE.SphereGeometry(.114,22,8,0,Math.PI*2,0,Math.PI/2.5),cm); k.position.set(0,.032,.012); k.rotation.x=-.2; head.add(k); extra.push(k); }
+  else if(o.hat==='straw'){ const k=npcStraw(0x4a3526); head.add(k); extra.push(k); }
   else if(o.hat){ extra.push(C(.24,.24,.012,m(0xc8b27a),0,.11,0,head,20)); extra.push(C(.11,.115,.08,m(0xc8b27a),0,.15,0,head,16)); }
   const htow=B(.15,.035,.11,towelM,0,.115,.0,head); htow.visible=false;
   // a headscarf (kept on at work, put away with the clothes for the bath): a hood open at the face and a drape over the neck
@@ -637,7 +638,7 @@ function tickNPC1(dt){ const now=performance.now(), nowMs=Date.now();
     P.legs[0].rotation.x=P.legs[1].rotation.x=0; n._k=null; P.F.position.y=0;
     // the arms swing against the legs, the elbow closing as the hand comes forward
     let aL=.03-s*.34*go, aR=.03+s*.34*go, zL=-.05, zR=.05, headX=0, eL=.16+go*(.14-.16*s), eR=.16+go*(.14+.16*s), headY=0, lean=.05*go, turn=0;
-    const w=now/1000; n._behind=n._clasp=false;
+    const w=now/1000; n._idle=false; n._hbo=null;
     if(!moving&&!talking){ switch(n.act){
       case 'sweep': { const q=Math.sin(w*2.1), r=Math.sin(w*2.1-.5); aL=.5+r*.1; eL=1.0; aR=.4+q*.16; eR=.85; zR=.05+q*.16; turn=r*.26; lean=.17; if(n.toolG&&n.toolKind==='broom'){ n.toolG.position.x=.05; n.toolG.rotation.x=.4-(aR+eR-lean); n.toolG.rotation.z=q*.3; } headX=.25; break; }
       case 'book': aL=.35; eL=1.4; aR=.3+Math.sin(w*.7)*.05; eR=1.3; headX=.4; lean=.03; headY=Math.sin(w*.5)*.08; break;
@@ -668,11 +669,8 @@ function tickNPC1(dt){ const now=performance.now(), nowMs=Date.now();
     if(n.id==='huo'&&!moving&&!talking&&window.__cookPose){ const o={lean,turn,headX,y:0}; if(window.__cookPose(n,o)){ lean=o.lean; turn=o.turn; headX=o.headX; P.F.position.y+=o.y; } }
     if((n.id==='huo'||n.id==='cai')&&!moving&&!talking&&window.__yardPose){ const o={lean,turn,headX,y:0}; if(window.__yardPose(n,o)){ lean=o.lean; turn=o.turn; headX=o.headX; P.F.position.y+=o.y; } }
     if(!moving&&!talking&&!posed&&window.__chorePose){ const o={lean,turn,headX,y:0}; if(window.__chorePose(n,o)){ lean=o.lean; turn=o.turn; headX=o.headX; P.F.position.y+=o.y; } }   // 18q-chores.js
-    // small things people do when there is nothing in their hands: look round, stretch (one arm up, never both), put their hands behind their back
-    if(!moving&&!talking&&n.act==='idle'&&!posed&&!n.scene&&!n.dp){ const o=n.ioff??(n.ioff=Math.random()*54), k=Math.floor((w+o)/9)%6, f=((w+o)%9)/9;
-      if(k===1){ headY=Math.sin(f*Math.PI*2)*.6; turn=headY*.3; }
-      else if(k===3&&f<.45){ const u=Math.sin(f/.45*Math.PI); if(Math.floor((w+o)/54)%2){ aL=.03+u*2.75; eL=.16+u*.2; } else { aR=.03+u*2.75; eR=.16+u*.2; } headX=-u*.24; lean=-u*.08; }
-      else if(k===4||(n.id==='xu'&&k!==3)){ n._behind=n.id!=='chun'&&!n.fem0; n._clasp=!n._behind; } }
+    // nothing in their hands: they stand their own way, and the hands do small things now and then (idleHands, 11c-npc-habits.js)
+    n._idle=!moving&&!talking&&n.act==='idle'&&!posed&&!n.scene&&!n.dp;
     if(n.id==='huo'){ n.act=n.act==='steam'&&NS.cake.st!==2?'cook':n.act; NPCP.lid.position.y=1.37+(NS.cake.st===2&&aR>1.1?.12:0)+(window.__lidUp||0); }
     // carrying in both hands (the tray, a dish, the basin): forearms level under it
     const hold=()=>{ aL=aR=-.05; eL=eR=1.45; };
@@ -694,6 +692,7 @@ function tickNPC1(dt){ const now=performance.now(), nowMs=Date.now();
     if((talking||(!moving&&n.act==='idle'&&dist<3))&&!n.lie){ const who=n.talkTo&&now<n.talkToT?n.talkTo:ME; let q=Math.atan2(-(who.x-n.x),-(who.z-n.z))-(n.vy??n.yaw); q=Math.atan2(Math.sin(q),Math.cos(q)); if(Math.abs(q)<1.7) headY=Math.max(-.8,Math.min(.8,q)); if(talking) headX=Math.sin(w*1.9)*.05; }
     // a mood in the shoulders, a gesture, somebody looked at (16a-drama.js)
     handsOf(n,null,w,go,talking,!!posed);
+    if(n._hbo){ const q=n._hbo; headX+=q.hx; headY=Math.max(-1,Math.min(1,headY+q.hy)); lean+=q.lean; turn+=q.turn; }
     if(window.__dramaPose&&!n.lie&&!n.look){ const o=NPC_POSE; o.aL=aL; o.aR=aR; o.eL=eL; o.eR=eR; o.zL=zL; o.zR=zR; o.headX=headX; o.headY=headY; o.lean=lean; o.turn=turn; o.y=0; window.__dramaPose(n,o,w,go,posed); aL=o.aL; aR=o.aR; eL=o.eL; eR=o.eR; zL=o.zL; zR=o.zR; headX=o.headX; headY=o.headY; lean=o.lean; turn=o.turn; if(o.y) P.F.position.y+=o.y; }
     P.arms[0].rotation.x=aL; P.arms[1].rotation.x=aR; P.head.rotation.x=headX; n._e=[eL,eR]; n._z=[zL,zR]; n._hy=headY; n._lean=lean; n._turn=turn;
     if(window.__staffPose) window.__staffPose(n,P,dt,w);

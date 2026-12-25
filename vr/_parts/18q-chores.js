@@ -172,7 +172,7 @@ const CHORES=(()=>{
   window.__taskKey=(n,k,m)=>{ if(k==='自己的時間'){ const L=FREE[n.id]||['休息'], d=taipeiNow().day; let h=0; for(const c of n.id+d) h=(h*31+c.charCodeAt(0))%997; k=L[(h+Math.floor(m/30))%L.length]; }
     if(k==='彈琴') k='下午茶';                                             // 18m-music.js calls her to the piano on the days she plays
     if(CATJOB[k]&&!window.__CATROOM) k=CATJOB[k]; if(BUSY[k]&&inRoom(BUSY[k][0])) k=BUSY[k][1]; if(WET[k]&&raining()) k=WET[k]; return k; };
-  const REST=/^(休息|午睡|下午茶|喝咖啡|散步|散步園子|逛園子|聊天|石階|乘涼|禮拜|唸經|早課|補衣|和孩子視訊)$/;
+  const REST=/^(休息|午睡|下午茶|喝咖啡|散步|散步園子|逛園子|聊天|石階|乘涼|禮拜|唸經|早課|打坐|補衣|和孩子視訊)$/;
   // things that come up in the middle of a job: tea at the gate, firewood for the next 甜粿, the 甜粿 ready to be fetched
   window.__cutIn=(n,k)=>{ if(REST.test(k)) return false; if(n.id==='cai'){ if(NS.tea.st==='arrived'){ caiTea(n); return true; } if(NS.cake.st===0&&!raining()&&!(n.woodAt>Date.now())){ n.woodAt=Date.now()+5*60000; caiWood(n); return true; } }
     if(n.id==='chun'&&NS.cake.st===3){ chunFetch(n); return true; } return false; };

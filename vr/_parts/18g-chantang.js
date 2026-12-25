@@ -10,6 +10,7 @@
    - Light: hidden in a 檜木 cove round the top of the walls, washing up onto the roof; no fittings in sight.
    - On the door wall, inside, right of the door: the 達摩 scroll (museum open-access image, vr/painting-damo.jpg; the
      back office's images.damo can replace it). Left of the door: two 香板 standing in a wall rack (警策, 摩訶般若波羅蜜多).
+   - 打坐 (at the end of this part): everyone in the house sits here for half an hour, morning and evening (back office plan.<id>).
    Texts: npc 'chan.*' (seat), texts 'ctdamo', 'ctxb', 'ctbench'. */
 SEAT_KIND.chan={eye:1.38,pitch:-.18,front:true,sink:-.23,get label(){ return NT('chan.seat',0)||'禪凳'; },get hello(){ return NT('chan.seat',1)||'背牆而坐。'; },status:()=>NT('chan.status',0)||'禪坐'};
 const CT={X0:-13.8,X1:-7.79,Z0:15.22,Z1:23.6,door:-10.87,H:.45,D:1.0};
@@ -55,7 +56,7 @@ window.__CT=CT;
       box(.7,.035,.7,brown,0,.0175,-.05,g); box(.1,.003,.04,tagM,.27,.036,.27,g); for(const sx of [-.12,-.06]) box(.02,.004,.05,mat(0x2a1a12,.9),sx,.037,.3,g);   // the flat cushion, a label, two tabs
       box(.44,.045,.3,towel,0,.058,.17,g);                                                       // the folded towel
       const zf=new THREE.Mesh(zafuGeo,zafu); zf.position.set(0,.08,.17); zf.scale.set(1,1,.95); g.add(zf); const sm=new THREE.Mesh(seamGeo,seam); sm.position.set(0,.152,.17); g.add(sm);
-      const si=addSeat(x+Math.sin(yaw)*.17,z+Math.cos(yaw)*.17,yaw,'chan',NT('chan.seat',0)||'禪凳'); u.si=si;
+      const si=addSeat(x+Math.sin(yaw)*.17,z+Math.cos(yaw)*.17,yaw,'chan',NT('chan.seat',0)||'禪凳'); u.si=si; SEATS[si].ap={x:x-Math.sin(yaw)*.86,z:z-Math.cos(yaw)*.86};   // on the floor in front of the bench
       g.traverse(o=>{ if(o.isMesh){ o.userData=u; pickables.push(o); o.castShadow=true; } }); return si; };
     const sis=[]; const mid=D/2;
     for(let z=Z0+.72;z<=Z1-D-.42;z+=.86){ sis.push(place(X0+mid,z,-Math.PI/2)); sis.push(place(X1-mid,z,Math.PI/2)); }    // the two long sides
@@ -98,4 +99,28 @@ window.__CT=CT;
     paddle(.95,-.1,'警策'); paddle(1.18,.1,'摩訶般若波羅蜜多');
     g.traverse(o=>{ if(o.isMesh){ o.userData=u; pickables.push(o); } }); OBST.push({x0:x-.28,x1:x+.28,z0:Z0,z1:Z0+.16}); }
 }
+
+/* ---------- 打坐: the household on the bench, morning and evening. The women on the west side, the men on the east, the two
+   pages at the far end; the places nearest the door stay free for visitors. Legs crossed, the hands one on the other in the
+   lap, the eyes nearly shut, a slow breath. The shoes are off (socks on). Nobody is called away for a scene (canAct, 16a). ---------- */
+{ const S=CT.seats, row=(side,k)=>S[k*2+side], far=k=>S[S.length-5+k], OWN={yu:row(0,2),chun:row(0,3),li:row(0,4),he:row(0,5),xu:row(1,2),shui:row(1,3),huo:row(1,4),cai:row(1,5),fu:far(1),lai:far(3)};
+  const taken=(n,si)=>si===ME.seat||occupied(si)||Object.values(NPC).some(o=>o!==n&&o.sSi===si);
+  TASKS.打坐={run:n=>{ const now=Date.now(); if(n.pose==='zazen'&&n.sSi>=0){ n.act='staff'; n.busyUntil=now+15000; return true; }
+    leaveSpot(n); const own=OWN[n.id], si=own!=null&&!taken(n,own)?own:S.find(i=>!taken(n,i)); if(si==null){ n.act='idle'; n.busyUntil=now+15000; return true; }
+    n.carry=null; seatAt(n,si,'zazen',now+15000); return true; }};
+  NHAND_POSE.zazen=n=>{ const z=-(frontOf(n)+.075); handTo(n,1,{p:[.0,.955,z],n:[0,1,.12],g:[-1,0,-.18],sh:'soft',pole:[.9,-1,.35]}); handTo(n,0,{p:[.0,.978,z-.004],n:[0,1,.12],g:[-1,0,-.18],sh:'soft',pole:[.9,-1,.35]}); };
+  const pose0=window.__staffPose; window.__staffPose=(n,P,dt,w)=>{ pose0(n,P,dt,w); if(n.pose!=='zazen') return; if(n.sSi>=0) n.yaw=SEATS[n.sSi].yaw;
+    P.F.position.y=CT.H+.305-.88*(n.hh||1); P.legs[0].rotation.x=P.legs[1].rotation.x=1.35; P.head.rotation.x=.16; n._hy=0; n._turn=0; n._lean=.02+.008*Math.sin(w*1.15+(n.ioff||0)); };
+  // the legs: the knees out to the sides on the flat cushion, the shins folded in, one before the other (as the visitors sit, figure.js)
+  const V=THREE.Vector3, sock=new THREE.MeshStandardMaterial({color:0xe9e5da,roughness:.95}), a1=new V(), a2=new V(), out=new V(), dn=new V(0,-1,.12), X=new V(), Y=new V(), Z=new V(), M4=new THREE.Matrix4(), q1=new THREE.Quaternion(), q2=new THREE.Quaternion(), qi=new THREE.Quaternion(), T1=.44;
+  const frame=(d,q)=>{ Y.copy(d).negate().normalize(); X.crossVectors(Y,dn).normalize(); Z.crossVectors(X,Y); return q.setFromRotationMatrix(M4.makeBasis(X,Y,Z)); };
+  const footG=new THREE.SphereGeometry(1,14,10); for(const id in OWN){ const n=NPC[id]; n.socks=n.g.userData.parts.ankles.map(a=>{ const f=new THREE.Mesh(footG,sock); f.scale.set(.042,.036,.115); f.position.set(0,-.03,-.055); f.visible=false; f.castShadow=true; f.raycast=()=>{}; a.add(f); return f; }); }
+  window.__zazenLegs=(n,P,dt,w)=>{ const on=n.pose==='zazen'; if(P.lapB) P.lapA.scale.y=P.lapB.scale.y=on?.42:1;   // a long top is drawn up clear of the crossed legs
+   
+    if(!on){ n.zz=0; if(n.task==='打坐'&&n.sSi<0) n.task=null; for(let i=0;i<2;i++){ P.legs[i].rotation.set(P.legs[i].rotation.x,0,0); P.knees[i].rotation.set(-.6,0,0); P.ankles[i].rotation.set(0,0,0); if(n.socks) n.socks[i].visible=false; } for(const y of P.eyes) y.scale.y=.7; n.blinkAt=w+2; return; }
+    if(!n.zz) n.zz=.001; n.zz=Math.min(1,n.zz+dt*1.3); const k=n.zz<1?1-Math.exp(-dt*7):1, H=n.hh||1, y=h=>(h-n._m.fy)/H;   // heights above the floor, in the measure of the body
+    for(let i=0;i<2;i++){ const s=i?1:-1, d=Math.max(-.8,Math.min(.1,(y(CT.H+.105)-.88)/T1)), c=Math.sqrt(1-d*d); a1.set(s*.746*c,d,-.666*c); a2.set(s*.08,.88,0).addScaledVector(a1,T1);
+      out.set(-s*.05,y(CT.H+.08+(i?.045:0)),i?-.31:-.2).sub(a2).normalize(); frame(a1,q1); frame(out,q2); q2.premultiply(qi.copy(q1).invert());
+      P.legs[i].quaternion.slerp(q1,k); P.knees[i].quaternion.slerp(q2,k); P.ankles[i].rotation.set(-1.25,0,0); if(n.socks) n.socks[i].visible=true; }
+    if(n.zz>.9){ n.blinkAt=w+9; for(const e of P.eyes) e.scale.y=.16; } }; }
 // {% endraw %}

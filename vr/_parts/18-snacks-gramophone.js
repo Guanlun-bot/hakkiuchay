@@ -40,7 +40,8 @@ const oTimes=o=>{ const s=SNKI[o.sk]||{min:3}; const cook=o.t0+60000, ready=cook
 const KGEAR={};
 // the morning soy milk: 鴻師 is at the stone mill from 65 to 40 minutes before breakfast (then he goes in to cook)
 const MILL={c:{x:44.72,z:4.85}, at:{x:44.72,z:5.6}, run:null, milk:null, stream:null};
-const millTime=()=>{ const T=taipeiNow(), B=MEALS[0].at, r=T.min-B; return r>=-65&&r<-40&&!asleepAt(T.min)?(r+65)/25:afternoonMilk(T.min); };
+// in the morning during 早上的豆漿 (plan.huo; without it, the 25 minutes before breakfast is cooked)
+const millTime=()=>{ const T=taipeiNow(), e=(OPLAN.huo||[]).find(e=>e.k==='早上的豆漿'), a=e?e.a:MEALS[0].at-65, b=e?e.b:MEALS[0].at-40; return T.min>=a&&T.min<b&&!asleepAt(T.min)?(T.min-a)/(b-a):afternoonMilk(T.min); };
 // and once more in the afternoon (plan.huo: 磨豆漿)
 const afternoonMilk=m=>{ const e=(OPLAN.huo||[]).find(e=>e.k==='磨豆漿'); return e&&m>=e.a&&m<e.b?(m-e.a)/(e.b-e.a):-1; };
 { const M=(c,r=.6,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:r},o)), x0=KIT.run.x0;

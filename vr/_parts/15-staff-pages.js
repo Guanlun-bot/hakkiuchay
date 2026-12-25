@@ -92,7 +92,7 @@ for(const id in NPC) NPC[id].look0fem=!!NPCS.find(d=>d.id===id).look.fem;
 window.__seatNpc0=window.__seatNpc; window.__seatNpc=si=>{ if(window.__seatNpc0&&window.__seatNpc0(si)) return true; for(const id in NPC) if(NPC[id].sSi===si) return true; return false; };
 // poses for the evening: on a stool, in the water, on the sauna bench, on the bed's edge, lying under the quilt
 function staffPose(n,P,dt,w){ const g=n.g; g.rotation.order='YXZ';
-  const sh=!n.lie; if(P.shoes[0].visible!==sh) P.shoes.forEach(o=>o.visible=sh);
+  const sh=!n.lie&&n.pose!=='zazen'; if(P.shoes[0].visible!==sh) P.shoes.forEach(o=>o.visible=sh);
   if(n.lie){ g.position.y=.7; g.rotation.x=Math.PI/2; P.F.position.y=0; P.legs[0].rotation.x=P.legs[1].rotation.x=0; P.arms[0].rotation.x=P.arms[1].rotation.x=0; P.head.rotation.x=0; return; }
   g.rotation.x=0; if(n.tl&&n.act==='blind'){ n._ul=-.06; P.arms[0].rotation.x=.12; P.arms[1].rotation.x=2.2+Math.sin(w*3)*.15; P.head.rotation.x=-.25; return; }
   const legs=a=>{ P.legs[0].rotation.x=P.legs[1].rotation.x=a; }, el=(l,r)=>{ n._pe=[l,r]; };

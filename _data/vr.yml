@@ -2164,7 +2164,7 @@ npc:
     a: "抽開門栓，推開門。"
     b: "關上門，插上門栓。"
   - key: door.sleep
-    when: "打開工人房或書僮房的門、裡面有人在睡覺時的提示（門不上鎖，過一會兒自己關上）"
+    when: "打開男寮、女寮或書僮房的門、裡面有人在睡覺時的提示（門不上鎖，過一會兒自己關上）"
     a: "裡面的人在休息，腳步放輕。"
     b: ""
   - key: sdoor.msg
@@ -4421,7 +4421,7 @@ npc:
     b: ""
   - key: lt.r.W1Ea
     when: "燈光面板：房間名稱（W1Ea）"
-    a: "22 號房"
+    a: "男寮"
     b: ""
   - key: lt.r.W1Eb
     when: "燈光面板：房間名稱（W1Eb）"
@@ -4433,7 +4433,7 @@ npc:
     b: ""
   - key: lt.r.W1Wa
     when: "燈光面板：房間名稱（W1Wa）"
-    a: "26 號房"
+    a: "女寮"
     b: ""
   - key: lt.r.W1Wb
     when: "燈光面板：房間名稱（W1Wb）"
@@ -4568,12 +4568,12 @@ npc:
     a: "廁所"
     b: "第一進西廂明間後半，男女分開，門上有牌子。"
   - key: pl.r22
-    when: "地點：22 號房"
-    a: "22 號房"
+    when: "地點：男寮"
+    a: "男寮"
     b: "第一進東廂北間，許總管、來哥、鴻師、阿翔幾個男工的房間。"
   - key: pl.r26
-    when: "地點：26 號房"
-    a: "26 號房"
+    when: "地點：女寮"
+    a: "女寮"
     b: "第一進西廂北間，貞姨、小穎、阿妮、阿玲的房間。"
   - key: pl.gt
     when: "地點：過廳"
@@ -13702,6 +13702,16 @@ look:
     label: "走走看"
   - key: "ui.stand"
     label: "站好"
+  - key: "ui.start"
+    label: "開始"
+  - key: "ui.dress"
+    label: "換衣服"
+  - key: "ui.dressed"
+    label: "穿好了"
+  - key: "ui.card"
+    label: "改名片"
+  - key: "ui.keysBtn"
+    label: "按鍵說明"
   - key: "ui.enter"
     label: "進門"
   - key: "ui.change"
@@ -13857,7 +13867,7 @@ loading_rooms:
     name: "廁所"
     line: "男女分開，門上有牌子。"
   - key: "W1Wa"
-    name: "26 號房"
+    name: "女寮"
     line: "貞姨、小穎、阿妮和阿玲住這裡。"
   - key: "W1Ec"
     name: "灶腳"
@@ -13866,7 +13876,7 @@ loading_rooms:
     name: "飯廳"
     line: "大圓桌坐得下十二個人，三餐照時間開。"
   - key: "W1Ea"
-    name: "22 號房"
+    name: "男寮"
     line: "許總管、來哥、鴻師和阿翔住這裡。"
   - key: "H-laund"
     name: "洗衣間"

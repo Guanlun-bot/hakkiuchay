@@ -73,14 +73,16 @@ function buildBlinds(){ try{
         const e=new THREE.Mesh(new THREE.BoxGeometry(L+.02,.024,.012),bm); e.position.set((x0+x1)/2,(y0+y1)/2,0); e.rotation.z=Math.atan2(y1-y0,x1-x0); e.userData=pk; f.add(e); pickables.push(e); }
       const roll=new THREE.Mesh(cyl,rollM); roll.rotation.z=Math.PI/2; roll.userData=pk; f.add(roll); pickables.push(roll); rolls.push(roll);
       const head=new THREE.Mesh(headG,headM); head.position.set(0,top-.02,.03); head.userData=pk; f.add(head); pickables.push(head); }
-    BLINDS.push({g,plane,rolls,slats:slatsA,top,H,chord,k:0,on:0,v:0,id:'',at:0,cine:Math.abs(c.x-(19.6-ZR.wallX))<.3&&c.z>15.6&&c.z<23.6});
+    BLINDS.push({g,plane,rolls,slats:slatsA,top,H,chord,k:0,on:0,v:0,id:'',at:0,cine:Math.abs(c.x-(19.6-ZR.wallX))<.3&&c.z>15.6&&c.z<23.6,bath:c.x>41.6&&c.x<46.9&&c.z>15.1&&c.z<23.9});
     ZL_DYN.push(g); }
   }catch(e){ console.warn('blinds',e); } }
 { const send=(d,to)=>{ try{ return !!(NET.bcast&&NET.bcast(Object.assign({k:'blind'},d),to)); }catch{ return false; } };
   // the household's round: at getting-up time 貞姨 (east side) and 阿翔 (west side) roll every blind up, at lights-out
   // they let every one down, each window as they reach it on their walk (see 傭人作息; b.off is when, from the start of
   // the round). Someone's own choice holds until the next round.
-  const sched=(i,t)=>{ const b=BLINDS[i], mm=tpMin(t-(b.off||0)), down=asleepAt(mm)?1:0; return {down,since:t-minsSince(mm,down?DAY.sleep%1440:DAY.wake)*60000}; };
+  // the bathroom's come down before the first of the household bathe (when the plate by its door turns) and stay so until the morning round
+  const sched=(i,t)=>{ const b=BLINDS[i], mm=tpMin(t-(b.off||0)), down=asleepAt(mm)?1:0;
+    if(b.bath){ const W=(DAY.wf+1425)%1440, now=tpMin(t); if(down||minsSince(now,W)<minsSince(DAY.wake,W)) return {down:1,since:t-minsSince(now,W)*60000}; } return {down,since:t-minsSince(mm,down?DAY.sleep%1440:DAY.wake)*60000}; };
   let lastRound=null, filmAt=0;   // filmAt: when the film now playing started; the cinema's blinds come down then, unless someone has worked them since
   const wantOf=(i,b,t)=>{ const S=sched(i,t); return filmAt&&b.cine&&!(b.v&&b.at>filmAt)?1:b.v&&b.at>S.since?b.on:S.down; };
   let lastT=performance.now(); const wp=new THREE.Vector3();

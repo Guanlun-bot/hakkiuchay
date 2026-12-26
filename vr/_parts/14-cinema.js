@@ -168,7 +168,7 @@ function catFlap(B,pv,cx,W,lw,t,w,top,wx,wz,key){ const sw=(lw-.14-w)/2, y0=.025
   ZL_DYN.push(fl); let a=0, v=0; CAT_FLAP.push({key,x:wx,z:wz,g:fl,step(dt,cats){ dt=Math.min(dt,.05); let to=0; if(DOORS[key].k<.15) for(const c of cats){ const d=c.z-wz; if(!c.root.visible||Math.abs(c.x-wx)>.3||Math.abs(d)>.42) continue; const s=Math.cos(c.yaw)>0?1:-1; to=-s*1.25*Math.min(1,(.42-Math.abs(d))/.16); }
     if(!to&&Math.abs(a)<.002&&Math.abs(v)<.01){ a=v=0; } else { v+=((to-a)*(to?160:46)-v*(to?22:2.6))*dt; a+=v*dt; } fl.rotation.x=a; }}); }
 const CAT_FLAP=[];
-function addGlassDoor(key,x,z,rot,width,H,wallT,{solid,mats,flap,...opt}={}){ const g=new THREE.Group(); g.position.set(x,0,z); g.rotation.y=rot; scene.add(g);
+function addGlassDoor(key,x,z,rot,width,H,wallT,{solid,mats,flap,seal,...opt}={}){ const g=new THREE.Group(); g.position.set(x,0,z); g.rotation.y=rot; scene.add(g);
   const n=width<1.1?1:2, lh=Math.min(H,2.25), lw=width/n-.012, t=.042, zi=-(wallT/2+.03), FW=.27, FH=.4, pick={type:'door',key}, W=mats?{...GDOOR,...mats}:GDOOR, leaves=[];   // solid: no glass; mats: another wood than the walnut
   for(let i=0;i<n;i++){ const side=n===1?-1:(i?1:-1), pv=new THREE.Group(); pv.position.set(side*width/2,0,zi); g.add(pv); const cx=-side*lw/2;
     const B=(w,h,d,m,px,py,pz)=>box(w,h,d,m,cx+px,py,pz,pv,pick);
@@ -181,10 +181,11 @@ function addGlassDoor(key,x,z,rot,width,H,wallT,{solid,mats,flap,...opt}={}){ co
     else { B(gw,gh,.008,W.glass,0,gm,0); B(.03,gh,t,W.wood,0,gm,0); for(const k of [1,2]) B(gw,.03,t,W.wood,0,gy0+gh*k/3,0); }  // the glazing bars: two by three
     for(const fz of [-1,1]){ const hx=-side*(lw-.08); const r=new THREE.Mesh(new THREE.CylinderGeometry(.022,.022,.01,14),W.black); r.rotation.x=Math.PI/2; r.position.set(hx,1.0,fz*(t/2+.006)); pv.add(r);
       const lv=new THREE.Mesh(new THREE.BoxGeometry(.11,.016,.016),W.black); lv.position.set(hx+side*.05,1.0,fz*(t/2+.024)); pv.add(lv); }
+    if(seal&&!i) B(.045,lh,.012,W.wood,lw/2+.006,lh/2,t/2+.006);                                  // a strip on one leaf laps over the other, so the pair shuts without a slit
     leaves.push({pv,side}); }
   for(const fz of [-1,1]){ const zz=fz*(wallT/2+.012); for(const sx of [-1,1]) box(.07,H,.024,W.wood,sx*(width/2+.035),H/2,zz,g); box(width+.14,.07,.024,W.wood,0,H+.035,zz,g); }   // casings
   if(H-lh>.05) box(width,H-lh,wallT*.6,W.wood,0,(lh+H)/2,0,g);                                      // the panel over the door
-  if(solid){ for(const sx of [-1,1]) box(.03,lh,wallT,W.wood,sx*(width/2-.015),lh/2,0,g); box(width,.03,wallT,W.wood,0,lh-.015,0,g); }   // stops round the opening, so that no light shows past a shut leaf
+  if(solid||seal){ for(const sx of [-1,1]) box(.03,lh,wallT,W.wood,sx*(width/2-.015),lh/2,0,g); box(width,.03,wallT,W.wood,0,lh-.015,0,g); }   // stops round the opening, so that no light shows past a shut leaf
   DOORS[key]=Object.assign({leaves,bar:null,open:true,k:1,barK:0,euro:true,glass:!solid,pose(d){ d.barK=0; for(const {pv,side} of d.leaves) pv.rotation.y=-side*(Math.PI/2-.08)*d.k; }},opt);
   DOORS[key].pose(DOORS[key]); const alongZ=Math.abs(Math.sin(rot))>.5; DOOR_BLOCKS.push(alongZ?{key,x0:x-.15,x1:x+.15,z0:z-width/2,z1:z+width/2}:{key,x0:x-width/2,x1:x+width/2,z0:z-.15,z1:z+.15}); }
 { const zc=(ZR.door.z0+ZR.door.z1)/2, w=ZR.door.z1-ZR.door.z0;
@@ -196,7 +197,7 @@ function addGlassDoor(key,x,z,rot,width,H,wallT,{solid,mats,flap,...opt}={}){ co
   addEuroDoor('dlaund',29.4,2*courtAxis-4.584,Math.PI,.65,2.75,.3);                                         // the laundry (west 前過水)
   addGlassDoor('dlaundB',(LDRY.door.x0+LDRY.door.x1)/2,LDRY.door.z,0,LDRY.door.x1-LDRY.door.x0,LDRY.door.h,.3);   // and its back door
   addGlassDoor('dprep',courtAxis,4.584,0,1.3,2.75,.3,{room:[7.64,11.96,-4.3,4.49]});                            // 製茶室 (南廳's south 過水, 18la)
-  addGlassDoor('dstore',courtAxis,2*courtAxis-4.584,Math.PI,1.3,2.75,.3,{room:[7.64,11.96,15.11,CATR.wall-.05]});        // 廁所 (南廳's north 過水, 18la)
+  addGlassDoor('dstore',courtAxis,2*courtAxis-4.584,Math.PI,1.3,2.75,.3,{seal:true,room:[7.64,11.96,15.11,CATR.wall-.05]});   // 廁所 (南廳's north 過水, 18la)
   addGlassDoor('dcatB',(CATR.door.x0+CATR.door.x1)/2,CATR.door.z,0,CATR.door.x1-CATR.door.x0,CATR.door.h,.3,{flap:true});   // 貓房的後門，下面有貓門 (18la)
   addGlassDoor('ddfE',-10.87,4.584,0,1.3,2.75,.3);                                                           // 東大房 (beside the 正廳)
   addGlassDoor('ddfW',-10.87,2*courtAxis-4.584,Math.PI,1.3,2.75,.3); }                                       // 西大房, the 禪堂

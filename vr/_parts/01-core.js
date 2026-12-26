@@ -280,8 +280,12 @@ const panelM=new THREE.MeshStandardMaterial({roughness:.75,map:ctex(1536,128,(g,
 const pendantM=new THREE.MeshStandardMaterial({roughness:.8,transparent:true,alphaTest:.4,side:THREE.DoubleSide,map:ctex(512,512,(g,w,h)=>{ g.clearRect(0,0,w,h); g.lineCap='round';
   const S=(c,l,f)=>{ for(const m of [1,-1]){ g.save(); g.translate(w/2,0); g.scale(m,1); g.strokeStyle=c; g.lineWidth=l; g.beginPath(); f(); g.stroke(); g.restore(); } };
   const vine=()=>{ g.moveTo(0,120); g.bezierCurveTo(90,60,190,120,225,205); g.bezierCurveTo(240,260,170,270,165,220); }, curl=()=>{ g.moveTo(0,380); g.bezierCurveTo(100,400,150,320,110,270); g.bezierCurveTo(80,240,50,280,80,300); }, tail=()=>{ g.moveTo(0,370); g.lineTo(0,480); };
-  for(const f of [vine,curl,tail]){ S(PCOL.blue,40,f); S(PCOL.lime,24,f); S(PCOL.jade,14,f); }
-  g.fillStyle=PCOL.blue; g.beginPath(); g.arc(w/2,220,98,0,Math.PI*2); g.fill(); g.fillStyle=PCOL.lime; g.beginPath(); g.arc(w/2,220,84,0,Math.PI*2); g.fill(); flower(g,w/2,220,66,PCOL.red); })});
+  for(const f of [vine,curl,tail]){ S('#47677c',40,f); S(PCOL.lime,24,f); S('#6f97a0',14,f); }
+  g.fillStyle=PCOL.blue; g.beginPath(); g.arc(w/2,220,98,0,Math.PI*2); g.fill(); g.fillStyle=PCOL.lime; g.beginPath(); g.arc(w/2,220,84,0,Math.PI*2); g.fill(); flower(g,w/2,220,66,'#a9563f'); })});
+const lineM=new THREE.MeshStandardMaterial({color:0x47677c,roughness:.85});
+// 三座廳的脊堵：石灰白底，一格一格的綠釉花磚
+const ridgeM=new THREE.MeshStandardMaterial({roughness:.6,map:ctex(256,256,(g,w,h)=>{ g.fillStyle='#e6dcc6'; g.fillRect(0,0,w,h); g.fillStyle='#3d7a6c'; g.fillRect(30,34,w-60,h-68); g.strokeStyle='#8fb7a4'; g.lineWidth=9; g.strokeRect(38,42,w-76,h-84);
+  g.fillStyle='#1f3f3a'; for(const [x,y] of [[0,-1],[1,0],[0,1],[-1,0]]){ g.beginPath(); g.ellipse(w/2+x*40,h/2+y*36,x?30:15,x?15:27,0,0,Math.PI*2); g.fill(); } })});
 // opts.main: a long range or hall with deep eaves; opts.end: 'tail' 燕尾 or 'horse' 馬背; opts.sx: the hall's own x scale, so the tails keep their shape
 function tiledRoof(parent,width,halfDepth,eave,rise,tip,{main:mainRoof=false,end:ridgeEnd='',sx=1}={}){
   const roof = std(T.roof,width/1.24,halfDepth/2.1);
@@ -317,22 +321,24 @@ function tiledRoof(parent,width,halfDepth,eave,rise,tip,{main:mainRoof=false,end
     const inner = new THREE.Mesh(geometry,underside);
     inner.position.y=-.11;
     parent.add(inner);
-    for(const end of [-1,1]){
+    if(ridgeEnd!=='horse') for(const end of [-1,1]){
       edging(Array.from({length:13},(_,j)=>point(end,j/12,side,.055)),.09,trim);
     }
   }
   { const a=new THREE.Object3D(); a.userData.roofAnchor={width,halfDepth,eave,rise,tip,main:mainRoof}; parent.add(a); }   // eaves: see buildEaves()
   const RB=ridgeEnd==='tail'?.36:0;   // 脊堵: on the halls the ridge stands on a low band of painted panels
-  if(RB) for(const f of [-1,1]){ const P=[],U=[],I=[], n=48; for(let i=0;i<=n;i++){ const q=point(2*i/n-1,0,1); for(const y of [-.12,RB]){ P.push(q.x,q.y+y,f*.12); U.push(i/n*f*3,y<0?0:1); } if(i<n){ const a=2*i; I.push(...(f>0?[a,a+2,a+1,a+1,a+2,a+3]:[a,a+1,a+2,a+1,a+3,a+2])); } }
-    const ge=new THREE.BufferGeometry(); ge.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); ge.setAttribute('uv',new THREE.Float32BufferAttribute(U,2)); ge.setIndex(I); ge.computeVertexNormals(); parent.add(new THREE.Mesh(ge,panelM)); }
+  if(RB) for(const f of [-1,1]){ const P=[],U=[],I=[], n=48; for(let i=0;i<=n;i++){ const q=point(2*i/n-1,0,1); for(const y of [-.12,RB]){ P.push(q.x,q.y+y,f*.12); U.push(i/n*f*Math.round(width*sx/.5),y<0?0:1); } if(i<n){ const a=2*i; I.push(...(f>0?[a,a+2,a+1,a+1,a+2,a+3]:[a,a+1,a+2,a+1,a+3,a+2])); } }
+    const ge=new THREE.BufferGeometry(); ge.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); ge.setAttribute('uv',new THREE.Float32BufferAttribute(U,2)); ge.setIndex(I); ge.computeVertexNormals(); parent.add(new THREE.Mesh(ge,ridgeM)); }
   edging(Array.from({length:41},(_,i)=>point(i/20-1,0,1,.07+RB)),.13,ridgeClay);
   edging(Array.from({length:41},(_,i)=>point(i/20-1,0,1,.18+RB)),.043,trim);
-  if(ridgeEnd==='horse'){   // 馬背: the gable's head rises in one round hump over the end of the ridge, no upturned tail
-    for(const end of [-1,1]){ const hw=1.5, at=z=>height(1,Math.hypot(z,.42)/halfDepth), sh=new THREE.Shape(); sh.moveTo(-hw,at(hw)-.12);
-      for(let k=0;k<=32;k++){ const z=-hw+2*hw*k/32; sh.lineTo(z,at(z)+.10+.40*Math.cos(Math.PI*z/2/hw)**2); }
-      sh.lineTo(hw,at(hw)-.12); sh.closePath();
-      const hump=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:.24,bevelEnabled:true,bevelThickness:.03,bevelSize:.03,bevelSegments:2}),trim);
-      hump.rotation.y=Math.PI/2; hump.position.x=end*(width/2-.06)-.12; parent.add(hump); } }
+  if(ridgeEnd==='horse') for(const end of [-1,1]){   // 馬背（硬山）: the gable wall itself runs up past the tiles in one soft curve, coped with the ridge's own clay
+    const top=z=>height(1,Math.min(1,Math.hypot(z,.55)/halfDepth))+.13+.30*Math.exp(-((z/1.0)**2)), E0=halfDepth-.04, W0=4.3, n=56, sh=new THREE.Shape();
+    sh.moveTo(-E0,top(-E0)-.24); for(let k=0;k<=n;k++){ const z=-E0+2*E0*k/n; sh.lineTo(z,top(z)); }
+    sh.lineTo(E0,top(E0)-.24); sh.lineTo(W0,top(W0)-.24); sh.lineTo(W0,3.66); sh.lineTo(-W0,3.66); sh.lineTo(-W0,top(W0)-.24); sh.closePath();
+    const m=std(T.white,.3,.3), wall=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:.16,bevelEnabled:false}),m), X=end*(width/2-.02);
+    wall.rotation.y=-Math.PI/2; wall.position.x=X+.08; parent.add(wall);
+    const line=(dy,x,r,mat,e=E0)=>edging(Array.from({length:49},(_,k)=>{ const z=-e+2*e*k/48; return new THREE.Vector3(x,top(z)+dy,z); }),r,mat);
+    line(.03,X,.115,ridgeClay); line(-.17,X+end*.085,.028,ridgeClay,E0-.1); line(-.27,X+end*.085,.016,lineM,E0-.2); }
   if(ridgeEnd==='tail'){
     // Extrude the continuous ridge-end profile so the fork reads in silhouette.
     for(const end of [-1,1]){
@@ -411,12 +417,12 @@ mainHall.add(porch); pickables.push(porch);
 const RISES={wing:2.1,hall:3.0,main:3.6};
 function rangeRoof(range,rise,end){ const old=range.children.find(o=>o.name==='roof'); if(old) range.remove(old);
   const g=new THREE.Group(), rk=rise/1.28; g.name='roof'; range.add(g);
-  tiledRoof(g,18.02,5.62,3.50,rise,end==='tail'?.38:.10,{main:true,end,sx:range.scale.x});
+  tiledRoof(g,end==='tail'?18.02:16.76,5.62,3.50,rise,end==='tail'?.38:.04,{main:true,end,sx:range.scale.x});
   for(const sx of [-1,1]){ const gable=new THREE.Shape(); gable.moveTo(-4.3,3.62);
     for(let step=0;step<=24;step++){ const z=-4.3+8.6*step/24; gable.lineTo(z,3.69+1.26*rk*(1-Math.abs(z)/5.02)**1.26); }
     gable.lineTo(4.3,3.62); gable.closePath();
     const face=new THREE.Mesh(new THREE.ShapeGeometry(gable),mWhite(2,1)); face.material.side=THREE.DoubleSide; face.position.x=sx*8.15; face.rotation.y=Math.PI/2; g.add(face);
-    const pd=new THREE.Mesh(new THREE.PlaneGeometry(1.1,1.1),pendantM); pd.position.set(sx*8.18,3.5+rise-(end==='tail'?1.15:1.33),0); pd.rotation.y=sx*Math.PI/2; g.add(pd); }
+    const pd=new THREE.Mesh(new THREE.PlaneGeometry(1.0,1.0),pendantM); pd.position.set(sx*(end==='tail'?8.18:8.455),3.5+rise-(end==='tail'?1.15:.92),0); pd.rotation.y=sx*Math.PI/2; g.add(pd); }
   // 水車堵: a painted band under the eaves on the halls' street and court fronts
   if(end==='tail') for(const sg of range===mainHall?[]:rise===RISES.main?[1]:[1,-1]){ const L=16.2, y=3.50, z=sg*(4.30+.03);
     const b=new THREE.Mesh(new THREE.PlaneGeometry(L,.30),panelM.clone()); b.material.map=texRep(panelM.map,3,1); b.position.set(0,y,z); if(sg<0) b.rotation.y=Math.PI; g.add(b);

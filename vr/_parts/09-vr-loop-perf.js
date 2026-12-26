@@ -25,7 +25,7 @@ function step(dt){
     ME.stepTimer=0;
     ME.bobY=ME.seat<0&&!(ME.jy>0)?Math.sin(ME.walkBob*2)*0.003:0;
   }
-  if(ME.targetYaw!=null){ let dy=ME.targetYaw-ME.yaw; dy=Math.atan2(Math.sin(dy),Math.cos(dy)); ME.yaw+=dy*Math.min(1,dt*5); ME.pitch+=(ME.targetPitch-ME.pitch)*Math.min(1,dt*5); if(Math.abs(dy)<0.01){ ME.targetYaw=null; } }
+  if(ME.targetYaw==null) ME.soft=null; else { let dy=ME.targetYaw-ME.yaw; dy=Math.atan2(Math.sin(dy),Math.cos(dy)); const r=ME.soft==null?5:(ME.soft=Math.min(3.4,ME.soft+dt*5)); ME.yaw+=dy*Math.min(1,dt*r); ME.pitch+=(ME.targetPitch-ME.pitch)*Math.min(1,dt*r); if(Math.abs(dy)<0.01){ ME.targetYaw=null; } }
   const wasAir=ME.jy>0;
   const eyeT=ME.seat>=0?SEAT_KIND[SEATS[ME.seat].kind].eye:(ME.crouch?1.05-(ME.dip||0):1.6)+floorY(ME.x,ME.z); ME.eb=(ME.eb??ME.eye); ME.eb+=(eyeT-ME.eb)*Math.min(1,dt*6); if(ME.jv||ME.jy){ ME.jv-=9.8*dt; ME.jy=Math.max(0,(ME.jy||0)+ME.jv*dt); if(ME.jy===0){ ME.jv=0; if(wasAir) playStep(); } } ME.eye=ME.eb+(ME.jy||0);
   if(ME.fly&&window.__flyStep){ window.__flyStep(dt); ME.eye=ME.fy; ME.eb=ME.fy; ME.jv=0; ME.jy=0; }
@@ -45,7 +45,6 @@ function step(dt){
       av.g.position.set(pl?pl.x:ME.x,(pl?pl.y:ME.fly?ME.fy-1.6:floorY(ME.x,ME.z))+(ME.jy||0),pl?pl.z:ME.z); av.g.rotation.y=pl?pl.yaw:ME.yaw;
       poseLie(av,s);
       D.st.tools=teaTools(av.g,ME.seat,true);
-      if(av.reach){ av.g.updateMatrixWorld(); D.st.grab=av.g.worldToLocal(av.reach.getWorldPosition(new THREE.Vector3())); }
       { const w=window.__petHand?.(av.g); if(w) D.st.pet=w; window.__birdHand?.(av.g,D.st); }
       holdSmoke(av,D.st.smoke); poseFigure(av,D.st,D.want,dt); } }
   marker.material.opacity=Math.max(0,marker.material.opacity-dt*1.2);
@@ -117,7 +116,6 @@ function step(dt){
       av.cup.visible=rest&&num(p.dk,-1)>=0&&!!DRINKS[p.dk]; if(av.cup.visible){ av.cup.position.set(.2,ty-.045,-D.spot[0]+.06); const q=HAND.coffeeOf(sp&&/^cf/.test(str(sp.k,20))?sp:null,sip); HAND.setCup(av.cup,p.dk,q.dl,q.sip); }
       if(av.snI!==sn){ av.snI=sn; g.remove(av.snack); av.snack=snackMesh(SNACKS[sn]?sn:-1); g.add(av.snack); } av.snack.visible=rest&&!(bi&&bi[3]==='s'&&HAND.snackAway(sn,bt)); if(av.snack.visible) av.snack.position.set(-.2,ty-.04,-D.spot[0]+.04);
       D.st.tools=teaTools(g,st0?s:-1,false,p);
-      if(av.reach){ g.updateMatrixWorld(); D.st.grab=g.worldToLocal(av.reach.getWorldPosition(new THREE.Vector3())); }
       av.tag.position.y=1.95-.36*av.P.s.crouch; holdSmoke(av,D.st.smoke);
       // far away, one frame in six will do
       av.lag=(av.lag||0)+dt; if((g.position.x-ME.x)**2+(g.position.z-ME.z)**2<1600||av.lag>.1){ poseFigure(av,D.st,D.want,Math.min(.1,av.lag)); av.lag=0; } } }

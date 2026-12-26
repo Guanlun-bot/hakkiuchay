@@ -1452,80 +1452,80 @@ nanguan:
 
 # 小穎在南廳彈的鋼琴曲：作曲家、曲名、音檔（上傳 mp3）、小穎聊這首時說的話（一行一句）；每天從不同的一首開始
 piano:
-  - composer: "巴哈"
-    title: "無伴奏大提琴組曲第一號：前奏曲"
+  - composer: "Johann Sebastian Bach"
+    title: "Cello Suite No. 1: Prélude"
     file: /assets/uploads/piano/bach-prelude.mp3
     talk: "這首本來是寫給一把大提琴的，沒有伴奏。搬到鋼琴上，左手要忍住，不能搶。\n它幾乎沒有旋律，就是一個和弦拆開來，一直走。早上磨豆子的時候，我腦子裡常常是這首。\n彈完最後那個和弦，我會等它自己停。"
-  - composer: "莫札特"
-    title: "安魂曲：落淚之日（鋼琴版）"
+  - composer: "Wolfgang Amadeus Mozart"
+    title: "Requiem: Lacrimosa"
     file: /assets/uploads/piano/mozart-lacrimosa.mp3
     talk: "〈落淚之日〉，莫札特只寫了開頭八個小節，人就走了。後面是學生幫他補完的。\n本來是合唱，改成鋼琴以後，那些人聲都要用十根手指頭撐著。\n我不太在晚上彈這首。晚上彈，整間宅子都會安靜下來。"
-  - composer: "貝多芬"
-    title: "月光奏鳴曲：第一樂章"
+  - composer: "Ludwig van Beethoven"
+    title: "Moonlight Sonata, 1st mvt."
     file: /assets/uploads/piano/beethoven-moonlight.mp3
     talk: "「月光」不是貝多芬取的，是他過世以後，一個寫樂評的人說像月光照在湖上。\n他自己寫的是「像幻想曲一樣」。我覺得這首比較像夜裡睡不著，在屋子裡走來走去。\n右手三個音三個音一直走，不能急。跟手沖一樣，水一急就壞了。"
-  - composer: "舒伯特"
-    title: "降G大調即興曲，作品90之3"
+  - composer: "Franz Schubert"
+    title: "Impromptu in G-flat, Op. 90 No. 3"
     file: /assets/uploads/piano/schubert-impromptu.mp3
     talk: "這首六個降記號，黑鍵很多。以前出版的人怕沒人敢買，還把它改成G大調才印。\n旋律在上面慢慢唱，中間的音要像水一樣流過去，不能讓人聽見手在忙。\n舒伯特寫完隔年就過世了，三十一歲。比我現在還小。"
-  - composer: "蕭邦"
-    title: "降E大調夜曲，作品9之2"
+  - composer: "Frédéric Chopin"
+    title: "Nocturne in E-flat, Op. 9 No. 2"
     file: /assets/uploads/piano/chopin-nocturne.mp3
     talk: "同一段旋律，他每次回來都多加一點裝飾。像熟客，點一樣的東西，每次話多一句。\n蕭邦寫這首的時候二十歲左右。二十歲的時候，我還在台北洗杯子。\n客人最常點這首。我彈到有點膩，可是一彈下去，又覺得還是好聽。"
-  - composer: "柴可夫斯基"
-    title: "四季：六月〈船歌〉"
+  - composer: "Pyotr Ilyich Tchaikovsky"
+    title: "The Seasons: June (Barcarolle)"
     file: /assets/uploads/piano/tchaikovsky-june.mp3
     talk: "柴可夫斯基幫一本雜誌寫的，一個月一首，寫了十二個月。這是六月。\n船歌就是搖船的拍子。我在渡頭長大，這個我不用人教。\n別人聽是威尼斯，我聽是阿嬤在岸上喊我回去吃飯。"
-  - composer: "德布西"
-    title: "月光"
+  - composer: "Claude Debussy"
+    title: "Clair de lune"
     file: /assets/uploads/piano/debussy-clair-de-lune.mp3
     talk: "跟貝多芬那首不一樣，這個「月光」是德布西自己取的，從一首詩來的。\n開頭要彈得很輕，輕到好像還沒開始。我練最久的就是前面那幾小節。\n想聽這首，晚上來。把燈關小一點，窗戶打開。"
-  - composer: "薩提"
-    title: "吉諾佩第第一號"
+  - composer: "Erik Satie"
+    title: "Gymnopédie No. 1"
     file: /assets/uploads/piano/satie-gymnopedie.mp3
     talk: "譜上寫「緩慢而痛苦」。可是你聽，它一點都不喊痛。\n音很少，每一個都沒地方躲。比賽的時候評審說我的咖啡太冷靜，我想他大概也不喜歡薩提。\n以前店裡打烊，椅子都倒扣在桌上，我就彈這首。"
-  - composer: "拉赫曼尼諾夫"
-    title: "升c小調前奏曲，作品3之2"
+  - composer: "Sergei Rachmaninoff"
+    title: "Prelude in C-sharp minor, Op. 3 No. 2"
     file: /assets/uploads/piano/rachmaninoff-prelude.mp3
     talk: "開頭三個音，像有人敲門。很重的那種門。\n他十九歲寫的，紅了一輩子，每場音樂會觀眾都要他彈這首，彈到他自己都怕。\n我手不夠大，後面那幾個和弦是用甩的。阿翔說我彈這首的時候，他不敢進來。"
-  - composer: "鄧雨賢"
-    title: "望春風（蕭泰然改編）"
+  - composer: "Teng Yu-hsien"
+    title: "Longing for the Spring Breeze"
     file: /assets/uploads/piano/teng-bang-chhun-hong.mp3
     talk: "一九三三年的歌，李臨秋寫的詞，鄧雨賢作曲。這個鋼琴版是蕭泰然改的。\n歌裡那個女孩以為有人來了，開門一看，是風。整首就在講這件事。\n阿嬤補漁網的時候會哼。她只哼前面兩句，後面說忘記了。我想她是不好意思。"
-  - composer: "鄧雨賢"
-    title: "雨夜花"
+  - composer: "Teng Yu-hsien"
+    title: "The Torment of a Flower"
     file: /assets/uploads/piano/teng-u-ia-hoe.mp3
     talk: "聽說這首的曲子，原本是一首小朋友唱的歌，叫〈春天〉。後來換了詞，變成雨夜裡掉下來的花。\n寫詞的周添旺，是聽了一個在歡場上班的女孩講她自己的事，回去寫的。\n這首我會彈得慢一點。……有些人一輩子就是這樣，沒有人問過她。"
-  - composer: "坂本龍一"
-    title: "俘虜：Merry Christmas Mr. Lawrence"
+  - composer: "Ryuichi Sakamoto"
+    title: "Merry Christmas Mr. Lawrence"
     file: /assets/uploads/piano/sakamoto-merry-christmas.mp3
     talk: "一九八三年的電影，大島渚拍的。坂本龍一又演戲又寫音樂，那是他第一次配電影。\n名字有聖誕節，聽起來卻像下雪，又像南洋。說不出是哪裡。\n中間那段一直往上推，我每次彈到那裡都會坐直。"
-  - composer: "坂本龍一"
+  - composer: "Ryuichi Sakamoto"
     title: "energy flow"
     file: /assets/uploads/piano/sakamoto-energy-flow.mp3
     talk: "這是一九九九年日本一支廣告的配樂，賣提神飲品的。結果大家聽了只想休息。\n一首沒有歌詞的鋼琴曲，在日本的排行榜拿了第一名。可見那一年大家都很累。\n客人臉色不好的時候，我不問，就彈這首。"
-  - composer: "米德・勒克斯・路易斯"
+  - composer: "Meade Lux Lewis"
     title: "Honky Tonk Train Blues"
     file: /assets/uploads/piano/lewis-honky-tonk-train.mp3
     talk: "這首是火車。左手是輪子，一路不停；右手是汽笛和鐵軌接縫，各走各的。\n一九二七年錄的，錄完他還是要去打工，過了好幾年才有人把他找回來。\n我是左撇子，彈這種左手跑不停的，剛好。阿睿每次聽到都會跑過來。"
-  - composer: "派恩托普・史密斯"
+  - composer: "Pinetop Smith"
     title: "Pinetop’s Boogie Woogie"
     file: /assets/uploads/piano/smith-pinetops-boogie.mp3
     talk: "一九二八年十二月在芝加哥錄的。「布基烏基」這個說法，就是從這張唱片傳開的。\n他一邊彈一邊喊，叫大家什麼時候停、什麼時候跳。那是跳舞的場子。\n錄完不到三個月，他在舞廳中槍過世了，才二十四歲。這麼快樂的一首。"
-  - composer: "瑟隆尼斯・孟克"
+  - composer: "Thelonious Monk"
     title: "’Round Midnight"
     file: /assets/uploads/piano/monk-round-midnight.mp3
     talk: "孟克的「午夜時分」。他彈琴會停在你想不到的地方，那個停，比音還重要。\n有些音聽起來像按錯，其實他每次都按在那裡。我對帳的時候，會想到他。\n這首晚上十二點彈最好，可是那個時間彈，貞姨會來敲門。"
-  - composer: "比爾・艾文斯"
+  - composer: "Bill Evans"
     title: "Peace Piece"
     file: /assets/uploads/piano/evans-peace-piece.mp3
     talk: "左手從頭到尾就兩個和弦，一直回來。右手想去哪裡就去哪裡。\n一九五八年錄音快結束的時候，他即興彈出來的。後來很多人請他再彈，他多半不肯，說那是那一刻的東西。\n沖咖啡也有這種。那一杯就是那一杯，你叫我再沖一次，我沖不出來。"
-  - composer: "奇克・柯瑞亞"
-    title: "Children’s Songs 第一號"
+  - composer: "Chick Corea"
+    title: "Children’s Songs No. 1"
     file: /assets/uploads/piano/corea-childrens-song-1.mp3
     talk: "柯瑞亞寫了二十首給孩子的小曲，這是第一首。他說，想寫出「簡單就是美」。\n左手一直重複同一個句子，右手在旁邊玩。聽起來簡單，兩隻手要分開想。\n我教過阿睿左手那一句。他彈了十分鐘，說他的手有自己的意見。"
-  - composer: "奇斯・傑瑞特"
-    title: "科隆音樂會：第一部分"
+  - composer: "Keith Jarrett"
+    title: "The Köln Concert, Part I"
     file: /assets/uploads/piano/jarrett-koln-1.mp3
     talk: "一九七五年一月二十四日，科隆歌劇院。整場沒有譜，都是當場彈出來的。\n那天送錯了琴，一台小的，高音很薄，低音不夠，踏板也不靈。他本來不想彈，是辦音樂會的十八歲女生把他留下來的。\n琴不好，他就想辦法在它還行的地方彈。我很喜歡這件事。\n這首二十六分鐘。你要聽，先去倒杯水，坐好。"
 
@@ -5560,13 +5560,21 @@ npc:
     a: "鋼琴曲"
     b: ""
   - key: piano.pick
-    when: "鋼琴曲的選項（甲＝選了一首之後請她彈，乙＝她坐在琴前時讓她自己挑）"
+    when: "選了一首鋼琴曲之後：請她彈"
     a: "請妳彈這首"
-    b: "妳挑，我聽"
+    b: ""
   - key: piano.other
-    when: "鋼琴曲的選項（甲＝回到曲目，乙＝不用再彈）"
+    when: "選了一首鋼琴曲之後：回到曲目"
     a: "看別首"
-    b: "先彈到這裡"
+    b: ""
+  - key: piano.list
+    when: "鋼琴曲清單最下面的選項（甲＝她坐在琴前時讓她自己挑，乙＝不用再彈）"
+    a: "Your choice"
+    b: "That’s all for now"
+  - key: piano.back
+    when: "鋼琴曲清單最下面的選項：回到跟小穎說話的選單"
+    a: "Back"
+    b: ""
   - key: piano.go
     when: "請小穎彈琴時她說（甲＝選了一首，{曲}＝曲名；乙＝讓她自己挑）"
     a: "好，〈{曲}〉。"

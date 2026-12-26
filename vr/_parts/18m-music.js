@@ -175,21 +175,21 @@
     npcBox._far=11; npcBox.className='songs'; }
   /* ---- 小穎's pieces, by composer and title ---- */
   const pieces=()=>{ const L=list('pno'), by=[...new Set(L.map(c=>c.composer||''))]; return by.flatMap(w=>L.filter(c=>(c.composer||'')===w)); };
-  const named=c=>(c.composer||'')+'〈'+(c.title||c.file)+'〉', pieceOf=f=>list('pno').find(c=>c.file===f);
+  const named=c=>(c.composer?c.composer+' — ':'')+(c.title||c.file), pieceOf=f=>list('pno').find(c=>c.file===f);
   // she is asked for a piece ('*' = what she likes): at the piano she goes straight on, from elsewhere she comes first
   function playIt(f){ const now=Date.now(), c=pieceOf(f), on=S&&S.k==='pno'&&S.ph!=='leave'&&CH.mus==='play', at=on&&CH.pose==='piano';
     if(S&&S.k==='nan'&&S.ph!=='leave'){ npcSay('chun',NT('piano.no',0)); return; }
     if(!on&&(!free(CH)||mealNow())){ npcSay('chun',NT('piano.no',1)); return; }
     npcSay('chun',c?HF('piano.go',{曲:c.title||''},0):NT('piano.go',1)); hAct({mus:{k:'pno',t0:at?now-LEAD.pno*1000:on?S.m.t0:now,q:{f,at:now}}}); }
   function songList(more,pick){ const L=pieces(); npcChoices('chun',L.map(c=>[c.title||c.file,()=>pick(c)]).concat(more)); npcBox._far=11; npcBox.className='songs pno';
-    [...npcBox.children].forEach((b,i)=>{ if(i>8) b.querySelector('kbd').style.visibility='hidden'; if(i<L.length){ const w=document.createElement('em'); w.textContent=i&&L[i-1].composer===L[i].composer?'':L[i].composer||''; b.querySelector('kbd').after(w); } }); }
+    [...npcBox.children].forEach((b,i)=>{ if(i<L.length){ const w=document.createElement('em'); w.textContent=L[i].composer||''; b.querySelector('kbd').after(w); } }); }
   // one piece: hear about it, or have it played
   function piece(c){ const says=String(c.talk||'').split(/\n+/).map(x=>x.trim()).filter(Boolean); lenOf(c.file); for(const x of says) npcSay('chun',x);
     npcChoices('chun',[[NT('piano.pick',0),()=>playIt(c.file)],[NT('piano.other',0),()=>songs()],[NT('ui.back'),()=>talkMenu('chun')]]); }
-  function songs(){ songList([[NT('ui.back'),()=>talkMenu('chun')]],piece); }
+  function songs(){ songList([[NT('piano.back'),()=>talkMenu('chun')]],piece); }
   // at the piano: what shall it be?
   function pnoAsk(){ npcSay('chun',NT('music.which',S.round?1:0).replace(/\{稱呼\}/g,titleFill().稱呼)); atPiano(); }
-  function atPiano(){ songList([[NT('piano.pick',1),()=>playIt('*')],[NT('piano.other',1),stopPno]],c=>playIt(c.file)); npcBox._list.ap=true; }
+  function atPiano(){ songList([[NT('piano.list',0),()=>playIt('*')],[NT('piano.list',1),stopPno]],c=>playIt(c.file)); npcBox._list.ap=true; }
   function stopPno(){ const m=S&&S.k==='pno'?S.m:null; if(m) hAct({mus:m.auto?{k:'off',t0:Date.now()}:{...m,end:Date.now()}}); }
   { const top0=window.__dTop; window.__dTop=(id,top)=>{ if(top0) top0(id,top); if(id==='chun'&&list('pno').length) top.push([NT('piano.talk',0),songs]); }; }
   let shown=null, t1=0, said=0, bye=0, stay=0, asked=false, asked2=null;

@@ -11,8 +11,9 @@
 #npcbox button:last-child{border-bottom:0}
 #npcbox.songs{left:auto;right:18px;bottom:72px;width:max-content;max-width:240px}   /* a list to choose from while looking at the stage: small, in the corner */
 #npcbox.songs button{font-size:14px;line-height:1.5;gap:8px;padding:3px 14px 3px 10px;border-bottom:0}
-#npcbox.songs.pno{max-width:min(460px,46vw);max-height:70vh}   /* 小穎's pieces: the composer, then the title */
-#npcbox em{font-style:normal;flex:none;width:8.5em;opacity:.75}
+#npcbox.songs.pno{max-width:min(560px,60vw);max-height:78vh}   /* 小穎's pieces: the composer, then the title */
+#npcbox em{font-style:normal;flex:none;width:12.5em;opacity:.75}
+#npcbox.songs.pno kbd{flex:none;box-sizing:border-box;width:26px;padding-left:0;padding-right:0;text-align:center}
 #npcbox button:hover,#npcbox button:focus-visible{background:var(--hud-on);color:var(--hud-on-ink);outline:0}
 #npcbox i{font-style:normal;font-size:13px;margin-left:auto;white-space:nowrap;opacity:.7}
 #npcbox kbd,#dbar kbd,#dact kbd{font:12px "Noto Serif TC",serif;border:1px solid var(--hud-rule);border-radius:3px;padding:0 6px;color:inherit;background:transparent}

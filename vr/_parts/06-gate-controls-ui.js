@@ -504,7 +504,7 @@ function act(h){ const u=h.object.userData; if(!ACTION_TYPES.has(u.type)&&VRT[u.
   case 'teapendant': showText('長條燈','<p style="line-height:2">茶室天花板下一支細長的燈，深色金屬燈身，底下一條柔和的暖光，把整間照得均勻。</p>'); break;
   case 'vivlamp': toggleViv(); break;
   case 'fountain': showText('獅頭吐水','<p style="line-height:2">博古架旁的角落，牆上一面古銅獅頭，細水從口中吐進高陶甕，甕口一圈圈水紋。旁邊擱一支竹杓，取水煮茶。</p>'); break;
-  case 'teaware': showText('茶櫃','<p style="line-height:2">一格一個樣子：大陶壺、鐵壺、木茶箱、紙包茶、幾隻錫罐、一疊杯子、幾本書，留些空處。</p>'); break;
+  case 'teaware': showText('茶櫃','<p style="line-height:2">一格一個樣子：普洱、茶具、茶罐、自家做的茶、茶書，雨林缸下面放大甕和竹籃，留些空處。</p>'); break;
   case 'screen': showText('山水屏風','<p style="line-height:2">後牆前立一架六曲水墨屏風：右起崖上老松、瀑布、草堂裡對坐的高士，中段雪後山徑的行旅，左端一片空闊的水面、遠山與飛雁。</p>'); break;
   case 'shoin': showText('付書院','<p style="line-height:2">窗前的書院板：硯箱、筆、三冊線裝書，一只小銅香爐。</p>'); break;
   case 'songlamp': showText('宋式大燈','<p style="line-height:2">八角木框，素紗，掛在中軸上方。</p>'); break;
@@ -514,7 +514,8 @@ function act(h){ const u=h.object.userData; if(!ACTION_TYPES.has(u.type)&&VRT[u.
   case 'modern': showModern(); break;
   case 'gongfu': showGongfu(); break;
     case 'gffan': fanFire(); break;
-  case 'tin': if(u.t>=0) pickTea(u.t); showTeaShelf(); break;
+  case 'tin': if(u.t>=0){ pickTea(u.t); showTeaCard(u.t,showTeaShelf); } else showTeaShelf(); break;
+  case 'oldtin': showText(TT('tea.oldtin'),`<p style="line-height:2">${esc(TT('tea.oldtin',1))}</p>`); break;
   case 'inst': showInstrument(u.k); break;
   case 'wash': wash(); break;
   case 'snack': showSnacks(); break;

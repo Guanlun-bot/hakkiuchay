@@ -158,6 +158,20 @@ collections:
             fields:
               - { name: name, label: 茶名, widget: string }
               - { name: note, label: 說明, widget: string, required: false }
+              - { name: group, label: "分組（台灣、中國、斗安、自製）", widget: string, required: false }
+              - { name: cultivar, label: "品種", widget: string, required: false }
+              - { name: origin, label: "產區", widget: string, required: false }
+              - { name: alt, label: "海拔（查不到就留空）", widget: string, required: false }
+              - { name: ferment, label: "發酵", widget: string, required: false }
+              - { name: method, label: "做法", widget: text, required: false }
+              - { name: roast, label: "焙火", widget: string, required: false }
+              - { name: taste, label: "口感", widget: string, required: false }
+              - { name: maker, label: "製茶所", widget: string, required: false }
+              - { name: master, label: "師傅", widget: string, required: false }
+              - { name: say, label: "師傅的話或小故事（可留空）", widget: text, required: false }
+              - { name: jar, label: "茶罐的樣子", widget: select, required: false, options: [錫, 陶, 青瓷, 木, 漆] }
+              - { name: color, label: "茶湯顏色（六碼色碼，例：c8862c）", widget: string, required: false }
+              - { name: shelf, label: "擺在茶櫃上（最多 16 款，其他從清單選）", widget: boolean, required: false }
           - name: incense
             label: 香爐可選的香（「不點香」會自動放在最後）
             widget: list

@@ -18,7 +18,10 @@ const TEAS=[
   ['普洱熟茶','雲南・陳香',0x58200e],
   ['正山小種','武夷桐木關・松煙',0x882c14],
 ];
-if(Array.isArray(VRD.teas)&&VRD.teas.filter(t=>t&&t.name).length){ const cs=TEAS.map(t=>t[2]); const nt=VRD.teas.filter(t=>t&&t.name).map((t,i)=>[String(t.name),String(t.note||''),cs[i%cs.length]]); TEAS.splice(0,TEAS.length,...nt); }   // tea list from the back office
+// tea list from the back office: [name, note, colour of the liquor, everything else on its card]; the first 16 keep their places, for what is chosen is kept and shared by number
+if(Array.isArray(VRD.teas)&&VRD.teas.filter(t=>t&&t.name).length){ const cs=TEAS.map(t=>t[2]); const nt=VRD.teas.filter(t=>t&&t.name).map((t,i)=>[String(t.name),String(t.note||''),/^#?[0-9a-f]{6}$/i.test(t.color||'')?parseInt(String(t.color).replace('#',''),16):cs[i%cs.length],t]); TEAS.splice(0,TEAS.length,...nt); }
+// the four groups of the list, in order: 台灣, 中國, 斗安, 自製 (npc tea.list.groups; read here directly, for the cabinet is built before the people's texts are)
+const TEA_GROUPS=String((Array.isArray(VRD.npc)&&VRD.npc.find(e=>e&&e.key==='tea.list.groups')||{}).a||'台灣,中國,斗安,自製').split(/[，,]/).map(g=>g.trim()).filter(Boolean);
 let myTea=Math.min(TEAS.length-1,Math.max(0,+(LS.get('hk-tea')||0)));
 let myGF=null, myIR=null, irMode=LS.get('hk-irori')||'auto';
 const SNACKS=[
@@ -108,10 +111,19 @@ const TEA_LAST=30*60;  // a pot stays on the table for half an hour
 function taipeiMonth(){ return new Date(Date.now()+288e5).getUTCMonth()+1; }   // Taipei is always eight hours ahead; asked many times every frame, and the browser's own time zone tables are slow
 function irSeason(){ return [11,12,1,2,3].includes(taipeiMonth()); }
 // starting a brew, its panel and its steps are in 04b-tea-brew.js
-function teaList(after){ return `<ul class="list menu" id="tl">${TEAS.map(([n,d],i)=>`<li data-tea="${i}"><div><div class="bt">${n}</div><div class="ba">${d}</div></div><span class="ba">${i===myTea?'手邊這罐':'換這罐'}</span></li>`).join('')}</ul>`; }
-function bindTeaList(body,after){ const ul=body.querySelector('#tl'); if(ul) ul.onclick=e=>{ const li=e.target.closest('li[data-tea]'); if(!li) return; pickTea(+li.dataset.tea); after(); }; }
+const teaRow=([n,d],i)=>`<li data-tea="${i}" style="display:flex;align-items:center;gap:10px"><div style="flex:1"><div class="bt">${esc(n)}</div><div class="ba">${esc(d)}</div></div>${i===myTea?`<span class="ba">${esc(TT('tea.list.pick',1))}</span>`:`<button class="btn" data-pick="${i}">${esc(TT('tea.list.pick'))}</button>`}</li>`;
+// the list in its groups (台灣, 中國, 斗安, 自製); a tea without one of these groups goes last, without a heading
+function teaList(){ const gs=TEA_GROUPS, all=TEAS.map((t,i)=>[t,i]), of=t=>String((t[3]||{}).group||'').trim();
+  const ul=r=>`<ul class="list menu">${r.map(([t,i])=>teaRow(t,i)).join('')}</ul>`, rest=all.filter(([t])=>!gs.includes(of(t)));
+  return `<div id="tl">${gs.map(g=>{ const r=all.filter(([t])=>of(t)===g); return r.length?`<div class="sec">${esc(g)}</div>${ul(r)}`:''; }).join('')}${rest.length?ul(rest):''}</div>`; }
+function bindTeaList(body,after){ const ul=body.querySelector('#tl'); if(ul) ul.onclick=e=>{ const b=e.target.closest('[data-pick]'); if(b){ pickTea(+b.dataset.pick); after(); return; } const li=e.target.closest('li[data-tea]'); if(li) showTeaCard(+li.dataset.tea,after); }; }
 function pickTea(i){ if(i<0) return; myTea=i; LS.set('hk-tea',myTea); toast(`從茶架取下一罐${TEAS[i][0]}。`); }
-function showTeaShelf(){ const body=openPanel('錫茶罐',`<p class="meta">茶室窗邊架上的錫罐都貼著紅紙茶名。取一罐下來，工夫茶席和囲炉裏泡的就是它。</p>${teaList()}`); bindTeaList(body,showTeaShelf); }
+// one tea's card: where it is from, how it is made, who made it; a line that is empty in the back office is left out
+function showTeaCard(i,back){ const [n,note,,o={}]=TEAS[i], L=TT('tea.card.fields').split(/[，,]/), v=[o.cultivar,o.origin,o.alt,o.ferment,o.method,o.roast,o.taste,[o.maker,o.master].filter(Boolean).join('・')];
+  const real=TEA_GROUPS.slice(0,2).includes(o.group), rows=v.map((x,k)=>x?`<div style="display:flex;gap:12px;padding:6px 0;border-bottom:1px solid #e3dfd5;line-height:1.7"><span class="ba" style="flex:0 0 3em;color:var(--ink-soft)">${esc(L[k]||'')}</span><span style="flex:1">${esc(x)}</span></div>`:'').join('');
+  const body=openPanel(n,`<p class="meta">${esc(note)}</p>${rows}${o.say?`<p style="line-height:2">${esc(o.say)}</p>`:''}<div style="margin-top:12px">${i===myTea?`<span class="meta">${esc(TT('tea.list.pick',1))}</span> `:`<button class="btn pri" id="tcpick">${esc(TT('tea.list.pick'))}</button> `}<button class="btn" id="tcback">${esc(TT('tea.list.back'))}</button></div>${real&&o.master?`<p class="meta" style="margin-top:12px">${esc(TT('tea.card.fiction'))}</p>`:''}`);
+  body.scrollTop=0; const p=body.querySelector('#tcpick'); if(p) p.onclick=()=>{ pickTea(i); showTeaCard(i,back); }; body.querySelector('#tcback').onclick=back; }
+function showTeaShelf(){ const body=openPanel(TT('tea.list.shelf'),`<p class="meta">${esc(TT('tea.list.shelf',1))}</p>${teaList()}`); bindTeaList(body,showTeaShelf); }
 function showIrori(){ const cur=sharedLatest('ir',myIR); const lit=irori.fire>.5;
   const opt=(k,l)=>`<button class="btn${irMode===k?' pri':''}" data-ir="${k}">${l}</button>`;
   const body=openPanel('囲炉裏',`<p class="meta">${lit?'炭火正旺，鐵壺的水是熱的。':'炭火熄著。'}${irSeason()?'現在是冷天，炭火會自己生起來。':'天還不冷，想烤火可以自己生火。'}</p><div>${opt('auto','跟著季節')}${opt('on','生火')}${opt('off','熄火')}</div><div class="vol" style="margin-top:12px">茶葉：<b>${esc(TEAS[myTea][0])}</b></div><button class="btn pri" id="irgo">用蓋碗泡一碗</button><div class="sec">換一罐茶</div>${teaList()}`);
@@ -613,8 +625,8 @@ await __step('zl1');
 /* ================= right: the tea room ================= */
 // the tea cabinet along the right wall, light zelkova, 1.5 m high like the teapot case on the back wall. Its ends are blind fillers
 // exactly as deep as the cabinets that meet it (the front low cabinet, the back teapot case), so both corners close flush.
-// Nine bays between equal fillers (b0 at the back), so the three-bay tank (b3–b5) and the painting over it sit on the wall's centre line: lower half b0–b1 pu-erh, b6 the wash basin, the rest tins;
-// upper half b3–b5 (beside the basin) one wide rainforest tank, nothing over the basin, b0–b1 pu-erh, the rest tins.
+// Nine bays between equal fillers (b0 at the back), so the three-bay tank (b3–b5) and the painting over it sit on the wall's centre line: lower half b0 pu-erh, b6 the wash basin;
+// upper half b3–b5 (beside the basin) one wide rainforest tank, nothing over the basin.
 { const d=ZP.display.d, H=.9, TOP=1.5, TOP2=1.8, fF=ZP.display.d, fB=ZP.display.d, z0=ZP.front, z1=ZP.back, wood=new THREE.MeshStandardMaterial({color:0xb48a58,roughness:.5}), inner=new THREE.MeshStandardMaterial({color:0x9a7448,roughness:.6});
   const G=new THREE.Group(); G.position.set(ZP.right,0,(z0+z1)/2); G.rotation.y=Math.PI/2; scene.add(G);   // local x runs along the wall (toward -z), local z points into the room
   const Lall=z1-z0, xa=-Lall/2+fB, xb=Lall/2-fF, L=xb-xa, bays=9, bw=L/bays, U=b=>xa+bw*(b+.5), mid=.46, upY=1.2;
@@ -624,14 +636,25 @@ await __step('zl1');
   for(let b=0;b<=bays;b++){ if(b===4||b===5){ box(.03,H,d,wood,xa+bw*b,H/2,d/2,G,BLOCK); } else box(.03,TOP2,d,wood,xa+bw*b,TOP2/2,d/2,G,BLOCK); }   // b3–b5 open into one wide tank above the counter; an open top row over everything, no cap   // b3–b5 open into one wide tank above the counter
   OB(ZP.right,ZP.right+d,z0,z1);
   const TIN_PICK=TEAS.map((_,t)=>({type:'tin',t}));
-  const LAB_M=TEAS.map(([n])=>new THREE.MeshStandardMaterial({roughness:.8,map:textCanvas(96,192,(c,w,h)=>{ c.fillStyle='#b4302a'; c.fillRect(0,0,w,h); speck(c,w,h,160,['#7a1a14','#d85a48'],.25); c.strokeStyle='#e6c27a'; c.lineWidth=3; c.strokeRect(6,6,w-12,h-12); c.fillStyle='#1a0f0a';
-    const name=n.replace('鳳凰單叢・','單叢'); const fs=Math.min(30,(h-24)/[...name].length/1.04); c.font=F(700,fs); vtext(c,name,w/2,14,fs,h-8,1.04); })}));
+  // five kinds of jar, by the kind of tea: 錫 (烏龍), 陶 (岩茶, 單叢), 青瓷 (清香), 木 (紅茶, 白茶), 漆. Each has a straight middle where its label sits: [paper, line, ink, radius there, height, middle]
+  const JAR={錫:['#b4302a','#e6c27a','#1a0f0a',.05,.1,.066],陶:['#e6dac0','#8a6a48','#2a1a10',.06,.05,.0725],青瓷:['#f0eadb','#7c9484','#24382e',.052,.074,.082],木:['#efe4cc','#6a4a2e','#3a2416',.0485,.08,.062],漆:['#2a100c','#c89a4c','#dcb264',.05,.08,.062]};
+  const jarOf=t=>{ const k=(TEAS[t][3]||{}).jar; return JAR[k]?k:'錫'; };
+  const LAB_M=TEAS.map(([n],t)=>{ const [bg,ln,ink,,lh,]=JAR[jarOf(t)], H_=Math.round(96*lh/.052); return new THREE.MeshStandardMaterial({roughness:.8,map:textCanvas(96,H_,(c,w,h)=>{ c.fillStyle=bg; c.fillRect(0,0,w,h); speck(c,w,h,160,[ln],.12); c.strokeStyle=ln; c.lineWidth=3; c.strokeRect(6,6,w-12,h-12); c.fillStyle=ink;
+    const name=n.replace('鳳凰單叢・','').split('・')[0]; const fs=Math.min(34,(h-24)/[...name].length/1.04); c.font=F(700,fs); vtext(c,name,w/2,Math.max(14,(h-[...name].length*fs*1.04)/2),fs,h-8,1.04); })}); });
   const shelf=(b,y)=>box(bw-.03,.025,d-.03,wood,U(b),y,d/2-.005,G);
-  let k=0; const tin=(u,y)=>{ const t=k++%TEAS.length, r=.05, h=.15+(k%3)*.02; const tg=new THREE.Group(); tg.position.set(u,y,d/2); G.add(tg); const pick=TIN_PICK[t];
-    const body=cylinder(r,r,h,pewter,0,h/2,0,tg); body.userData=pick; pickables.push(body); cylinder(r+.004,r+.004,.03,pewter,0,h+.01,0,tg);
-    const lab=new THREE.Mesh(new THREE.CylinderGeometry(r+.0015,r+.0015,h*.62,20,1,true,-.65,1.3),LAB_M[t]); lab.position.y=h*.48; lab.userData=pick; tg.add(lab); pickables.push(lab); return tg; };
-  const tinRow=(b,y)=>{ for(let u=U(b)-bw/2+.09;u<U(b)+bw/2-.07;u+=.13) tin(u,y); };
-  // every bay its own theme, at varied heights, with gaps left — no long rows of the same tin
+  const JM={錫:pewter,陶:new THREE.MeshStandardMaterial({color:0x4e3222,roughness:.62}),青瓷:TW.M.celadon,木:new THREE.MeshStandardMaterial({color:0x9c6c42,roughness:.5}),漆:new THREE.MeshStandardMaterial({color:0x6e1a14,roughness:.3})}, JCORK=new THREE.MeshStandardMaterial({color:0x6a4a30,roughness:.8});
+  const JP={ // body, then lid
+    錫:[[[0,0],[.047,0,1],[.05,.004,1],[.05,.126,1],[.041,.144],[.034,.147,1]],[[.037,.142,1],[.037,.166],[.031,.174],[0,.177]]],
+    陶:[[[0,0],[.042,0,1],[.046,.003],[.0595,.045,1],[.06,.05,1],[.06,.096,1],[.05,.121],[.036,.13,1]],[[.036,.127,1],[.042,.131],[.042,.14],[.014,.149],[.011,.156],[.016,.165],[0,.171]]],
+    青瓷:[[[0,0],[.036,0,1],[.039,.004],[.0515,.043,1],[.052,.046,1],[.052,.12,1],[.044,.146],[.031,.156,1]],[[.036,.153,1],[.037,.158],[.026,.172],[.008,.178],[.01,.188],[0,.193]]],
+    木:[[[0,0],[.047,0,1],[.0485,.002,1],[.0485,.108,1],[.046,.11,1]],[[.046,.11,1],[.0485,.112],[.0485,.146],[.046,.149,1],[0,.15]]],
+    漆:[[[0,0],[.045,0,1],[.05,.006,1],[.05,.108,1],[.047,.11,1]],[[.047,.11,1],[.051,.113],[.051,.128],[.04,.142],[.012,.147],[.012,.156],[0,.16]]]};
+  const tin=(u,y,t)=>{ const kind=jarOf(t), [,,,r,lh,ly]=JAR[kind], pick=TIN_PICK[t], tg=new THREE.Group(); tg.position.set(u,y,d/2); G.add(tg);
+    for(const m of [TW.put(TW.turn(JP[kind][0],36),JM[kind],tg),TW.put(TW.turn(JP[kind][1],32),kind==='陶'?JCORK:JM[kind],tg),TW.put(new THREE.CylinderGeometry(r+.0009,r+.0009,lh,20,1,true,-.026/r,.052/r),LAB_M[t],tg,0,ly,0)]){ m.userData=pick; pickables.push(m); }
+    return tg; };
+  // which teas stand on the shelves: the ones ticked in the back office (up to 16), 台灣 in one bay and the others in the other
+  const ONS=(l=>l.length?l:TEAS.map((_,i)=>i))(TEAS.map((_,i)=>i).filter(i=>{ const v=(TEAS[i][3]||{}).shelf; return v===true||v==='true'; })).slice(0,16), TWN=TEA_GROUPS[0], ON_A=ONS.filter(i=>(TEAS[i][3]||{}).group===TWN).slice(0,8), ON_B=ONS.filter(i=>!ON_A.includes(i)).slice(0,8);
+  const tins=(b,ids)=>ids.forEach((t,i)=>{ const n=Math.ceil(ids.length/2), row=i<n?0:1, c=row?ids.length-n:n, q=row?i-n:i; tin(U(b)+(q-(c-1)/2)*.16,row?L2:L3,t); });
   const TWD=new THREE.MeshStandardMaterial({color:0xd8c39a,roughness:.8}), TW2=new THREE.MeshStandardMaterial({color:0x8a6440,roughness:.6}), kraft=new THREE.MeshStandardMaterial({color:0xb89868,roughness:.95}), redLab=new THREE.MeshStandardMaterial({color:0xb4302a,roughness:.8});
   const iron=new THREE.MeshStandardMaterial({color:0x2a2826,roughness:.6,metalness:.35}), clay=new THREE.MeshStandardMaterial({color:0x7a4a30,roughness:.7}), clay2=new THREE.MeshStandardMaterial({color:0x4a3a2c,roughness:.55}), celadon=new THREE.MeshStandardMaterial({color:0x8fa898,roughness:.25});
   const ware={type:'teaware'};
@@ -644,19 +667,42 @@ await __step('zl1');
   const cups=(u,y,n=4)=>{ for(let i=0;i<n;i++) place(TW.cup(.04,.042,i%2?TW.M.celadon:TW.M.blueCup),u,y+i*.0165); };
   const pot=(u,y,m)=>{ const p=TW.pot(.06,m===clay?TW.M.zhuni():TW.M.zisha()), o=new THREE.Group(); p.lid.position.copy(p.lidAt); o.add(p.g,p.lid); place(o,u,y,-.5); };   /* the same Yixing pot as on the tea tables */
   const books=(u,y,n)=>{ const cs=[0x2c3e5a,0x6a4a2a,0x3a4a3a,0x8a2a2a]; for(let i=0;i<n;i++) box(.22,.028,.16,new THREE.MeshStandardMaterial({color:cs[i%4],roughness:.9}),u+(i%2?.01:-.01),y+.014+i*.03,d/2,G,ware); };
+  const gai=(u,y,m)=>place(lidded(m),u,y,.3);
+  // 竹籃: a round bamboo basket with a hoop to carry it by, empty or with charcoal
+  const weave=new THREE.MeshStandardMaterial({roughness:.8,side:THREE.DoubleSide,map:ctex(256,128,(g,w,h)=>{ g.fillStyle='#6e5228'; g.fillRect(0,0,w,h); const R=rnd(23); for(let y=0;y<8;y++) for(let x=0;x<16;x++){ const o=(x+y)%2; g.fillStyle=o?`rgb(${184+R()*22|0},${150+R()*18|0},${92+R()*16|0})`:`rgb(${160+R()*18|0},${126+R()*16|0},${72+R()*14|0})`; if(o) g.fillRect(x*16-2,y*16+1.5,20,13); else g.fillRect(x*16+2,y*16-1,12,18); } })}); weave.map.wrapS=weave.map.wrapT=THREE.RepeatWrapping; weave.map.repeat.set(4,2);
+  const basket=(u,y,r,h,fill)=>{ const o=new THREE.Group(); TW.put(TW.turn([[0,.004],[r*.8,.004,1],[r*.84,0,1],[r*.95,h*.35],[r,h,1],[r*.95,h,1],[r*.89,h*.35],[r*.76,.012]],36),weave,o); const hoop=(R,yy,q)=>TW.put(new THREE.TorusGeometry(R,q,6,40).rotateX(Math.PI/2),TW2,o,0,yy,0); hoop(r*.99,h,.006); hoop(r*.965,h*.42,.004); hoop(r*.86,.01,.005);
+    if(fill){ const R=rnd(31); for(let i=0;i<16;i++){ const a=R()*6.3, q=Math.sqrt(R())*r*.7; TW.put(new THREE.CylinderGeometry(.018,.02,.07+R()*.04,7).rotateZ(Math.PI/2+(R()-.5)*.6).rotateY(R()*3),fill,o,Math.cos(a)*q,h*(.62+R()*.32),Math.sin(a)*q); } }
+    else TW.put(TW.pipe([[-r,h,0],[-r*.86,h+r*.55,0],[0,h+r*.85,0],[r*.86,h+r*.55,0],[r,h,0]],[.006,.006,.006],26,8),TW2,o);
+    place(o,u,y,.4); };
+  const towels=(u,y,n)=>{ for(let i=0;i<n;i++) place(TW.towel(.2,.13),u+(i%2?.004:-.003),y+i*.0145,(i%3-1)*.03); };
+  const scroll=(u,y,z,L,r=.022)=>{ const o=new THREE.Group(); TW.put(new THREE.CylinderGeometry(r,r,L,20).rotateZ(Math.PI/2),TW.M.paper,o); for(const s of [-1,1]) TW.put(new THREE.CylinderGeometry(r*.5,r*.5,.03,14).rotateZ(Math.PI/2),TW.M.wood,o,s*(L/2+.013),0,0); TW.put(new THREE.CylinderGeometry(r+.001,r+.001,.012,20,1,true).rotateZ(Math.PI/2),redLab,o); place(o,u,y+r); o.position.z=d/2+z; };
+  // 舊鐵盒: the foreign tea nobody likes and nobody may throw away
+  const oldTin=(u,y)=>{ const pick={type:'oldtin'}, side=new THREE.MeshStandardMaterial({roughness:.55,metalness:.25,map:textCanvas(256,256,(c,w,h)=>{ c.fillStyle='#24483e'; c.fillRect(0,0,w,h); c.strokeStyle='#c9a55a'; c.lineWidth=6; c.strokeRect(18,18,w-36,h-36); c.lineWidth=2; c.strokeRect(28,28,w-56,h-56); c.fillStyle='#d8bc78'; c.beginPath(); c.ellipse(w/2,h*.44,62,46,0,0,7); c.fill(); c.fillStyle='#24483e'; c.font='700 44px serif'; c.textAlign='center'; c.textBaseline='middle'; c.fillText('TEA',w/2,h*.45); c.fillStyle='#d8bc78'; c.font='700 24px serif'; c.fillText('CEYLON',w/2,h*.76); const R=rnd(19); for(let i=0;i<46;i++){ c.fillStyle=['#7a4422','#5a3018','#94603a'][i%3]; const e=R()<.7, x=e?(R()<.5?R()*26:w-R()*26):R()*w, yy=R()*h; c.beginPath(); c.ellipse(x,yy,3+R()*13,2+R()*9,R()*3,0,7); c.fill(); } })}), top=new THREE.MeshStandardMaterial({color:0x4a4a38,roughness:.6,metalness:.25});
+    const o=new THREE.Group(); TW.put(new THREE.BoxGeometry(.105,.125,.075),side,o,0,.0625,0); TW.put(new THREE.BoxGeometry(.109,.018,.079),top,o,0,.132,0); o.position.set(u,y,d/2+.05); o.rotation.y=-.3; G.add(o); TW.tag(o,pick); };
+  // 小花器: a spray from the garden that follows the months — 山茶, 杜鵑, 野薑花, 桂花
+  const flower=(u,y)=>{ const o=new THREE.Group(), q=Math.floor((taipeiMonth()%12)/3), [col,n,sz]=[[0xb8262c,2,.024],[0xd8688c,5,.015],[0xf6f3ea,3,.022],[0xe2a23a,16,.0055]][q], R=rnd(8+q), bl=new THREE.MeshStandardMaterial({color:col,roughness:.7}), lf=new THREE.MeshStandardMaterial({color:0x2f5230,roughness:.6}), st=new THREE.MeshStandardMaterial({color:0x4a3826,roughness:.9});
+    TW.put(TW.turn([[0,0],[.022,0,1],[.026,.003],[.04,.03],[.036,.055],[.014,.082],[.013,.1],[.017,.108,1],[.013,.107]],32),TW.M.celadon,o);
+    for(const [dx,dz,hh] of [[-.075,.02,.2],[.05,.03,.225]]){ const c=t=>new THREE.Vector3(dx*t*t,.09+(hh-.09)*t,dz*t); TW.put(TW.pipe([0,.35,.7,1].map(t=>c(t).toArray()),[.0024,.002,.0014],14,6),st,o);
+      for(let i=0;i<7;i++){ const p=c(.3+i*.11), g=new THREE.SphereGeometry(1,8,6); g.scale(.021,.0025,.0095); const m=TW.put(g,lf,o,p.x+(i%2?1:-1)*.016,p.y,p.z+(R()-.5)*.016); m.rotation.set((R()-.5)*.8,R()*1.2,(i%2?1:-1)*.5); }
+      for(let i=0;i<Math.ceil(n/2);i++){ const p=c(n>8?.45+R()*.55:1-i*.22); if(n>8) TW.put(new THREE.SphereGeometry(sz,7,5),bl,o,p.x+(R()-.5)*.022,p.y+(R()-.5)*.012,p.z+(R()-.5)*.022); else for(let k=0;k<6;k++){ const a=k/6*6.28, g=new THREE.SphereGeometry(1,9,7); g.scale(sz*.62,sz*.3,sz*.5); const m=TW.put(g,bl,o,p.x+Math.cos(a)*sz*.55,p.y+.004,p.z+Math.sin(a)*sz*.55+.006); m.rotation.set(0,-a,.5); } } }
+    place(o,u,y); };
   const scoop=(u,y)=>{ const s=box(.16,.012,.04,new THREE.MeshStandardMaterial({color:0xc8a868,roughness:.8}),u,y+.02,d/2+.05,G,ware); s.rotation.z=.12; };
   const jar1=(u,y,m,s=1)=>{ const o=new THREE.Group(); TW.put(TW.turn([[0,.003],[.062,.003,1],[.068,0,1],[.072,.005],[.1,.075],[.102,.145],[.07,.208],[.052,.222,1],[.056,.236,1],[.05,.236]],40),m===whitePorcelain?TW.M.blue:m===celadon?TW.M.celadon:m,o); TW.put(TW.turn([[0,.232],[.05,.232,1],[.062,.238],[.058,.25],[.02,.262],[.012,.268],[.018,.28],[0,.288]],34),m===clay2?m:TW.M.porc,o); o.scale.setScalar(s); place(o,u,y); };
   const L0=.06, L1=mid+.013, L2=H, L3=upY+.013, L4=TOP;
   for(const b of [0,1,2,3,4,5,7,8]) shelf(b,mid); for(const b of [0,1,2,7,8]) shelf(b,upY);
   const u=b=>U(b);
-  // full shelves, mostly tins, with the big pots, kettles, boxes and packets breaking up the rows
-  bigPot(u(1),L0,1.15,clay); tinRow(1,L1); cups(u(1)-.2,L2); pot(u(1)+.05,L2,clay); tin(u(1)+.25,L2); woodBox(u(1)-.12,L3); tin(u(1)+.2,L3); tinRow(1,L4);
-  kettle(u(2)-.15,L0,false); pack(u(2)+.12,L0); pack(u(2)+.24,L0); for(let i=0;i<4;i++) pack(u(2)-.27+i*.13,L1); tinRow(2,L2); tinRow(2,L3); jar1(u(2)-.2,L4,celadon,1); tin(u(2)+.05,L4); tin(u(2)+.2,L4);
-  tinRow(3,L0); woodBox(u(3)-.12,L1); tin(u(3)+.2,L1); tin(u(3)+.33,L1);
-  bigPot(u(4)-.12,L0,1.25,clay2); tin(u(4)+.22,L0); tin(u(4)+.34,L0); tinRow(4,L1);
-  for(let i=0;i<3;i++) pack(u(5)-.25+i*.13,L0); tin(u(5)+.22,L0); tinRow(5,L1);
-  kettle(u(7)-.15,L0,true); tin(u(7)+.15,L0); tin(u(7)+.28,L0); jar1(u(7)-.15,L1,whitePorcelain,.9); jar1(u(7)+.15,L1,clay2,.95); { const R=[]; for(let i=0;i<3;i++) R.push(tin(u(7)+(i-1)*.14,L2)); for(const g of R){ ZL_DYN.push(g); g.traverse(o=>{ if(!o.isMesh) return; const f=o.raycast; o.raycast=function(r,h){ if(g.visible) f.call(this,r,h); }; }); } window.__TEAROW={x:ZP.right+d,z:(z0+z1)/2-u(7),tins:R}; }   /* 阿翔每天送來的茶罐，最多三罐，喝掉就少；要換地方搬這一段就好（18la-guoshui.js） */ tinRow(7,L3); tinRow(7,L4);
-  bigPot(u(8)-.12,L0,1.1,clay2); tin(u(8)+.22,L0); tin(u(8)+.34,L0); tinRow(8,L1); books(u(8)-.15,L2,2); tin(u(8)+.15,L2); tin(u(8)+.28,L2); cups(u(8)-.2,L3,3); pot(u(8)+.05,L3,clay2); tin(u(8)+.27,L3); tinRow(8,L4);
+  // one tin to a tea, about a third of the shelves left empty. b0 普洱, b1 茶具, b2 台灣茶, b3–b5 (under the tank) big low things and no tins, b7 the house's own tea and a flower, b8 books and the other teas
+  const coalM=new THREE.MeshStandardMaterial({color:0x1c1a19,roughness:.95});
+  bigPot(u(1),L0,.92,clay); gai(u(1)-.2,L1,TW.M.blue); gai(u(1)+.02,L1,TW.M.celadon); gai(u(1)+.23,L1,TW.M.porc); cups(u(1)-.21,L2); pot(u(1)+.06,L2,clay);
+  place(TW.cup(.036,.05,TW.M.celadon),u(1)-.24,L3); place(TW.cup(.042,.038,TW.M.blueCup),u(1)-.11,L3); place(TW.cup(.033,.044,TW.M.stone),u(1)+.01,L3); oldTin(u(1)+.24,L3); pot(u(1)-.05,L4,clay2);
+  kettle(u(2)-.12,L0,false); pack(u(2)+.1,L1); pack(u(2)+.23,L1); tins(2,ON_A); jar1(u(2)-.18,L4,celadon,1);
+  basket(u(3),L0,.17,.2); towels(u(3)+.1,L1,5);
+  bigPot(u(4),L0,.92,clay2); basket(u(4)-.14,L1,.1,.1); jar1(u(4)+.17,L1,clay2,.95);
+  basket(u(5),L0,.17,.21,coalM); woodBox(u(5)-.1,L1);
+  kettle(u(7)-.1,L0,true); jar1(u(7)+.15,L1,whitePorcelain,.9);
+  { const own=TEAS.map((_,i)=>i).filter(i=>(TEAS[i][3]||{}).group===TEA_GROUPS[3]), R=[]; for(let i=0;i<3;i++) R.push(tin(u(7)+(i-1)*.14,L2,own.length?own[i%own.length]:i%TEAS.length)); for(const g of R){ ZL_DYN.push(g); g.traverse(o=>{ if(!o.isMesh) return; const f=o.raycast; o.raycast=function(r,h){ if(g.visible) f.call(this,r,h); }; }); } window.__TEAROW={x:ZP.right+d,z:(z0+z1)/2-u(7),tins:R}; }   /* 阿翔每天送來的茶罐（自製的三款），最多三罐，喝掉就少；要換地方搬這一段就好（18la-guoshui.js） */
+  flower(u(7)+.06,L3);
+  bigPot(u(8)-.06,L0,.9,clay2); books(u(8)-.18,L1,4); scroll(u(8)+.16,L1,.05,.26); scroll(u(8)+.15,L1,-.02,.24); tins(8,ON_B); cups(u(8)+.18,L4,3);
   // pu-erh
   { const bamboo=new THREE.MeshStandardMaterial({color:0xb89a62,roughness:.9}), cord=new THREE.MeshStandardMaterial({color:0x7a5a34,roughness:1}), paper=new THREE.MeshStandardMaterial({color:0xece4d0,roughness:.95}); const pick={type:'puer'};
     const tongs=(u,y)=>{ const t=new THREE.Group(); t.position.set(u,y,d/2); G.add(t); const tong=cylinder(.1,.1,.34,bamboo,0,.1,0,t); tong.rotation.z=Math.PI/2; tong.userData=pick; pickables.push(tong); for(const dx of [-.11,0,.11]){ const r=new THREE.Mesh(new THREE.TorusGeometry(.102,.006,6,20),cord); r.position.set(dx,.1,0); r.rotation.y=Math.PI/2; t.add(r); } };

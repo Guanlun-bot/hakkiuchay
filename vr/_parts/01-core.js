@@ -354,6 +354,9 @@ const RISE=2.7, RK=RISE/1.28;
 // back wall
 box(16.6,0.9,0.3,mBrick(16,.9),0,0.45,-4.15,mainHall,BLOCK);
 box(16.6,2.78,0.3,mWhite(8,1.7),0,2.29,-4.15,mainHall,BLOCK);
+// 外圈的牆從外面看都是紅磚：白灰牆外面貼一層磚面（len 長，y0～y1 高，面向 yaw），室內那一面照舊
+function brickSkin(len,y0,y1,x,z,yaw,parent=scene){ const m=new THREE.Mesh(new THREE.PlaneGeometry(len,y1-y0),mBrick(len*.78,(y1-y0)*1.05)); m.position.set(x,(y0+y1)/2,z); m.rotation.y=yaw; m.receiveShadow=true; parent.add(m); return m; }
+brickSkin(16.6,0,3.68,0,-4.306,Math.PI,mainHall);
 // Pale lime plaster over brick, with curved gables under the tile roof.
 for(const sx of [-1,1]){
   box(.3,.9,8.6,mBrick(8.6,.9),sx*8.15,.45,0,mainHall,BLOCK);
@@ -361,18 +364,15 @@ for(const sx of [-1,1]){
 }
 // Projecting side bays frame the recessed central entrance.
 const entryWall=4.15, bayEdge=3.16, facadeTop=3.69;
-// 牆腳：泉州白石，打平的大塊
-const stoneCourse=std(ctex(512,256,(g,w,h)=>{ const R=rnd(77); g.fillStyle='#989387'; g.fillRect(0,0,w,h);
-  for(let row=0;row<2;row++) for(let x=-256;x<w;x+=256){ g.fillStyle=shade('#d2cdc1',(R()-.5)*.05); g.fillRect(x+row*128+2,row*128+2,252,124); }
-  speck(g,w,h,5200,['#8d8a84','#f1eee6','#6e6a62'],.32,[1,2.4]); }),2.5,1);
+const stoneCourse=std(stonePaving,4,1,{color:0xa69d90});
 function facadePanel(left,right,bottom,top,z,material,parent=mainHall){
   box(right-left,top-bottom,.30,material,(left+right)/2,(bottom+top)/2,z,parent,BLOCK);
 }
 var PATH_POSTS=null;   // the boardwalk's bollards (solid; set where they are built)
 const WINDOWS=[];   // every square and octagonal window, for the bamboo blinds (buildBlinds)
-function windowBay(left,right,center,width,z,low,high,parent=mainHall){ WINDOWS.push({k:'sq',parent,cx:center,z,w:width,y0:low,y1:high});
+function windowBay(left,right,center,width,z,low,high,parent=mainHall,foot=stoneCourse){ WINDOWS.push({k:'sq',parent,cx:center,z,w:width,y0:low,y1:high});
   const lo=center-width/2,hi=center+width/2;
-  facadePanel(left,right,0,.78,z,stoneCourse,parent);
+  facadePanel(left,right,0,.78,z,foot,parent);
   for(const [a,b,y0,y1] of [[left,lo,.78,3.26],[hi,right,.78,3.26],[lo,hi,.78,low],[lo,hi,high,3.26]]){
     if(b-a>.001) facadePanel(a,b,y0,y1,z,mBrick((b-a)*.78,(y1-y0)*1.05),parent);
   }
@@ -471,7 +471,7 @@ function outerWindows(g,c0,c1,walled=0){ for(const side of [-1,1]){ const [L,R]=
 // A second street front on the back of a hall: the same brick bays, barred windows, stone-framed door, beam and
 // trim as the courtyard fronts, with a plaque over the door left blank for now.
 function facadeAt(g,sg){ const z=sg*entryWall, gone=[];
-  g.children.forEach(m=>{ const p=m.geometry&&m.geometry.parameters; if(m.isMesh&&p&&p.width>16&&Math.abs(m.position.z-z)<.01&&m.position.y<3) gone.push(m); });
+  g.children.forEach(m=>{ const p=m.geometry&&m.geometry.parameters; if(m.isMesh&&p&&p.width>16&&Math.abs(m.position.z-z)<.2&&m.position.y<3) gone.push(m); });
   for(const m of gone){ g.remove(m); const i=pickables.indexOf(m); if(i>=0) pickables.splice(i,1); }
   for(const side of [-1,1]){ const [oL,oR]=side<0?[-8.3,-bayEdge]:[bayEdge,8.3], [iL,iR]=side<0?[-bayEdge,-1]:[1,bayEdge];
     windowBay(iL,iR,side*2.02,1.50,z,1.0,2.33,g); windowBay(oL,oR,side*(6.35+8.12)/2,8.12-6.35,z,1.04,2.37,g);

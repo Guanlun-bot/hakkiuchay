@@ -249,7 +249,7 @@ const lookY=(yaw)=>[-Math.sin(yaw),-Math.cos(yaw)];
 const ZL_ANIM=[];   // per-frame updates of small living things (frogs in the tank)
 // where a wall or a lamp rod meets the hall's roof: inside its thickness, 8 cm under the tiles (3.50+…) and 3 cm above the
 // boards (3.39+…). Any higher and the wall heads show on the roof outside as pale lines.
-const roofUnder=zl=>3.42+RISE*Math.pow(1-Math.min(1,Math.abs(zl)/5.62),1.26);
+const roofUnder=zl=>3.42+RISES.wing*Math.pow(1-Math.min(1,Math.abs(zl)/5.62),1.26);
 const ZR={ wallX:2.65, wallT:.14, brickH:.9, door:{z0:19.1,z1:20.7,h:2.5}, win:{z:21.95,y:1.55,r:.5} };
 // PP: the parent to build into (a wing group for the other halls); PB: records a wall as an obstacle
 let PP=scene, PB=(x0,x1,z0,z1)=>OB(x0,x1,z0,z1);

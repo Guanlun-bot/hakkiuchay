@@ -28,7 +28,7 @@ window.__ZT=ZT; window.__inZT=p=>p.x>-13.8&&p.x<-5.8&&p.z>4.68&&p.z<14.92;
   const tag=(root,k)=>{ const u={type:'fotang',k,aim:()=>NT('ft.aim.'+k,0)}; root.traverse(o=>{ if(o.isMesh){ o.userData=u; pickables.push(o); } }); return root; };
   const plane=(w,h,m,x,y,z,ry=0,rx=0,par=scene)=>{ const o=new THREE.Mesh(new THREE.PlaneGeometry(w,h),m); o.position.set(x,y,z); o.rotation.order='YXZ'; o.rotation.y=ry; o.rotation.x=rx; par.add(o); return o; };
   const lv=()=>Number(lightLevel.value)/100;
-  const roof=x=>3.39+2.7*Math.pow(1-Math.min(1,Math.abs(x+9.8)/5.62),1.26);
+  const roof=x=>3.39+RISES.main*Math.pow(1-Math.min(1,Math.abs(x+9.8)/5.62),1.26);
   const OFF={polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2};
 
   /* ---------- materials ---------- */

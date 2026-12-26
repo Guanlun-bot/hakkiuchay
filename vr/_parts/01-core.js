@@ -265,11 +265,11 @@ court.userData={type:'floor'};
 scene.add(court);
 pickables.push(court);
 
-function tiledRoof(parent,width,halfDepth,eave,rise,tip){
+// opts.main: a long range or hall with deep eaves; opts.end: 'tail' 燕尾 or 'horse' 馬背; opts.sx: the hall's own x scale, so the tails keep their shape
+function tiledRoof(parent,width,halfDepth,eave,rise,tip,{main:mainRoof=false,end:ridgeEnd='',sx=1}={}){
   const roof = std(T.roof,width/1.24,halfDepth/2.1);
   const underside = std(T.boards,width/2.2,halfDepth/2,{side:THREE.BackSide});
   const across=64, down=16;
-  const mainRoof=tip>.3;
   const height=(u,v)=>eave+rise*(1-v)**1.26+
     tip*Math.abs(u)**8*(mainRoof ? (1-v)**2 : 1-.78*v)+
     (mainRoof ? .29*Math.abs(u)**10*v**3 : 0);
@@ -304,10 +304,16 @@ function tiledRoof(parent,width,halfDepth,eave,rise,tip){
       edging(Array.from({length:13},(_,j)=>point(end,j/12,side,.055)),.09,trim);
     }
   }
-  { const a=new THREE.Object3D(); a.userData.roofAnchor={width,halfDepth,eave,rise,tip}; parent.add(a); }   // eaves: see buildEaves()
+  { const a=new THREE.Object3D(); a.userData.roofAnchor={width,halfDepth,eave,rise,tip,main:mainRoof}; parent.add(a); }   // eaves: see buildEaves()
   edging(Array.from({length:41},(_,i)=>point(i/20-1,0,1,.07)),.13,ridgeClay);
   edging(Array.from({length:41},(_,i)=>point(i/20-1,0,1,.18)),.043,trim);
-  if(mainRoof){
+  if(ridgeEnd==='horse'){   // 馬背: the gable's head rises in one round hump over the end of the ridge, no upturned tail
+    for(const end of [-1,1]){ const hw=1.5, at=z=>height(1,Math.hypot(z,.42)/halfDepth), sh=new THREE.Shape(); sh.moveTo(-hw,at(hw)-.12);
+      for(let k=0;k<=32;k++){ const z=-hw+2*hw*k/32; sh.lineTo(z,at(z)+.10+.40*Math.cos(Math.PI*z/2/hw)**2); }
+      sh.lineTo(hw,at(hw)-.12); sh.closePath();
+      const hump=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:.24,bevelEnabled:true,bevelThickness:.03,bevelSize:.03,bevelSegments:2}),trim);
+      hump.rotation.y=Math.PI/2; hump.position.x=end*(width/2-.06)-.12; parent.add(hump); } }
+  if(ridgeEnd==='tail'){
     // Extrude the continuous ridge-end profile so the fork reads in silhouette.
     for(const end of [-1,1]){
       const base=point(end,0,1,.07);
@@ -323,7 +329,7 @@ function tiledRoof(parent,width,halfDepth,eave,rise,tip){
         depth:.17,bevelEnabled:true,bevelThickness:.028,bevelSize:.022,bevelSegments:2,curveSegments:18
       }),ridgeClay);
       tail.position.set(base.x,base.y,-end*.085);
-      tail.rotation.y=end===1 ? 0 : Math.PI;
+      tail.rotation.y=end===1 ? 0 : Math.PI; tail.scale.set(.62/sx,.55,1);   // a house's tails stay low; undo the hall's squeeze
       parent.add(tail);
     }
   }
@@ -338,19 +344,6 @@ box(16.6,2.78,0.3,mWhite(8,1.7),0,2.29,-4.15,mainHall,BLOCK);
 for(const sx of [-1,1]){
   box(.3,.9,8.6,mBrick(8.6,.9),sx*8.15,.45,0,mainHall,BLOCK);
   box(.3,2.78,8.6,mBrick(6.7,2.9),sx*8.15,2.29,0,mainHall,BLOCK);   // brick, so the inside corners of the courts show no pale strip
-  const gable=new THREE.Shape();
-  gable.moveTo(-4.3,3.62);
-  for(let step=0;step<=24;step++){
-    const z=-4.3+8.6*step/24;
-    gable.lineTo(z,3.69+1.26*RK*(1-Math.abs(z)/5.02)**1.26);
-  }
-  gable.lineTo(4.3,3.62);
-  gable.closePath();
-  const face=new THREE.Mesh(new THREE.ShapeGeometry(gable),mWhite(2,1));
-  face.material.side=THREE.DoubleSide;
-  face.position.x=sx*8.15;
-  face.rotation.y=Math.PI/2;
-  mainHall.add(face);
 }
 // Projecting side bays frame the recessed central entrance.
 const entryWall=4.15, bayEdge=3.16, facadeTop=3.69;
@@ -390,18 +383,27 @@ porch.position.set(0,.018,4.54);
 porch.userData={type:'floor'};
 mainHall.add(porch); pickables.push(porch);
 // Close the wall heads with an opaque ceiling fitted inside the eaves.
-tiledRoof(mainHall,18.02,5.62,3.50,RISE,.65);
 // Open roof (徹上明造): purlins follow the tile curve, tie beams and struts carry them.
-{ const under=v=>3.50+RISE*(1-v)**1.26-.11;
+// Everything above the wall heads, by rise: roof, gables, purlins, struts. 主從: 正廳 highest, 南廳 and 過廳 next, the wings lowest.
+const RISES={wing:2.1,hall:3.0,main:3.6};
+function rangeRoof(range,rise,end){ const old=range.children.find(o=>o.name==='roof'); if(old) range.remove(old);
+  const g=new THREE.Group(), rk=rise/1.28; g.name='roof'; range.add(g);
+  tiledRoof(g,18.02,5.62,3.50,rise,end==='tail'?.38:.10,{main:true,end,sx:range.scale.x});
+  for(const sx of [-1,1]){ const gable=new THREE.Shape(); gable.moveTo(-4.3,3.62);
+    for(let step=0;step<=24;step++){ const z=-4.3+8.6*step/24; gable.lineTo(z,3.69+1.26*rk*(1-Math.abs(z)/5.02)**1.26); }
+    gable.lineTo(4.3,3.62); gable.closePath();
+    const face=new THREE.Mesh(new THREE.ShapeGeometry(gable),mWhite(2,1)); face.material.side=THREE.DoubleSide; face.position.x=sx*8.15; face.rotation.y=Math.PI/2; g.add(face); }
+  const under=v=>3.50+rise*(1-v)**1.26-.11;
   for(let k=0;k<=8;k++){ const v=k/11; for(const side of (k?[-1,1]:[1])){
     const p=new THREE.Mesh(new THREE.CylinderGeometry(k?.07:.11,k?.07:.11,16.3,12),M.woodDark);
-    p.rotation.z=Math.PI/2; p.position.set(0,under(v)-(k?.075:.1),side*v*5.62); mainHall.add(p); } }
+    p.rotation.z=Math.PI/2; p.position.set(0,under(v)-(k?.075:.1),side*v*5.62); g.add(p); } }
   for(const x of [-6.2,-2.1,2.1,6.2]){
-    box(.17,.25,8.0,M.woodDark,x,3.48,0,mainHall);              // 大通
-    box(.15,.17,4.4,M.woodDark,x,3.50+.44*RK,0,mainHall);              // 二通
-    for(const z of [-1.9,1.9]) box(.14,.34*RK,.14,M.woodDark,x,3.50+.18*RK,z,mainHall);   // 瓜筒
-    box(.12,.56*RK,.12,M.woodDark,x,3.50+.80*RK,0,mainHall);              // 脊下短柱
+    box(.17,.25,8.0,M.woodDark,x,3.48,0,g);              // 大通
+    box(.15,.17,4.4,M.woodDark,x,3.50+.44*rk,0,g);              // 二通
+    for(const z of [-1.9,1.9]) box(.14,.34*rk,.14,M.woodDark,x,3.50+.18*rk,z,g);   // 瓜筒
+    box(.12,.56*rk,.12,M.woodDark,x,3.50+.80*rk,0,g);              // 脊下短柱
   } }
+rangeRoof(mainHall,RISES.wing,'horse');
 /* Identical ranges rotated about the centre of the court. */
 const courtAxis=9.8;
 const hallOffset=courtAxis;
@@ -429,10 +431,10 @@ const frontWings=[matchingRange(FRONT.cx,0,0),matchingRange(FRONT.cx,2*courtAxis
 for(const side of [-1,1]){
   const hall=matchingRange(side*hallOffset,courtAxis,-side*Math.PI/2);
   hall.scale.x=SIDE_SCALE;
-  hall.userData.side=true;
+  hall.userData.side=true; rangeRoof(hall,side===-1?RISES.main:RISES.hall,'tail');
   axialHalls.push({hall,name:side===-1?'前大廳':'後大廳'});
 }
-const gateHall=matchingRange(2*FIRST.cx-hallOffset,courtAxis,-Math.PI/2); gateHall.scale.x=SIDE_SCALE; gateHall.userData.side=true;
+const gateHall=matchingRange(2*FIRST.cx-hallOffset,courtAxis,-Math.PI/2); gateHall.scale.x=SIDE_SCALE; gateHall.userData.side=true; rangeRoof(gateHall,RISES.hall,'tail');
 var BODHI=null, LANTERNS=[], EARLY_OBST=[];
 // Outer windows, built per building so each one meets its corner:
 // the long halls are only visible up to where the side halls start; the side halls show their whole front.

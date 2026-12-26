@@ -45,7 +45,7 @@ const NANGUAN={};
   const L=(pts,mt,x,y,z,g=scene,s=26)=>{ const o=lathe(pts,mt,s); o.position.set(x,y,z); g.add(o); return sh(o); };
   const tube=(pts,r,mt,g,seg=16,rs=7)=>{ const o=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p))),seg,r,rs,false),mt); g.add(o); return sh(o); };
   const grp=(x,z,yaw=0,y=0,p=scene)=>{ const g=new THREE.Group(); g.position.set(x,y,z); g.rotation.y=yaw; p.add(g); return g; };
-  const roof=x=>3.39+2.7*Math.pow(1-Math.min(1,Math.abs(x-XC)/5.62),1.26);
+  const roof=x=>3.39+RISES.hall*Math.pow(1-Math.min(1,Math.abs(x-XC)/5.62),1.26);
   const KY=woodPair('#7d4c2d','52,24,8',.4), ky=KY.H, kyV=KY.V;                   // a shade under the 正廳's 櫸木
   const dark=m(0x3a2416,.45), brass=m(0xa98a55,.38,{metalness:.75}), porc=m(0xf1eee6,.2), celadon=m(0x93a89c,.25,{side:THREE.DoubleSide}), blue=m(0x3f5672,.3), linen=m(0x8b7d62,.95), paperM=m(0xe9dfc8,.95);
   const SERIF='"Noto Serif TC","Noto Serif CJK TC",serif', LI='Reisho,ReishoFull,'+SERIF;

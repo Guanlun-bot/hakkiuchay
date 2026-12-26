@@ -21,7 +21,7 @@ function solidWindows(){ const S=SOLID; if(!S.big) return; for(const W of WINDOW
 const solidAt=(grid,x,z)=>{ const S=SOLID, q=Math.floor((x-S.x0)/S.h), r=Math.floor((z-S.z0)/S.h); return q<0||r<0||q>=S.nx||r>=S.nz?0:grid[r*S.nx+q]; };
 // how much of someone standing at x,z is inside something, from the knees to the chin: 0 none … 9; 100 more when the middle is
 const RIM=[...Array(8)].map((_,i)=>[Math.cos(i*Math.PI/4)*.13,Math.sin(i*Math.PI/4)*.13]);
-function bodyIn(x,z){ const S=SOLID; if(!S.ready) return 0; const lo=Math.max(0,Math.ceil((floorY(x,z)+.35)*5)), up=lo+5; if(up>31) return 0; const mask=((1<<up)-1)&~((1<<lo)-1);
+function bodyIn(x,z){ const S=SOLID; if(!S.ready) return 0; const K=ZHANG.chair.position; if(Math.abs(x-K.x)<.36&&Math.abs(z-K.z)<.34) return 101;   /* 帳房的椅子會移動，不在格子裡 */ const lo=Math.max(0,Math.ceil((floorY(x,z)+.35)*5)), up=lo+5; if(up>31) return 0; const mask=((1<<up)-1)&~((1<<lo)-1);
   let n=solidAt(S.body,x,z)&mask?101:0; for(const [a,b] of RIM) if(solidAt(S.body,x+a,z+b)&mask) n++; return n; }
 // my own step: not further into anything. Whoever is already in something, or shut in a corner by chairs, can always get out
 let boxed=0, boxedAt=0;

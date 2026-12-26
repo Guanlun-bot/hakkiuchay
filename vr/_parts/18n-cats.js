@@ -263,7 +263,7 @@ CAT.load('cat.bin?v=5').catch(e=>console.warn('cat',e));
     [-5,1,.82,-5,1.48,'t'],[-2,1,.82,-2,1.48,'t'],[3,3.75,.78,3,3.27,'t'],[5,2.6,.82,5.56,2.6,'t'],                       // 學鳩齋：長桌、矮櫃、寫字的桌
     [-13,-.85,.42,-12.36,-.85,'b'],[-9.65,2.4,.74,-10.13,2.4,'t'],[13.6,3.5,.75,13.12,3.5,'t'],   // 頭家與客人的房間：榻、書桌
     [32.15,0,.83,32.63,0,'t'],[34.45,0,.74,34.85,0,'t'],  // 傭人房：斗櫃、圓桌（通鋪晚上要鋪被子，不上去）
-    [19.65,21.95,.86,19.65,21.47,'t'],[21.2,21.95,.86,21.2,21.47,'t'],[23.3,17.3,.75,23.3,17.78,'t'],[26,17.3,.75,26,17.78,'t'],[26,20.7,.75,26,20.14,'t'],   // 帳房櫃檯、教室
+    [19.65,21.95,.86,19.65,21.47,'t'],[21.46,21.95,.86,21.46,21.47,'t'],[23.3,17.3,.75,23.3,17.78,'t'],[26,17.3,.75,26,17.78,'t'],[26,20.7,.75,26,20.14,'t'],   // 帳房櫃檯、教室
     [28.1,18.25,1.18,28.58,18.25,'t'],[41.2,3.8,.84,40.96,3.21,'t'],[37.4,3.8,.83,37.4,3.24,'t']], PP={t:['sit','sit','loaf','sphinx'],b:['curl','side','loaf']}, CHAIR=['lounge','taishi','rattan','chaise','ntsofa','kissa'];
   // 貓的脾氣：shy 怕生、near 喜歡靠近人、chair 愛睡椅子、climb 愛往高處跳；home 從哪裡開始
   const WHO=[{shy:0,near:.5,chair:.35,climb:.35},{shy:.15,near:.2,chair:.15,climb:.9},{shy:.9,near:0,chair:.3,climb:1},{shy:.1,near:.25,chair:.3,climb:.6},{shy:.3,near:.15,chair:.35,climb:.75},{shy:.05,near:.35,chair:.7,climb:.55}];
@@ -402,7 +402,7 @@ CAT.load('cat.bin?v=5').catch(e=>console.warn('cat',e));
   window.__churu=()=>({name:VRT.churu.title+(left<.98?' '+Math.ceil(left*100)+'%':''),verb:VRT.catfeed.title,give:true,eat:()=>{ const L=cats.filter(c=>c.fol&&Math.hypot(c.x-ME.x,c.z-ME.z)<1.6).sort((a,b)=>a.fed-b.fed); if(L[0]) feed(L[0]); else toast(VRT.churunone.body,2400); },put:()=>setSnack(-1)});
   // 貓泥罐：學鳩齋的矮櫃上、帳房的櫃檯上各一個（知了間的矮櫃裡也有）
   { const P=[[0,0],[.036,0],[.041,.012],[.040,.060],[.034,.082],[.037,.086],[.033,.084],[.034,.020],[0,.016]].map(q=>new THREE.Vector2(...q)), glaze=new THREE.MeshStandardMaterial({color:0x7d9a94,roughness:.35}); ACTION_TYPES.add('churujar');
-    for(const [x,y,z] of [[3.30,.78,3.95],[21.70,.86,22.02]]){ const g=new THREE.Group(), u={type:'churujar',aim:()=>VRT.churujar.title}; g.position.set(x,y,z); g.add(new THREE.Mesh(new THREE.LatheGeometry(P,28),glaze)); for(let i=0;i<6;i++){ const t=FIG.food('churu',[0x7fa08a,0xc98a5e,0xd9b25a][i%3]), a=i*1.05; t.rotation.set(0,0,-Math.PI/2+.16); const w=new THREE.Group(); w.add(t); w.rotation.y=a; w.position.set(.011*Math.cos(a),.078,-.011*Math.sin(a)); g.add(w); }
+    for(const [x,y,z] of [[3.30,.78,3.95],[21.98,.86,22.0]]){ const g=new THREE.Group(), u={type:'churujar',aim:()=>VRT.churujar.title}; g.position.set(x,y,z); g.add(new THREE.Mesh(new THREE.LatheGeometry(P,28),glaze)); for(let i=0;i<6;i++){ const t=FIG.food('churu',[0x7fa08a,0xc98a5e,0xd9b25a][i%3]), a=i*1.05; t.rotation.set(0,0,-Math.PI/2+.16); const w=new THREE.Group(); w.add(t); w.rotation.y=a; w.position.set(.011*Math.cos(a),.078,-.011*Math.sin(a)); g.add(w); }
       const h=new THREE.Mesh(new THREE.BoxGeometry(.15,.2,.15),HIT); h.position.y=.09; g.add(h); g.traverse(o=>{ if(o.isMesh){ o.userData=u; } }); pickables.push(h); scene.add(g); } }
   window.__catJar=()=>{ if(mySnack===CH){ setSnack(-1); return; } if(mySnack>=0||(window.__cineBt??-1)>=0) window.__cineDrink?.put?.(); setSnack(CH); };
   let had=-1; function follow(c,dt){ if(c===cats[0]&&had!==mySnack){ if(mySnack===CH) toast(VRT.churutake.body,6500); had=mySnack; }

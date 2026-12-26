@@ -222,7 +222,7 @@ ZL_ANIM.push(dt=>{ dt=dt||.016; const w=performance.now()/1000, k=Math.min(1,dt*
     // the urinal's stall: standing still at it shuts the door; turning to go opens it again
     const still=(!ME.path||!ME.path.length)&&!['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].some(c=>keys.has(c));
     for(const D of WC.doors){ if(D.uri){ const inS=Math.abs(ME.x-D.uri)<.5&&ME.z>22.55&&ME.z<23.6; D.still=inS&&still?(D.still||0)+dt:0; }
-      const busy=sitting(D.si)||(D.still||0)>.6; if(D.ind){ D.busy=busy; } const nr=!D.near||Math.hypot(ME.x-D.near[0],ME.z-D.near[1])<D.near[2]||!!D.staff&&Object.values(NPC).some(n=>n.g&&n.g.visible&&!n.away&&Math.hypot(n.x-D.near[0],n.z-D.near[1])<D.near[2]); const want=(D.open&&!busy&&nr)?-D.side*1.3:0; D.pv.rotation.y+=(want-D.pv.rotation.y)*k; if(D.ind){ const red=D.busy||!D.open; D.ind.color.setHex(red?0xb8322f:0x2f8a4a); D.ind.emissive.setHex(red?0x8a1a14:0x1a6a30); } }
+      const busy=sitting(D.si)||(D.still||0)>.6; if(D.ind){ D.busy=busy; } const nr=!D.near||Math.hypot(ME.x-D.near[0],ME.z-D.near[1])<D.near[2]||!!D.staff&&Object.values(NPC).some(n=>n.g&&n.g.visible&&!n.away&&Math.hypot(n.x-D.near[0],n.z-D.near[1])<D.near[2]); const want=(D.open&&!busy&&nr)?-D.side*(D.ang||1.3):0; D.pv.rotation.y+=(want-D.pv.rotation.y)*k; if(D.ind){ const red=D.busy||!D.open; D.ind.color.setHex(red?0xb8322f:0x2f8a4a); D.ind.emissive.setHex(red?0x8a1a14:0x1a6a30); } }
     for(const S3 of WC.slides){ const want=S3.z0+.88*S3.open; S3.g.position.z+=(want-S3.g.position.z)*k; }
     // the mirror reflects only while you stand near it: the scene drawn again from the far side of the glass
     for(const Mi of WC.mirrors) if(VIEW.mode==='walk'&&Mi.room(ME)){ Mi.t=(Mi.t||0)+dt; if(Mi.t>.05){ Mi.t=0;
@@ -251,7 +251,7 @@ window.__kitchenAct=u=>{ if(u.type==='kgas'){ const G=KGAS[u.i||0]; G.on=!G.on; 
   if(u.type==='bathlatch'){ const D=BATH.sdoor, Sa=BATH.sauna, meIn=ME.x>Sa.x0&&ME.x<Sa.x1&&ME.z>Sa.z0&&ME.z<Sa.z1; if(!meIn){ toast(NT('sauna.lock',1)); return true; } D.locked=!D.locked; if(D.locked) D.open=false; toast(NT('sauna.bolt',D.locked?0:1)); return true; }
   if(u.type==='wcuri'){ goTo(u.x,u.z||23.6-.62,{faceTo:{x:u.x,y:1.1,z:u.fz||24},after:()=>setTimeout(()=>toast(NT('act.urinal')),3500)}); return true; }
   if(u.type==='wcdry'){ WC.dryer.t=5; for(let i=0;i<5;i++) noiseBurst(1.5,620,.7,.05,i*.85); toast(NT('act.dryer')); return true; }
-  if(u.type==='wcspout'){ const sp=WC.spouts[u.i||0]; sp.on=!sp.on; toast(NT('act.spout',sp.on?0:1)); return true; } return false; };
+  if(u.type==='wcspout'){ const sp=WC.spouts[u.i||0]; sp.on=!sp.on; toast(NT(sp.tap?'act.tap':'act.spout',sp.on?0:1)); return true; } return false; };
 // the calendar page for today in Taipei: 民國 year and 干支, the lunar month and day, the big date, the weekday
 function calPage(){ const C=DINE.cal; if(!C) return; const T=taipeiNow(); if(C.day===T.day) return; C.day=T.day;
   const [Y,Mo,D]=T.day.split('-').map(Number), g=C.c.getContext('2d'), W=300, H=420, _sc=C.c.width/300; g.setTransform(_sc,0,0,_sc,0,0); const wk='日一二三四五六'[T.dow%7], mon=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'][Mo-1];

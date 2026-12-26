@@ -280,8 +280,8 @@ const panelM=new THREE.MeshStandardMaterial({roughness:.75,map:ctex(1536,128,(g,
 const pendantM=new THREE.MeshStandardMaterial({roughness:.8,transparent:true,alphaTest:.4,side:THREE.DoubleSide,map:ctex(512,512,(g,w,h)=>{ g.clearRect(0,0,w,h); g.lineCap='round';
   const S=(c,l,f)=>{ for(const m of [1,-1]){ g.save(); g.translate(w/2,0); g.scale(m,1); g.strokeStyle=c; g.lineWidth=l; g.beginPath(); f(); g.stroke(); g.restore(); } };
   const vine=()=>{ g.moveTo(0,120); g.bezierCurveTo(90,60,190,120,225,205); g.bezierCurveTo(240,260,170,270,165,220); }, curl=()=>{ g.moveTo(0,380); g.bezierCurveTo(100,400,150,320,110,270); g.bezierCurveTo(80,240,50,280,80,300); }, tail=()=>{ g.moveTo(0,370); g.lineTo(0,480); };
-  for(const f of [vine,curl,tail]){ S('#a99d87',40,f); S(PCOL.lime,24,f); S('#c2b7a1',14,f); }
-  g.fillStyle='#a99d87'; g.beginPath(); g.arc(w/2,220,98,0,Math.PI*2); g.fill(); g.fillStyle=PCOL.lime; g.beginPath(); g.arc(w/2,220,84,0,Math.PI*2); g.fill(); flower(g,w/2,220,66,'#b98a72'); })});
+  for(const f of [vine,curl,tail]){ S('#47677c',40,f); S(PCOL.lime,24,f); S('#6f97a0',14,f); }
+  g.fillStyle='#47677c'; g.beginPath(); g.arc(w/2,220,98,0,Math.PI*2); g.fill(); g.fillStyle=PCOL.lime; g.beginPath(); g.arc(w/2,220,84,0,Math.PI*2); g.fill(); flower(g,w/2,220,66,'#a9563f'); })});
 const limeM=new THREE.MeshStandardMaterial({color:0xcbc1ad,roughness:.9,side:THREE.DoubleSide});
 // 正脊的灰泥面：石灰白，淺淺一格一格的框，每格一朵淡花
 const ridgeM=new THREE.MeshStandardMaterial({roughness:.9,side:THREE.DoubleSide,map:ctex(512,128,(g,w,h)=>{ g.fillStyle='#cbc1ad'; g.fillRect(0,0,w,h); g.strokeStyle='#a99d87'; g.lineWidth=4; g.strokeRect(20,34,w-40,h-68); g.strokeStyle='#8b9ba0'; g.lineWidth=2; g.strokeRect(28,42,w-56,h-84);
@@ -343,7 +343,7 @@ function tiledRoof(parent,width,halfDepth,eave,rise,tip,{main:mainRoof=false,tai
     const top=z=>height(1,Math.min(1,Math.hypot(z,.16)/halfDepth))+.11, E0=halfDepth-.04, W0=4.3, n=56, sh=new THREE.Shape();
     sh.moveTo(-E0,top(-E0)-.24); for(let k=0;k<=n;k++){ const z=-E0+2*E0*k/n; sh.lineTo(z,top(z)); }
     sh.lineTo(E0,top(E0)-.24); sh.lineTo(W0,top(W0)-.24); sh.lineTo(W0,3.66); sh.lineTo(-W0,3.66); sh.lineTo(-W0,top(W0)-.24); sh.closePath();
-    const m=std(T.brick,.78,1.05), wall=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:.16,bevelEnabled:false}),m), X=end*(width/2-.02);
+    const m=std(T.white,.3,.3), wall=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:.16,bevelEnabled:false}),m), X=end*(width/2-.02);
     wall.rotation.y=-Math.PI/2; wall.position.x=X+.08; parent.add(wall);
     const line=(dy,x,r,mat,e=E0)=>edging(Array.from({length:49},(_,k)=>{ const z=-e+2*e*k/48; return new THREE.Vector3(x,top(z)+dy,z); }),r,mat);
     line(.02,X,.10,limeM); line(-.10,X+end*.085,.075,limeM,E0-.03); line(-.225,X+end*.085,.022,ridgeClay,E0-.1); }
@@ -362,8 +362,8 @@ for(const sx of [-1,1]){
 // Projecting side bays frame the recessed central entrance.
 const entryWall=4.15, bayEdge=3.16, facadeTop=3.69;
 // 牆腳：泉州白石，打平的大塊
-const stoneCourse=std(ctex(512,256,(g,w,h)=>{ const R=rnd(77); g.fillStyle='#7f7a6e'; g.fillRect(0,0,w,h);
-  for(let row=0;row<2;row++) for(let x=-256;x<w;x+=256){ g.fillStyle=shade('#aea697',(R()-.5)*.05); g.fillRect(x+row*128+2,row*128+2,252,124); }
+const stoneCourse=std(ctex(512,256,(g,w,h)=>{ const R=rnd(77); g.fillStyle='#989387'; g.fillRect(0,0,w,h);
+  for(let row=0;row<2;row++) for(let x=-256;x<w;x+=256){ g.fillStyle=shade('#d2cdc1',(R()-.5)*.05); g.fillRect(x+row*128+2,row*128+2,252,124); }
   speck(g,w,h,5200,['#8d8a84','#f1eee6','#6e6a62'],.32,[1,2.4]); }),2.5,1);
 function facadePanel(left,right,bottom,top,z,material,parent=mainHall){
   box(right-left,top-bottom,.30,material,(left+right)/2,(bottom+top)/2,z,parent,BLOCK);
@@ -450,6 +450,8 @@ const FIRST={cx:2*courtAxis, x0:13.95, x1:25.1, z0:4.15, z1:2*courtAxis-4.15, ga
 const FRONT={cx:4*courtAxis, x0:33.7, x1:46.84};
 const firstWings=[matchingRange(FIRST.cx,0,0),matchingRange(FIRST.cx,2*courtAxis,Math.PI)];
 const frontWings=[matchingRange(FRONT.cx,0,0),matchingRange(FRONT.cx,2*courtAxis,Math.PI)];
+// 街面兩座山牆也有白石牆腳，和院子裡的接成一圈
+frontWings.forEach((w,i)=>box(.05,.78,8.66,stoneCourse,(i?-1:1)*8.315,.39,0,w)); frontWings.forEach((w,i)=>box(.38,.78,.05,stoneCourse,(i?-1:1)*8.15,.39,4.315,w));
 for(const side of [-1,1]){
   const hall=matchingRange(side*hallOffset,courtAxis,-side*Math.PI/2);
   hall.scale.x=SIDE_SCALE;

@@ -475,7 +475,7 @@ function act(h){ const u=h.object.userData; if(!ACTION_TYPES.has(u.type)&&VRT[u.
   case 'cinescreen': case 'cinefridge': case 'cineswitch': if(window.__cineAct) window.__cineAct(u); break;
   case 'cooler': case 'popcorn': window.__coolerAct&&window.__coolerAct(u); break;
   case 'phone': case 'ledger': case 'abacus': case 'dbell': window.__zhangAct&&window.__zhangAct(u); break;
-  case 'lddrop': case 'ldbundle': if(!(window.__laundAct&&window.__laundAct(u))&&VRT[u.type]) showText(VRT[u.type].title||'',vrParas(VRT[u.type].body)); break;
+  case 'ldwash': case 'lddry': case 'ldfold': case 'lddrop': case 'ldbundle': if(!(window.__laundAct&&window.__laundAct(u))&&VRT[u.type]) showText(VRT[u.type].title||'',vrParas(VRT[u.type].body)); break;
   case 'dtable': case 'dmenu': if(typeof dineText==='function') dineText(); break;
   case 'zhiliao': showText('知了間',`<p style="line-height:2">茶寮「知了間」，與學鳩齋隔院相望。</p><p style="line-height:2">分成三間。進門是明間，正對翹頭案與《玉川煎茶圖》、對聯，兩側各一對太師椅。左邊是和室：土間脫鞋，上式台，拉開障子是十五疊半榻榻米與囲炉裏，床之間掛葡萄知了圖。右邊是茶室：工夫茶席、當代茶席、整面牆的茶壺展示櫃，進門正對一米八高、不封頂的淺色茶櫃，錫罐、普洱、洗手盆和一格雨林缸，雨林缸上方掛《美人》。</p><p style="line-height:2">有緣人路過，歡迎進來食茶。</p>`); break;
   case 'irori': showIrori(); break;

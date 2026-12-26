@@ -6183,6 +6183,58 @@ npc:
     when: "拉桿倒出飲料後的提示（{名}＝飲料名）"
     a: "接了一杯{名}。"
     b: ""
+  - key: kissa.bar.grind
+    when: "過廳磨豆機的按 E 提示：甲＝磨豆，乙＝壓粉"
+    a: "選豆、磨豆"
+    b: "把粉壓平"
+  - key: kissa.bar.pull
+    when: "過廳咖啡機的按 E 提示：甲＝粉壓好了，乙＝還沒磨豆"
+    a: "鎖上把手，開始萃取"
+    b: "煮一杯咖啡"
+  - key: kissa.bar.milk
+    when: "過廳自己煮咖啡：甲＝咖啡萃取好了，要加什麼；乙＝奶泡打好了"
+    a: "加牛奶或熱水"
+    b: "倒進杯子"
+  - key: kissa.bar.take
+    when: "過廳自己煮的咖啡：甲＝端走的提示，乙＝端起來後的提示（{名}＝咖啡名）"
+    a: "端走 {名}"
+    b: "端起一杯 {名}。"
+  - key: kissa.bar.busy
+    when: "過廳的咖啡機有人在用：甲＝別人（{人}），乙＝自己這一步還沒做完"
+    a: "{人}正在用"
+    b: "等這一步做完"
+  - key: kissa.bar.ask
+    when: "點過廳咖啡機時的兩個選項：甲＝自己煮，乙＝請小穎煮"
+    a: "自己煮"
+    b: "請小穎煮"
+  - key: kissa.bar.finish
+    when: "煮到一半和小穎說話：甲＝請她煮完的選項，乙＝她的回答"
+    a: "幫我把這杯煮完"
+    b: "好，剩下的我來。"
+  - key: kissa.bar.tap
+    when: "過廳水槽的按 E 提示：甲＝開，乙＝關"
+    a: "開水龍頭"
+    b: "關水龍頭"
+  - key: kissa.bar.wash
+    when: "手上有杯子時點過廳水槽：甲＝提示，乙＝洗好之後"
+    a: "洗手上的杯子"
+    b: "杯子洗好了，倒扣在瀝水架上。"
+  - key: kissa.bar.bean
+    when: "過廳自己煮咖啡，選豆的視窗：甲＝標題，乙＝用上次的豆子（{名}）"
+    a: "選一種豆子"
+    b: "再用 {名}"
+  - key: kissa.bar.kind
+    when: "過廳自己煮咖啡，選做成哪一種的標題（選項用 kissa.m.espresso 的名稱）"
+    a: "這杯要做成"
+    b: ""
+  - key: kissa.case.take
+    when: "過廳甜點櫃的按 E 提示：甲＝還有，乙＝賣完了（{名}＝點心名）"
+    a: "夾一份{名}"
+    b: "{名}今天賣完了"
+  - key: kissa.case
+    when: "過廳甜點櫃的十五種點心，每天擺出九種（甲中文，乙是名牌上的英文；順序不能換：前五個放下層，中間五個放中層，後五個放上層，外觀固定；都要是蛋奶素）"
+    a: "草莓蛋糕,巧克力蛋糕,起司蛋糕,抹茶蛋糕,胡蘿蔔蛋糕,綠豆糕,鳳梨酥,紅龜粿,桂花糕,芝麻球,蒙布朗,泡芙,焦糖布丁,水果塔,瑪德蓮"
+    b: "Strawberry Cake,Chocolate Cake,Cheesecake,Matcha Cake,Carrot Cake,Mung Bean Cake,Pineapple Cake,Red Tortoise Cake,Osmanthus Cake,Sesame Ball,Mont Blanc,Cream Puff,Custard Pudding,Fruit Tart,Madeleine"
   - key: tk.bar
     when: "說話時下方的操作：拿一件事問、做動作、心事簿、離開"
     a: "拿一件事問|做一個動作|心事簿|先走開"

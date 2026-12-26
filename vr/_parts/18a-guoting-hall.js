@@ -179,7 +179,27 @@ const KISSA={};
     let fs=Math.min(26,(H-18)/Math.max(1,lines.length)/1.15); c.font=F('bold',fs); const mw=Math.max(...lines.map(l=>c.measureText(l).width),1); if(mw>W-16){ fs*= (W-16)/mw; c.font=F('bold',fs); }
     c.fillStyle=ink; c.textAlign='center'; c.textBaseline='middle'; lines.forEach((l,i)=>c.fillText(l,W/2,H/2+(i-(lines.length-1)/2)*fs*1.15)); });
   { const g=G(25.435,0,13.07,Math.PI/2), L=2.7;   // local x runs toward -z: lx 1.35 at z 11.72, -1.35 at z 14.42
-    B(L-.02,.08,.44,WALD.H,0,.04,.22,g); B(L,.8,.48,WALD.H,0,.48,.24,g); rbox(L+.04,.045,.53,.012,WAL.H,-.02,.905,.265,g);
+    // the sink bay at the south end (lx .88…1.24, z .13….43): the cabinet and the worktop are built round the bowl
+    const SK={x0:.88,x1:1.24,z0:.13,z1:.43,yb:.735}, sxc=(SK.x0+SK.x1)/2, szc=(SK.z0+SK.z1)/2, sw=SK.x1-SK.x0, sd=SK.z1-SK.z0, wl0=-.02-(L+.04)/2, wl1=-.02+(L+.04)/2;
+    B(L-.02,.08,.44,WALD.H,0,.04,.22,g); B(L/2+.86,.8,.48,WALD.H,(.86-L/2)/2,.48,.24,g); B(L/2-.86,.64,.48,WALD.H,(.86+L/2)/2,.4,.24,g);
+    B(L/2-.86,.17,.03,WALD.H,(.86+L/2)/2,.795,.465,g); B(L/2-.86,.17,.1,WALD.H,(.86+L/2)/2,.795,.05,g); B(.08,.17,.48,WALD.H,L/2-.04,.795,.24,g);
+    B(SK.x0-wl0,.045,.53,WAL.H,(wl0+SK.x0)/2,.905,.265,g); B(wl1-SK.x1,.045,.53,WAL.H,(wl1+SK.x1)/2,.905,.265,g);
+    B(sw,.045,.53-SK.z1,WAL.H,sxc,.905,(.53+SK.z1)/2,g); B(sw,.045,SK.z0,WAL.H,sxc,.905,SK.z0/2,g);
+    { const st=mat(0xd2d6d8,.26,{metalness:.42}), sd2=mat(0x9ba0a3,.34,{metalness:.45}), h=.932-SK.yb, yc=SK.yb+h/2;
+      B(sw,.006,sd,sd2,sxc,SK.yb,szc,g); for(const x of [SK.x0+.003,SK.x1-.003]) B(.006,h,sd,st,x,yc,szc,g); for(const z of [SK.z0+.003,SK.z1-.003]) B(sw,h,.006,st,sxc,yc,z,g);
+      for(const z of [SK.z0-.008,SK.z1+.008]) B(sw+.04,.005,.022,st,sxc,.93,z,g); for(const x of [SK.x0-.008,SK.x1+.008]) B(.022,.005,sd,st,x,.93,szc,g);
+      Cy(.024,.024,.004,mat(0x4a4e50,.4,{metalness:.5}),sxc,SK.yb+.005,szc,g,20);
+      Cy(.026,.028,.02,st,sxc,.938,.072,g,20); tube([[sxc,.94,.072],[sxc,1.14,.072],[sxc,1.25,.085],[sxc,1.3,.15],[sxc,1.28,.235],[sxc,1.21,.26]],.0115,st,g,40,12); Cy(.0145,.0145,.035,sd2,sxc,1.2,.262,g,16);
+      tube([[sxc+.02,.965,.072],[sxc+.06,.985,.075],[sxc+.085,1.0,.08]],.0065,st,g,8,8);
+      // the draining rack: a steel tray, wires, two glasses; the washed cups are 18qa-bar.js's, like the water and the cloth
+      const rx=.685, rz=.28; rbox(.27,.012,.32,.004,st,rx,.936,rz,g); for(let i=0;i<9;i++) Cy(.0022,.0022,.3,sd2,rx-.112+i*.028,.966,rz,g,6).rotation.x=Math.PI/2; for(const z of [-.15,.15]) Cy(.003,.003,.25,sd2,rx,.966,rz+z,g,6).rotation.z=Math.PI/2;
+      for(const [x,z] of [[-.12,-.15],[.12,-.15],[-.12,.15],[.12,.15]]) Cy(.003,.003,.03,sd2,rx+x,.952,rz+z,g,6);
+      for(const x of [.03,.095]) Lt([[.034,0],[.032,.1],[0,.1],[0,.097],[.029,.097],[.031,0]],glassTint,rx+x,.969,rz+.09,g,18);
+      // a brass rail on the sink front, a soap bottle
+      Cy(.006,.006,.36,brass,sxc,.84,.535,g,10).rotation.z=Math.PI/2; for(const x of [-.17,.17]) Cy(.005,.005,.05,brass,sxc+x,.84,.51,g,8).rotation.x=Math.PI/2;
+      Cy(.024,.026,.1,mat(0x5a3014,.25,{transparent:true,opacity:.9}),1.29,.978,.36,g,18); Cy(.008,.008,.035,brass,1.29,1.045,.36,g,10); B(.012,.008,.04,brass,1.29,1.064,.37,g); }
+    { const u={type:'kissa',k:'bar',p:'sink',aim:()=>KISSA.aim?.('sink')||''}, h=new THREE.Mesh(new THREE.BoxGeometry(sw+.04,.4,.42),new THREE.MeshBasicMaterial({visible:false})); h.position.set(sxc,1.1,.25); h.userData=u; g.add(h); pickables.push(h); ZL_DYN.push(h); }
+    KISSA.west=g;
     [['door',.0],['open',0],['door',0],['door',0]].forEach(([k],i)=>{ const x=L/2-L/8-i*L/4;
       if(k==='door'){ rbox(L/4-.1,.6,.02,.01,WAL.H,x,.49,.49,g); Sp(.013,brass,x+(i%2?.24:-.24),.66,.505,g); }
       else { B(L/4-.06,.66,.44,mat(0x1a100a,.9),x,.49,.27,g); B(L/4-.08,.02,.42,WAL.H,x,.48,.27,g);
@@ -191,10 +211,10 @@ const KISSA={};
     const u0=-.76, u1=1.35, uc=(u0+u1)/2, uw=u1-u0;
     for(const x of [u0+.04,uc,u1-.04]){ rbox(.08,1.36,.08,.01,WALD.V,x,1.62,.1,g); rbox(.11,.05,.11,.01,WAL.H,x,2.28,.1,g); rbox(.11,.05,.11,.01,WAL.H,x,.955,.1,g); }
     B(uw-.1,1.28,.012,mirrorM,uc,1.6,.02,g);
-    const sy=[1.28,1.62,1.96];
+    const sy=[1.62,1.96];   // two shelves: the space under them is open for the tap and the siphon
     for(const y of sy) for(const s of [-1,1]){ const cx=uc+s*uw/4, w=uw/2-.13; B(w,.02,.24,WAL.H,cx,y,.15,g); B(w,.012,.012,brass,cx,y+.05,.27,g); for(const k of [-1,1]) Cy(.004,.004,.05,brass,cx+k*(w/2-.01),y+.025,.27,g,5); }
     // top two shelves: the cup wall; lowest: the bean jars, seven a side, each labelled in English capitals
-    let mi=0; for(const y of [sy[1],sy[2]]) for(const s of [-1,1]){ const cx=uc+s*uw/4, w=uw/2-.2; for(let i=0;i<6;i++) cupAt(g,cx-w/2+w*i/5,y+.01,.14,mi++,.5); }
+    let mi=0; for(const y of [sy[1]]) for(const s of [-1,1]){ const cx=uc+s*uw/4, w=uw/2-.2; for(let i=0;i<6;i++) cupAt(g,cx-w/2+w*i/5,y+.01,.14,mi++,.5); }
     { const n=Math.max(1,ORIG.length), per=Math.ceil(n/2), beanC=[0x6a4020,0x5a3418,0x3a2010,0x4a2a14,0x2e1a0c,0x24140a,0x52321a];
       for(let j=0;j<n;j++){ const side=j<per?1:-1, k=j<per?j:j-per, cnt=j<per?per:n-per, cx=uc+side*uw/4, w=uw/2-.2, x=cnt>1?cx+w/2-w*k/(cnt-1):cx;   // from the south (window) end
         Lt([[0,0],[.042,0],[.045,.01],[.045,.13],[.033,.15],[.033,.16],[0,.16]],glass,x,sy[0]+.01,.14,g,16); Cy(.04,.04,.1,mat(beanC[j%beanC.length],.9),x,sy[0]+.065,.14,g,14); Cy(.037,.037,.02,brass,x,sy[0]+.18,.14,g,14);
@@ -207,19 +227,17 @@ const KISSA={};
     // the window behind the bar looks straight onto the next building's wall, dark all day: glaze it with frosted glass
     B(.012,1.3,1.02,mat(0xeee8da,.9,{transparent:true,opacity:.9}),25.3,1.705,14.39);
     // on the worktop, from the corner window southward: the scale, the pour-over station (a walnut stand with two white
-    // drippers over glass servers), the gooseneck kettle, the hand mill, the drum roaster, one siphon
+    // drippers over glass servers), the gooseneck kettle (18qa-bar.js), the hand mill, the drum roaster, one siphon
     { const s=G(-1.0,.93,.28,0,g); B(.2,.03,.12,WALD.H,0,.015,0,s); Cy(.01,.012,.22,brass,0,.14,0,s,8); B(.3,.008,.012,brass,0,.25,0,s); for(const k of [-1,1]){ Cy(.004,.004,.1,brass,k*.14,.2,0,s,4); Cy(.06,.04,.015,brass,k*.14,.14,0,s,18); } Cy(.02,.02,.03,brass,.06,.045,.03,s,10); }
     { const p=G(-.55,.93,.27,0,g); B(.4,.025,.16,WAL.H,0,.0125,0,p); for(const x of [-.19,.19]) B(.025,.24,.12,WAL.H,x,.13,0,p); B(.4,.025,.16,WAL.H,0,.255,0,p);
       for(const x of [-.09,.09]){ Lt([[0,0],[.045,0],[.05,.02],[.045,.09],[.035,.12],[.04,.14],[0,.14]],glassTint,x,.025,0,p,18); Cy(.04,.044,.05,coffee,x,.05,0,p,16);
         Lt([[.02,0],[.032,0],[.06,.07],[.065,.08],[.055,.08],[.026,.012],[0,.012]],porcelain,x,.268,0,p,24); Cy(.05,.05,.004,mat(0xf6f0e2,.9),x,.33,0,p,16); tube([[x+.06,.33,0],[x+.08,.31,0],[x+.065,.29,0]],.006,porcelain,p,6,5); }
       Cy(.03,.03,.03,mat(0xf2ead8,.9),.0,.04,.05,p,12); }
-    { const k=G(-.13,.93,.3,.5,g); Lt([[0,0],[.06,0],[.068,.02],[.064,.11],[.05,.13],[.02,.135],[0,.14]],mat(0x2a2a2a,.4,{metalness:.6}),0,0,0,k,24); Sp(.012,bronze,0,.145,0,k);
-      tube([[.055,.025,0],[.1,.05,0],[.13,.13,0],[.16,.17,0],[.2,.175,0],[.22,.16,0]],.005,mat(0x2a2a2a,.4,{metalness:.6}),k,24,6); tube([[-.06,.11,0],[-.11,.1,0],[-.12,.05,0],[-.07,.03,0]],.008,WALD.H,k,12,6); }
     { const m=G(.15,.93,.3,0,g); B(.11,.11,.11,WAL.H,0,.055,0,m); B(.07,.03,.006,WALD.H,0,.04,.058,m); Sp(.007,brass,0,.04,.064,m);
       Lt([[0,0],[.055,0],[.06,.02],[.04,.05],[.012,.06],[0,.06]],brass,0,.11,0,m,16); Cy(.006,.006,.05,iron,0,.19,0,m,6); B(.1,.008,.012,iron,.05,.215,0,m); Cy(.012,.012,.035,WALD.H,.1,.23,0,m,8); }
-    { const r=G(.58,.93,.28,0,g); for(const k of [-1,1]) B(.012,.2,.14,iron,k*.1,.1,0,r); const dr=Cy(.065,.065,.18,iron,0,.17,0,r,18); dr.rotation.z=Math.PI/2; Cy(.03,.035,.04,brass,0,.03,0,r,12);
+    { const r=G(-1.6,.93,.165,Math.PI/2,g); for(const k of [-1,1]) B(.012,.2,.14,iron,k*.1,.1,0,r); const dr=Cy(.065,.065,.18,iron,0,.17,0,r,18); dr.rotation.z=Math.PI/2; Cy(.03,.035,.04,brass,0,.03,0,r,12);
       tube([[.11,.17,0],[.15,.17,0],[.15,.24,0]],.006,iron,r,6,4); Cy(.01,.01,.04,WALD.H,.15,.26,0,r,8); Lt([[0,0],[.03,.01],[.035,.05],[0,.05]],brass,-.12,.25,0,r,12); }
-    { const s=G(1.0,.93,.3,0,g); Cy(.055,.06,.014,brassD,0,.007,0,s); Cy(.005,.005,.42,brassD,-.075,.22,0,s,6); B(.075,.008,.01,brassD,-.04,.27,0,s);
+    { const s=G(.44,.93,.31,0,g); Cy(.055,.06,.014,brassD,0,.007,0,s); Cy(.005,.005,.42,brassD,-.075,.22,0,s,6); B(.075,.008,.01,brassD,-.04,.27,0,s);
       Lt([[0,0],[.032,0],[.036,.025],[.028,.045],[.01,.05],[0,.05]],glassTint,0,.015,0,s,16); Cy(.008,.01,.015,brass,0,.07,0,s,10);
       Lt([[0,0],[.03,.006],[.055,.04],[.058,.07],[.045,.1],[.02,.12],[.017,.13],[.017,.15],[0,.15]],glass,0,.11,0,s,20); Sp(.05,coffee,0,.165,0,s,14,10).scale.set(1,.55,1);
       const ring=new THREE.Mesh(new THREE.TorusGeometry(.02,.004,6,14),brassD); ring.rotation.x=Math.PI/2; ring.position.y=.255; s.add(ring);
@@ -227,12 +245,13 @@ const KISSA={};
     OB(25.43,25.96,11.72,14.42); }
   // the north run round the corner: the same cabinet; on it a modern two-group espresso machine in polished steel (a cup
   // tray with a gallery on top, black side frames and knobs, two rows of buttons, a red gauge, black-handled portafilters,
-  // steam wands, a grated drip tray; no maker's name) and to its left the grinder, beans showing in its hopper
+  // steam wands, a grated drip tray; no maker's name) and to its left the grinder. What moves when coffee is made (the right
+  // portafilter, the left wand, the gauge's needle, beans, cup, jug) is in 18qa-bar.js
   { const g=G(26.145,0,14.918,Math.PI), L=1.43;   // local x runs toward −x: lx 0.715 at x 25.43, −0.715 at x 26.86
     B(L-.02,.08,.44,WALD.H,0,.04,.22,g); B(L,.8,.48,WALD.H,0,.48,.24,g); rbox(L+.02,.045,.53,.012,WAL.H,0,.905,.265,g);
     for(const x of [-.36,.36]){ rbox(L/2-.1,.6,.02,.01,WAL.H,x,.49,.49,g); Sp(.013,brass,x+(x<0?.24:-.24),.66,.505,g); }
     const steel=mat(0xe4e7ea,.22,{metalness:.38}), steelD=mat(0xa6aaae,.3,{metalness:.4}), blk=mat(0x141414,.4), grate=new THREE.MeshStandardMaterial({metalness:.4,roughness:.3,map:tex(128,32,(c,w,h)=>{ c.fillStyle='#c8ccd0'; c.fillRect(0,0,w,h); c.fillStyle='#3a3c3e'; for(let x=4;x<w;x+=8) c.fillRect(x,4,4,h-8); },3,1)});
-    const e=G(-.28,.93,.27,0,g), W=.74;
+    const e=G(-.28,.93,.27,0,g), W=.74; KISSA.north=g; KISSA.machine=e;
     for(const sx of [-1,1]) for(const sz of [-1,1]) Cy(.018,.02,.03,blk,sx*.32,.015,sz*.2,e,10);
     B(W,.11,.5,steel,0,.085,0,e); B(W-.08,.012,.2,grate,0,.146,.13,e); B(W-.06,.012,.012,steelD,0,.146,.235,e);
     B(W,.27,.44,steel,0,.42,-.03,e); B(W-.04,.12,.06,steelD,0,.22,-.22,e);
@@ -242,18 +261,21 @@ const KISSA={};
     for(let i=0;i<6;i++) B(.08,.012,.004,blk,-.28+i*.112,.585,.194,e);
     const btn=mat(0xf0f2f4,.25,{metalness:.4}); for(const s of [-1,1]) for(let i=0;i<3;i++){ const b=Cy(.02,.02,.01,btn,s*(.12+i*.055),.5,.195,e,16); b.rotation.x=Math.PI/2; }
     B(.09,.035,.006,mat(0x0a0a0a,.2,{emissive:0x203040,emissiveIntensity:.4}),0,.51,.193,e);
-    { const gz=G(0,.42,.195,0,e); Cy(.048,.048,.018,steel,0,0,0,gz,28).rotation.x=Math.PI/2; const f=new THREE.Mesh(new THREE.CircleGeometry(.04,28),new THREE.MeshStandardMaterial({roughness:.35,map:textCanvas(64,64,(c,w,h)=>{ c.fillStyle='#c8281e'; c.fillRect(0,0,w,h); c.strokeStyle='#f8f0e0'; c.lineWidth=2; c.beginPath(); c.arc(w/2,h/2,24,Math.PI*.8,Math.PI*2.2); c.stroke(); for(let i=0;i<9;i++){ const a=Math.PI*.8+i/8*Math.PI*1.4; c.beginPath(); c.moveTo(w/2+Math.cos(a)*20,h/2+Math.sin(a)*20); c.lineTo(w/2+Math.cos(a)*25,h/2+Math.sin(a)*25); c.stroke(); } c.strokeStyle='#111'; c.lineWidth=3; c.beginPath(); c.moveTo(w/2,h/2); c.lineTo(w/2+14,h/2-12); c.stroke(); c.fillStyle='#111'; c.beginPath(); c.arc(w/2,h/2,4,0,7); c.fill(); })})); f.position.z=.01; gz.add(f); }
+    { const gz=G(0,.42,.195,0,e); Cy(.048,.048,.018,steel,0,0,0,gz,28).rotation.x=Math.PI/2; const f=new THREE.Mesh(new THREE.CircleGeometry(.04,28),new THREE.MeshStandardMaterial({roughness:.35,map:textCanvas(64,64,(c,w,h)=>{ c.fillStyle='#c8281e'; c.fillRect(0,0,w,h); c.strokeStyle='#f8f0e0'; c.lineWidth=2; c.beginPath(); c.arc(w/2,h/2,24,Math.PI*.8,Math.PI*2.2); c.stroke(); for(let i=0;i<9;i++){ const a=Math.PI*.8+i/8*Math.PI*1.4; c.beginPath(); c.moveTo(w/2+Math.cos(a)*20,h/2+Math.sin(a)*20); c.lineTo(w/2+Math.cos(a)*25,h/2+Math.sin(a)*25); c.stroke(); } c.fillStyle='#111'; c.beginPath(); c.arc(w/2,h/2,4,0,7); c.fill(); })})); f.position.z=.01; gz.add(f); }
     for(const s of [-1,1]){ const kn=Cy(.036,.036,.07,blk,s*(W/2-.04),.47,.23,e,8); kn.rotation.x=Math.PI/2; Sp(.02,steel,s*(W/2-.04),.47,.27,e,10,8);
-      tube([[s*(W/2-.05),.33,.2],[s*(W/2-.02),.3,.25],[s*(W/2),.2,.27],[s*(W/2+.005),.17,.27]],.006,steel,e,12,6); }
-    for(const s of [-1,1]){ const x=s*.17; Cy(.05,.05,.05,steel,x,.27,.12,e,24); Cy(.045,.04,.03,steel,x,.235,.12,e,24); for(const dx of [-.012,.012]) Cy(.006,.004,.025,steel,x+dx,.21,.12,e,8);
+      if(s>0) tube([[.32,.33,.2],[.31,.3,.24],[.295,.22,.22],[.29,.18,.21]],.006,steel,e,12,6); }
+    for(const s of [-1,1]){ const x=s*.17; Cy(.05,.05,.05,steel,x,.27,.12,e,24); if(s>0) continue; Cy(.045,.04,.03,steel,x,.235,.12,e,24); for(const dx of [-.012,.012]) Cy(.006,.004,.025,steel,x+dx,.21,.12,e,8);
       tube([[x,.235,.16],[x+s*.02,.22,.26],[x+s*.04,.2,.33]],.015,blk,e,10,8); }
     { const hw=Cy(.008,.008,.08,steel,.02,.3,.15,e,8); hw.rotation.x=.3; }
     // the grinder, to the machine's left (toward the corner): a steel body, a spout and fork, beans in a clear hopper
-    const gr=G(.28,.93,.25,0,g); KISSA.grinder={x:26.145-.28,z:14.918-.25};
+    const hopperM=glassTint.clone(); hopperM.opacity=.14; const gr=G(.28,.93,.25,0,g); KISSA.grinder={x:26.145-.28,z:14.918-.25};
     B(.18,.04,.24,steelD,0,.02,0,gr); B(.15,.3,.2,steel,0,.19,-.02,gr); B(.04,.05,.08,blk,0,.24,.1,gr); B(.08,.008,.06,steelD,0,.1,.09,gr);
-    Cy(.035,.035,.02,blk,0,.36,-.02,gr,16); Lt([[.03,0],[.04,.02],[.09,.18],[.095,.2],[0,.2]],glassTint,0,.37,-.02,gr,20); Lt([[.03,0],[.04,.02],[.07,.12],[0,.12]],coffee,0,.375,-.02,gr,16); Cy(.097,.097,.012,blk,0,.575,-.02,gr,20);
-    gr.traverse(o=>{ if(o.isMesh){ o.userData={type:'kissa',k:'grind'}; pickables.push(o); } });
-    for(const x of [.5,.63]) cupAt(g,x,.93,.33,x>.6?1:4,.3);
+    Cy(.035,.035,.02,blk,0,.36,-.02,gr,16); Lt([[.03,0],[.04,.02],[.09,.18],[.095,.2],[0,.2]],hopperM,0,.37,-.02,gr,20); Cy(.097,.097,.012,blk,0,.575,-.02,gr,20);
+    KISSA.mill=gr; { const u={type:'kissa',k:'grind',aim:()=>KISSA.aim?.('grind')||''}; gr.traverse(o=>{ if(o.isMesh){ o.userData=u; pickables.push(o); } }); }
+    // the other twelve cups keep warm on top of the machine
+    for(let i=0;i<4;i++) for(let j=0;j<3;j++) cupAt(e,-.27+i*.18,.561,-.17+j*.14,12+i*3+j,.5+i);
+    { const u={type:'kissa',k:'bar',p:'machine',aim:()=>KISSA.aim?.('machine')||''}; e.traverse(o=>{ if(o.isMesh){ o.userData=u; pickables.push(o); } }); }
+    Object.assign(KISSA,{mats:{steel,steelD,blk,brass,porcelain,coffee,glassTint,glass,cream,walnut:WALD.H},cupMats,capLabel});
     OB(25.43,26.86,14.41,14.92); }
   // the counter, an L: the long side 1.4 m out from the wall with the stools, the short side turning to the wall under the
   // window by the west door, its top flush with the sill (1.0 m). Walnut, plain raised panels toward the guests, a brass
@@ -283,7 +305,17 @@ const KISSA={};
       lab.position.set(0,.07,.021); pv.add(lab); pv.traverse(o=>{ if(o.isMesh){ o.userData={type:'kissa',k:'tap',i}; pickables.push(o); } }); ZL_DYN.push(pv); KISSA.taps.push({pv,x:27.18+.05,z:11.82-x}); }); }
   // on the counter only the cake under its cloche at the turn by the door and the brass register at the far end
   { const T=TOP;
-    { const g=G(26.0,T,11.22); Lt([[0,0],[.07,0],[.03,.02],[.025,.07],[.15,.08],[.15,.09],[0,.09]],porcelain,0,0,0,g,28);
+    // the fruit place beside the cake: a board with its knife, the bowl of whole fruit, the plate being laid
+    { const lw=mat(0xd2a468,.6), org=mat(0xe8892a,.55), orgI=mat(0xf6b04a,.5), rind=mat(0xe07a1c,.6), kiwi=mat(0x86b03a,.5), kiwiC=mat(0xe8ecc0,.6), red=mat(0xb8202c,.4), grn=mat(0x9cbf52,.5), wht=mat(0xf6f0dc,.6);
+      const b=G(26.44,T,11.26); B(.38,.022,.25,lw,0,.011,0,b); for(const x of [-.165,.165]) B(.012,.0225,.248,mat(0x9a6a38,.6),x,.0115,0,b);
+      for(let i=0;i<4;i++){ const o=Cy(.034,.034,.007,rind,-.12+i*.026,.0315+i*.004,.055,b,22); o.rotation.z=.16; const q=Cy(.030,.030,.0075,orgI,-.12+i*.026,.0318+i*.004,.055,b,22); q.rotation.z=.16; }
+      { const o=new THREE.Mesh(new THREE.SphereGeometry(.036,20,12,0,Math.PI*2,0,Math.PI/2),org); o.position.set(-.1,.023,-.055); b.add(o); }
+      for(let i=0;i<3;i++){ Cy(.024,.024,.006,kiwi,-.02+i*.02,.0265+i*.0035,-.07,b,18); Cy(.008,.008,.0065,kiwiC,-.02+i*.02,.0268+i*.0035,-.07,b,12); }
+      KISSA.board=b; KISSA.blade=k=>{ const bl=new THREE.Shape(); bl.moveTo(0,-.014); bl.lineTo(.12,-.014); bl.quadraticCurveTo(.15,-.01,.165,.012); bl.lineTo(0,.014); bl.closePath(); const m=ext(bl,.003,mat(0xb4bcc2,.3,{metalness:.3}),k); m.rotation.x=-Math.PI/2; m.position.x=-.08; rbox(.09,.014,.022,.005,WALD.H,-.122,.002,0,k); return k; };
+      Lt([[0,0],[.05,0],[.09,.012],[.092,.015],[.05,.006],[0,.005]],porcelain,26.745,T,11.25,scene,32);
+      for(let i=0;i<7;i++){ const a=i/7*Math.PI*2, w=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,.012,16,1,false,0,Math.PI),i%2?orgI:red); w.position.set(26.745+Math.cos(a)*.048,T+.02,11.25+Math.sin(a)*.048); w.rotation.set(0,-a,.35); scene.add(w); } for(let i=0;i<4;i++) Cy(.018,.018,.005,kiwi,26.745+Math.cos(i*1.57)*.016,T+.016+i*.003,11.25+Math.sin(i*1.57)*.016,scene,14);
+      Lt([[0,0],[.05,0],[.09,.03],[.115,.07],[.111,.072],[.085,.035],[0,.012]],WAL.H,26.06,T,11.22,scene,28); [[-.045,.075,.02,.038,org],[.04,.075,.035,.038,org],[.0,.075,-.05,.037,red],[.055,.08,-.03,.033,grn],[-.05,.08,-.045,.034,grn],[.0,.118,.0,.036,red]].forEach(([x,y,z,r,m])=>Sp(r,m,26.06+x,T+y,11.22+z,scene,16,12)); }
+    { const g=G(25.72,T,11.22); Lt([[0,0],[.07,0],[.03,.02],[.025,.07],[.15,.08],[.15,.09],[0,.09]],porcelain,0,0,0,g,28);
       Cy(.11,.11,.08,cream,0,.13,0,g,28); for(let i=0;i<10;i++){ const a=i/10*Math.PI*2; Sp(.017,cream,Math.cos(a)*.09,.175,Math.sin(a)*.09,g,8,6); if(i%2) Sp(.014,straw,Math.cos(a)*.09,.195,Math.sin(a)*.09,g,8,6); }
       Lt([[0,.28],[.04,.275],[.1,.24],[.135,.17],[.145,.1],[.145,.09]],glass,0,0,0,g,28); Sp(.016,glass,0,.29,0,g); }
     { const g=G(26.98,T,12.95,-Math.PI/2); const emb=new THREE.MeshStandardMaterial({metalness:.8,roughness:.35,color:0xc8a050,map:textCanvas(128,128,(c,w,h)=>{ c.fillStyle='#b08840'; c.fillRect(0,0,w,h); c.strokeStyle='#5a4018'; c.lineWidth=3; for(let i=0;i<6;i++){ c.beginPath(); c.arc(w/2,h/2,10+i*9,0,7); c.stroke(); } c.strokeRect(6,6,w-12,h-12); })});
@@ -316,25 +348,20 @@ const KISSA={};
       G2.k+=((want?1:0)-G2.k)*Math.min(1,dt*5); for(const {pv,dir} of G2.leaves) pv.rotation.y=-dir*Math.PI/2*.92*G2.k; }); }
   // one lamp over the counter
   pendant(27.15,12.04,2.02,.15,0,4.5);
-  // the cake showcase on the north wall beside the bar: a panelled base, a lit glass case, two decks of cakes
-  { const g=G(27.465,0,14.6,Math.PI), W=1.07;
+  // the cake showcase on the north wall beside the bar: a panelled base, a lit glass case with three decks; the cakes in it,
+  // which change by the day and go one by one, are 18qa-bar.js's
+  { const g=G(27.465,0,14.6,Math.PI), W=1.07; KISSA.case=g;
     B(W-.02,.08,.56,WALD.H,0,.04,0,g); B(W,.72,.6,WALD.H,0,.44,0,g); for(const s of [-1,1]) rbox(.44,.5,.02,.01,WAL.H,s*.25,.44,.305,g); rbox(W+.06,.04,.64,.01,WAL.H,0,.82,0,g);
-    for(const sx of [-1,1]) for(const sz of [-1,1]) B(.03,.7,.03,WALD.V,sx*(W/2-.03),1.19,sz*.28,g);
-    rbox(W+.04,.06,.62,.01,WALD.H,0,1.57,0,g); rbox(W+.1,.03,.68,.008,WAL.H,0,1.61,0,g);
-    B(W-.06,.68,.006,glass,0,1.19,.29,g); for(const s of [-1,1]) B(.006,.68,.54,glass,s*(W/2-.01),1.19,0,g); B(W-.06,.68,.006,glass,0,1.19,-.29,g);
-    B(W-.08,.01,.52,glassTint,0,1.19,0,g); B(W-.08,.012,.012,brass,0,1.19,.26,g);
-    B(W-.1,.012,.03,mat(0xfff0d8,.3,{emissive:0xffe0b0,emissiveIntensity:1.4}),0,1.53,.18,g);
-    const whole=(x,y,z,r,h,top,deco)=>{ Cy(r+.02,r+.02,.008,porcelain,x,y+.004,z,g,24); Cy(r,r,h,top,x,y+.008+h/2,z,g,24); for(let i=0;i<12;i++){ const a=i/12*Math.PI*2; Sp(.014,cream,x+Math.cos(a)*r*.82,y+.008+h+.006,z+Math.sin(a)*r*.82,g,8,6); if(deco&&i%2) Sp(.013,deco,x+Math.cos(a)*r*.82,y+.008+h+.02,z+Math.sin(a)*r*.82,g,8,6); } };
-    whole(-.3,.84,0,.12,.09,cream,straw); whole(.05,.84,-.05,.1,.08,choco,mat(0xf0e6d6,.5));
-    { const top=mat(0x5a3016,.6); B(.3,.075,.1,sponge,.3,.88,-.12,g); B(.3,.012,.1,top,.3,.922,-.12,g); for(let i=0;i<2;i++){ B(.05,.075,.1,sponge,.25+i*.11,.88,.1,g); B(.05,.012,.1,top,.25+i*.11,.922,.1,g); } }
-    { const roll=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.22,20),[mat(0xc8904a,.7),new THREE.MeshStandardMaterial({roughness:.7,map:textCanvas(64,64,(c,w,h)=>{ c.fillStyle='#d8a85a'; c.fillRect(0,0,w,h); c.strokeStyle='#f6efdc'; c.lineWidth=5; c.beginPath(); for(let a=0;a<14;a+=.2){ const r=2+a*2; c.lineTo(w/2+Math.cos(a)*r,h/2+Math.sin(a)*r); } c.stroke(); })}),mat(0xd8a85a,.7)]); roll.rotation.z=Math.PI/2; roll.position.set(-.18,.89,.19); g.add(roll); }
-    { const ch=mat(0xf2deA0,.7), crust=mat(0xb0703a,.7); Cy(.08,.08,.006,porcelain,.08,.844,.17,g,24); Cy(.07,.07,.06,ch,.08,.877,.17,g,24); Cy(.071,.071,.01,crust,.08,.912,.17,g,24); }   // cheesecake
-    { Cy(.08,.08,.006,porcelain,-.42,.844,.2,g,24); Cy(.068,.068,.075,sponge,-.42,.885,.2,g,24); Cy(.069,.069,.004,mat(0xf6f2e6,.9),-.42,.925,.2,g,24); }   // plain sponge, dusted
-    for(let i=0;i<3;i++){ const x=-.42+i*.12, y=1.195; Cy(.04,.04,.012,mat(0xd8b080,.7),x,y+.006,0,g,16); Lt([[.038,0],[.03,.03],[.032,.04],[.022,.07],[.024,.08],[.012,.1],[0,.11]],mat(0x7a4a2a,.85),x,y+.012,0,g,14); Sp(.008,cream,x,y+.12,0,g,6,5); Sp(.01,mat(0x5a2a14,.5),x+.01,y+.125,0,g,6,5); }
-    { const x=-.02, y=1.195; Cy(.09,.09,.008,porcelain,x,y+.004,0,g,24); for(const [dx,dz] of [[-.035,-.03],[.03,-.03],[0,.03],[-.04,.035],[.04,.03]]){ Sp(.026,mat(0xd8a85a,.75),x+dx,y+.03,dz,g,10,8).scale.set(1,.8,1); Sp(.011,mat(0xf6f2ea,.9),x+dx,y+.05,dz,g,6,5); } }
-    { const x=.25, y=1.195; Cy(.1,.09,.03,mat(0xc89858,.7),x,y+.015,0,g,24); Cy(.085,.085,.006,mat(0xf0e0b0,.4),x,y+.033,0,g,24);
-      for(let i=0;i<12;i++){ const a=i/12*Math.PI*2, r=i%2?.055:.03; Sp(.013,mat([0xc8202c,0x3a2a5a,0xe8902a,0x7aa040][i%4],.4),x+Math.cos(a)*r,y+.04,Math.sin(a)*r,g,8,6); } }
-    for(let i=0;i<2;i++){ const x=.42, z=-.07+i*.12, y=1.195; Lt([[0,0],[.03,0],[.026,.05],[.018,.055],[0,.056]],mat(0xf0c860,.35),x,y,z,g,16); Cy(.018,.018,.004,mat(0x6a3410,.3),x,y+.057,z,g,12); }
+    B(W+.02,.014,.012,brass,0,.848,.3,g);
+    // the glass: straight up from the base, then bending back in one curve to the walnut top
+    const prof=[]; for(let i=0;i<=16;i++){ const a=i/16*Math.PI/2; prof.push([.29-.3*(1-Math.cos(a)),1.2+.36*Math.sin(a)]); }
+    { const P=[[.29,.845],...prof], n=P.length, pos=[], ix=[]; P.forEach(([z,y])=>{ pos.push(-W/2+.03,y,z,W/2-.03,y,z); }); for(let i=0;i<n-1;i++){ const a=i*2; ix.push(a,a+1,a+2,a+1,a+3,a+2); }
+      const q=new THREE.BufferGeometry(); q.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); q.setIndex(ix); q.computeVertexNormals(); q.translate(0,-1.56,.01); const lid=G(0,1.56,-.01,0,g); lid.add(new THREE.Mesh(q,glass)); KISSA.lid=lid; ZL_DYN.push(lid);   // the front glass lifts: 18qa-bar.js
+      const side=shp([[-.29,.845],...P,[-.29,1.56]]); for(const s of [-1,1]){ const m=ext(side,.005,glass,g); m.rotation.y=-Math.PI/2; m.scale.z=1; m.position.x=s*(W/2-.025); 
+        tube([[s*(W/2-.022),.845,.292],...P.map(([z,y])=>[s*(W/2-.022),y,z+.002])],.009,brass,g,48,8); } }
+    B(W,.72,.02,WALD.H,0,1.2,-.29,g); rbox(W+.04,.05,.36,.01,WALD.H,0,1.585,-.14,g); rbox(W+.08,.025,.4,.008,WAL.H,0,1.62,-.14,g);
+    const warm=mat(0xfff0d8,.3,{emissive:0xffdca8,emissiveIntensity:1.5});
+    for(const [y,d] of [[1.115,.44],[1.345,.33]]){ B(W-.08,.01,d,glassTint,0,y,-.28+d/2,g); B(W-.08,.014,.012,brass,0,y,-.28+d,g); B(W-.12,.008,.014,warm,0,y-.012,-.28+d-.02,g); } B(W-.12,.012,.02,warm,0,1.555,.0,g);
     OB(26.93,28.0,14.28,14.92); }
   // 小穎's serving trolley, parked beside the showcase: two walnut decks in brass, a folded cloth and a stack of trays
   { const g=G(28.34,0,14.67); KISSA.trolleyHome={x:28.34,z:14.67}; KISSA.trolley=g; ZL_DYN.push(g);

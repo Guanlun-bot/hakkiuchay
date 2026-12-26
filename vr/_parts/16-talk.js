@@ -167,7 +167,8 @@ ZL_ANIM.push(dt=>{ dt=dt||.016; const w=performance.now()/1000, k=Math.min(1,dt*
   const S5=B0.sdoor, sNear=Math.abs(ME.z-S5.z)<.8&&ME.x>S5.x0-.1&&ME.x<S5.x1+.1, npcLock=Object.values(NPC).some(n=>n.inSauna);
   S5.g.rotation.y+=((!S5.locked&&!npcLock&&(S5.open||sNear)?1.4:0)-S5.g.rotation.y)*k;
   // the spout: the sheet streams, foam pulses, rings spread; the surface shimmers, the mist drifts, the tray bobs
-  const P=B0.pour; P.tex.offset.y=(P.tex.offset.y+dt*1.6)%1; P.foam.scale.setScalar(1+Math.sin(w*9)*.12); P.rip.forEach((r,i)=>{ const ph=(w*.6+i/4)%1; r.scale.setScalar(1+ph*7); r.material.opacity=(1-ph)*.45; });
+  const P=B0.pour; P.tex.offset.y=(P.tex.offset.y+dt*1.9)%1; P.foam.scale.setScalar(1+Math.sin(w*9)*.05+Math.sin(w*5.3)*.05); P.foam.rotation.z=w*.5; P.rip.forEach((r,i)=>{ const ph=(w*.42+i/4)%1; r.scale.setScalar(1.2+ph*6.5); r.material.opacity=(1-ph)*(1-ph)*.3*Math.min(1,ph*6); });
+  for(const D of P.drops){ const c=w*2.3+D.ph, ph=c%1, a=D.a+Math.floor(c)*1.9; D.d.position.set(P.x+Math.cos(a)*D.r*(.35+ph),P.y+D.h*4*ph*(1-ph),P.z+Math.sin(a)*D.r*(.35+ph)); }
   B0.water.material.opacity=.58+Math.sin(w*2)*.03; B0.mist.position.y=.65+Math.sin(w*.7)*.03; B0.mist.rotation.z=w*.03; B0.mist.material.opacity=.17+Math.sin(w*.5)*.05;
   B0.tray.position.y=.56+Math.sin(w*1.1)*.012; B0.tray.rotation.x=Math.sin(w*.9)*.025; B0.tray.rotation.z=Math.cos(w*.7)*.02;
   // soft light that follows the day: the hidden coves, the mirror's ring, the plinth and tub glows come up after dark
@@ -203,6 +204,9 @@ ZL_ANIM.push(dt=>{ dt=dt||.016; const w=performance.now()/1000, k=Math.min(1,dt*
   const inBath=ME.seat>=0&&B0.seats.includes(ME.seat), base=inBath?.3:.17, C0=B0.tubC;
   B0.steam.forEach((S,i)=>{ const ph=(w*.14+S.ph)%1; if(S.spout) S.s.position.set(P.x+Math.sin(i*2.1+w*.6)*.1,.6+ph*1.0,P.z+Math.cos(i*1.7+w*.5)*.1); else S.s.position.set(C0.x+S.x*2*C0.sx+Math.sin(i*2.1+w*.2)*.15,.6+ph*1.5,C0.z+S.z*2*C0.sz+Math.cos(i*1.7+w*.15)*.15);
     S.s.material.opacity=(1-ph)*Math.min(1,ph*5)*base; S.s.scale.setScalar((S.spout?.25:.4)+ph*.8); });
+  // the hand showers: one runs while it is turned on, or while one of the household washes there; yours stops when you leave the room
+  for(const H of B0.hoses){ if(H.on&&!(ME.x>41.9&&ME.x<46.7&&ME.z>15.5&&ME.z<23.7)) H.on=false; const on=H.on||!!(window.__seatNpc&&window.__seatNpc(H.si)&&Object.values(NPC).some(n=>n.sSi===H.si&&n.pose==='wash'));
+    if(!on&&!H.was) continue; H.was=on; for(const D of H.dr){ D.d.visible=on; if(!on) continue; const p=(w*1.9+D.ph)%1; D.d.position.set(H.x+(H.tx-H.x)*p+D.a*p,H.y-1.05*p*p-.02*p,H.z+(H.tz-H.z)*p+D.b*p); D.d.rotation.z=-Math.atan2(H.x-H.tx,.02+2.1*p); } }
   // the rain shower and the fog it makes
   const sh=B0.shower; for(const R of sh.rain){ R.d.visible=sh.on; if(sh.on){ const ph=(w*2.2+R.ph)%1; R.d.position.set(R.x,2.85-ph*2.7,R.z); } }
   sh.fog.forEach((F,i)=>{ const ph=(w*.2+F.ph)%1; F.s.position.set(sh.x+Math.sin(i*2+w*.3)*.3,.15+ph*.6,sh.z+Math.cos(i*1.6+w*.25)*.3); F.s.material.opacity=sh.on?(1-ph)*.18*Math.min(1,ph*4):0; F.s.scale.setScalar(.5+ph*.6); });
@@ -245,7 +249,7 @@ window.__kitchenAct=u=>{ if(u.type==='kgas'){ const G=KGAS[u.i||0]; G.on=!G.on; 
   if(u.type==='wcslide'){ const S3=WC.slides[u.i]; S3.open=S3.open<.99?1:0; toast(NT('act.slide',S3.open?0:1)); return true; }
   if(u.type==='wcseat'){ const S2=WC.seats[u.i]; S2.open=!S2.open; toast(NT('act.seat',S2.open?0:1)); return true; }
   if(u.type==='bathshower'){ BATH.shower.on=!BATH.shower.on; toast(NT('act.shower',BATH.shower.on?0:1)); return true; }
-  if(u.type==='bathwash'){ BATH.wash=!BATH.wash; toast(NT('act.wash',BATH.wash?0:1)); return true; }
+  if(u.type==='bathwash'){ const H=BATH.hoses[u.i|0]; H.on=!H.on; toast(NT('act.wash',H.on?0:1)); return true; }
   if(u.type==='bathdoor'){ BATH.door.open=!BATH.door.open; toast(NT('act.bdoor',BATH.door.open?0:1)); return true; }
   if(u.type==='bathsdoor'){ const D=BATH.sdoor; if(Object.values(NPC).some(n=>n.inSauna)){ toast(NT('sauna.busy')); return true; } if(D.locked){ toast(NT('sauna.lock',0)); return true; } D.open=!D.open; toast(NT('act.sdoor',D.open?0:1)); return true; }
   if(u.type==='bathlatch'){ const D=BATH.sdoor, Sa=BATH.sauna, meIn=ME.x>Sa.x0&&ME.x<Sa.x1&&ME.z>Sa.z0&&ME.z<Sa.z1; if(!meIn){ toast(NT('sauna.lock',1)); return true; } D.locked=!D.locked; if(D.locked) D.open=false; toast(NT('sauna.bolt',D.locked?0:1)); return true; }

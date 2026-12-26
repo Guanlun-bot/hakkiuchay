@@ -6,43 +6,62 @@
    table with shelves over it and the garment rail; a back door to the drying yard. Pale epoxy floor, strip lights.
    阿妮 works here by her plan (plan.li: 洗衣、烘衣、曬衣、燙衣、摺衣、縫補); the machines run while she does. Guests can
    leave a bag of washing with her: a while later a folded bundle with their name waits on the pick-up shelf (this browser). */
-const LAUND={x0:27.39,x1:31.41,z0:15.27,z1:23.6, wash:[], dry:[], steam:null, yard:null, pick:null, bundle:null};
+const LAUND={x0:27.39,x1:31.41,z0:15.27,z1:23.6, wash:[], dry:[], steam:null, yard:null, pick:null, bundle:null, mine:null};
 { const L=LAUND, M2=(c,r=.5,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:r},o)), steel=M2(0xc9ccce,.28,{metalness:.75}), steelD=M2(0x8e9396,.35,{metalness:.7}),
-    white=M2(0xf2f2ee,.35), glassM=M2(0x2a3036,.15,{metalness:.3,transparent:true,opacity:.55}), blackM=M2(0x1c1c1c,.5), dispM=new THREE.MeshBasicMaterial({color:0x5fe08a}),
+    white=M2(0xf2f2ee,.35), glassM=M2(0x2a3036,.15,{metalness:.3,transparent:true,opacity:.55}), blackM=M2(0x1c1c1c,.5),
     canvas=M2(0xd8cfba,.95), wood=M2(0x9a7652,.6), clothC=[0xe8e2d6,0x6b7f95,0x8a5a4a,0x5f7a62,0xd9c48a,0xf4f1ea,0x9aa7b4].map(c=>M2(c,.9));
   const T=(k)=>({type:'ld'+k});
+  // a crumpled piece of cloth: a flattened lump pushed in and out along a few folds
+  const crumple=(r,k)=>{ const g=new THREE.SphereGeometry(r,20,14), p=g.attributes.position, v=new THREE.Vector3(), sx=1.15-(k%3)*.15, sz=.75+(k%2)*.2; for(let i=0;i<p.count;i++){ v.fromBufferAttribute(p,i).divideScalar(r); const a=Math.atan2(v.z,v.x), f=1+.2*Math.sin(v.x*5+k*1.7+v.y*3)*Math.cos(v.z*6-k)+.13*Math.sin(v.y*9+Math.cos(a)*4+k*2.3)-.12*Math.abs(Math.sin(v.x*7+v.z*5+k)); p.setXYZ(i,v.x*r*f*sx,v.y*r*f*.55,v.z*r*f*sz); } g.computeVertexNormals(); return g; };
   // floor and lights
   { const tileT=textCanvas(256,256,(g,w,h)=>{ g.fillStyle='#9a9c98'; g.fillRect(0,0,w,h); for(let i=0;i<4;i++) for(let j=0;j<4;j++){ const v=206+((i*7+j*13)%9); g.fillStyle=`rgb(${v},${v+1},${v-3})`; g.fillRect(i*64+2,j*64+2,60,60); } }); tileT.wrapS=tileT.wrapT=THREE.RepeatWrapping; tileT.repeat.set((L.x1-L.x0)/1.2,(L.z1-L.z0)/1.2);
     const fl=new THREE.Mesh(new THREE.PlaneGeometry(L.x1-L.x0,L.z1-L.z0),new THREE.MeshStandardMaterial({map:tileT,roughness:.35}));   // 30 cm ceramic tiles
     fl.rotation.x=-Math.PI/2; fl.position.set((L.x0+L.x1)/2,.006,(L.z0+L.z1)/2); fl.userData={type:'floor'}; pickables.push(fl); scene.add(fl);
     const drain=box(.12,.004,2.8,steelD,28.5,.009,18.8); for(let z=17.5;z<20.2;z+=.12) box(.1,.006,.02,M2(0x3a3d40,.5),28.5,.012,z);
     for(const z of [16.6,19.4,22.2]){ box(.12,.04,1.9,white,29.4,3.36,z); box(.08,.012,1.8,new THREE.MeshBasicMaterial({color:0xfffaf0}),29.4,3.334,z); } }
+  L.mine=M2(0x6b7f95,.95,{emissive:0x6b7f95,emissiveIntensity:.12});   // the guest's own washing, in the colour they wear
   // by the door: three canvas carts (whites, darks, towels and sheets) and the spotting table with the guests' basket
   [[0xf4f1ea,15.75],[0x4a5560,16.45],[0xc9b48a,17.15]].forEach(([c,z])=>{ const g=new THREE.Group(); g.position.set(27.78,0,z); scene.add(g);
     for(const [x,zz] of [[-.22,-.28],[.22,-.28],[-.22,.28],[.22,.28]]){ const w=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,.03,10),blackM); w.rotation.x=Math.PI/2; w.position.set(x,.04,zz); g.add(w); }
     box(.5,.02,.66,steelD,0,.09,0,g,T('cart')); for(const sx of [-1,1]) box(.02,.72,.02,steelD,sx*.24,.45,.32,g); box(.5,.02,.02,steelD,0,.8,.32,g,T('cart'));
-    box(.46,.6,.6,canvas,0,.42,0,g,T('cart')); box(.4,.08,.54,M2(c,.9),0,.72,0,g); });
+    box(.46,.6,.6,canvas,0,.42,0,g,T('cart'));
+    if(z<17){ box(.4,.08,.54,M2(c,.9),0,.72,0,g); return; }
+    // the towels' cart fills with what the bath has used, and empties into the machine: LINEN below
+    box(.42,.004,.56,M2(0x5a5040,1),0,.722,0,g); L.used=[]; const tm=[0xf6f3ee,0xe9e2d4,0xf1ece2].map(c=>M2(c,.95));
+    for(let i=0;i<16;i++){ const t=box(.17,.07,.12,tm[i%3],-.1+(i%2)*.2,.75+Math.floor(i/8)*.06,-.2+(Math.floor(i/2)%4)*.135,g); t.rotation.set((i%3-1)*.12,(i*1.7)%.7-.35,(i%4-1.5)*.1); t.visible=false; NPC_DYN.push(t); L.used.push(t); } });
   OB(27.4,28.1,15.35,17.5);
   box(.7,.05,1.2,steel,31.0,.88,17.0,scene,T('spot')); for(const [x,z] of [[30.7,16.45],[31.3,16.45],[30.7,17.55],[31.3,17.55]]) box(.04,.86,.04,steelD,x,.43,z); box(.66,.03,1.16,steelD,31.0,.3,17.0);
-  { const bk=new THREE.Group(); bk.position.set(31.0,.9,17.25); scene.add(bk); const b=new THREE.Mesh(new THREE.CylinderGeometry(.2,.16,.26,14,1,true),M2(0xb9935e,.8,{side:THREE.DoubleSide})); b.position.y=.13; b.userData=T('drop'); pickables.push(b); bk.add(b); }   // the guests' basket
+  { const bk=new THREE.Group(); bk.position.set(31.0,.9,17.25); scene.add(bk); const b=new THREE.Mesh(new THREE.CylinderGeometry(.2,.16,.26,14,1,true),M2(0xb9935e,.8,{side:THREE.DoubleSide})); b.position.y=.13; b.userData=T('drop'); pickables.push(b); bk.add(b);
+    const w=new THREE.Group(); bk.add(w); for(let i=0;i<4;i++){ const c=new THREE.Mesh(crumple(.085,i),L.mine); c.position.set([-.05,.05,.02,-.02][i],.13+(i>2?.05:0),[-.04,.02,-.06,.05][i]); c.userData=T('drop'); pickables.push(c); w.add(c); } w.visible=false; L.basket=w; NPC_DYN.push(w); }   // the guests' basket
   OB(30.62,31.41,16.38,17.62);
   // the pick-up shelf by the door: nine cubbies; a guest's bundle appears in one with a name card
-  { const g=new THREE.Group(); g.position.set(31.18,0,15.8); scene.add(g); box(.44,1.8,.9,wood,0,.9,0,g,T('shelf')); for(let r=0;r<4;r++) box(.44,.02,.86,M2(0xb08a62,.6),-.0,.3+r*.48,0,g);
+  { const g=new THREE.Group(); g.position.set(31.18,0,15.8); scene.add(g); { box(.02,1.8,.9,wood,.21,.9,0,g,T('shelf')); for(const s of [-1,1]) box(.42,1.8,.02,wood,-.01,.9,s*.44,g,T('shelf')); box(.42,.02,.86,wood,-.01,1.79,0,g,T('shelf')); box(.42,.28,.86,wood,-.01,.15,0,g,T('shelf')); }   // open at the front, so what waits on it can be seen
+    for(let r=0;r<4;r++) box(.44,.02,.86,M2(0xb08a62,.6),-.0,.3+r*.48,0,g);
     for(let c=1;c<3;c++) box(.44,1.5,.02,M2(0xb08a62,.6),0,1.0,-.45+c*.3,g);
     for(let r=0;r<3;r++) for(let c=0;c<3;c++) if((r+c)%2) box(.3,.14,.22,clothC[(r*3+c)%clothC.length],-.04,.4+r*.48,-.3+c*.3,g);
-    const bd=new THREE.Group(); bd.position.set(-.04,.89,0); g.add(bd); box(.32,.16,.24,clothC[1],0,0,0,bd,T('bundle')); box(.32,.02,.26,M2(0xf6f2e8,.8),0,.09,0,bd);
+    const bd=new THREE.Group(); bd.position.set(-.04,.89,0); g.add(bd); box(.32,.16,.24,L.mine,0,0,0,bd,T('bundle')); box(.32,.02,.26,M2(0xf6f2e8,.8),0,.09,0,bd);
     const card=new THREE.Mesh(new THREE.PlaneGeometry(.2,.07),new THREE.MeshBasicMaterial({map:textCanvas(160,56,(gg,w,h)=>{ gg.fillStyle='#f6f2e8'; gg.fillRect(0,0,w,h); })})); card.rotation.y=-Math.PI/2; card.position.set(-.17,0,0); bd.add(card); bd.visible=false; L.bundle={g:bd,card};
     OB(30.94,31.41,15.33,16.27); }
   // the west wall: two washer-extractors, the deep sink with the dosing pumps, two stacked dryers
-  const machine=(z,w,h,y0,kind)=>{ const g=new THREE.Group(); g.position.set(27.39+.44,y0,z); scene.add(g); const tag=T(kind);
-    box(.86,h,w,kind==='dry'?white:steel,0,h/2,0,g,tag); box(.02,h*.16,w*.9,blackM,.43,h*.9,0,g);
-    const disp=box(.01,.05,.12,dispM,.445,h*.9,-w*.25,g); const r=Math.min(w,h)*.33;
+  const doorGlass=M2(0xa9bcc4,.08,{metalness:.1,transparent:true,opacity:.2,depthWrite:false}), drumM=M2(0xb4b9bc,.45,{side:THREE.DoubleSide,emissive:0x2c3032}), ribM=M2(0xd4d8da,.4), washC=[0xe8e2d6,0x6b7f95,0x8a5a4a,0x5f7a62,0xd9c48a,0xf4f1ea,0x9aa7b4].map(c=>M2(c,.95,{emissive:c,emissiveIntensity:.12}));
+  const machine=(z,w,h,y0,kind)=>{ const g=new THREE.Group(); g.position.set(27.39+.44,y0,z); scene.add(g); const tag={...T(kind),i:kind==='dry'?L.dry.length:L.wash.length}, skin=kind==='dry'?white:steel;
+    // the body is solid at the back only; the front is a panel with a round hole, so the drum can be seen
+    const r=Math.min(w,h)*.33, DP=.34; box(.86-DP,h,w,skin,-DP/2,h/2,0,g,tag); for(const s of [-1,1]) box(DP,h,.02,skin,.43-DP/2,h/2,s*(w/2-.01),g,tag); for(const y of [.01,h-.01]) box(DP,.02,w-.04,skin,.43-DP/2,y,0,g,tag);
+    { const fs=new THREE.Shape(); fs.moveTo(-w/2,0); fs.lineTo(w/2,0); fs.lineTo(w/2,h); fs.lineTo(-w/2,h); fs.closePath(); const hole=new THREE.Path(); hole.absarc(0,h*.46,r,0,Math.PI*2,true); fs.holes.push(hole);
+      const f=new THREE.Mesh(new THREE.ExtrudeGeometry(fs,{depth:.02,bevelEnabled:false,curveSegments:28}),skin); f.rotation.y=Math.PI/2; f.position.x=.41; f.userData=tag; pickables.push(f); g.add(f); }
+    box(.02,h*.16,w*.9,blackM,.43,h*.9,0,g);
+    // its display: minutes left while it runs, one dim dot while it stands idle
+    const cv=document.createElement('canvas'); cv.width=128; cv.height=56; const dt=new THREE.CanvasTexture(cv); dt.colorSpace=THREE.SRGBColorSpace;
+    const disp=new THREE.Mesh(new THREE.PlaneGeometry(.16,.07),new THREE.MeshBasicMaterial({map:dt})); disp.rotation.y=Math.PI/2; disp.position.set(.4425,h*.9,-w*.25); g.add(disp);
     const ring=new THREE.Mesh(new THREE.TorusGeometry(r,.03,8,28),steelD); ring.rotation.y=Math.PI/2; ring.position.set(.45,h*.46,0); g.add(ring);
-    const gl=new THREE.Mesh(new THREE.CircleGeometry(r,28),glassM); gl.rotation.y=Math.PI/2; gl.position.set(.452,h*.46,0); gl.userData=tag; pickables.push(gl); g.add(gl);
-    const drum=new THREE.Group(); drum.position.set(.38,h*.46,0); drum.rotation.y=Math.PI/2; g.add(drum); const back=new THREE.Mesh(new THREE.CircleGeometry(r*.95,24),M2(0x6a6e70,.4,{metalness:.6})); back.position.z=-.06; drum.add(back);
-    for(let i=0;i<7;i++){ const c=new THREE.Mesh(new THREE.SphereGeometry(r*.28,8,6),clothC[i%clothC.length]); const a=i/7*6.28; c.position.set(Math.cos(a)*r*.45,Math.sin(a)*r*.45-(i%3)*.02,-.03); c.scale.z=.5; drum.add(c); }
+    const gl=new THREE.Mesh(new THREE.CircleGeometry(r,28),doorGlass); gl.rotation.y=Math.PI/2; gl.position.set(.452,h*.46,0); gl.userData=tag; pickables.push(gl); g.add(gl);
+    const drum=new THREE.Group(); drum.position.set(.41,h*.46,0); drum.rotation.y=Math.PI/2; g.add(drum);   // its own z points out of the door
+    const back=new THREE.Mesh(new THREE.CircleGeometry(r*1.02,28),drumM); back.position.z=-.31; drum.add(back); const tube=new THREE.Mesh(new THREE.CylinderGeometry(r*1.02,r*1.02,.31,28,1,true),drumM); tube.rotation.x=Math.PI/2; tube.position.z=-.155; drum.add(tube);
+    const ribs=new THREE.Group(); drum.add(ribs); for(let i=0;i<3;i++){ const a=i/3*Math.PI*2, rb=box(.05,.03,.28,ribM,Math.cos(a)*r*.96,Math.sin(a)*r*.96,-.16,ribs); rb.rotation.z=a+Math.PI/2; }
+    const load=new THREE.Group(); drum.add(load); for(let i=0;i<9;i++){ const c=new THREE.Mesh(crumple(r*.4,i),washC[i%washC.length]); load.add(c); } load.visible=false;
+    NPC_DYN.push(ribs,load,disp);
     for(const k of [-1,0,1]) box(.02,.035,.035,blackM,.445,h*.9,w*.18+k*.05,g);
-    return {g,drum,disp,on:false}; };
+    return {g,r,ribs,load,cv,dt,said:null,on:false,t:0}; };
   L.wash.push(machine(17.95,.92,1.18,0,'wash')); L.wash.push(machine(18.95,.78,1.02,0,'wash'));
   box(.86,.12,.92,steelD,27.83,.06,17.95); box(.86,.12,.78,steelD,27.83,.06,18.95);   // plinths
   { const g=new THREE.Group(); g.position.set(27.72,0,19.75); scene.add(g); const tag=T('sink'); box(.62,.86,.66,steel,0,.43,0,g,tag); box(.5,.04,.54,M2(0x4a4e52,.3,{metalness:.7}),0,.86,0,g);
@@ -119,13 +138,14 @@ const LAUND={x0:27.39,x1:31.41,z0:15.27,z1:23.6, wash:[], dry:[], steam:null, ya
     const st=new THREE.Mesh(new THREE.CylinderGeometry(.33,.3,.04,16),wood); st.position.set(-.62,.45,0); scene.add(st); st.position.add(g.position); }
   OB(30.62,31.41,17.78,18.82);
   { const g=new THREE.Group(); g.position.set(30.95,0,19.7); scene.add(g); const tag=T('iron'); box(.42,.05,1.3,M2(0x9aa3aa,.85),0,.9,0,g,tag); box(.36,.85,.3,steelD,0,.43,.35,g,tag); box(.36,.4,.3,white,0,.25,-.35,g,tag);
-    const ir=new THREE.Group(); ir.position.set(-.05,.97,-.25); g.add(ir); box(.12,.06,.22,M2(0x2c2c2c,.4),0,0,0,ir,tag); box(.04,.06,.14,M2(0x2c2c2c,.4),0,.06,0,ir); L.iron=ir;
+    const ir=new THREE.Group(); ir.position.set(-.05,.97,-.25); g.add(ir); box(.12,.06,.22,M2(0x2c2c2c,.4),0,0,0,ir,tag); box(.04,.06,.14,M2(0x2c2c2c,.4),0,.06,0,ir); L.iron=ir; NPC_DYN.push(ir);
     const hose=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,.8,5),M2(0x222222,.5)); hose.position.set(0,1.3,-.1); hose.rotation.x=.6; g.add(hose);
     L.steam=[]; for(let i=0;i<5;i++){ const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:SOFT_TEX0(),transparent:true,opacity:0,depthWrite:false})); sp.scale.setScalar(.15); g.add(sp); L.steam.push(sp); } L.steamAt=g.position; }
   OB(30.7,31.41,19.03,20.37);
   { const g=new THREE.Group(); g.position.set(31.0,0,21.3); scene.add(g); const tag=T('fold'); box(.8,.05,1.4,steel,0,.88,0,g,tag); for(const [x,z] of [[-.36,-.66],[.36,-.66],[-.36,.66],[.36,.66]]) box(.04,.86,.04,steelD,x,.43,z,g); box(.76,.03,1.36,steelD,0,.3,0,g);
     for(let i=0;i<4;i++) for(let k=0;k<3+i%2;k++) box(.3,.05,.26,clothC[(i+k)%clothC.length],-.15+(i%2)*.2,.93+k*.05,-.5+i*.33,g);
     for(const y of [1.45,1.85]){ box(.32,.03,1.4,wood,.24,y,0,g); for(let i=0;i<5;i++) box(.28,.12,.24,clothC[(i*2+(y>1.6?1:0))%clothC.length],.24,y+.075,-.55+i*.27,g); } }
+  { const f=new THREE.Group(); f.position.set(30.76,.985,20.75); scene.add(f); for(let k=0;k<3;k++) box(.26,.05,.22,L.mine,0,k*.052-.05,0,f); f.visible=false; L.folding=f; NPC_DYN.push(f); }   // the guest's things while they are being folded
   OB(30.6,31.41,20.58,22.02);
   { const g=new THREE.Group(); g.position.set(31.12,0,22.85); scene.add(g); box(.03,1.75,.03,steel,0,.88,-.62,g); box(.03,1.75,.03,steel,0,.88,.62,g); const rl=new THREE.Mesh(new THREE.CylinderGeometry(.015,.015,1.3,8),steel); rl.rotation.x=Math.PI/2; rl.position.y=1.72; g.add(rl);
     for(let i=0;i<8;i++){ const z=-.52+i*.15, sh=box(.03,.7,.42,clothC[i%clothC.length],0,1.3,z,g,T('rail')); sh.rotation.y=Math.PI/2*.0; box(.01,.02,.36,steelD,0,1.69,z,g); } }
@@ -143,10 +163,21 @@ const LAUND={x0:27.39,x1:31.41,z0:15.27,z1:23.6, wash:[], dry:[], steam:null, ya
 // the washing day: machines run while 阿妮 does that work; the washing hangs out on fine days; the steam at the iron
 const laundOrder=()=>{ try{ return JSON.parse(localStorage.getItem('hkLaundry')||'null'); }catch{ return null; } };
 function laundTick(dt){ const L=LAUND, li=NPC.li, t=performance.now()/1000, task=li&&li.task, at=(spot,r=1.4)=>li&&Math.hypot(li.x-spot.x,li.z-spot.z)<r;
-  const ord=laundOrder(), now=Date.now(), orderWash=ord&&now>=ord.t0&&now<ord.t0+LAUND_MIN*60000*.5, orderDry=ord&&now>=ord.t0+LAUND_MIN*60000*.5&&now<ord.t0+LAUND_MIN*60000*.85;
-  const washing=(task==='洗衣'&&at({x:28.7,z:18.5},3))||orderWash, drying=((task==='烘衣'||(task==='曬衣'&&raining()))&&at({x:28.7,z:21.1},3))||orderDry;
-  L.wash.forEach((m,i)=>{ if(washing&&(i===0||ord)) m.drum.rotation.z+=dt*(Math.sin(t*.3)>0?5:-3); m.disp.material=washing&&(i===0||ord)?m.disp.material:m.disp.material; });
-  L.dry.forEach((m,i)=>{ if(drying&&i<2) m.drum.rotation.z+=dt*3.2; });
+  const ord=laundOrder(), now=Date.now(), st=laundStage(ord,now), cyc=(m,min)=>{ m.t+=dt; return Math.max(1,min-Math.floor(m.t/60)); };
+  if(ord){ const c=ord.c||'#6b7f95'; if(L.mineC!==c){ L.mineC=c; try{ L.mine.color.set(c); L.mine.emissive.set(c); }catch{} } }
+  L.basket.visible=st==='basket'; L.folding.visible=st==='fold';
+  // the household's washing runs from the moment 阿妮 is at the machines until she goes on to something else
+  const wet=task==='洗衣'||task==='洗貓墊', hot=task==='烘衣'||(task==='曬衣'&&raining());
+  L.wet=wet&&(L.wet||at({x:28.7,z:18.5},3)); L.hot=hot&&(L.hot||at({x:28.7,z:21.1},3));
+  const left=ord?Math.max(1,Math.ceil((ord.t0+LAUND_MIN*60000*(st==='wash'?.5:.85)-now)/60000)):0;
+  const run=(m,on,mine,min)=>{ if(on!==m.on||mine!==m.mine){ m.on=on; m.mine=mine; m.t=0; m.load.visible=on; m.load.children.forEach((c,i)=>{ c.userData.m??=c.material; c.material=mine?L.mine:c.userData.m; }); }
+    const say=on?(mine?left:cyc(m,min)):0; if(m.said!==say){ m.said=say; const g=m.cv.getContext('2d'); g.fillStyle=say?'#5fe08a':'#141a16'; g.fillRect(0,0,128,56); g.fillStyle=say?'#0f2a18':'#3a5a44'; if(say){ g.font='700 40px monospace'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(String(say),64,30); } else { g.beginPath(); g.arc(64,28,5,0,7); g.fill(); } m.dt.needsUpdate=true; }
+    if(!on||Math.abs(ME.x-29.4)>14||Math.abs(ME.z-19.6)>14) return;
+    // the drum carries each piece up its side; near the top it lets go and drops back
+    m.ribs.rotation.z-=dt*3.6; const R=m.r*.62; m.load.children.forEach((c,i)=>{ const p=(t*.62+i/9)%1, w=1+(i%3)*.06, a0=-1.9, a1=1.0-(i%4)*.18; let x,y; if(p<.62){ const a=a0+(a1-a0)*(p/.62); x=-Math.cos(a)*R*w; y=Math.sin(a)*R*w; } else { const q=(p-.62)/.38, sx=-Math.cos(a1)*R*w, sy=Math.sin(a1)*R*w, ex=-Math.cos(a0)*R*w, ey=Math.sin(a0)*R*w; x=sx+(ex-sx)*q; y=sy+(ey-sy)*q*q; }
+      c.position.set(x,y,-.17+(i%3-1)*.07); c.rotation.z=p*6.28; c.rotation.x=i; }); };
+  run(L.wash[0],L.wet,false,38); run(L.wash[1],st==='wash',true,0); L.dry.forEach((m,i)=>run(m,i<2?L.hot:i===2&&st==='dry',i===2,45));
+  LINEN.show();
   const ironing=li&&li.act==='iron'; L.steam.forEach((sp,i)=>{ const ph=(t*.7+i/5)%1; sp.position.set(-.05+Math.sin(i*2+t)*.03,1.02+ph*.45,-.25+(ph-.5)*.1); sp.material.opacity=ironing?(1-ph)*.35:0; sp.scale.setScalar(.08+ph*.2); });
   if(L.iron) L.iron.position.z=ironing?-.25+Math.sin(t*2.2)*.35:-.25;
   const m=taipeiNow().min, out=!raining()&&m>=420&&m<930&&(task==='曬衣'||(m>=440&&m<870));   // hung out from the morning to mid-afternoon on dry days
@@ -154,11 +185,24 @@ function laundTick(dt){ const L=LAUND, li=NPC.li, t=performance.now()/1000, task
   // the guest's bundle: ready on the shelf after LAUND_MIN minutes, until they take it
   const ready=ord&&now>=ord.t0+LAUND_MIN*60000; if(L.bundle){ L.bundle.g.visible=!!ready; if(ready&&L.bundle.who!==ord.name){ L.bundle.who=ord.name; const c=L.bundle.card.material.map.image.getContext('2d'); c.fillStyle='#f6f2e8'; c.fillRect(0,0,160,56); c.fillStyle='#2a1f18'; c.font=F('700',26); c.textAlign='center'; c.textBaseline='middle'; c.fillText(String(ord.name||'').slice(0,6),80,30); L.bundle.card.material.map.needsUpdate=true; } } }
 const LAUND_MIN=30;
+// where the guest's washing is: in the basket, in the small machine, in the dryer by the back door, on the folding table, on the shelf
+const laundStage=(o,now)=>{ if(!o) return ''; const f=(now-o.t0)/(LAUND_MIN*60000); return f<.07?'basket':f<.5?'wash':f<.85?'dry':f<1?'fold':'ready'; };
+/* the bath's towels, by the clock alone, so everyone sees the same: 24 on the two shelves under the basins; each of the
+   eight who bathe uses two, which go into the hamper in the rest room; 阿妮 takes them to the towels' cart at 收衣, they go into
+   the machine at 洗衣, and she fills the shelves again at 補毛巾. The hours are those of her plan (plan.li). */
+const LINEN=(()=>{ const first=(k,d)=>{ const e=(DPLAN.li||[]).find(e=>e.k===k); return e?e.at:d; }, clamp=v=>Math.max(0,Math.min(1,v)); let T=null, last=-1;
+  function at(m){ T??={take:first('收衣',320),wash:first('洗衣',370),fill:first('補毛巾',610)}; const W=DAY.wf, s=minsSince(m,W), k=v=>minsSince(v,W), men=k(DAY.wm), end=k(DAY.sleep%1440);
+    const u=Math.round(8*clamp((s-men*.3)/(men*.7)))+Math.round(8*clamp((s-men-(end-men)*.3)/((end-men)*.7)));   // most of them are used as people dress again
+    const back=Math.round(16*clamp((s-k(T.fill))/8)), taken=s>=k(T.take)+8;
+    return {shelf:24-u+back, hamper:taken?0:u, cart:taken&&s<k(T.wash)+3?16:0}; }
+  return {at,show(){ const m=Math.floor(taipeiNow().min); if(m===last) return; last=m; const q=at(m); (BATH.towels||[]).forEach((o,i)=>o.visible=i>=24-q.shelf); (BATH.hamper||[]).forEach((o,i)=>o.visible=i<Math.ceil(q.hamper/2)); (LAUND.used||[]).forEach((o,i)=>o.visible=i<q.cart); }}; })();
 ZL_ANIM.push(dt=>{ try{ laundTick(dt||.016); }catch(e){} });
-window.__laundAct=u=>{ const k=u.type, ord=laundOrder(), now=Date.now();
-  if(k==='lddrop'){ if(ord&&now<ord.t0+LAUND_MIN*60000){ toast(NT('laund.busy').replace('{分}',Math.max(1,Math.ceil((ord.t0+LAUND_MIN*60000-now)/60000)))); return true; }
+const laundSay=(o,now)=>NT('laund.'+({basket:'busy',wash:'wash',dry:'dry',fold:'fold'}[laundStage(o,now)]||'busy')).replace('{分}',Math.max(1,Math.ceil((o.t0+LAUND_MIN*60000-now)/60000)));
+window.__laundAct=u=>{ const k=u.type, ord=laundOrder(), now=Date.now(), st=laundStage(ord,now);
+  if(k==='ldwash'&&u.i===1&&st==='wash'||k==='lddry'&&u.i===2&&st==='dry'||k==='ldfold'&&st==='fold'){ toast(laundSay(ord,now)); return true; }
+  if(k==='lddrop'){ if(ord&&now<ord.t0+LAUND_MIN*60000){ toast(laundSay(ord,now)); return true; }
     if(ord&&now>=ord.t0+LAUND_MIN*60000){ toast(NT('laund.waiting')); return true; }
-    try{ localStorage.setItem('hkLaundry',JSON.stringify({t0:now,name:String(myName||'').trim()||'訪客'})); }catch{}
+    try{ localStorage.setItem('hkLaundry',JSON.stringify({t0:now,name:String(myName||'').trim()||'訪客',c:String(window.__gate&&window.__gate.color||'')})); }catch{}
     toast(NT('laund.drop').replace('{分}',LAUND_MIN)); if(NPC.li&&Math.hypot(NPC.li.x-ME.x,NPC.li.z-ME.z)<10) npcSay('li',npcLine('li.take',titleFill())); return true; }
   if(k==='ldbundle'){ if(ord&&now>=ord.t0+LAUND_MIN*60000){ try{ localStorage.removeItem('hkLaundry'); }catch{} toast(NT('laund.pick')); return true; } return false; }
   return false; };

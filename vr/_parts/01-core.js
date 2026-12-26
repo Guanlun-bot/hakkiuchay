@@ -67,7 +67,17 @@ $('#today').textContent = `${cnNum(now.getMonth()+1)}月${cnNum(now.getDate())}�
 const canvas = $('#c');
 const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true, powerPreference:'high-performance'});   // a laptop with two graphics cards: ask for the fast one
   renderer.setClearAlpha(1); renderer.localClippingEnabled=true;   // alpha: a YouTube screen (13y) is a see-through hole onto the player behind the canvas   // seated figures are cut at the hip
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+// how much this computer is asked to draw. mode is the visitor's own choice (menu › 設定): auto, best (all there is, however slow) or
+// light. Under auto the house opens as it was left here last time (hk-quality-auto, only for this card and this screen), and tickFPS (08) goes
+// on from there. px: points to a CSS pixel, from low to full. lamps: how many light the house at once; every shader is written for that number, so
+// it is settled here, before the first one is made, and a change waits for the next visit.
+const QUALITY=(()=>{ const D=devicePixelRatio||1, gl=renderer.getContext(), w=gl.getExtension('WEBGL_debug_renderer_info'), here=[gl.getParameter(w?w.UNMASKED_RENDERER_WEBGL:gl.RENDERER),screen.width,screen.height,D].join('|');
+  const Q={mode:LS.get('hk-quality'),low:Math.min(D,1.5),full:Math.min(D,2),k:1,lamps:7}; if(!['best','light'].includes(Q.mode)) Q.mode='auto';
+  let was={}; try{ was=JSON.parse(LS.get('hk-quality-auto')||'{}')||{}; }catch{} if(was.here!==here) was={};
+  Q.last={here,px:+was.px>Q.low?Q.full:Q.low,k:Math.max(.3,Math.min(1,+was.k||1)),lamps:+was.lamps===12?12:7};
+  Q.keep=o=>{ const n={...Q.last,...o}; if(Object.keys(n).every(k=>n[k]===Q.last[k])) return; Q.last=n; LS.set('hk-quality-auto',JSON.stringify(n)); };
+  Q.start=()=>Q.mode==='best'?{px:Q.full,k:1,lamps:12}:Q.mode==='light'?{px:Q.low,k:1,lamps:5}:Q.last;
+  Q.lamps=Q.start().lamps; renderer.setPixelRatio(Q.start().px); return Q; })();
 // points (rain, steam, stars) are sized in pixels of the screen; when the picture is drawn smaller and enlarged (20d-sharp.js) they shrink with it
 const PX_SCALE={value:1};
 THREE.PointsMaterial.prototype.onBeforeCompile=sh=>{ sh.uniforms.pxScale=PX_SCALE; sh.vertexShader='uniform float pxScale;\n'+sh.vertexShader.replace('gl_PointSize = size;','gl_PointSize = size*pxScale;'); };

@@ -38,6 +38,7 @@ PANES.me=pane=>{ const g=grp(pane); nav(g,HT('hud.name'),myName,away(showName));
 // one of a few, the chosen one ticked; the choice goes to the field that keeps it
 function pickOne(pane,title,sel){ const g=grp(pane,title); for(const o of sel.options) nav(g,o.textContent,o.value===sel.value?'✓':'',()=>{ sel.value=o.value; sel.dispatchEvent(new Event('change')); bRender(); }).firstChild.setAttribute('aria-pressed',o.value===sel.value); }
 PNAME.set=()=>HT('hud.settings');
-PANES.set=pane=>{ pickOne(pane,HT('hud.audio'),$('#audio-mode')); pickOne(pane,HT('hud.mouse'),$('#ctrl-mode')); nav(grp(pane),HT('help.btn'),'',away(()=>helpUI.toggle(true))); };
+PANES.set=pane=>{ const g=grp(pane,HT('hud.quality')); for(const m in QNAME){ const on=QUALITY.mode===m; nav(g,HT(QNAME[m]),on?'✓':'',()=>{ FPS.choose(m); bRender(); if(QUALITY.start().lamps!==LIGHT_POOL.length) toast(HT('hud.qNext'),5000); }).firstChild.setAttribute('aria-pressed',on); }
+  pickOne(pane,HT('hud.audio'),$('#audio-mode')); pickOne(pane,HT('hud.mouse'),$('#ctrl-mode')); nav(grp(pane),HT('help.btn'),'',away(()=>helpUI.toggle(true))); };
 { const st=document.createElement('style'); st.textContent='.bp>div:has(.cal)~.grp{margin-top:18px}.bp>div:has(.cal)~.grp .go{padding:9px 0}.bp .who .p{display:flex;align-items:baseline;gap:10px;padding:10px 0;border-bottom:1px solid var(--rule);font-size:15.5px}.bp .who .p:last-child{border-bottom:0}.bp .who .dot{width:9px;height:9px;border-radius:50%;flex:none}.bp .who .st{all:unset;margin-left:auto;font-size:14px;color:var(--ink-soft)}.bp button:disabled{opacity:.5;cursor:default}.bp [hidden]{display:none!important}'; document.head.append(st); }
 // {% endraw %}

@@ -55,7 +55,7 @@ try{ await makeShaders(0,.1); await warmUp(); }catch(e){ console.warn('warm',e);
 await __step('upload');
 try{ mapUI.ready(); }catch(e){ console.warn('map',e); } await __part(.3);
 try{ OCC.start(); }catch(e){ console.warn('occlude',e); }
-try{ OUT.ready(); }catch(e){ console.warn('sharp',e); }
+try{ OUT.ready(); FPS.begin(); }catch(e){ console.warn('sharp',e); }
 window.__enterHouse=enterHouse; window.__houseReady=true; enterHouse();
 // in the house, still behind the screen: until six frames running come at an even pace, five seconds at the most
 { const t0=performance.now(); let best=1e9, even=0; while(even<6&&performance.now()-t0<5000&&!document.hidden){ const t=performance.now(); await frames(1,1500); const d=performance.now()-t; best=Math.min(best,d); even=d<Math.max(45,best*1.6)?even+1:0; await __part(.4+.6*Math.min(1,even/6)); } }

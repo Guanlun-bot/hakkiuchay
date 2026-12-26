@@ -104,8 +104,8 @@ setInterval(()=>{ if(!window.__entered) return; for(const [,o] of others){ const
     else if(k==='u') put(); else if(k==='t'&&to) giveSnack(); }); }
 
 /* ---------- shared tea sessions ---------- */
-function sharedLatest(field,mine){ let best=mine&&num(mine.at)>0?{t:mine.t,at:mine.at,by:'你',mine:true}:null;
-  for(const [,o] of others){ const r=o.p&&o.p[field]; if(!r||typeof r!=='object') continue; const t=num(r.t,-1), at=num(r.at); if(t<0||t>=TEAS.length||!(at>0)||at>Date.now()+60000) continue; if(!best||at>best.at) best={t,at,by:str(o.p.n,12)||'訪客',mine:false}; }
+function sharedLatest(field,mine){ let best=mine&&num(mine.at)>0?{t:mine.t,at:mine.at,n:Math.max(1,Math.min(TEA_BREWS,num(mine.n,1))),by:'你',mine:true}:null;
+  for(const [,o] of others){ const r=o.p&&o.p[field]; if(!r||typeof r!=='object') continue; const t=num(r.t,-1), at=num(r.at); if(t<0||t>=TEAS.length||!(at>0)||at>Date.now()+60000) continue; if(!best||at>best.at) best={t,at,n:Math.max(1,Math.min(TEA_BREWS,Math.round(num(r.n,1)))),by:str(o.p.n,12)||'訪客',mine:false}; }
   return best; }
 const TEA_LAST=30*60;  // a pot stays on the table for half an hour
 function taipeiMonth(){ return new Date(Date.now()+288e5).getUTCMonth()+1; }   // Taipei is always eight hours ahead; asked many times every frame, and the browser's own time zone tables are slow
@@ -1121,49 +1121,57 @@ var myMD=null;
 // ---- drinking: a cup is three sips. Each sip lifts the cup from the table to the drinker's lips, tips it, and sets it
 //      back where it was, a little emptier; the third leaves it empty on the table. Tea at the three tea tables and
 //      coffee in 學鳩齋 alike. Shared, so others see your cup rise and go down.
+//      A tea cup is never without a hand: the hand goes to it first (SIP.take), then the two go up together, and it is let go
+//      only when it stands again (SIP.down). sipHand() gives the hand, for teaTools in 04b-tea-brew.js.
 var mySip=null, myCoffeeAt=0;
-const SIP_T=3.0;
+const SIP_T=3.0, SIP={take:.55,up:1.35,tip:1.5,end:2.45,down:3.2,off:3.8}, sipTime=c=>c.type==='coffee'?SIP_T:SIP.off;
 const LIQ={ tea:TW.sips(.031,.036), md:TW.sips(.0325,.043), ir:TW.sips(.033,.04) };
 const SIP_TEXT={ tea:[t=>`第一口：${t}，先聞香，再小口啜。`,t=>'第二口：茶湯溫了，回甘慢慢出來。',t=>'最後一口：杯底留香，把杯子放回桌上。'],
   coffee:[t=>`第一口：${t}還燙，小口啜。`,t=>'第二口：溫度剛好，香氣出來了。',t=>'最後一口：杯子空了，放回碟上。'] };
 // the cup in front of seat si right now: {g, liq, type, key, name}
-function cupOf(si,mine){ if(si<0) return null; const st=SEATS[si]; if(!st) return null; const now=Date.now();
-  if(st.kind==='gongfu'){ const S=sharedLatest('gf',myGF); if(!S||(now-S.at)/1000<GF_SERVE||(now-S.at)/1000>=TEA_LAST) return null; const i=GF_SEATS.indexOf(si); return i<0?null:{g:GF_CUPS[i],liq:GF_CUPS[i].userData.tea,type:'tea',key:'gf'+S.at,name:TEAS[S.t][0]}; }
-  if(st.kind==='irori'){ const S=sharedLatest('ir',myIR); if(!S||(now-S.at)/1000<IR_SERVE||(now-S.at)/1000>=TEA_LAST) return null; const i=IRORI_SEATS.indexOf(si); return i<0?null:{g:IRORI_CUPS[i],liq:IRORI_CUPS[i].userData.tea,type:'ir',key:'ir'+S.at,name:TEAS[S.t][0]}; }
-  if(st.kind==='modern'){ const S=sharedLatest('md',myMD); if(!S||(now-S.at)/1000<MD_SERVE||(now-S.at)/1000>=TEA_LAST) return null; const i=MODERN_SEATS.indexOf(si); const g=MD_FX.cupG[(i+1)%4]; return i<0||!g?null:{g,liq:g.userData.tea,type:'md',key:'md'+S.at,name:TEAS[S.t][0]}; }
+function cupOf(si,mine){ if(si<0) return null; if(!SEATS[si]) return null;
+  const T=teaSetOfSeat(si); if(T){ const {s,el,on}=teaNow(T); if(!on||el<teaServe(T,s)) return null; const g=T.cup(T.seats.indexOf(si)); return g?{g,liq:g.userData.tea,type:T.field==='gf'?'tea':T.field,key:T.field+s.at,name:TEAS[s.t][0]}:null; }
   if(mine&&myDrink>=0&&myCup.visible) return {g:myCup,type:'coffee',key:'cf'+myCoffeeAt,name:DRINKS[myDrink][0]};
   return null; }
 function sipsLeft(c){ return mySip&&mySip.k===c.key?mySip.l:3; }
 function takeSip(){ let c=cupOf(ME.seat,true); if(!c&&myDrink>=0&&DRINKS[myDrink]) c={g:myCup,type:'coffee',key:'cf'+myCoffeeAt,name:DRINKS[myDrink][0]}; if(!c){ toast(ME.seat<0?'先坐下或點杯咖啡。':'面前還沒有茶。'); return; }
-  const left=sipsLeft(c); if(left<=0){ toast('杯子已經空了。'); return; } if(mySip&&mySip.k===c.key&&(Date.now()-mySip.a)/1000<SIP_T) return;
+  const left=sipsLeft(c); if(left<=0){ if(tickSips.more){ wakeSound(); startTea(tickSips.more,true); } else toast('杯子已經空了。'); return; } if(mySip&&mySip.k===c.key&&(Date.now()-mySip.a)/1000<sipTime(c)) return;
   mySip={k:c.key,l:left-1,a:Date.now(),s:ME.seat}; pushPresence(true);
   const txt=SIP_TEXT[c.type==='coffee'?'coffee':'tea'][3-left]; setTimeout(()=>toast(txt(c.name),4500),900); if(left===3) setTimeout(()=>FOOD.fx(c.type==='coffee'?['energy']:['energy','warm'],c.name),2400);
-  try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); actx.resume(); }catch{} noiseBurst(.45,650,.9,.03,1.1); noiseBurst(.04,3400,9,.06,SIP_T-.08); }
-const _sv=new THREE.Vector3(), _sq=new THREE.Quaternion(), _sa=new THREE.Vector3();
-function poseCup(c,st,t,level){ const g=c.g; if(c.type==='coffee') return;   // that one goes up in the hand (HAND.setCup)
-  if(!g.userData.rest) g.userData.rest=g.position.clone(); const R=g.userData.rest;
-  const L=LIQ[c.type], liq=c.liq;
-  if(liq){ if(level<=0) liq.visible=false; else { const i=3-level; liq.position.y=L.y[i]; liq.scale.setScalar(L.s[i]); } }
-  if(t<0||t>=SIP_T){ g.position.copy(R); g.quaternion.identity(); return; }
-  const ease=x=>x*x*(3-2*x), k=t<.8?ease(t/.8):t<2.2?1:1-ease((t-2.2)/.8), bump=t<.9||t>2.1?0:Math.sin((t-.9)/1.2*Math.PI);
-  const fx=-Math.sin(st.yaw), fz=-Math.cos(st.yaw), rx=Math.cos(st.yaw), rz=-Math.sin(st.yaw), eye=(SEAT_KIND[st.kind]||{eye:1.1}).eye;
-  _sv.set(st.x+fx*.24+rx*.03,eye-.13,st.z+fz*.24+rz*.03); g.position.lerpVectors(R,_sv,k);
-  _sa.set(rx,0,rz); _sq.setFromAxisAngle(_sa,.85*bump); g.quaternion.copy(_sq); }
-function tickSips(){ const now=Date.now(), done=new Set();
-  // mine
-  const c=cupOf(ME.seat,true);
-  const lift=(av,g,t)=>{ if(av) av.reach=t>=.1&&t<SIP_T-.1?g:null; };   // the hand goes with the cup
-  ME.reach=null; if(ME.av) ME.av.reach=null; for(const [,o] of others) o.av.reach=null;
-  if(c){ const left=sipsLeft(c), t=mySip&&mySip.k===c.key?(now-mySip.a)/1000:-1; if(c.type!=='coffee'){ lift(ME.av,c.g,t); lift(ME.fpv=ME.fpv||{},c.g,t); ME.reach=ME.fpv.reach; } poseCup(c,SEATS[ME.seat],t,t>=0&&t<1.5?left+1:left); done.add(c.g); }
-  // everyone else seated with a cup
-  for(const [,o] of others){ const p=o.p||{}; if(typeof p.s!=='number'||p.s<0) continue; const oc=cupOf(p.s,false); if(!oc||done.has(oc.g)) continue;
-    const sp=p.sp&&p.sp.k===oc.key?p.sp:null, left=sp?Math.max(0,Math.min(3,+sp.l||0)):3, t=sp?(now-(+sp.a||0))/1000:-1; lift(o.av,oc.g,t);
-    poseCup(oc,SEATS[p.s],t,t>=0&&t<1.5?left+1:left); done.add(oc.g); }
+  try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); actx.resume(); }catch{} const tea=c.type!=='coffee'; noiseBurst(.45,650,.9,.03,tea?SIP.tip+.15:1.1); noiseBurst(.04,3400,9,.06,tea?SIP.down-.03:SIP_T-.08); }
+const _sv=new THREE.Vector3(), _sq=new THREE.Quaternion(), _sa=new THREE.Vector3(), sEase=x=>{ x=Math.max(0,Math.min(1,x)); return x*x*(3-2*x); };
+const sipUp=t=>t<SIP.end?sEase((t-SIP.take)/(SIP.up-SIP.take)):1-sEase((t-SIP.end)/(SIP.down-SIP.end));   // 0 on the table, 1 at the lips
+function fillCup(c,level){ const L=LIQ[c.type], liq=c.liq; if(!liq) return; if(level<=0) liq.visible=false; else { const i=3-level; liq.position.y=L.y[i]; liq.scale.setScalar(L.s[i]); } }
+const CUP_OUT=new Set();   // cups that are not as they were laid
+function cupHome(g){ if(g.userData.rest) g.position.copy(g.userData.rest); g.quaternion.identity(); CUP_OUT.delete(g); }
+// t seconds into a sip; fp: seen from within, the cup comes up before the eyes and not to the lips of a figure
+function poseCup(c,st,t,level,fp){ const g=c.g; if(c.type==='coffee') return;   // that one goes up in the hand (HAND.setCup)
+  if(!g.userData.rest) g.userData.rest=g.position.clone(); const R=g.userData.rest; fillCup(c,level); if(t<0||t>=SIP.off){ cupHome(g); return; } CUP_OUT.add(g);
+  const k=sipUp(t), bump=sEase((t-SIP.up)/.45)*(1-sEase((t-SIP.end+.35)/.4)), fx=-Math.sin(st.yaw), fz=-Math.cos(st.yaw), rx=-fz, rz=fx;
+  if(fp){ const eye=(SEAT_KIND[st.kind]||{eye:1.1}).eye; _sv.set(st.x+fx*.25+rx*.03,eye-.14,st.z+fz*.25+rz*.03); }
+  else { const P=seatPlace(st); const z=.139+.014*bump; _sv.set(P.x+fx*z,P.y+1.47+.035*bump,P.z+fz*z); }   // its rim at the lips of a seated figure (LIP in figure.js), upright and tipped
+  g.position.lerpVectors(R,_sv,k); g.position.y+=.05*Math.sin(Math.PI*k)*(1-k); _sa.set(rx,0,rz); g.quaternion.setFromAxisAngle(_sa,.8*bump); }
+// the hand of whoever is drinking, for the figure g: over the rim while the cup stands, round its side on the way up
+const SIP_GRIP=new Map();
+function sipHand(g,seat,c,t){ if(t<0||t>=SIP.off) return null; let G=SIP_GRIP.get(c.g); if(!G){ const r=c.type==='tea'?.031:c.type==='md'?.0325:.033, h=c.type==='tea'?.036:c.type==='md'?.043:.04; SIP_GRIP.set(c.g,G=[TEA.grips.rim(c.g,r,h),TEA.grips.sip(c.g,h*.5)]); }
+  const yaw=SEATS[seat].yaw, k=sEase(t/SIP.take)*(1-sEase((t-SIP.down)/(SIP.off-SIP.down))), u=sEase(sipUp(t)*1.5); g.updateWorldMatrix(true,false); const L=[TEA.gripAt(G[0],1,yaw,g,k)]; if(u>0) L.push(TEA.gripAt(G[1],1,yaw,g,u)); return L; }
+// how far into a sip somebody at seat si is, and how much is left: sp as shared
+const sipOf=(sp,c)=>{ const on=sp&&sp.k===c.key; return {t:on?(Date.now()-(+sp.a||0))/1000:-1,left:on?Math.max(0,Math.min(3,+sp.l||0)):3}; };
+const sipLevel=(c,s)=>s.t>=0&&s.t<(c.type==='coffee'?1.5:2)?Math.min(3,s.left+1):s.left;
+// from tickTea, before the figures are posed, so that cup and hand move together
+function sipCups(){ const done=new Set(), c=cupOf(ME.seat,true), put=(c,si,sp,fp)=>{ const s=sipOf(sp,c); poseCup(c,SEATS[si],s.t,sipLevel(c,s),fp); done.add(c.g); };
+  if(c) put(c,ME.seat,mySip,!VIEW.thirdPerson);
+  for(const [,o] of others){ const p=o.p||{}; if(typeof p.s!=='number'||p.s<0) continue; const oc=cupOf(p.s,false); if(oc&&!done.has(oc.g)) put(oc,p.s,p.sp,false); }
+  for(const g of CUP_OUT) if(!done.has(g)) cupHome(g); }   // left in the middle of a sip
+let sipHtml='';
+function tickSips(){ window.__teaCups?.(); const c=cupOf(ME.seat,true);
   // the bar at the bottom left
   const bar=$('#drink'), show=!!c||myDrink>=0; if(bar.classList.contains('hide')===show) bar.classList.toggle('hide',!show);
   const left=c?sipsLeft(c):-1, label=c?(c.type==='coffee'?'☕ ':'🍵 ')+c.name+'　'+(left>0?'●'.repeat(left)+'○'.repeat(3-left):'已喝完'):myDrink>=0?'☕ '+DRINKS[myDrink][0]+'（坐下再喝）':'';
   if(tickSips.l!==label){ tickSips.l=label; $('#dname').textContent=label; }
-  const sb=$('#dsip'), sv=!!c&&left>0; if(sb&&sb.classList.contains('hide')===sv) sb.classList.toggle('hide',!sv);
+  // an empty cup: the next pot from the same leaves, as long as they have one in them
+  const set=c&&left<=0?teaSetOfSeat(ME.seat):null, pot=set&&teaNow(set).s, more=!!pot&&pot.n<TEA_BREWS, word=more?teaWord('tea.again.go',{...pot,n:pot.n+1}):''; tickSips.more=more?set:null;
+  const sb=$('#dsip'), sv=!!c&&left>0||more; if(sb&&sb.dataset.w!==word){ sipHtml=sipHtml||sb.innerHTML; sb.dataset.w=word; sb.innerHTML=sipHtml; if(word) sb.lastChild.textContent=word; } if(sb&&sb.classList.contains('hide')===sv) sb.classList.toggle('hide',!sv);
   const fb=$('#dfin'), fv=myDrink>=0; if(fb&&fb.classList.contains('hide')===fv) fb.classList.toggle('hide',!fv); }
 
 // {% endraw %}

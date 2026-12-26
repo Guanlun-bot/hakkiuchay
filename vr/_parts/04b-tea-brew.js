@@ -17,8 +17,10 @@ const TEA_TXT={
   'tea.skip':'直接奉茶','tea.busy':'{人}正在泡{茶}。','tea.on':'桌上是{人}泡的{茶}，還溫著。','tea.you':'你',
   'tea.gf.title':'工夫茶','tea.gf.about':'紅泥小火爐、砂銚、孟臣壺，錫茶船上四只若琛杯。從起火到請茶十三步，約一分半鐘。','tea.gf.cold':'爐子是冷的。','tea.gf.go':'起炭泡茶','tea.gf.note':'茶泡好後，坐在茶席上的人面前都會有一杯；在知了間的人也看得到你泡茶。',
   'tea.md.title':'當代茶席','tea.md.about':'主人對窗而坐，三位客人坐長凳。酒精燈上的玻璃提梁壺煮水，紫泥標準壺泡茶，玻璃公道杯分茶。','tea.md.cold':'酒精燈熄著。','tea.md.go':'點爐泡茶','tea.md.note':'茶泡好後，主人和三位客人面前各有一杯；在知了間的人也看得到你泡茶。',
-  'tea.change':'換一罐茶','tea.leaf':'茶葉'};
-const TT=k=>(NTX&&NTX(k))||TEA_TXT[k]||'';
+  'tea.change':'換一罐茶','tea.leaf':'茶葉',
+  'tea.list.pick':['換這罐','手邊這罐'],'tea.list.back':'回茶單','tea.list.shelf':['茶單','架上擺的是一部分，其他的茶收在櫃裡，也能從這裡選。點茶名看詳細。'],
+  'tea.card.fields':'品種,產區,海拔,發酵,做法,焙火,口感,製茶','tea.card.fiction':'製茶所和師傅是書齋裡虛構的。','tea.oldtin':['舊鐵盒','一盒外國茶葉，漆掉了大半。小穎說：「很難喝，但是不能丟。」']};
+const TT=(k,i=0)=>(NTX&&NTX(k,i))||[].concat(TEA_TXT[k]||'')[i]||'';   // 乙 (i 1) too, for the lists
 const TEA_SETS=[];
 
 const TEA=(()=>{ const V=TW.V, UP=V(0,1,0), Z=V(0,0,1);
@@ -75,7 +77,7 @@ const TEA=(()=>{ const V=TW.V, UP=V(0,1,0), Z=V(0,0,1);
     { const N=o.leaves||90, geo=new THREE.IcosahedronGeometry(1,1); { const p=geo.attributes.position, R=rnd(4), seen={}; for(let i=0;i<p.count;i++){ const k=[p.getX(i),p.getY(i),p.getZ(i)].map(v=>v.toFixed(2)).join(); const f=seen[k]??=.72+R()*.5; p.setXYZ(i,p.getX(i)*f,p.getY(i)*f,p.getZ(i)*f); } geo.computeVertexNormals(); }
       const im=D(new THREE.InstancedMesh(geo,new THREE.MeshStandardMaterial({color:0xffffff,roughness:.85}),N)), R=rnd(61), L=[]; for(let i=0;i<N;i++) L.push({u:Math.sqrt(R())*.96,a:R()*Math.PI*2,h:R(),t:(i+R())/N,r:[R()*6,R()*6,R()*6],k:.75+R()*.5,c:R()}); im.visible=false; scene.add(im); let kind='';
       // what the leaf looks like: rolled balls, twisted strips, silver needles, dark broken leaf
-      const LOOK=n=>/銀針/.test(n)?[[.0011,.0011,.0062],[0xc3c5a6,0xa9ad88,0xe2e2cc]]:/美人/.test(n)?[[.0013,.0011,.0046],[0x5a3a22,0xd8cfb8,0x6e5a30,0x3a2a1c]]:/普洱/.test(n)?[[.0017,.0012,.0036],[0x3a2014,0x2a150c,0x50301e]]:/小種/.test(n)?[[.0011,.001,.0044],[0x1f1512,0x32221a,0x4a3020]]:/包種|單叢|水仙|紅袍|肉桂/.test(n)?[[.0013,.0011,.0066],[0x35301f,0x4a3b24,0x27251b,0x5a4a2c]]:[[.0023,.002,.0026],[0x3b4426,0x566034,0x2c321c,0x6a6236]];
+      const LOOK=n=>/銀針|白茶|黃芽/.test(n)?[[.0011,.0011,.0062],[0xc3c5a6,0xa9ad88,0xe2e2cc]]:/美人/.test(n)?[[.0013,.0011,.0046],[0x5a3a22,0xd8cfb8,0x6e5a30,0x3a2a1c]]:/普洱|六堡|生普/.test(n)?[[.0017,.0012,.0036],[0x3a2014,0x2a150c,0x50301e]]:/小種|紅茶|紅玉|阿薩姆/.test(n)?[[.0011,.001,.0044],[0x1f1512,0x32221a,0x4a3020]]:/龍井|猴魁|碧螺春/.test(n)?[[.0014,.0007,.006],[0x7f9048,0x92a058,0x66783a,0xa8b070]]:/紅烏龍/.test(n)?[[.0023,.002,.0026],[0x3a2418,0x2c1a12,0x50341f]]:/包種|單叢|水仙|紅袍|肉桂/.test(n)?[[.0013,.0011,.0066],[0x35301f,0x4a3b24,0x27251b,0x5a4a2c]]:[[.0023,.002,.0026],[0x3b4426,0x566034,0x2c321c,0x6a6236]];
       FX.leaves={im,L,wear:n=>{ if(kind===n) return; kind=n; const [s,c]=LOOK(n); FX.leaves.size=s; const C=new THREE.Color(); L.forEach((l,i)=>im.setColorAt(i,C.setHex(c[Math.floor(l.c*c.length)]))); if(im.instanceColor) im.instanceColor.needsUpdate=true; },
         // place(leaf, out) writes where it is now, or returns false when it is not to be seen
         lay:place=>{ im.visible=true; const [sx,sy,sz]=FX.leaves.size; L.forEach((l,i)=>{ const spin=place(l,_p); if(spin===false){ im.setMatrixAt(i,ZERO); return; } _q.setFromEuler(_e.set(l.r[0]+spin,l.r[1]+spin*1.3,l.r[2])); im.setMatrixAt(i,_m.compose(_p,_q,_s.set(sx*l.k,sy*l.k,sz*l.k))); }); im.instanceMatrix.needsUpdate=true; },hide:()=>{ im.visible=false; }}; }

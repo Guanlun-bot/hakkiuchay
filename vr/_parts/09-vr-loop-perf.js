@@ -3,6 +3,7 @@
 const clock=new THREE.Clock(); const fwd=new THREE.Vector3(); let presT=0;
 function step(dt){
   const prevX=ME.x, prevZ=ME.z;
+  tickTea(dt);
   // keyboard
   let mx=0,mz=0; if(keys.has('w')||keys.has('arrowup')) mz-=1; if(keys.has('s')||keys.has('arrowdown')) mz+=1; if(keys.has('a')) mx-=1; if(keys.has('d')) mx+=1;
   if(keys.has('arrowleft')) ME.yaw+=dt*1.8; if(keys.has('arrowright')) ME.yaw-=dt*1.8;
@@ -43,6 +44,7 @@ function step(dt){
     if(show3P){ const s=ME.seat>=0?SEATS[ME.seat]:null, pl=s&&seatPlace(s), D=myDoing(); D.st.punch=punchAnimTimer>0?punchAnimTimer/.22:0;
       av.g.position.set(pl?pl.x:ME.x,(pl?pl.y:ME.fly?ME.fy-1.6:floorY(ME.x,ME.z))+(ME.jy||0),pl?pl.z:ME.z); av.g.rotation.y=pl?pl.yaw:ME.yaw;
       poseLie(av,s);
+      D.st.tools=teaTools(av.g,ME.seat,true);
       if(av.reach){ av.g.updateMatrixWorld(); D.st.grab=av.g.worldToLocal(av.reach.getWorldPosition(new THREE.Vector3())); }
       { const w=window.__petHand?.(av.g); if(w) D.st.pet=w; window.__birdHand?.(av.g,D.st); }
       holdSmoke(av,D.st.smoke); poseFigure(av,D.st,D.want,dt); } }
@@ -114,6 +116,7 @@ function step(dt){
       const av=o.av, sn=num(p.sn,-1), rest=!!D.spot&&D.spot[0]>0, ty=rest?D.spot[1]-y:0;
       av.cup.visible=rest&&num(p.dk,-1)>=0&&!!DRINKS[p.dk]; if(av.cup.visible){ av.cup.position.set(.2,ty-.045,-D.spot[0]+.06); const q=HAND.coffeeOf(sp&&/^cf/.test(str(sp.k,20))?sp:null,sip); HAND.setCup(av.cup,p.dk,q.dl,q.sip); }
       if(av.snI!==sn){ av.snI=sn; g.remove(av.snack); av.snack=snackMesh(SNACKS[sn]?sn:-1); g.add(av.snack); } av.snack.visible=rest&&!(bi&&bi[3]==='s'&&HAND.snackAway(sn,bt)); if(av.snack.visible) av.snack.position.set(-.2,ty-.04,-D.spot[0]+.04);
+      D.st.tools=teaTools(g,st0?s:-1,false,p);
       if(av.reach){ g.updateMatrixWorld(); D.st.grab=g.worldToLocal(av.reach.getWorldPosition(new THREE.Vector3())); }
       av.tag.position.y=1.95-.36*av.P.s.crouch; holdSmoke(av,D.st.smoke);
       // far away, one frame in six will do

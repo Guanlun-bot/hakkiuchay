@@ -143,17 +143,17 @@ const GF_CUPS=[];
 var GF_FAN=null; let fanG=null;
 const emberGF=TW.coal(); ZL_LIVE.push(emberGF);
 const brazier={light:null,g:null};
-{ const {V,at,over,on,run,lv,ramp,clamp}=TEA, GY=GH+.002, B=(x,y,z)=>V(GX+x,GY+y,GZ-z), pick={type:'gongfu'}, stand=(o,p,yaw=0)=>{ o.position.copy(p); o.rotation.y=yaw; scene.add(o); return o; };
-  // B: x towards the host, y up from the table, z to the host's right. All is laid for a right-handed host: the stove, the kettle
+{ const {V,at,over,on,run,lv,ramp,clamp}=TEA, GY=GH+.002, B=(x,y,z)=>V(GX+z,GY+y,GZ+x), T=-Math.PI/2, pick={type:'gongfu'}, stand=(o,p,yaw=0)=>{ o.position.copy(p); o.rotation.y=yaw; scene.add(o); return o; };
+  // B: x towards the host, y up from the table, z to the host's right; T: the turn that goes with it. All is laid for a right-handed host: the stove, the kettle
   // and the pot on the right with their handles to the hand, the boat and its cups left of them
   // the stove on its low stand, at the corner of the table, by the host's right hand
-  const sx=GX+.72, sz=GZ-.72, sg=furn(sx,sz,-Math.PI/4); brazier.g=sg;
+  const sx=GX+.72, sz=GZ+.72, sg=furn(sx,sz,T-Math.PI/4); brazier.g=sg;
   box(.34,.026,.34,WD_HHL.H,0,.287,0,sg,pick); box(.3,.03,.3,WD_HHD.H,0,.262,0,sg); for(const x of [-1,1]) for(const z of [-1,1]) box(.03,.26,.03,WD_HHL.V,x*.14,.13,z*.14,sg); for(const s of [-1,1]){ box(.27,.018,.018,WD_HHD.H,0,.09,s*.14,sg); box(.018,.018,.27,WD_HHD.H,s*.14,.09,0,sg); }
   const stove=TW.stove(emberGF); stove.g.position.set(0,.313,0); stove.g.rotation.y=4.41+Math.PI/4;   /* the draught hole looks to the host, who fans it */ sg.add(stove.g); TW.tag(stove.g,pick);
   const top=.313+stove.top, fire=TEA.flames([0,1,2,3,4,5,6,7,8].map(i=>{ const a=i*.698+.35, r=.043+.008*(i%2); return [Math.cos(a)*r,.45,Math.sin(a)*r,.03+.006*(i%3),.062+.012*((i*2)%3),[0xff6a1a,0xff8a30,0xffa848][i%3]]; }),sg);
   brazier.light=new THREE.PointLight(0xff7a2a,0,2.0,2); brazier.light.position.set(0,.4,-.16); sg.add(brazier.light); OB(sx-.18,sx+.18,sz-.18,sz+.18);
   // charcoal in a small basket with the fire chopsticks, on the floor beside
-  { const bg=furn(sx+.02,sz-.32,.4), weave=new THREE.MeshStandardMaterial({roughness:.9,side:THREE.DoubleSide,map:ctex(256,64,(g,w,h)=>{ g.fillStyle='#8d6c40'; g.fillRect(0,0,w,h); for(let y=0;y<h;y+=8) for(let x=0;x<w;x+=16){ g.fillStyle=((x/16+y/8)&1)?'#b08c58':'#6a4c28'; g.fillRect(x+1,y+1,14,6); } },{rep:[2,1]})}); TW.put(TW.turn([[0,.004],[.075,.004,1],[.09,.03],[.1,.085],[.102,.09,1],[.096,.088]],32),weave,bg); const R=rnd(9), L=[]; for(let i=0;i<16;i++){ const c=new THREE.CylinderGeometry(.011+R()*.006,.011+R()*.006,.05+R()*.03,7); L.push(TW.moved(c,(R()-.5)*.11,.06+R()*.03,(R()-.5)*.11,R()*3,R()*3,R()*3)); } TW.one(L,new THREE.MeshStandardMaterial({color:0x1c1917,roughness:.95}),bg); TW.one([TW.pipe([[.05,.08,.02],[.1,.13,.05],[.15,.18,.08]],[.0025,.0035],8,6),TW.pipe([[.06,.08,.0],[.11,.13,.035],[.155,.183,.066]],[.0025,.0035],8,6)],TW.M.brass,bg); }
+  { const bg=furn(sx+.32,sz+.02,T+.4), weave=new THREE.MeshStandardMaterial({roughness:.9,side:THREE.DoubleSide,map:ctex(256,64,(g,w,h)=>{ g.fillStyle='#8d6c40'; g.fillRect(0,0,w,h); for(let y=0;y<h;y+=8) for(let x=0;x<w;x+=16){ g.fillStyle=((x/16+y/8)&1)?'#b08c58':'#6a4c28'; g.fillRect(x+1,y+1,14,6); } },{rep:[2,1]})}); TW.put(TW.turn([[0,.004],[.075,.004,1],[.09,.03],[.1,.085],[.102,.09,1],[.096,.088]],32),weave,bg); const R=rnd(9), L=[]; for(let i=0;i<16;i++){ const c=new THREE.CylinderGeometry(.011+R()*.006,.011+R()*.006,.05+R()*.03,7); L.push(TW.moved(c,(R()-.5)*.11,.06+R()*.03,(R()-.5)*.11,R()*3,R()*3,R()*3)); } TW.one(L,new THREE.MeshStandardMaterial({color:0x1c1917,roughness:.95}),bg); TW.one([TW.pipe([[.05,.08,.02],[.1,.13,.05],[.15,.18,.08]],[.0025,.0035],8,6),TW.pipe([[.06,.08,.0],[.11,.13,.035],[.155,.183,.066]],[.0025,.0035],8,6)],TW.M.brass,bg); }
   // the palm-leaf fan: ribs from the stalk, a bound edge
   { const piv=new THREE.Group(); piv.position.set(.19,.318,.03); sg.add(piv); GF_FAN=piv; const fpick={type:'gffan'}, fg=new THREE.Group(); fg.rotation.set(-1.5,0,-.5); piv.add(fg); fanG=fg;
     const leaf=new THREE.CircleGeometry(.1,40); { const p=leaf.attributes.position; for(let i=0;i<p.count;i++){ const x=p.getX(i), y=p.getY(i); p.setXYZ(i,x*.95,y*1.1,.004*Math.cos(Math.atan2(x,y+.12)*46)*Math.min(1,Math.hypot(x,y+.1)*8)); } leaf.computeVertexNormals(); }
@@ -166,36 +166,36 @@ const brazier={light:null,g:null};
   const pot=TW.pot(.043,TW.M.zhuni()); scene.add(pot.g,pot.lid); ZL_DYN.push(pot.g,pot.lid); TW.tag(pot.shell,pick); TW.tag(pot.lidMesh,pick);
   const kettle=TW.sidePot(); scene.add(kettle.g); ZL_DYN.push(kettle.g); TW.tag(kettle.shell,pick);
   const LR=B(.255,.0205,-.03); stand(TW.rest(.022,TW.M.pewter),LR.clone().setY(GY));
-  const caddy=TW.tin(.031,.085,'工夫'); stand(caddy.g,B(.2,0,-.345)); TW.tag(caddy.g,pick); ZL_DYN.push(caddy.g);
+  const caddy=TW.tin(.031,.085,'工夫'); stand(caddy.g,B(.2,0,-.345),T); TW.tag(caddy.g,pick); ZL_DYN.push(caddy.g);
   // 素紙: the plain paper the leaf is weighed on, folded once down the middle so it pours
   const paper=new THREE.Group(); { const q=new THREE.PlaneGeometry(.12,.095,12,10).rotateX(-Math.PI/2), p=q.attributes.position; for(let i=0;i<p.count;i++){ const x=p.getX(i), z=p.getZ(i); p.setY(i,.002+Math.abs(z)*.2+Math.max(0,-x)*.05); } q.computeVertexNormals(); const m=TW.put(q,TW.M.paper,paper); m.userData=pick; pickables.push(m); } scene.add(paper); ZL_DYN.push(paper); paper.tip=V(.058,.003,0);
   const paperO={g:paper,tip:V(.058,.003,0)};
   // cups: in the boat until they are served; each has its seat
-  const ring=.0465, cupAt=i=>B(boatAt[0],boat.top+.0008,boatAt[1]).add(V(Math.cos(i*Math.PI/2+Math.PI/4)*ring,0,Math.sin(i*Math.PI/2+Math.PI/4)*ring)), o=ZP.gf.stool, SEATD=[[o,0],[0,o],[-o,0],[0,-o]];
+  const ring=.0465, A0=Math.PI*3/4, cupAt=i=>B(boatAt[0],boat.top+.0008,boatAt[1]).add(V(Math.cos(i*Math.PI/2+A0)*ring,0,Math.sin(i*Math.PI/2+A0)*ring)), o=ZP.gf.stool, SEATD=[[0,o],[-o,0],[0,-o],[o,0]];
   const served=SEATD.map(([x,z])=>V(GX+x*.36,GY,GZ+z*.36)); for(let i=0;i<4;i++){ const c=TW.cup(.031,.036); TW.tag(c,pick); scene.add(c); ZL_DYN.push(c); c.userData.rest=served[i].clone(); GF_CUPS.push(c); }
 
-  const potYaw=-2.23, kYaw=-Math.PI/2, paYaw=-2.6, potRest=at(B(potAt[0],.0084,potAt[1]),potYaw), kRest=at(V(sx,top,sz),Math.PI), mouth=B(potAt[0],.0084+.05,potAt[1]), lidDown=at(LR,.4), centre=B(boatAt[0],0,boatAt[1]), Q=Math.PI*2;
-  const paperRest=at(B(.285,0,-.165),paYaw), tinRest=at(B(.2,0,-.305),0);
+  const potYaw=T-2.23, kYaw=T-Math.PI/2, paYaw=T-2.6, potRest=at(B(potAt[0],.0084,potAt[1]),potYaw), kRest=at(V(sx,top,sz),T+Math.PI), mouth=B(potAt[0],.0084+.05,potAt[1]), lidDown=at(LR,T+.4), centre=B(boatAt[0],0,boatAt[1]), Q=Math.PI*2;
+  const paperRest=at(B(.285,0,-.165),paYaw), tinRest=at(B(.2,0,-.305),T);
   // the kettle over the pot, h above the mouth, its lip going round in small circles
   const kOver=(h,tilt,r=0,w=5)=>el=>over(kettle,mouth.clone().add(V(Math.cos(el*w)*r,0,Math.sin(el*w)*r)),kYaw,tilt,h);
   const kWait=at(B(.17,.2,.4),kYaw);
   const kKeys=[[19.6,kRest],[21.4,kOver(.07,.2),.1],[22,kOver(.07,.62)],[24.6,kOver(.09,.72)],[25.1,kOver(.08,.25)],[26.65,kRest,.1], [47,kRest],[49,kOver(.13,.25),.1],[49.7,kOver(.13,.6)],[51.4,kOver(.27,.72,.006)],[53.8,kOver(.27,.76,.006)],[54.4,kOver(.15,.3)],[55.6,kWait], [60.6,kWait],[61.6,kOver(.09,.3)],[62,kOver(.09,.66,.03,3.4)],[65.4,kOver(.1,.76,.03,3.4)],[65.9,kOver(.1,.3)],[68,kRest,.1]];
   // low over the cups: the lip follows the ring they stand on
   const go=(el,h,tilt,ang,r=ring)=>over(pot,centre.clone().add(V(Math.cos(ang)*r,boat.top+.036,Math.sin(ang)*r)),potYaw,tilt,h,.006);
-  const patrol=el=>go(el,.016+.012*ramp(el,76,77),lv(el,[[76.5,.78],[84,1.18]]),(el-76.4)*2.45+Math.PI/4);
-  const dotAt=el=>{ const s=(el-85)/1.55, i=Math.min(3,Math.max(0,Math.floor(s))), k=TEA.ease(clamp((s-i-.74)/.26)); return (i+(i<3?k:0))*Math.PI/2+Math.PI/4; };
-  const roundCups=el=>go(el,.02,lv(el,[[28,.7],[31,1.1]]),(el-28)*2.1+Math.PI/4);
+  const patrol=el=>go(el,.016+.012*ramp(el,76,77),lv(el,[[76.5,.78],[84,1.18]]),(el-76.4)*2.45+A0);
+  const dotAt=el=>{ const s=(el-85)/1.55, i=Math.min(3,Math.max(0,Math.floor(s))), k=TEA.ease(clamp((s-i-.74)/.26)); return (i+(i<3?k:0))*Math.PI/2+A0; };
+  const roundCups=el=>go(el,.02,lv(el,[[28,.7],[31,1.1]]),(el-28)*2.1+A0);
   const pKeys=[[27.05,potRest],[27.95,roundCups,.04],[31.4,roundCups],[32.6,potRest,.03], [75,potRest],[76.4,patrol,.03],[84.2,patrol],[85,el=>go(el,.03,1.3,dotAt(el),ring*.98)],[91.2,el=>go(el,.03+.004*Math.sin(el*9),1.42,dotAt(el),ring*.98)],[92.6,potRest,.04]];
   const sweep=el=>at(mouth.clone().addScaledVector(TEA.dirOf(kYaw),-.03+.06*ramp(el,56.8,58.6)).add(V(0,.004,0)),potYaw,.14);
   const lKeys=[[19.6,()=>on(pot)],[20.8,lidDown,.05],[25,lidDown],[26.2,()=>on(pot),.05],[33.8,()=>on(pot)],[35,lidDown,.05],[55.6,lidDown],[56.7,sweep,.04],[58.7,sweep],[59.8,()=>on(pot),.012]];
   const paperOver=el=>TEA.lip(paperO,mouth.clone().addScaledVector(TEA.dirOf(paYaw),-.004).add(V(0,.022+.002*Math.sin(el*16)*ramp(el,43,43.4),0)),paYaw,lv(el,[[42.4,.05],[43.4,.5],[46,.95]]));
   // the tin and the paper are on the table only while the leaf is measured out: they come up from the host's lap and go back
-  const lap=(z,y=0)=>at(B(GW/2+.09,-.12,z),y), edge=(z,y=0)=>at(B(GW/2+.03,.1,z),y);
+  const lap=(z,y=T)=>at(B(GW/2+.09,-.12,z),y), edge=(z,y=T)=>at(B(GW/2+.03,.1,z),y);
   const paKeys=[[36.2,lap(.02,paYaw)],[36.8,edge(.02,paYaw)],[37.4,paperRest],[41.5,paperRest],[42.6,paperOver,.04],[46.4,paperOver],[47.5,edge(-.14,paYaw),.05],[48.2,lap(-.14,paYaw)]];
-  const tinOver=at(B(.262,.115,-.262),-.95-Math.PI/2+Math.PI*.5,0);
-  const tKeys=[[35.6,lap(-.3)],[36.3,edge(-.3)],[37.2,tinRest],[38.2,{p:B(.245,.12,-.295),q:new THREE.Quaternion().setFromEuler(new THREE.Euler(-1.95,0,-.2))},.02],[40.4,{p:B(.25,.115,-.285),q:new THREE.Quaternion().setFromEuler(new THREE.Euler(-2.15,0,-.2))}],[41.4,tinRest,.02],[42.4,edge(-.3),.02],[43.1,lap(-.3)]];
+  const turned=x=>new THREE.Quaternion().setFromEuler(new THREE.Euler(x,0,-.2)).premultiply(TEA.quat(T,0));
+  const tKeys=[[35.6,lap(-.3)],[36.3,edge(-.3)],[37.2,tinRest],[38.2,{p:B(.245,.12,-.295),q:turned(-1.95)},.02],[40.4,{p:B(.25,.115,-.285),q:turned(-2.15)}],[41.4,tinRest,.02],[42.4,edge(-.3),.02],[43.1,lap(-.3)]];
   // its lid, held in the other hand meanwhile
-  const tinLid=caddy.lid.position.clone(), _iq=new THREE.Quaternion(), lidOn=()=>({p:tinLid.clone().applyQuaternion(caddy.g.quaternion).add(caddy.g.position),q:caddy.g.quaternion.clone()}), aside=at(B(.33,.045,.1),0,.2), tlKeys=[[37.5,lidOn],[38,aside,.03],[40.6,aside],[41.3,lidOn,.03]];
+  const tinLid=caddy.lid.position.clone(), _iq=new THREE.Quaternion(), lidOn=()=>({p:tinLid.clone().applyQuaternion(caddy.g.quaternion).add(caddy.g.position),q:caddy.g.quaternion.clone()}), aside=at(B(.33,.045,.1),T,.2), tlKeys=[[37.5,lidOn],[38,aside,.03],[40.6,aside],[41.3,lidOn,.03]];
   // rolling: cup i lies in its neighbour's water and turns
   const rolls=i=>[32.45+i*.95,32.45+i*.95+.5], turnQ=new THREE.Quaternion();
   const rollPose=i=>el=>{ const j=(i+1)%4, C=cupAt(j), u=centre.clone().sub(C).setY(0).normalize().applyAxisAngle(V(0,1,0),.9), ax=u.clone().multiplyScalar(Math.sin(1.32)).add(V(0,Math.cos(1.32),0)).normalize(); const q=new THREE.Quaternion().setFromUnitVectors(V(0,1,0),ax).multiply(turnQ.setFromAxisAngle(V(0,1,0),(el-rolls(i)[0])*11)); return {p:C.add(V(0,.046,0)).addScaledVector(u,-.021),q:q.clone()}; };
@@ -209,14 +209,14 @@ const brazier={light:null,g:null};
   const dotY=()=>GY+boat.top+.031; let dripAt=0, prevEl=1e9;
   // the fan, in the world: lying on the stand, and up before the draught hole, beating
   const fanW=new THREE.Group(), fanIn=fanG.quaternion.clone().invert(), fanRest=(()=>{ sg.updateWorldMatrix(true,true); const p=V(0,0,0), q=new THREE.Quaternion(); fanG.getWorldPosition(p); fanG.getWorldQuaternion(q); return {p,q}; })();
-  const hole=V(-.3,0,.95).normalize(), stalk=V(.3,.75,.5).normalize(), fanAt=el=>{ const beat=((el>1&&el<8.2)||(el>10.5&&el<15))?Math.sin(el*12)*.34:0, Y=stalk.clone().negate(), X=Y.clone().cross(hole).normalize(), q=new THREE.Quaternion().setFromAxisAngle(X,beat).multiply(new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(X,Y,X.clone().cross(Y)))); return {p:V(sx,.39,sz).addScaledVector(hole,.2).addScaledVector(stalk,.17),q}; };
+  const hole=V(-.95,0,-.3).normalize(), stalk=V(-.5,.75,.3).normalize(), fanAt=el=>{ const beat=((el>1&&el<8.2)||(el>10.5&&el<15))?Math.sin(el*12)*.34:0, Y=stalk.clone().negate(), X=Y.clone().cross(hole).normalize(), q=new THREE.Quaternion().setFromAxisAngle(X,beat).multiply(new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(X,Y,X.clone().cross(Y)))); return {p:V(sx,.39,sz).addScaledVector(hole,.2).addScaledVector(stalk,.17),q}; };
   const fanKeys=[[.4,fanRest],[1,fanAt,.04],[15.2,fanAt],[16,fanRest,.04]];
   // the host's hands: which (0 left, 1 right), from when to when, on what
   const HG=TEA.grips, K=HG.side(kettle), PO=HG.ear(pot,.7), LD=HG.knob(()=>pot.lid,.3*pot.R), CU=GF_CUPS.map(c=>HG.rim(c,.031,.036)), PA=(x,z)=>HG.sheet(()=>paper,x,z);
   const hands=[[1,.4,16,HG.stalk(()=>fanG,-.028)],[1,19.6,26.6,K],[0,19.7,20.8,LD],[0,25,26.2,LD],[1,27.05,32.1,PO],...[0,1,2,3].map(i=>[1,rolls(i)[0]-.2,rolls(i)[1]+.2,CU[i]]),[0,33.8,35,LD],[0,35.75,43,HG.can(()=>caddy.g,.034)],[1,36.4,37.35,PA(-.05,0)],[1,37.55,41.2,HG.knob(()=>caddy.lid,.02)],[1,41.6,46.35,PA(-.05,0)],[0,46.55,48.1,PA(-.035,-.034)],[1,47,67.95,K],[0,55.7,59.8,LD],[1,75,92.6,PO],...[3,1,2,0].map((c,n)=>[n%2?0:1,SV[c],SV[c]+1.6,CU[c]])];
   // the rolling of the cups and the leaf are watched closely, so they go slower than the rest: seconds since it was begun → the second in the lists here
   const PACE=[[0,0],[32,32],[35.2,34.2],[38.3,36.2],[52,48]], pace=(a,b)=>t=>{ for(let i=1;i<PACE.length;i++) if(t<PACE[i][a]) return PACE[i-1][b]+(t-PACE[i-1][a])*(PACE[i][b]-PACE[i-1][b])/(PACE[i][a]-PACE[i-1][a]); return t+(b?-1:1)*(GF_SERVE-98); }, play=pace(0,1), real=pace(1,0);
-  const S={field:'gf',serve:GF_SERVE,seats:GF_SEATS,hosts:[0,1,2,3],mine:()=>myGF,begin:v=>{ myGF=v; },focus:B(.03,.04,.03),lean:[.25,.2],c:V(GX,.7,GZ),hands,play,look:(el,si)=>si===GF_SEATS[0]&&el<19.4?V(sx-.06,.5,sz+.2):null,
+  const S={field:'gf',serve:GF_SERVE,seats:GF_SEATS,hosts:[0,1,2,3],mine:()=>myGF,begin:v=>{ myGF=v; },focus:B(.03,.04,.03),lean:[.25,.2],c:V(GX,.7,GZ),hands,play,look:(el,si)=>si===GF_SEATS[0]&&el<19.4?V(sx-.2,.5,sz-.06):null,
     steps:[0,9,19.5,27,32,36.2,47.5,55.6,60.6,66.5,75,84.8,92.6,98].map(t=>real(t)),
     cues:[[.2,()=>crackle(5)],[9.5,()=>boil(10,0,.6)],[14,()=>crackle(2)],[16.5,()=>boil(4,0,1)],[20.8,()=>clink()],[22.1,()=>pour(2.6)],[26.1,()=>clink()],[28.1,()=>pour(3.1)],...[0,1,2,3].flatMap(i=>[[rolls(i)[0],()=>{ clink(.8); noiseBurst(.9,2800,3,.02); }],[rolls(i)[1]+.15,()=>clink(.6)]]),[35,()=>clink()],[38.4,()=>noiseBurst(1.6,4200,1.2,.03)],[43.2,()=>noiseBurst(2.6,3800,1.1,.035)],[49.9,()=>pour(4)],[56.8,()=>noiseBurst(1.7,2300,5,.03)],[59.8,()=>clink()],[62.1,()=>pour(3.4)],[76.7,()=>{ noiseBurst(7.4,1900,1.6,.035); }],...[0,1,2,3].map(i=>[SV[i]+1.55,()=>clink(.7)])].map(([t,f])=>[real(t),f]),
     tick(el,on_,s,dt,near){ const t=performance.now()/1000; el=play(el); FAN.held=on_&&el>.3&&el<16.2;

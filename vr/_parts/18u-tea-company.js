@@ -16,7 +16,12 @@
   const leave0=leaveSpot; leaveSpot=function(n){ if(n.tc){ n.tc=null; n.tcNo=Date.now()+60000; } return leave0(n); };
   const release=n=>{ if(!n.tc) return; leaveSpot(n); n.tcNo=0; n.errand=false; n.path=[]; n.then=null; n.act='idle'; n.busyUntil=Date.now()+300+Math.random()*2500; };
   const midSip=n=>n.tc.t0>0&&performance.now()/1000-n.tc.t0<T.off;
-  function go(n){ const s=SEATS[n.tc.si]; s.ap=s.ap||seatApproach(s); n.tc.sent=Date.now(); npcGo(n,s.ap,m=>{ if(!m.tc) return; const P=seatPlace(s); npcPlace(m,{x:P.x,z:P.z},s.yaw); m.sSi=m.tc.si; m.pose=P.low?'zazen':'dsit'; m.zen=P.low?{hip:IY+.19,floor:IY+.012}:null; m.act='staff'; m.busyUntil=Infinity; m.tc.sat=true;
+  // they are to be there before the water has boiled. Whoever is too far off for that, and out of my sight, sets out from a place on their way that I cannot see either
+  const WAY=11, unseen=p=>{ const dx=p.x-ME.x, dz=p.z-ME.z, L=Math.hypot(dx,dz); return L>3&&(!npcClear(ME.x,ME.z,p.x,p.z)||(-Math.sin(ME.yaw)*dx-Math.cos(ME.yaw)*dz)/L<-.35); };
+  function nearer(n,to){ if(!unseen(n)) return; const r=route({x:n.x,z:n.z},to); if(!r||!r.length) return; const L=[{x:n.x,z:n.z},...r]; let left=WAY, best=null;
+    for(let i=L.length-1;i>0&&left>0;i--){ const a=L[i], b=L[i-1], d=Math.hypot(a.x-b.x,a.z-b.z); for(let q=0;q<d&&q<left;q+=.5){ const p={x:a.x+(b.x-a.x)*q/d,z:a.z+(b.z-a.z)*q/d}; if(WAY-left+q>3&&unseen(p)&&walkable(p.x,p.z)&&!kin.some(o=>o!==n&&Math.hypot(o.x-p.x,o.z-p.z)<.6)) best=p; } left-=d; if(i===1&&left>0) return; }   // near enough as it is
+    if(best) npcPlace(n,best); }
+  function go(n){ const s=SEATS[n.tc.si]; s.ap=s.ap||seatApproach(s); n.tc.sent=Date.now(); npcGo(n,s.ap,m=>{ if(!m.tc) return; const P=seatPlace(s), f=P.low?.06:.03; npcPlace(m,{x:s.x-Math.sin(s.yaw)*f,z:s.z-Math.cos(s.yaw)*f},s.yaw); m.hb=null; m.sSi=m.tc.si; m.pose=P.low?'zazen':'dsit'; m.zen=P.low?{hip:s.fit?s.fit.top+.075:IY+.155,floor:IY+.012}:null; m.act='staff'; m.busyUntil=Infinity; m.tc.sat=true;
       if(said<2&&Math.hypot(ME.x-m.x,ME.z-m.z)<4) npcSay(m.id,TT('tea.guest',said++)); }); }
   const taken=si=>si===ME.seat||occupied(si);
   function people(){ const S=table(), now=Date.now();
@@ -24,7 +29,7 @@
     if(S!==set){ set=S; said=0; } if(!S||now<next) return;
     const L=guests(), seats=S.seats.filter((si,i)=>i!==S.hosts[0]&&!taken(si)&&!L.some(n=>n.tc.si===si)); if(L.length>=3||!seats.length) return;
     const si=seats[0], q=SEATS[si], n=kin.filter(free).sort((a,b)=>(kid(a)-kid(b))*1000+Math.hypot(a.x-q.x,a.z-q.z)-Math.hypot(b.x-q.x,b.z-q.z))[0]; if(!n) return;
-    leaveSpot(n); n.tcNo=0; n.errand=true; n.task=null; n.next=null; n.then=null; n.carry=null; n.prop=null; n.path=[]; n.act='idle'; n.busyUntil=Infinity; n.tc={S,si,i:L.length,sat:false,key:0,left:3,t0:0,at:0}; next=now+700; go(n); }
+    leaveSpot(n); n.tcNo=0; if(n.g.position.y<.5) nearer(n,seatApproach(q)); n.errand=true; n.task=null; n.next=null; n.then=null; n.carry=null; n.prop=null; n.path=[]; n.act='idle'; n.busyUntil=Infinity; n.tc={S,si,i:L.length,sat:false,key:0,left:3,t0:0,at:0}; next=now+350; go(n); }
   const seatNpc0=window.__seatNpc; window.__seatNpc=si=>!!(seatNpc0&&seatNpc0(si))||guests().some(n=>n.tc.si===si);
   // I want that very seat: they give it up
   const yield0=window.__npcYield; window.__npcYield=si=>{ const n=guests().find(n=>n.tc.si===si); if(n){ release(n); return !occupied(si); } return !!(yield0&&yield0(si)); };
@@ -50,7 +55,10 @@
       path(n,g,t,_a); if(n._cupTo) _a.addScaledVector(palmPos(n,_d,1).sub(n._cupTo),sm(t,T.take,T.take+.35)*(1-sm(t,T.down-.35,T.down))); g.position.copy(_a); g.quaternion.setFromAxisAngle(_x.set(Math.cos(n.yaw),0,-Math.sin(n.yaw)),.8*tipAt(t)); } };
   const hands0=handsOf; handsOf=function(n,o,w,go,talking,posed){ if(n.tc&&n.tc.sat&&n.pose&&sipHands(n)){ n._cup=n._sticks=false; for(const q of [n.cup,n.sticks]) if(q) q.visible=false; return; } return hands0(n,o,w,go,talking,posed); };
   // sitting there: turned to the table; the eyes on the brewing, then on whoever is at it, down to the cup when it is lifted
-  const pose0=window.__staffPose; window.__staffPose=(n,P,dt,w)=>{ pose0(n,P,dt,w); if(!n.zen||n.pose!=='zazen') n.zen=n.pose==='zazen'?n.zen:null; const c=n.tc; if(!c||!c.sat||!n.pose) return; n.yaw=SEATS[c.si].yaw; if(midSip(n)){ const t=performance.now()/1000-c.t0, u=upAt(t); n._hy=0; P.head.rotation.x=.34*(1-u)-.16*tipAt(t); return; }
+  const pose0=window.__staffPose; window.__staffPose=(n,P,dt,w)=>{ pose0(n,P,dt,w); if(!n.zen||n.pose!=='zazen') n.zen=n.pose==='zazen'?n.zen:null; const c=n.tc; if(!c||!c.sat||!n.pose) return; n.yaw=SEATS[c.si].yaw;
+    // down on the seat that is there, the knees under the table
+    { const F=SEATS[c.si].fit; if(n.pose==='dsit'&&F){ const H=n.hh||1; P.F.position.y=F.top-.808*H; const hip=F.top+.072*H, knee=Math.min(.47*H,(F.under||9)-.085); P.legs[0].rotation.x=P.legs[1].rotation.x=Math.acos(clamp((hip-knee)/(.44*H),-.35,.6)); } }
+    if(midSip(n)){ const t=performance.now()/1000-c.t0, u=upAt(t); n._hy=0; P.head.rotation.x=.34*(1-u)-.16*tipAt(t); return; }
     const f=(w*.09+(n.ioff||0))%1, at=f<.45?c.S.focus:f<.8?ME:(guests().find(o=>o!==n)||ME); let q=Math.atan2(-(at.x-n.x),-(at.z-n.z))-n.yaw; q=Math.atan2(Math.sin(q),Math.cos(q)); n._hy=clamp(q,-.9,.9); P.head.rotation.x=f<.45?.24:.05; };
   ZL_ANIM.push(()=>people()); window.__teaGuests=guests; }
 // {% endraw %}

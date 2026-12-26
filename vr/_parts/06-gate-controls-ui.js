@@ -20,7 +20,7 @@ function enterHouse(){ const G=window.__gate||{}; const nm=String(G.name||'').tr
   else { toast('換好了。'); if(roomChanged){ room?.disconnect?.(); room=null; for(const [,o] of others) scene.remove(o.av.g); others.clear(); connectRoom(); } }
   pushPresence(); renderPeople(); try{ $('#c').focus(); }catch{} }
 
-const SEAT_SPOT={desk:[.45,.866],lounge:[1.25,.51],gongfu:[.36,.645],irori:[.32,TATAMI.h+.045],modern:[.42,ZP.modern.h+.045]};
+const SEAT_SPOT={desk:[.45,.866],lounge:[1.25,.51],gongfu:[.36,.645],irori:[.5,TATAMI.h+.045],modern:[.42,ZP.modern.h+.045]};
 /* ---------- per frame ---------- */
 function tickZhiliao(dt){ const now=Date.now(), tt=performance.now()/1000;
   // the fire: sprites lick upward at their own pace, the light flickers with them

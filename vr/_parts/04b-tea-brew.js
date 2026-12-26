@@ -118,7 +118,7 @@ const TEA=(()=>{ const V=TW.V, UP=V(0,1,0), Z=V(0,0,1);
   // what each hand is on at second el, and how firmly (k): [left, right], in the space of g. A hand comes from above, and goes straight from one thing to the next when that is soon
   const REACH=.6, _sh=V(0,0,0), _gq=new THREE.Quaternion(), _oq=new THREE.Quaternion(), _bm=new THREE.Matrix4();
   function gripAt(h,side,yaw,g,k){ const o=h.o(); o.updateWorldMatrix(true,false); const p=o.localToWorld(h.p.clone()), d=h.d.clone(), n=h.n.clone(); if(h.sit){ if(!side){ d.x*=-1; n.x*=-1; } _oq.copy(yawQ(yaw)); if(h.tilt) _oq.premultiply(o.getWorldQuaternion(_gq)); } else o.getWorldQuaternion(_oq); d.applyQuaternion(_oq); n.applyQuaternion(_oq); p.y+=.05*(1-k);
-    const y=d.negate(), x=n.multiplyScalar(side?-1:1); x.addScaledVector(y,-x.dot(y)).normalize(); const q=new THREE.Quaternion().setFromRotationMatrix(_bm.makeBasis(x,y,x.clone().cross(y))); const far=p.distanceTo(_sh.set(side?.17:-.17,1.32,0).applyMatrix4(g.matrixWorld)); k*=1-ease(clamp((far-1.2)/.25));   // too far off to reach
+    const y=d.negate(), x=n.multiplyScalar(side?-1:1); x.addScaledVector(y,-x.dot(y)).normalize(); const q=new THREE.Quaternion().setFromRotationMatrix(_bm.makeBasis(x,y,x.clone().cross(y))); const far=p.distanceTo(_sh.set(side?.17:-.17,1.32,0).applyMatrix4(g.matrixWorld)); k*=1-ease(clamp((far-1.32)/.25));   // too far off to reach
     return {p:g.worldToLocal(p),q:q.premultiply(g.getWorldQuaternion(_gq).invert()),at:h.at,c:h.c,k,low:h.low}; }
   function handsAt(S,el,yaw,g){ if(!S.byHand) S.byHand=[0,1].map(i=>S.hands.filter(h=>h[0]===i).sort((a,b)=>a[1]-b[1])); g.updateWorldMatrix(true,false);
     return S.byHand.map((L,side)=>{ const out=[], add=(h,k)=>{ if(k>0) out.push(gripAt(h[3],side,yaw,g,ease(clamp(k)))); }; let i=-1; while(i<L.length-1&&el>=L[i+1][1]) i++; const a=L[i], b=L[i+1];
@@ -182,7 +182,7 @@ const brazier={light:null,g:null};
   const dish=TW.tray(.074,.02,TW.M.pewter); stand(dish,B(potAt[0],0,potAt[1])); TW.tag(dish,pick); const pool=TW.liquid(dish,[[.064,.0086],[.068,.0155]],TW.water()); ZL_DYN.push(pool);
   const pot=TW.pot(.043,TW.M.zhuni()); scene.add(pot.g,pot.lid); ZL_DYN.push(pot.g,pot.lid); TW.tag(pot.shell,pick); TW.tag(pot.lidMesh,pick);
   const kettle=TW.sidePot(); scene.add(kettle.g); ZL_DYN.push(kettle.g); TW.tag(kettle.shell,pick);
-  const LR=B(.255,.0205,-.03); stand(TW.rest(.022,TW.M.pewter),LR.clone().setY(GY));
+  const LR=B(.255,.0028,-.03);   // the pot's lid is laid on the bare table: a stand for it looked like a fifth cup (齋主 2026-12-26)
   const caddy=TW.tin(.031,.085,'工夫'); stand(caddy.g,B(.2,0,-.345),T); TW.tag(caddy.g,pick); ZL_DYN.push(caddy.g);
   // 素紙: the plain paper the leaf is weighed on, folded once down the middle so it pours
   const paper=new THREE.Group(); { const q=new THREE.PlaneGeometry(.12,.095,12,10).rotateX(-Math.PI/2), p=q.attributes.position; for(let i=0;i<p.count;i++){ const x=p.getX(i), z=p.getZ(i); p.setY(i,.002+Math.abs(z)*.2+Math.max(0,-x)*.05); } q.computeVertexNormals(); const m=TW.put(q,TW.M.paper,paper); m.userData=pick; pickables.push(m); } scene.add(paper); ZL_DYN.push(paper); paper.tip=V(.058,.003,0);
@@ -368,11 +368,12 @@ const IRORI_CUPS=[];
   served.forEach((p,i)=>{ const s=SEATS[IRORI_SEATS[i]], [fx,fz]=lookY(s.yaw), half=IRS/2-.06; if(fx) p.x=IRC.x-fx*half; else p.z=IRC.z-fz*half; p.y=IY+.031; }); for(let i=0;i<4;i++){ const c=TW.cup(.033,.04,i%2?TW.M.celadon:TW.M.blueCup); TW.tag(c,pick); scene.add(c); ZL_DYN.push(c); c.userData.rest=served[i].clone(); IRORI_CUPS.push(c); }
   // the iron kettle on its hook
   const kettle=TW.tetsubin(.92); scene.add(kettle.g); ZL_DYN.push(kettle.g); TW.tag(kettle.shell,pick);
-  const kYaw=PI*.75, kY=.5-kettle.bailTop-.004, kRest=at(V(IRC.x,IY+kY,IRC.z),kYaw), gwRest=at(B(.01,gw.seat,.03),PI*.0), mouth=B(.01,gw.seat+.058,.03), lidDown=at(LR,.5), gdRest=at(B(.125,0,.03),PI), gdTop=B(.125,.05,.03), scRest=at(B(-.06,0,-.12),.1);
+  // taken up in the right hand and brought round to the right of the 蓋碗: for the host, turned to the tray, the lip looks to the left (齋主 2026-12-26)
+  const kYaw=-1.107, kY=.5-kettle.bailTop-.004, kRest=at(V(IRC.x,IY+kY,IRC.z),0), gwRest=at(B(.01,gw.seat,.03),PI*.0), mouth=B(.01,gw.seat+.058,.03), lidDown=at(LR,.5), gdRest=at(B(.125,0,.03),PI), gdTop=B(.125,.05,.03), scRest=at(B(-.06,0,-.12),.1);
   const fire=TEA.flames([[-.05,-.055,.02,.075,.12,0xff6a1c],[.045,-.055,-.03,.07,.1,0xff7a26],[.01,-.055,.055,.06,.09,0xff9038],[-.02,-.05,-.05,.05,.08,0xffa850]],irori.g);
   const kOver=(h,tilt,r=0,w=3.2)=>el=>over(kettle,mouth.clone().add(V(Math.cos(el*w)*r,0,Math.sin(el*w)*r)),kYaw,tilt,h);
-  const kKeys=[[6.4,kRest],[7,at(V(IRC.x,IY+kY+.03,IRC.z),kYaw)],[9.2,kOver(.09,.1),.1],[9.8,kOver(.09,.42)],[12,kOver(.11,.55)],[12.3,kOver(.1,.1)],[13.4,kRest,.1],[32.75,kRest],[33.85,kOver(.11,.1),.12],[34.4,kOver(.12,.42,.024)],[38.4,kOver(.16,.58,.024)],[39,kOver(.12,.1)],[41.6,kRest,.12]];
-  const tip1=el=>over(gw,gdTop,0,lv(el,[[14.4,.75],[16.2,1.45]]),.03,.006), tip2=el=>over(gw,gdTop,0,lv(el,[[53,.7],[57.6,1.45]]),.028,.006), gwKeys=[[13.95,gwRest],[14.5,tip1,.04],[16.3,tip1],[17.6,gwRest,.03],[51.6,gwRest],[52.8,tip2,.04],[57.8,tip2],[59.2,gwRest,.03]];
+  const kKeys=[[6.4,kRest],[7,at(V(IRC.x,IY+kY+.03,IRC.z),0)],[9.2,kOver(.09,.1),.16],[9.8,kOver(.09,.42)],[12,kOver(.11,.55)],[12.3,kOver(.1,.1)],[13.65,kRest,.16],[32.75,kRest],[34,kOver(.11,.1),.16],[34.4,kOver(.12,.42,.024)],[38.4,kOver(.16,.58,.024)],[39,kOver(.12,.1)],[41.6,kRest,.16]];
+  const tip1=el=>over(gw,gdTop,0,lv(el,[[14.4,.75],[16.2,1.45]]),.03,.006), tip2=el=>over(gw,gdTop,0,lv(el,[[53,.7],[57.6,1.45]]),.028,.006), gwKeys=[[14.05,gwRest],[14.55,tip1,.04],[16.3,tip1],[17.6,gwRest,.03],[51.6,gwRest],[52.8,tip2,.04],[57.8,tip2],[59.2,gwRest,.03]];
   const ajar=()=>{ const o=on(gw); return {p:o.p.clone().add(V(-.007,.0035,0).applyQuaternion(gw.g.quaternion)),q:gw.g.quaternion.clone().multiply(TEA.quat(0,-.12))}; };
   const sweep=el=>at(mouth.clone().add(V(-.018+.036*(.5+.5*Math.sin(el*3.4)),.0035,.004*Math.sin(el*1.7))),0,.34);
   const lKeys=[[4.4,()=>on(gw)],[5.7,lidDown,.05],[39.6,lidDown],[40.6,sweep,.04],[43.6,sweep],[44.8,()=>on(gw),.02],[46.8,()=>on(gw)],[47.8,at(B(.0,.13,.05),0,.9),.02],[49.6,at(B(.0,.135,.05),0,1.05)],[50.8,()=>on(gw),.02],[51.8,ajar],[59.2,ajar],[60,()=>on(gw)]];
@@ -383,7 +384,7 @@ const IRORI_CUPS=[];
   const FX=TEA.loose({sparks:40}); let wasIdle=false;
   const list=[[9.9,12,kettle,()=>B(.01,gw.seat+.03,.03),.0046,'water'],[14.6,16.2,gw,()=>B(.125,.012,.03),.003,'water'],[34.5,38.4,kettle,el=>mouth.clone().add(V(Math.cos(el*3.2)*.024,-.012,Math.sin(el*3.2)*.024)),.0044,'water',1.6],[53.1,57.6,gw,el=>B(.125,.01+.03*ramp(el,53,57.6),.03),.0028,'tea']];
   const HG=TEA.grips, K=HG.bail(kettle,.268), LD=HG.knob(()=>gw.lid,.024), GW_=HG.bowl(gw.g), GD=HG.can(()=>gd.g,.028,V(0,-.1,-1),V(1,0,0)), CU=IRORI_CUPS.map(c=>HG.rim(c,.033,.04));
-  const hands=[[1,4.4,5.7,LD],[1,6.4,13.35,K],[1,13.95,17.6,GW_],[1,17.8,22.8,GD],...[0,1,2,3].map(i=>[1,dump(i),dump(i)+1.12,CU[i]]),[1,27.7,32.2,HG.knob(()=>sc,.004,-.05)],[1,32.8,41.6,K],[0,39.6,44.8,LD],[1,46.8,50.8,LD],[1,51.6,59.2,GW_],[1,60.2,68,GD],...[0,1,2,3].map(i=>[1,give(i),give(i)+1.2,CU[i]])];
+  const hands=[[1,4.4,5.7,LD],[1,6.4,13.6,K],[1,14.1,17.6,GW_],[1,17.8,22.8,GD],...[0,1,2,3].map(i=>[1,dump(i),dump(i)+1.12,CU[i]]),[1,27.7,32.2,HG.knob(()=>sc,.004,-.05)],[1,32.8,41.6,K],[0,39.6,44.8,LD],[1,46.8,50.8,LD],[1,51.6,59.2,GW_],[1,60.2,68,GD],...[0,1,2,3].map(i=>[1,give(i),give(i)+1.2,CU[i]])];
   const S={field:'ir',serve:IR_SERVE,again:[[74.6,68.3,6],[4.3,5.75,1.45],[32.7,45,12.3],[51.4,75,23.6]],out:51.6,seats:IRORI_SEATS,hosts:[1,3,0,2],mine:()=>myIR,begin:v=>{ myIR=v; },focus:B(.06,.05,.06),lean:[.1,.08],c:V(IRC.x,.6,IRC.z),cup:i=>IRORI_CUPS[i],hands,look:(el,si)=>si===IRORI_SEATS[1]&&((el>5.6&&el<7.6)||(el>12.2&&el<13.5)||(el>31.9&&el<33.4)||(el>39&&el<41.6))?V(IRC.x-.12,IY+.25,IRC.z-.1):null,   /* to the hearth, with the kettle */
     steps:[0,6.2,13,27,33,39.6,45.4,51.6,60.2,68.4,IR_SERVE],
     cues:[[.3,()=>boil(6,0,.8)],[1,()=>crackle(4)],[5.7,()=>clink()],[9.9,()=>pour(2.2)],[14.6,()=>pour(1.6)],...[0,1,2,3].map(i=>[18.9+i*.75,()=>pour(.5)]),...[0,1,2,3].map(i=>[dump(i)+.66,()=>noiseBurst(.32,1100,1.4,.045)]),[29.3,()=>noiseBurst(2.2,4000,1.1,.03)],[34.5,()=>pour(3.9)],[40.7,()=>clink(.5)],[42.2,()=>clink(.4)],[44.8,()=>clink()],[53.1,()=>pour(4.5)],...[0,1,2,3].map(i=>[61.3+i*1.4,()=>pour(.95)]),...[0,1,2,3].map(i=>[give(i)+1.18,()=>clink(.6)])],

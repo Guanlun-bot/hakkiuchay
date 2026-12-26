@@ -83,8 +83,8 @@ var ZHANG={x0:18.0,x1:22.17,gx0:17.03,z0:21.85,z1:22.38,gate:null,top:.86,si:-1,
     const dome=new THREE.Mesh(new THREE.SphereGeometry(.042,20,10,0,Math.PI*2,0,Math.PI/2),chrome); dome.position.y=.014; g.add(dome);
     const pin=new THREE.Mesh(new THREE.CylinderGeometry(.004,.004,.02,8),chrome); pin.position.y=.065; g.add(pin); const kb=new THREE.Mesh(new THREE.SphereGeometry(.008,8,6),chrome); kb.position.y=.076; g.add(kb);
     g.traverse(o=>{ if(o.isMesh){ o.userData=tag; pickables.push(o); } }); }
-  // flowers of the season in a big green glass bottle at the counter's end
-  { const g=new THREE.Group(); g.position.set(20.82,Y,22.2); scene.add(g); const tag=T('dvase');
+  // flowers of the season in a big green glass bottle at the counter's end (between them and the lamp, the Mac: 19c-mac.js)
+  { const g=new THREE.Group(); g.position.set(21.75,Y,22.2); scene.add(g); const tag=T('dvase');
     const prof=[[0,0],[.07,0],[.105,.04],[.12,.12],[.115,.2],[.08,.26],[.035,.29],[.025,.33],[.03,.345]].map(([r,y])=>new THREE.Vector2(r,y));
     g.add(new THREE.Mesh(new THREE.LatheGeometry(prof,28),new THREE.MeshStandardMaterial({color:0x2f8a4a,roughness:.08,metalness:.1,transparent:true,opacity:.7})));
     const mo=(new Date(Date.now()+8*3600e3)).getUTCMonth()+1, sea=mo===12||mo<=2?'w':mo<=5?'sp':mo<=8?'su':'au', twig=M2(0x4a3626,.8);
@@ -98,7 +98,7 @@ var ZHANG={x0:18.0,x1:22.17,gx0:17.03,z0:21.85,z1:22.38,gate:null,top:.86,si:-1,
       for(let i=0;i<7;i++){ const {s,len}=stem(i*.9,.55+((i*5)%4)*.07,.1+((i*3)%4)*.08,M2(0xb8a878,.8)); const p=new THREE.Mesh(new THREE.ConeGeometry(.02,.16,6),pl); p.position.y=len+.04; p.rotation.z=.3; s.add(p); } }
     g.traverse(o=>{ if(o.isMesh){ o.userData=tag; pickables.push(o); } }); }
   // his armchair behind the counter (a seat: when he is out, a guest may sit and use the phone)
-  { const cx=19.6, g=new THREE.Group(); g.position.set(cx,0,22.86); scene.add(g); const si=addSeat(cx,22.86,0,'zhang'); SEATS[si].ap={x:cx-.78,z:22.8}; Z.si=si; const tag={type:'seat',si};
+  { const cx=19.6, g=new THREE.Group(); g.position.set(cx,0,22.86); scene.add(g); const si=addSeat(cx,22.86,0,'zhang'); SEATS[si].ap={x:cx-.78,z:22.8}; Z.si=si; Z.chair=g; ZL_DYN.push(g); const tag={type:'seat',si};
     const cw=M2(0x5a3220,.45); box(.5,.05,.46,cw,0,.46,0,g,tag); for(const [x,z] of [[-.22,-.2],[.22,-.2],[-.22,.2],[.22,.2]]) box(.04,.46,.04,cw,x,.23,z,g,tag);
     box(.5,.5,.04,cw,0,.73,.21,g,tag); for(const sx of [-1,1]){ box(.04,.22,.4,cw,sx*.25,.6,0,g,tag); box(.06,.03,.44,cw,sx*.25,.72,-.01,g,tag); }
     box(.42,.04,.38,M2(0x7a2a24,.8),0,.5,0,g,tag); }

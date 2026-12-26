@@ -785,8 +785,8 @@ const GF_SEATS=[];
   for(const sx of [-1,1]) for(const sz of [-1,1]){ box(.05,GH-.04,.05,WD_HHL.V,sx*(hw-.04),(GH-.04)/2,sz*(hw-.04),g); box(.06,.04,.06,WD_HHL.V,sx*(hw-.035),.02,sz*(hw-.035),g); }
   for(const s of [-1,1]){ box(GW-.12,.025,.025,WD_HHD.H,0,.13,s*(hw-.04),g); box(.025,.025,GW-.12,WD_HHD.H,s*(hw-.04),.13,0,g); }
   OB(GX-hw,GX+hw,GZ-hw,GZ+hw);
-  const o=ZP.gf.stool;   // host on the corridor side, facing the window side
-  [[o,0,1,'茶席・主位'],[0,o,0,'茶席・客位'],[-o,0,-1,'茶席・客位'],[0,-o,2,'茶席・客位']].forEach(([dx,dz,f,name])=>{ const x=GX+dx, z=GZ+dz, yaw=faceYaw(f); const si=addSeat(x,z,yaw,'gongfu',name); GF_SEATS.push(si); const sg=furn(x,z,yaw); const tag={type:'seat',si}; const sh=ZP.stoolH;
+  const o=ZP.gf.stool;   // the host's seat first: it looks straight at the window that gives on the world outside the house
+  [[0,o,0,'茶席・主位'],[-o,0,-1,'茶席・客位'],[0,-o,2,'茶席・客位'],[o,0,1,'茶席・客位']].forEach(([dx,dz,f,name])=>{ const x=GX+dx, z=GZ+dz, yaw=faceYaw(f); const si=addSeat(x,z,yaw,'gongfu',name); GF_SEATS.push(si); const sg=furn(x,z,yaw); const tag={type:'seat',si}; const sh=ZP.stoolH;
     box(.36,.035,.36,WD_HHL.H,0,sh-.015,0,sg,tag); box(.33,.01,.33,WD_HHL.H,0,sh+.005,0,sg,tag);   /* solid board seat */
     for(const sx of [-1,1]) for(const sz of [-1,1]) box(.035,sh-.03,.035,WD_HHL.V,sx*.155,(sh-.03)/2,sz*.155,sg,tag);
     for(const s of [-1,1]){ box(.3,.02,.02,WD_HHD.H,0,.1,s*.155,sg); box(.02,.02,.3,WD_HHD.H,s*.155,.1,0,sg); } }); }
@@ -1113,7 +1113,7 @@ let TEA_REC=null, TEA_PLATTER=null;
 var FAN={t:9,boost:0};
 function fanFire(){ FAN.t=0; FAN.boost=1; try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); actx.resume(); }catch{} crackle(2.2); for(let i=0;i<5;i++) noiseBurst(.22,500,.7,.035,i*.45); toast('拿起葵扇，對著爐口搧了幾下，炭火亮了起來。'); }
 ZL_ANIM.push(dt=>{ FAN.t+=dt; FAN.boost=Math.max(0,FAN.boost-dt*.12);
-  if(GF_FAN){ const on=FAN.t<2.4; GF_FAN.rotation.x=on?.55+Math.sin(FAN.t*Math.PI*4.2)*.45:0; GF_FAN.position.y=on?.36:.3; GF_FAN.rotation.z=on?-.4:0; } });
+  if(GF_FAN&&!FAN.held){ const on=FAN.t<2.4; GF_FAN.rotation.x=on?.55+Math.sin(FAN.t*Math.PI*4.2)*.45:0; GF_FAN.position.y=on?.36:.3; GF_FAN.rotation.z=on?-.4:0; } });
 
 // the panels, steps and effects of brewing at the three tables: 04b-tea-brew.js
 var myMD=null;
@@ -1159,7 +1159,6 @@ function tickSips(){ const now=Date.now(), done=new Set();
   for(const [,o] of others){ const p=o.p||{}; if(typeof p.s!=='number'||p.s<0) continue; const oc=cupOf(p.s,false); if(!oc||done.has(oc.g)) continue;
     const sp=p.sp&&p.sp.k===oc.key?p.sp:null, left=sp?Math.max(0,Math.min(3,+sp.l||0)):3, t=sp?(now-(+sp.a||0))/1000:-1; lift(o.av,oc.g,t);
     poseCup(oc,SEATS[p.s],t,t>=0&&t<1.5?left+1:left); done.add(oc.g); }
-  teaHands();
   // the bar at the bottom left
   const bar=$('#drink'), show=!!c||myDrink>=0; if(bar.classList.contains('hide')===show) bar.classList.toggle('hide',!show);
   const left=c?sipsLeft(c):-1, label=c?(c.type==='coffee'?'☕ ':'🍵 ')+c.name+'　'+(left>0?'●'.repeat(left)+'○'.repeat(3-left):'已喝完'):myDrink>=0?'☕ '+DRINKS[myDrink][0]+'（坐下再喝）':'';

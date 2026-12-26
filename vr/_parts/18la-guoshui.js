@@ -3,7 +3,7 @@
    兩間都照「還沒對調」的座標寫（製茶室 z 15.17–23.6、廁所與貓房 z -4.0–4.43），整組放進 TURN，繞南廳中心（9.8, 9.8）轉半圈，就到對面那間；OB、addSeat、貓的地點、鏡子也跟著換算。
    所以實際上製茶室在 z -4.0–4.43（門 dprep），廁所與貓房在 z 15.17–23.6（廁所從南廳的門 dstore 進，貓房走後門 dcatB）。要再對調，把 SWAP 改成 false，並把貓洞、焙茶機、燈區、傭人的地點換回來。
    製茶室（程式裡叫 store）：頭家許龍江的製茶室。照做茶的順序：進門左手兩座萎凋架（竹笳藶），再過去是浪菁機；右手焙籠、焙茶機（18l-nanting.js）、
-   揉捻機、瓦斯炒菁機；窗下揀茶。茶葉都裝在竹編的柑仔裡。浪菁機、炒菁機、揉捻機點了會轉一陣子。
+   揉捻機、瓦斯炒菁機；窗下揀茶；浪菁機和窗戶之間是真空包裝機和包裝檯（阿翔包茶，__VAC）。茶葉都裝在竹編的柑仔裡。浪菁機、炒菁機、揉捻機點了會轉一陣子。
    廁所與貓房（程式裡叫 prep）：中間一道實牆（QZ），不開門。前半是廁所，從南廳的玻璃門（dstore）進來，靠隔牆兩間免治馬桶、一格小便斗，洗手台、烘手機、擦手巾在前面。
    後半是貓房，不另做內裝，就是三合院原本的磚牆、紅地磚，傢俱用宅裡的木色、竹編和藍布。人從宅後的後門（dcatB，從洗衣間後門走過去）進出，
    下雨天走和室松林圖裡的暗門（dsecret，04-zhiliao.js）；門洞的位置都在 CATR（02-compound-lights.js）。兩間都有平的天花板（CY）。
@@ -20,6 +20,8 @@ const CAT_SPOTS=[];   // {x,z,h 離地,ap:[起跳 x,z],via:[[x,z,h]…] 中途�
     ['gsbake','焙籠','竹編的焙籠架在炭火上，茶葉放中間那層，慢火焙。'],
     ['gskam','柑仔','竹編的柑仔，裝茶葉用。淺的攤著晾，深的收著等焙。'],
     ['gspick','揀茶','坐在窗下，把茶梗和黃片一根一根揀出來。'],
+    ['gsvac','真空包裝機','把裝了茶的袋子放進模子裡，蓋上蓋子抽掉空氣，袋子縮緊成一塊，再熱封起來。'],
+    ['gspack','包裝檯','焙好放涼的茶在這裡秤，四兩一包。包好的收在這裡，也裝幾罐送去茶室。'],
     ['gswisteria','燕與藤','歌川廣重的木版畫，十九世紀。兩隻燕子，一串垂下來的藤花。'],
     ['gstree','貓跳臺','五根劍麻繩柱，一階一階上去，最高那層接到牆上的空中步道。'],
     ['gslitter','貓砂盆','五格收在兩座矮櫃裡，每天有人來鏟。'],
@@ -96,6 +98,44 @@ const CAT_SPOTS=[];   // {x,z,h 離地,ap:[起跳 x,z],via:[[x,z,h]…] 中途�
       for(const x of [tx-.42,tx+.34]){ const z=22.68; L([[0,.4],[.15,.4],[.165,.385],[.155,.36]],wvSmall,x,0,z); disc(.15,wvDisc,x,.402,z); for(let i=0;i<4;i++){ const a=i*Math.PI/2+.78, p=C(.013,.015,.38,cane,x+Math.cos(a)*.125,.19,z+Math.sin(a)*.125,scene,8); p.rotation.set(Math.sin(a)*.12,0,-Math.cos(a)*.12); } ring(.135,.008,caneD,x,.14,z); OB(x-.1,x+.1,z-.1,z+.1); }
       kam(11.13,.8,23.38,.17,.05,2,null,60);   // 矮櫃上，阿翔搬進來的兩箱茶旁邊
       for(const [z,y,r] of [[21.55,1.95,.36],[22.42,1.72,.3],[22.28,2.36,.22]]){ const q=grp(X1-.03,z,0,y); q.rotation.z=Math.PI/2; kam(0,0,0,r,.05,0,q); } }
+    // ---- 真空包裝機與包裝檯：揀茶桌和浪菁機之間那面牆。機器點了、或阿翔站在前面（act 'press'，18q-chores.js）就跑一輪：放袋、蓋上、抽氣、封口、打開
+    //      包好幾包、茶罐在不在檯上，照阿翔作息裡「包裝茶葉」「送茶罐到茶室」的時間算（OPLAN.cai）；送到的茶罐在茶室茶櫃 __TEAROW（04-zhiliao.js）
+    { const TL=(NT('gs.tea',0)||'龍江製茶'), TS=(NT('gs.tea',1)||''), PW=String(NT('gs.vac')||'真空，封口，電源，真空包裝機').split(/[，,]/), foil=m(0x7f8776,.42,{metalness:.25}), foilD=m(0x7f8776,.5,{metalness:.2,side:THREE.DoubleSide}), F_='"Noto Serif TC",serif';
+      const labM=m(0xffffff,.85,{map:textCanvas(160,240,(g,w,h)=>{ g.fillStyle='#efe6d0'; g.fillRect(0,0,w,h); g.strokeStyle='#8a3a2c'; g.lineWidth=5; g.strokeRect(9,9,w-18,h-18); g.fillStyle='#2e2620'; g.textAlign='center'; g.textBaseline='middle'; const c=[...TL], fs=Math.min(44,150/c.length); g.font='700 '+fs+'px '+F_; c.forEach((q,i)=>g.fillText(q,w/2,34+fs*(i+.5))); g.fillStyle='#8a3a2c'; g.font='600 26px '+F_; g.fillText(TS,w/2,h-32); })});
+      // 一包茶：抽緊的袋子有細細的皺，兩頭是封口
+      const bg=new THREE.BoxGeometry(.078,.046,.112,8,4,10); { const p=bg.attributes.position, h=(x,y,z)=>{ const v=Math.sin(x*917+y*1313+z*733)*4375.85; return v-Math.floor(v)-.5; }; for(let i=0;i<p.count;i++){ const x=p.getX(i), y=p.getY(i), z=p.getZ(i), r=1-.05*(Math.pow(Math.abs(x)/.039,6)+Math.pow(Math.abs(z)/.056,6)), k=h(Math.round(x*1e4),Math.round(y*1e4),Math.round(z*1e4)); p.setXYZ(i,x*r+k*.0022,y*r+k*.0026,z*r+k*.0018); } bg.computeVertexNormals(); }
+      const brick=(g,x,y,z,ry=0)=>{ const q=grp(x,z,ry,y,g), b=sh(new THREE.Mesh(bg,foil)); b.position.y=.024; q.add(b); for(const e of [-1,1]) B(.076,.0025,.02,foil,0,.012,e*.064,q); const l=new THREE.Mesh(new THREE.PlaneGeometry(.046,.069),labM); l.rotation.x=-Math.PI/2; l.position.y=.0495; q.add(l); return q; };
+
+      // 機器：不鏽鋼箱子帶輪子，上面是凹下去的真空室和透明蓋
+      const MZ=21.0, q=grp(X1-.03-.26,MZ,-Math.PI/2), w=.5, d=.52, top=.88, S=(...a)=>B(...a,q); for(const a of [-1,1]) for(const b of [-1,1]){ const o=C(.035,.035,.025,blk,a*.2,.035,b*.2,q,14); o.rotation.z=Math.PI/2; S(.04,.03,.04,st2,a*.2,.075,b*.2); }
+      S(w,.66,d,st,0,.42,0); for(const e of [-1,1]){ S(.05,.13,d,st,e*(w/2-.025),.815,0); S(w-.1,.13,.06,st,0,.815,e*(d/2-.03)); } S(w-.1,.012,d-.12,m(0xe8e4da,.5),0,.756,0); S(w-.14,.05,.022,blk,0,.785,.155); S(w-.14,.006,.012,m(0xc9803c,.4,{metalness:.4}),0,.813,.155);   // 封口條
+      for(const e of [-1,1]) S(.012,.075,.15,st2,e*.052,.8,.03); S(.092,.075,.012,st2,0,.8,-.05);   // 模子
+      S(w-.06,.37,.008,st2,0,.32,d/2+.003); S(.08,.012,.02,blk,0,.47,d/2+.012);
+      const pc=new THREE.Mesh(new THREE.PlaneGeometry(.4,.15),m(0xffffff,.55,{map:textCanvas(800,300,(g,W,H)=>{ g.fillStyle='#3d3a35'; g.fillRect(0,0,W,H); g.fillStyle='#ddd5c4'; g.textAlign='center'; g.font='500 38px '+F_; [470,590,710].forEach((x,i)=>g.fillText(PW[i]||'',x,232)); g.font='500 30px '+F_; g.fillText([...(PW[3]||'')].join('　'),590,62); g.beginPath(); g.arc(170,150,112,0,7); g.fillStyle='#f1ede2'; g.fill(); g.lineWidth=8; g.strokeStyle='#a9a498'; g.stroke(); g.strokeStyle='#2e2a26'; for(let i=0;i<=10;i++){ const a=(-225+27*i)*Math.PI/180; g.lineWidth=i%5?3:6; g.beginPath(); g.moveTo(170+Math.cos(a)*(i%5?86:78),150+Math.sin(a)*(i%5?86:78)); g.lineTo(170+Math.cos(a)*98,150+Math.sin(a)*98); g.stroke(); } })})); pc.position.set(0,.64,d/2+.005); q.add(pc);
+      const nd=grp(-.115,d/2+.012,0,.64,q); B(.004,.046,.003,red,0,.018,0,nd); C(.006,.006,.006,blk,0,0,0,nd,12).rotation.x=Math.PI/2; const lampM=[0,1,2].map(i=>m([0xb4452e,0xc98a3a,0x5c8a55][i],.35,{emissive:[0xff5a34,0xffa83c,0x7fd070][i],emissiveIntensity:0})); lampM.forEach((mt,i)=>{ const o=C(.013,.013,.012,mt,.035+i*.06,.645,d/2+.01,q,18); o.rotation.x=Math.PI/2; });
+      const lid=grp(0,-.215,0,top+.004,q), clr=m(0xdfeaec,.06,{transparent:true,opacity:.24,depthWrite:false}), LW=.44, LD=.42, LH=.1; for(const [a,b,c,x,y,z] of [[LW,.01,LD,0,LH,LD/2],[LW,LH,.01,0,LH/2,LD],[LW,LH,.01,0,LH/2,0],[.01,LH,LD,-LW/2,LH/2,LD/2],[.01,LH,LD,LW/2,LH/2,LD/2]]) box(a,b,c,clr,x,y,z,lid); for(const e of [-1,1]){ B(.016,.012,LD+.02,st2,e*LW/2,.006,LD/2,lid); C(.012,.012,.05,st2,e*.15,.0,-.012,lid,12).rotation.z=Math.PI/2; } for(const z of [0,LD]) B(LW,.012,.016,st2,0,.006,z,lid); B(.16,.02,.022,blk,0,.03,LD+.02,lid);
+      const bag=brick(q,0,.763,.03); hit('gsvac',.56,1.3,.54,X1-.29,.66,MZ); OB(X1-.56,X1,MZ-.25,MZ+.25);
+
+      // 檯子：秤、一柑仔的茶、空袋、包好的、茶罐；底下兩箱
+      const BZ=22.1, BL=1.5, t=grp(X1-.02-.26,BZ,-Math.PI/2), H=.78; B(BL,.045,.52,wood,0,H-.022,0,t); B(BL-.1,.06,.42,woodD,0,H-.075,0,t); for(const a of [-1,1]) for(const b of [-1,1]) B(.055,H-.05,.055,woodD,a*(BL/2-.06),(H-.05)/2,b*.2,t); B(BL-.12,.025,.44,woodD,0,.17,0,t);
+      const card=m(0xb08d60,.95), tape=m(0xcdb288,.8); for(const [x,cw,ch] of [[-.42,.42,.27],[.1,.42,.27],[.52,.3,.2]]){ B(cw,ch,.32,card,x,.183+ch/2,0,t); B(cw+.002,.003,.05,tape,x,.184+ch,0,t); }
+      const SX=-.32, FZ=.07; B(.2,.045,.22,st2,SX,H+.028,FZ,t); B(.19,.008,.17,st,SX,H+.056,FZ-.02,t); { const o=new THREE.Mesh(new THREE.PlaneGeometry(.08,.026),m(0x1a1714,.4,{emissive:0xffffff,emissiveIntensity:.9,emissiveMap:textCanvas(160,52,(g,W,h)=>{ g.fillStyle='#000'; g.fillRect(0,0,W,h); g.fillStyle='#d9603c'; g.font='600 42px monospace'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('150.0',W/2,h/2+2); })})); o.position.set(SX,H+.03,FZ+.1115); t.add(o); }
+      const ob=grp(SX,FZ-.02,0,H+.061,t), wl=new THREE.Mesh(new THREE.CylinderGeometry(.066,.056,.15,4,1,true),foilD); wl.rotation.y=Math.PI/4; const wg=new THREE.Group(); wg.scale.z=.7; wg.position.y=.075; wg.add(sh(wl)); ob.add(wg); const lf=new THREE.Mesh(new THREE.CircleGeometry(.056,4,Math.PI/4),teaM); lf.rotation.x=-Math.PI/2; lf.scale.y=.7; lf.position.y=.03; ob.add(lf); ZL_DYN.push(ob);
+      kam(0,0,0,.17,.055,2,grp(.02,FZ,0,H,t)); for(let i=0;i<14;i++) B(.11,.0016,.17,foil,-.6+(i%3-1)*.003,H+.002+i*.0017,FZ-.02,t).rotation.y=(i%4-1.5)*.02;
+      const PK=[]; for(let i=0;i<12;i++){ const l=Math.floor(i/4), k=i%4; const b=brick(t,.29+(k%2)*.092,H+l*.05,-.02+Math.floor(k/2)*.145-.06,(i%3-1)*.03); ZL_DYN.push(b); PK.push(b); }
+      window.__teaTin=i=>{ const g=window.__TEAROW.tins[i].clone(); g.visible=true; g.position.set(0,0,0); g.traverse(o=>{ o.userData={}; }); return g; };   // 就是茶室架上那三罐（04-zhiliao.js），檯上、木盤上、架上是同一批
+      const TN=[0,1,2].map(i=>{ const g=window.__teaTin(i); g.position.set(.55+(i%2)*.12,H,i<2?.1:-.03); t.add(g); ZL_DYN.push(g); return g; });
+      hit('gspack',BL,.3,.52,0,0,0); { const o=pickables[pickables.length-1]; o.rotation.y=-Math.PI/2; o.position.set(X1-.28,H+.12,BZ); } OB(X1-.54,X1,BZ-BL/2,BZ+BL/2);
+
+      ZL_DYN.push(lid,nd,bag); const V=window.__VAC={T:12.5,t0:-1e9,k:1,at:{pack:{x:turnX(10.96),z:turnX(BZ-.22)},press:{x:turnX(10.96),z:turnX(MZ)},tin:{x:turnX(10.96),z:turnX(BZ+.5)}},fx:turnX(X1),fill:0,ph:0,start(){ if(this.k>=1){ this.t0=performance.now(); this.hum=false; } }};
+      const s01=(a,b,x)=>{ x=Math.max(0,Math.min(1,(x-a)/(b-a))); return x*x*(3-2*x); }, job=k=>(typeof OPLAN!=='undefined'&&OPLAN.cai||[]).find(e=>e.k===k); let nx=0, last=0;
+      const pose=k=>{ const down=s01(.2,.32,k)-s01(.84,.94,k), vac=s01(.36,.64,k)-s01(.78,.85,k), tight=s01(.4,.66,k); lid.rotation.x=-1.2*(1-down); nd.rotation.z=2.35-4.7*vac; bag.visible=k>.07&&k<.985; bag.scale.set(1.12-.12*tight,1.45-.45*tight,1.1-.1*tight); lampM[0].emissiveIntensity=k>.36&&k<.66?1.3:0; lampM[1].emissiveIntensity=k>=.66&&k<.78?1.3:0; }; pose(1); lampM[2].emissiveIntensity=.7;
+      ZL_ANIM.push(()=>{ const now=performance.now(), n=NPC.cai, on=n&&n.act==='press'&&n.task==='包裝茶葉'; if(on&&V.on!==n.busyUntil){ V.on=n.busyUntil; V.start(); } if(V.k<1||now-V.t0<V.T*1000){ V.k=Math.min(1,(now-V.t0)/1000/V.T); pose(V.k); if(V.k>.36&&!V.hum){ V.hum=true; if(Math.hypot(ME.x-V.at.press.x,ME.z-V.at.press.z)<6) noiseBurst(3.4,170,.9,.03); } }
+        ob.visible=!(V.k>.05&&V.k<.98&&on); if(n&&n.act==='pack') V.fill=Math.min(1,V.fill+Math.min(.1,(now-last)/1000)/11); else if(n&&n.act==='press') V.fill=0; last=now; lf.position.y=.02+.09*V.fill; lf.visible=V.fill>.02;
+        if(now<nx) return; nx=now+500; const P=job('包裝茶葉'), D=job('送茶罐到茶室'), min=taipeiNow().min, inD=D&&min>=D.a&&min<D.b; if(!inD) V.ph=0; else if(n&&n.prop==='tins') V.ph=1; else if(V.ph===1) V.ph=2;
+        const c=!P||min<P.a?2:min<P.b?2+Math.floor(10*(min-P.a)/(P.b-P.a)):12; PK.forEach((b,i)=>b.visible=i<c); const here=!!(P&&D)&&(min>=P.a&&min<D.a||inD&&V.ph===0); TN.forEach((g,i)=>g.visible=here&&(min>=D.a||min>=P.a+(P.b-P.a)*(i+1)/4));
+        const R=window.__TEAROW; if(R&&D){ const m0=min-D.b, k=inD?(V.ph===2?3:1):m0>=0||min<480?3:min<660?2:1; R.tins.forEach((g,i)=>g.visible=i<k); } }); }
+
     // ---- 茶簍與疊起來的柑仔，靠窗的角落
     deep(8.12,23.31,.25,.46,2); deep(8.1,22.76,.24,.42,2,wvDk); deep(8.58,23.1,.2,.36,1); for(let i=0;i<4;i++) kam(8.1,.004+i*.062,22.2,.3-i*.004,.06,i===3?2:0,null,i===3?240:0);
     OB(X0,8.42,21.88,Z1); OB(8.42,8.78,22.95,Z1); hit('gskam',.95,.6,1.75,8.25,.3,22.85);
@@ -133,7 +173,7 @@ const CAT_SPOTS=[];   // {x,z,h 離地,ap:[起跳 x,z],via:[[x,z,h]…] 中途�
       lay(F,FRESH,['#5f7c34','#6f8d42','#83994c','#4d6a2a'],1); lay(G,BALLS,['#2e2d1c','#3d3921','#4c4529','#262718'],0); }
 
     // 點了就轉：慢慢起步，四十秒後慢慢停
-    const say=window.__dThing; window.__dThing=t=>{ if(say) say(t); if(GS[t]) GS[t].until=performance.now()+40000; };
+    const say=window.__dThing; window.__dThing=t=>{ if(say) say(t); if(GS[t]) GS[t].until=performance.now()+40000; if(t==='gsvac') window.__VAC.start(); };
     let last=performance.now(); ZL_ANIM.push(()=>{ const now=performance.now(), dt=Math.min(.1,(now-last)/1000); last=now; for(const k in GS){ const Q=GS[k], on=now<Q.until; if(!on&&Q.v<.01) continue; Q.v+=((on?Q.max:0)-Q.v)*Math.min(1,dt*(on?.9:.7)); if(Q.ph!=null){ Q.ph+=Q.v*dt; Q.g.position.set(Q.x+.075*Math.cos(Q.ph),0,Q.z+.075*Math.sin(Q.ph)); } else Q.g.rotation[Q.ax||'z']+=Q.v*dt; if(Q.flame) Q.flame.emissiveIntensity=1.6*Q.v/Q.max; } });
     window.__GS=GS; }
 

@@ -578,9 +578,10 @@ function npcMove(n,P,dt,go,w){ const g=n.g, H=n.hh||1, K=P.knees, E=P.elbows, m=
       P.legs[i].rotation.x=m.l[i]+=(h-m.l[i])*ks; K[i].rotation.x+=(-kn-K[i].rotation.x)*ks; P.ankles[i].rotation.x+=(kn-h+q.tip-P.ankles[i].rotation.x)*ks; P.legs[i].rotation.z=Math.atan2(-m.sx,.84); } }
   else { m.fy+=(fy-m.fy)*ez(7); m.sx+=(0-m.sx)*ez(6); P.F.position.x=m.sx;
     // seated, the shin goes down to the floor if it can reach (a child's feet hang); kneeling, folded under
-    for(let i=0;i<2;i++){ P.legs[i].rotation.x=m.l[i]+=(P.legs[i].rotation.x-m.l[i])*ez(7); P.legs[i].rotation.z=0; const hip=m.l[i]; let kn=-1.6;
+    for(let i=0;i<2;i++){ P.legs[i].rotation.x=m.l[i]+=(P.legs[i].rotation.x-m.l[i])*ez(7); P.legs[i].rotation.z=0; const hip=m.l[i]; let kn=-1.6; if(n.pose==='zazen') continue;   // crossed on the 蒲團: 18g-chantang.js
       if(!n._kneel){ if(hip<.5) kn=-Math.max(0,hip*.2); else { const kneeY=m.fy+.88*H-.44*H*Math.cos(hip), r=(kneeY-.03)/(.44*H), a=r>=1?0:r<=0?Math.PI/2:Math.acos(r); kn=Math.min(0,Math.max(-2.4,a-hip)); } }
       K[i].rotation.x+=(kn-K[i].rotation.x)*ez(9); P.ankles[i].rotation.x+=((n._kneel?-.7:Math.max(-.5,Math.min(.5,-(hip+K[i].rotation.x))))-P.ankles[i].rotation.x)*ez(9); } }
+  if(n.pose==='zazen'||n.zz) window.__zazenLegs(n,P,dt,w);
   P.F.position.y=m.fy; // what hangs in front goes with the thigh further forward, what hangs behind with the one further back
   const lap=(a,k)=>a+k*Math.max(0,a-.5); if(P.lapA) P.lapA.rotation.x=Math.max(0,Math.min(1.7,lap(Math.max(m.l[0],m.l[1])-.1*go,P.lapA.k))); if(P.lapB) P.lapB.rotation.x=Math.max(-.6,Math.min(1.7,lap(Math.min(m.l[0],m.l[1])+.1*go,.15)));
   // the trunk: a lean, a turn against the hips with each step, a breath

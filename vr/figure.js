@@ -211,7 +211,7 @@ function foot(p,a,S,lift){ let f,up,tip; if(p<S){ const u=p/S, e=Math.max(0,(u-.
 const _e=new THREE.Euler(), sv=V(), T1=.42, T2=.4, ANK=.05, SOLE_Y=.058;
 
 /* st: {vf, vs} speed forward and to the right; air (height off the floor), fly, crouch; seat {floor, low (cross-legged), long (legs out along it; its upward slope), desk {y, z} the table's top and edge, under (its underside), splay (knees apart)}; posture; emote [id, seconds];
-   punch 0–1; smoke {t, type} ; held [{kind, bite, sip, dur, left 0–1, src: where it is taken from (in the figure's frame), top, r, mid, tip: a cup's rim above the grip, its radius, its foot below the grip, the straw's end} …] (bite/sip: seconds since it began); grab V — a cup on the table to reach for; umb 0–1 an umbrella up; fp first person */
+   punch 0–1; smoke {t, type} ; held [{kind, bite, sip, dur, left 0–1, src: where it is taken from (in the figure's frame), top, r, mid, tip: a cup's rim above the grip, its radius, its foot below the grip, the straw's end} …] (bite/sip: seconds since it began); grab V — a cup on the table to reach for; tools [left, right]: what each hand is on at a table, a list of {p: where, q: the hand's turn, both in the figure's frame, at: that place in the (right) hand, c: how far the fingers close, k 0–1}, a later one taking over from the one before (vr/_parts/04b-tea-brew.js); umb 0–1 an umbrella up; fp first person */
 function tick(P,st,dt){ const S=P.s, ez=r=>1-Math.exp(-dt*r), F=P.F, fp=!!st.fp; S.t+=dt; const t=S.t;
   const sp=st.seat||st.fly?0:Math.hypot(st.vf||0,st.vs||0); S.v+=(sp-S.v)*ez(12); const go=S.go=ss(S.v,.08,.6), run=S.run=ss(S.v,2.7,4);
   // walking backwards runs the step backwards; sideways, the hips turn towards where they go
@@ -308,6 +308,18 @@ function tick(P,st,dt){ const S=P.s, ez=r=>1-Math.exp(-dt*r), F=P.F, fp=!!st.fp;
       reach(P,i,to(p),HINT,q); if(C.nib&&b<.42) curl(P.hand[i],.25,.4); bob-=(it.kind==='spoon'?.13:.08)*win(b,.6,1.1,1.5,2); if(b>1.35) S.chew=t+1.5; }
     else { const k=b>=0&&b<2?ss(b,.05,.6)*(1-ss(b,1.3,2)):0; reach(P,i,along(lowF.clone().lerp(gv,gk),lipAt(Q.mouth,C.at.clone().add(V(-.022,0,0)),mouth),k),HINT,Q.hold.clone().slerp(Q.mouth,k)); bob-=.07*k; if(b>1&&b<2) S.chew=t+1.6; } });
   if(t<(S.chew||0)) chew=Math.abs(Math.sin(t*9))*ss(S.chew-t,0,.4);
+  // at work with things on a table
+  let bend=0; const work=[0,0]; if(st.tools||S.bend>.002||P.longer){ const T=st.tools||[[],[]], far=i=>{ let d=.4; for(const g of T[i]) d=lerp(d,g.p.distanceTo(sv.copy(P.arm[i].position).add(F.position)),g.k); return d; };
+    if(!fp){ bend=clamp((Math.max(...[0,1].map(i=>T[i].length&&!busy[i]?far(i):0))-.47)*2,0,.85); S.bend=lerp(S.bend||0,bend,ez(14));   // it leans towards the thing, not only straight ahead
+      let x=0, z=-.3; for(const L of T) for(const g of L){ x+=g.p.x*g.k; z+=Math.min(0,g.p.z)*g.k; } S.twist=lerp(S.twist||0,clamp(Math.atan2(-x,-z),-.8,.8)*Math.min(1,bend/.25),ez(8)); F.quaternion.multiply(_qx.setFromAxisAngle(sv.set(0,1,0),S.twist)).multiply(_qx.setFromAxisAngle(X1,-S.bend)); }
+    const inv=F.quaternion.clone().invert(), loc=v=>fp?v.clone():v.clone().sub(V(fx0,fy0+.9,0)).applyQuaternion(inv).add(V(0,.9,0)); P.longer=false;
+    for(let i=0;i<2;i++){ const L=T[i], sh=P.arm[i].position; if(fp){ const o=P.arm[i].userData, k=o.k=lerp(o.k||0,L.length?1:0,ez(6)); o.at=o.at||sh.clone(); sh.copy(o.at); if(L.length) sh.lerp(V(o.at.x*2.1,o.at.y-.05,o.at.z),k); const w=L.length?far(i):0; if(w>.47) sh.lerp(L[L.length-1].p,Math.min(.32/w,1-.47/w)); }
+      if(!L.length){ if(!busy[i]){ P.arm[i].scale.setScalar(1); P.hand[i].scale.setScalar(1); } continue; } if(busy[i]) continue; busy[i]=true; P.leftUp=P.leftUp||!i; if(hide===i) hide=-1;
+      const W=L.map(g=>{ const q=fp?g.q.clone():g.q.clone().premultiply(inv), at=i?g.at.clone():V(-g.at.x,g.at.y,g.at.z); return {q,t:loc(g.p).sub(at.applyQuaternion(q))}; }); let D=.4, ca=.2, cb=.2; L.forEach((g,j)=>{ D=lerp(D,W[j].t.distanceTo(sh),g.k); });
+      const long=clamp(D/.495,1,fp?2.2:1.4); P.arm[i].scale.setScalar(long); P.hand[i].scale.setScalar(1/long); if(long>1) P.longer=true;
+      L.forEach((g,j)=>{ const was=[P.arm[i],P.el[i],P.hand[i]].map(o=>o.quaternion.clone()), t=W[j].t.sub(sh).divideScalar(long).add(sh); reach(P,i,i?t:mv(t),V(.85,-.6,.25),i?W[j].q:mq(W[j].q)); if(g.k<1) [P.arm[i],P.el[i],P.hand[i]].forEach((o,n)=>o.quaternion.copy(was[n].slerp(o.quaternion,g.k)));
+        const c=ss(g.k,.65,1); ca=lerp(ca,g.c[0],c); cb=lerp(cb,g.c[1],c); work[i]=Math.max(work[i],ss(g.k,0,.6)); }); curl(P.hand[i],ca,cb); }
+    if(!fp) P.head.rotation.x-=.16*Math.max(...work); }
   if(st.grab&&!busy[1]){ busy[1]=true; const c=st.grab, k=ss(c.y,1.05,1.4); qq=Q.cup.clone().slerp(Q.drink,k); reach(P,1,V(c.x,c.y+.02,c.z).sub(V(-.036,-.064,0).applyQuaternion(qq)),V(.8,-.7,.2),qq); curl(P.hand[1],.6,.7); }
   // a hand held out to something low (a cat): pet {p where, k 0–1 how far out, hold: with what is in it}
   if(st.pet){ const w=st.pet; busy[1]=true; const qq=Q.hold.clone().slerp(Q.pat,w.hold?.45*w.k:w.k); reach(P,1,lowF.clone().lerp(w.hold?lipAt(qq,ITEM.churu.at.clone().add(V(-.071,0,0)),w.p):w.p,w.k),HINT,qq); if(w.hold) curl(P.hand[1],.42,.65); else curl(P.hand[1],.16); }
@@ -318,7 +330,7 @@ function tick(P,st,dt){ const S=P.s, ez=r=>1-Math.exp(-dt*r), F=P.F, fp=!!st.fp;
   if(st.umb>0&&!fp){ const i=busy[0]&&!busy[1]?1:0; P.brolly=i; if(!busy[i]){ busy[i]=true; if(hide===i) hide=-1; reach(P,i,V(.15,1.12,-.27),V(.7,-1,.1),Q.cup); curl(P.hand[i],.85,.8); } }
   if(P.carry){ P.carry.visible=!busy[0]&&!sit&&!(st.emote&&!fp); if(P.carry.visible&&!sit) curl(P.hand[0],P.look.a==='book'?.35:.75); }
   // everything eases to where it should be
-  const k=S.init?ez(st.punch>0?40:17):1; S.init=1; [...P.arm,...P.el,...P.hand].forEach((o,i)=>{ P.cur[i].slerp(o.quaternion,k); o.quaternion.copy(P.cur[i]); });
+  const k=S.init?ez(st.punch>0?40:17):1; S.init=1; [...P.arm,...P.el,...P.hand].forEach((o,i)=>{ P.cur[i].slerp(o.quaternion,Math.max(k,work[i%2])); o.quaternion.copy(P.cur[i]); });
   for(let i=0;i<2;i++) P.hand[i].visible=hide!==i;
   P.busy=busy; S.bob=(S.bob||0)+(bob-(S.bob||0))*ez(10);
   if(!fp){ P.lips.scale.set((1+chew*.6)*(1-.45*(P.puck||0)),1-chew*.25+.9*(P.puck||0),1); P.lips.position.y=-.053-chew*.003; P.head.rotation.x+=S.bob+.012*chew; if(P.tail){ P.tail.rotation.x=-.14+Math.min(.3,S.v*.09)+Math.cos(ph*TAU*2)*.06*go; P.tail.rotation.z=-s1*.14*go; }

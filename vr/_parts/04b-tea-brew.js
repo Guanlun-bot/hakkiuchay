@@ -5,8 +5,11 @@
    the seconds since then, so all who are in the room see the same hand at the same moment, and whoever walks in halfway sees the rest.
    A set is: things that move, each with its list of [second, pose]; pours (from which lip, to where, between which seconds);
    how full each vessel is; and the loose stuff (steam, drops, leaves, foam, sparks), which is only for the eyes and not shared.
+   One lot of leaves makes TEA_BREWS pots. The second and later ones (n in what is shared) go through parts of the same list again:
+   S.again, a row of [from second, to second, how long it takes]; the first runs backwards, and so brings the cups home (brewRun).
    The words of the steps are in the back office (人物與宅務文字 › tea.*). */
 const GF_SERVE=102, MD_SERVE=88, IR_SERVE=75;
+const TEA_BREWS=6;
 const TEA_TXT={
   'tea.gf.0':'起火：木炭進爐，葵扇對著爐口搧，火星一點一點亮起來。','tea.gf.1':'候湯：砂銚坐上爐，聽水聲。蟹眼過了，魚眼生，水就好了。','tea.gf.2':'淋壺：提銚沖進空壺，先把孟臣壺燙熱。','tea.gf.3':'溫杯：壺裡的熱水巡過四只若琛杯。','tea.gf.4':'滾杯：一只杯側放在另一只裡轉一圈，像獅子滾球。',
   'tea.gf.5':'納茶：{茶}倒在素紙上，粗的墊底、細的在中間，送進壺裡，七分滿。','tea.gf.6':'高沖：提高砂銚，沿壺口沖下去，茶葉在壺裡翻滾。','tea.gf.7':'刮沫：拿壺蓋平平刮去浮沫，蓋上。','tea.gf.8':'淋蓋：滾水再淋壺身，裡外一起熱，也把沫沖乾淨。','tea.gf.9':'候茶：等壺身的水氣收乾，茶就熟了。',
@@ -14,7 +17,8 @@ const TEA_TXT={
   'tea.md.0':'點爐：酒精燈點著了，藍色的火苗舔著壺底。','tea.md.1':'候湯：隔著玻璃看水，先是蟹眼，再是魚眼，然後連成一串珠子。','tea.md.2':'溫壺：熱水注進紫砂壺，蓋上，讓壺熱透。','tea.md.3':'溫杯：壺裡的水過公道杯，再分進四只杯子。','tea.md.4':'棄水：杯裡的水一一倒進水盂。',
   'tea.md.5':'賞茶、置茶：茶荷裡的{茶}先看一眼，再撥進壺裡。','tea.md.6':'醒茶：注水，馬上倒掉，讓葉子醒過來。','tea.md.7':'沖泡：再注水，繞著壺口走一圈，蓋上壺蓋。','tea.md.8':'靜候片刻。','tea.md.9':'出湯：茶湯全部倒進公道杯，濃淡就勻了。','tea.md.10':'分茶：公道杯走過四只杯子，每杯七分滿。','tea.md.11':'奉茶：主人一杯，三位客人各一杯。','tea.md.12':'請用茶。',
   'tea.ir.0':'聽湯：炭火旺了，鐵瓶裡的水聲像松風。','tea.ir.1':'溫碗：把鐵瓶從自在鉤上提下來，熱水燙過蓋碗。','tea.ir.2':'溫杯：水過片口，再燙四只杯子。','tea.ir.3':'投茶：竹則把{茶}撥進蓋碗。','tea.ir.4':'注湯：沿著碗邊細細繞圈，葉子浮起來打轉。','tea.ir.5':'刮沫：碗蓋輕輕撥開浮沫，蓋上。','tea.ir.6':'悶一下，聞蓋上的香。','tea.ir.7':'出湯：碗蓋留一道縫，茶湯流進片口。','tea.ir.8':'分茶：四只杯子，一樣多。','tea.ir.9':'請茶：杯子送到爐邊每個人面前。','tea.ir.10':'請用茶。',
-  'tea.skip':'直接奉茶','tea.busy':'{人}正在泡{茶}。','tea.on':'桌上是{人}泡的{茶}，還溫著。','tea.you':'你',
+  'tea.again.0':'第 {泡} 泡：把杯子收回來。','tea.again.1':'提壺再沖，{茶}又醒了一次。','tea.again.2':'出湯，每杯一樣多。','tea.again.3':'第 {泡} 泡好了，請用茶。','tea.again.go':['沖第 {泡} 泡','換新茶，從頭泡'],'tea.again.on':['現在是第 {泡} 泡，一泡茶葉可以沖 {共} 泡。','這泡茶葉已經沖了 {共} 泡，該換新茶了。'],
+  'tea.guest':['聞到茶香就過來了。','我也來討一杯。'],'tea.skip':'直接奉茶','tea.busy':'{人}正在泡{茶}。','tea.on':'桌上是{人}泡的{茶}，還溫著。','tea.you':'你',
   'tea.gf.title':'工夫茶','tea.gf.about':'紅泥小火爐、砂銚、孟臣壺，錫茶船上四只若琛杯。從起火到請茶十三步，約一分半鐘。','tea.gf.cold':'爐子是冷的。','tea.gf.go':'起炭泡茶','tea.gf.note':'茶泡好後，坐在茶席上的人面前都會有一杯；在知了間的人也看得到你泡茶。',
   'tea.md.title':'當代茶席','tea.md.about':'主人對窗而坐，三位客人坐長凳。酒精燈上的玻璃提梁壺煮水，紫泥標準壺泡茶，玻璃公道杯分茶。','tea.md.cold':'酒精燈熄著。','tea.md.go':'點爐泡茶','tea.md.note':'茶泡好後，主人和三位客人面前各有一杯；在知了間的人也看得到你泡茶。',
   'tea.change':'換一罐茶','tea.leaf':'茶葉',
@@ -106,36 +110,47 @@ const TEA=(()=>{ const V=TW.V, UP=V(0,1,0), Z=V(0,0,1);
     bail:(k,y)=>G(k.g,V(0,y,0),V(0,-.35,1),V(0,-1,-.35),V(-.026,-.0565,0),[.78,.8]),
     knob:(o,y,x=0)=>G(o,V(x,y,0),V(-.5,-.3,-.8),V(-.25,-.95,0),V(-.0345,-.0385,-.024),[1.05,1.1],1),
     rim:(o,r,h)=>G(o,V(0,h,0),V(-.5,-.3,-.8),V(-.25,-.95,0),V(-.02,-.0727,-.038),[.35,.35],1),
+    sip:(o,y)=>({...G(o,V(0,y,0),V(-.5,.42,-.76),V(-.85,-.05,.5),V(-.043,-.062,-.004),[.5,.55],1),tilt:1,low:1}),
     can:(o,y,d=V(-1,-.1,0),n=V(0,0,-1))=>G(o,V(0,y,0),d,n,V(-.044,-.058,-.002),[.56,.56]),
     bowl:o=>G(o,V(0,.045,0),V(.35,-.85,.35),V(.9,.3,0),V(-.05,-.076,-.004),[.3,.3]),
     sheet:(o,x,z)=>G(o,V(x,.004,z),V(1,0,z?.8:.15),V(0,1,0),V(-.013,-.088,-.004),[.12,.12]),
     stalk:(o,y)=>G(o,V(0,y,0),V(-1,0,0),V(0,0,1),V(-.026,-.057,-.004),[.8,.82])};
   // what each hand is on at second el, and how firmly (k): [left, right], in the space of g. A hand comes from above, and goes straight from one thing to the next when that is soon
   const REACH=.6, _sh=V(0,0,0), _gq=new THREE.Quaternion(), _oq=new THREE.Quaternion(), _bm=new THREE.Matrix4();
-  function gripAt(h,side,yaw,g,k){ const o=h.o(); o.updateWorldMatrix(true,false); const p=o.localToWorld(h.p.clone()), d=h.d.clone(), n=h.n.clone(); if(h.sit){ if(!side){ d.x*=-1; n.x*=-1; } _oq.copy(yawQ(yaw)); } else o.getWorldQuaternion(_oq); d.applyQuaternion(_oq); n.applyQuaternion(_oq); p.y+=.05*(1-k);
-    const y=d.negate(), x=n.multiplyScalar(side?-1:1); x.addScaledVector(y,-x.dot(y)).normalize(); const q=new THREE.Quaternion().setFromRotationMatrix(_bm.makeBasis(x,y,x.clone().cross(y))); const far=p.distanceTo(_sh.set(side?.17:-.17,1.32,0).applyMatrix4(g.matrixWorld)); k*=1-ease(clamp((far-1)/.25));   // too far off to reach
-    return {p:g.worldToLocal(p),q:q.premultiply(g.getWorldQuaternion(_gq).invert()),at:h.at,c:h.c,k}; }
+  function gripAt(h,side,yaw,g,k){ const o=h.o(); o.updateWorldMatrix(true,false); const p=o.localToWorld(h.p.clone()), d=h.d.clone(), n=h.n.clone(); if(h.sit){ if(!side){ d.x*=-1; n.x*=-1; } _oq.copy(yawQ(yaw)); if(h.tilt) _oq.premultiply(o.getWorldQuaternion(_gq)); } else o.getWorldQuaternion(_oq); d.applyQuaternion(_oq); n.applyQuaternion(_oq); p.y+=.05*(1-k);
+    const y=d.negate(), x=n.multiplyScalar(side?-1:1); x.addScaledVector(y,-x.dot(y)).normalize(); const q=new THREE.Quaternion().setFromRotationMatrix(_bm.makeBasis(x,y,x.clone().cross(y))); const far=p.distanceTo(_sh.set(side?.17:-.17,1.32,0).applyMatrix4(g.matrixWorld)); k*=1-ease(clamp((far-1.2)/.25));   // too far off to reach
+    return {p:g.worldToLocal(p),q:q.premultiply(g.getWorldQuaternion(_gq).invert()),at:h.at,c:h.c,k,low:h.low}; }
   function handsAt(S,el,yaw,g){ if(!S.byHand) S.byHand=[0,1].map(i=>S.hands.filter(h=>h[0]===i).sort((a,b)=>a[1]-b[1])); g.updateWorldMatrix(true,false);
     return S.byHand.map((L,side)=>{ const out=[], add=(h,k)=>{ if(k>0) out.push(gripAt(h[3],side,yaw,g,ease(clamp(k)))); }; let i=-1; while(i<L.length-1&&el>=L[i+1][1]) i++; const a=L[i], b=L[i+1];
       if(a&&el<=a[2]) add(a,1); else if(a&&b&&b[1]-a[2]<1.1){ add(a,1); add(b,(el-a[2])/(b[1]-a[2])); } else { if(a) add(a,1-(el-a[2])/REACH); if(b) add(b,1-(b[1]-el)/REACH); } return out; }); }
-  return {grips,handsAt,V,quat,at,lip,over,on,tipOf,run,lv,ramp,ease,clamp,loose,flames,pours,dirOf,yawQ,D}; })();
+  return {grips,gripAt,handsAt,V,quat,at,lip,over,on,tipOf,run,lv,ramp,ease,clamp,loose,flames,pours,dirOf,yawQ,D}; })();
 
 // which set I am at
 function teaSetOfSeat(si){ return si<0?null:TEA_SETS.find(S=>S.seats.includes(si)); }
 const teaNow=S=>{ const s=sharedLatest(S.field,S.mine()), el=s?(Date.now()-s.at)/1000:1e9; return {s,el,on:!!s&&el>=0&&el<TEA_LAST}; };
-function startTea(S){ const {s,el}=teaNow(S); if(s&&el>=0&&el<S.serve){ toast(TT('tea.busy').replace('{人}',s.by).replace('{茶}',TEAS[s.t][0])); return; }
-  S.begin({t:myTea,at:Date.now()}); pushPresence(true); closePanel(); S.aimed=0;
+// how a pot goes: serve — seconds till it is on the table; at — the second in the lists of the set at real second el; steps, cues, hands in real seconds
+function brewRun(S,s){ if(!s||!(s.n>1)) return S.first||(S.first={serve:S.serve,at:S.play||(el=>el),steps:S.steps,cues:S.cues,hands:S.hands,back:0});
+  if(S.later) return S.later; let t=0; const L=S.again.map(([a,b,d])=>({a,b,t0:t,t1:t+=d})), end=L[L.length-1], script=S.play||(x=>x), real=(q,x)=>q.t0+(x-q.a)/(q.b-q.a)*(q.t1-q.t0), inside=(q,x)=>x>=Math.min(q.a,q.b)&&x<=Math.max(q.a,q.b);
+  return S.later={serve:t,back:L[0].t1,at:el=>{ if(el>=t) return end.b+el-t; const q=L.find(q=>el<q.t1); return q.a+(Math.max(0,el)-q.t0)/(q.t1-q.t0)*(q.b-q.a); },steps:[0,L[1].t0,real(end,S.out),t],
+    cues:L.flatMap(q=>S.cues.map(([x,f])=>[script(x),f]).filter(([x])=>inside(q,x)).map(([x,f])=>[real(q,x),f])),
+    hands:L.flatMap(q=>S.hands.filter(h=>inside(q,h[1])&&inside(q,h[2])).map(h=>{ const u=real(q,h[1]), v=real(q,h[2]); return [h[0],Math.min(u,v),Math.max(u,v),h[3]]; }))}; }
+const teaServe=(S,s)=>brewRun(S,s).serve;
+// each pot from the same leaves is a little paler
+const teaHue=s=>{ if(!s) return 0xc8862c; const k=.09*((s.n||1)-1), a=TEAS[s.t][2], m=(x,y)=>Math.round(x+(y-x)*k); return m(a>>16&255,0xf0)<<16|m(a>>8&255,0xe2)<<8|m(a&255,0xb4); };
+const teaWord=(k,s,i=0)=>TT(k,i).replace('{茶}',s?TEAS[s.t][0]:'').replace('{泡}',s?s.n||1:1).replace('{共}',TEA_BREWS);
+function startTea(S,again){ const {s,el,on}=teaNow(S), more=again&&on&&(s.n||1)<TEA_BREWS; if(s&&el>=0&&el<teaServe(S,s)){ toast(TT('tea.busy').replace('{人}',s.by).replace('{茶}',TEAS[s.t][0])); return; }
+  S.begin(more?{t:s.t,at:Date.now(),n:(s.n||1)+1}:{t:myTea,at:Date.now(),n:1}); pushPresence(true); closePanel(); S.aimed=0;
   // whoever brews sits down to it: the host's seat, where everything lies to hand, or if that is taken where they are, or the next one free
   const host=S.seats[S.hosts[0]]; if(ME.seat!==host){ const si=!occupied(host)?host:S.seats.includes(ME.seat)?undefined:S.hosts.map(i=>S.seats[i]).find(i=>!occupied(i)); if(si!==undefined) sit(si); } }
 function startGF(){ startTea(TEA_SETS.find(S=>S.field==='gf')); }
 function startMD(){ startTea(TEA_SETS.find(S=>S.field==='md')); }
 function startIR(){ startTea(TEA_SETS.find(S=>S.field==='ir')); }
-function skipTea(S){ const m=S.mine(); if(!m) return; S.begin({t:m.t,at:Date.now()-S.serve*1000}); pushPresence(true); closePanel(); }
+function skipTea(S){ const m=S.mine(); if(!m) return; S.begin({...m,at:Date.now()-teaServe(S,m)*1000}); pushPresence(true); closePanel(); }
 const wakeSound=()=>{ try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); actx.resume(); }catch{} };
-function teaPanel(S){ const {s,el,on}=teaNow(S), k='tea.'+S.field, name=s?TEAS[s.t][0]:'', busy=on&&el<S.serve;
-  const state=!on?TT(k+'.cold'):TT(busy?'tea.busy':'tea.on').replace('{人}',s.mine?TT('tea.you'):s.by).replace('{茶}',name);
-  const body=openPanel(TT(k+'.title'),`<p class="meta">${esc(TT(k+'.about')+state)}</p><div class="vol">${esc(TT('tea.leaf'))}：<b>${esc(TEAS[myTea][0])}</b>　<span class="ba">${esc(TEAS[myTea][1])}</span></div>${busy?(s.mine?`<button class="btn" id="tskip">${esc(TT('tea.skip'))}</button>`:''):`<button class="btn pri" id="tgo">${esc(TT(k+'.go'))}</button>`}<div class="sec">${esc(TT('tea.change'))}</div>${teaList()}<p class="meta" style="margin-top:12px">${esc(TT(k+'.note'))}</p>`);
-  const go=body.querySelector('#tgo'), sk=body.querySelector('#tskip'); if(go) go.onclick=()=>{ wakeSound(); startTea(S); }; if(sk) sk.onclick=()=>skipTea(S); bindTeaList(body,()=>teaPanel(S)); }
+function teaPanel(S){ const {s,el,on}=teaNow(S), k='tea.'+S.field, name=s?TEAS[s.t][0]:'', busy=on&&el<teaServe(S,s), more=on&&!busy&&(s.n||1)<TEA_BREWS;
+  const state=!on?TT(k+'.cold'):TT(busy?'tea.busy':'tea.on').replace('{人}',s.mine?TT('tea.you'):s.by).replace('{茶}',name)+(on?teaWord('tea.again.on',s,busy||more?0:1):'');
+  const body=openPanel(TT(k+'.title'),`<p class="meta">${esc(TT(k+'.about')+state)}</p><div class="vol">${esc(TT('tea.leaf'))}：<b>${esc(TEAS[myTea][0])}</b>　<span class="ba">${esc(TEAS[myTea][1])}</span></div>${busy?(s.mine?`<button class="btn" id="tskip">${esc(TT('tea.skip'))}</button>`:''):(more?`<button class="btn pri" id="tmore">${esc(teaWord('tea.again.go',{...s,n:(s.n||1)+1}))}</button> `:'')+`<button class="btn${more?'':' pri'}" id="tgo">${esc(on?TT('tea.again.go',1):TT(k+'.go'))}</button>`}<div class="sec">${esc(TT('tea.change'))}</div>${teaList()}<p class="meta" style="margin-top:12px">${esc(TT(k+'.note'))}</p>`);
+  const go=body.querySelector('#tgo'), sk=body.querySelector('#tskip'), mo=body.querySelector('#tmore'); if(mo) mo.onclick=()=>{ wakeSound(); startTea(S,true); }; if(go) go.onclick=()=>{ wakeSound(); startTea(S); }; if(sk) sk.onclick=()=>skipTea(S); bindTeaList(body,()=>teaPanel(S)); }
 function showGongfu(){ teaPanel(TEA_SETS.find(S=>S.field==='gf')); }
 function showModern(){ teaPanel(TEA_SETS.find(S=>S.field==='md')); }
 const clink=(v=1)=>{ noiseBurst(.035,3600,10,.05*v); noiseBurst(.05,5200,14,.025*v,.012); };
@@ -205,23 +220,23 @@ const brazier={light:null,g:null};
   const cKeys=[0,1,2,3].map(i=>{ const [a,b]=rolls(i), r=at(cupAt(i)), s=at(served[i]); return [[a-.2,r],[a,rollPose(i),.02],[b,rollPose(i)],[b+.2,r,.02],[SV[i],r],[SV[i]+1.6,s,.05]]; });
   const tilted=(el,i)=>{ const [a]=rolls(i); return el>a-.1; };
   const FX=TEA.loose({sparks:46}), leafR=.02; const potClay=pot.mat.color.clone(); let wasIdle=false;
-  const splashOn=(p,k)=>FX.splash(p,k,p.y-.02,.0013);
+  const SO={}, soft=(k,v,dt)=>SO[k]=SO[k]==null||dt>.5?v:SO[k]+(v-SO[k])*Math.min(1,dt*2.5), splashOn=(p,k)=>FX.splash(p,k,p.y-.02,.0013);
   const list=[[22.1,24.6,kettle,()=>B(potAt[0],.05,potAt[1]),.0042,'water'],[28.1,31.2,pot,el=>TEA.tipOf(pot).addScaledVector(TEA.dirOf(potYaw),.006).setY(GY+boat.top+.012),.0025,'water'],[49.9,53.8,kettle,el=>mouth.clone().add(V(Math.cos(el*5)*.006,-.008,Math.sin(el*5)*.006)),.0044,'water',2],[62.1,65.4,kettle,el=>mouth.clone().add(V(Math.cos(el*3.4)*.03,.006-.012,Math.sin(el*3.4)*.03)),.0044,'water',2.4],
     [76.7,84.1,pot,el=>TEA.tipOf(pot).addScaledVector(TEA.dirOf(potYaw),.006).setY(GY+boat.top+.012+.016*ramp(el,76,84)),.0024,'tea',.5]];
   const dotY=()=>GY+boat.top+.031; let dripAt=0, prevEl=1e9;
   // the fan, in the world: lying on the stand, and up before the draught hole, beating
   const fanW=new THREE.Group(), fanIn=fanG.quaternion.clone().invert(), fanRest=(()=>{ sg.updateWorldMatrix(true,true); const p=V(0,0,0), q=new THREE.Quaternion(); fanG.getWorldPosition(p); fanG.getWorldQuaternion(q); return {p,q}; })();
-  const hole=V(-.95,0,-.3).normalize(), stalk=V(-.5,.75,.3).normalize(), fanAt=el=>{ const beat=((el>1&&el<8.2)||(el>10.5&&el<15))?Math.sin(el*12)*.34:0, Y=stalk.clone().negate(), X=Y.clone().cross(hole).normalize(), q=new THREE.Quaternion().setFromAxisAngle(X,beat).multiply(new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(X,Y,X.clone().cross(Y)))); return {p:V(sx,.39,sz).addScaledVector(hole,.2).addScaledVector(stalk,.17),q}; };
+  const hole=V(-.95,0,-.3).normalize(), stalk=V(-.12,.62,.78).normalize(), fanAt=el=>{ const on=ramp(el,1,1.5)*(1-ramp(el,7.7,8.2))+ramp(el,10.5,11)*(1-ramp(el,14.5,15)), sw=Math.sin(el*8.5)*on, beat=Math.sin(el*8.5-.7)*.4*on, Y=stalk.clone().negate(), X=Y.clone().cross(hole).normalize(), q=new THREE.Quaternion().setFromAxisAngle(X,beat).multiply(new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(X,Y,X.clone().cross(Y)))); return {p:V(sx,.42,sz).addScaledVector(hole,.215+.035*sw).addScaledVector(stalk,.17),q}; };   // the forearm swings it, and the wrist follows
   const fanKeys=[[.4,fanRest],[1,fanAt,.04],[15.2,fanAt],[16,fanRest,.04]];
   // the host's hands: which (0 left, 1 right), from when to when, on what
   const HG=TEA.grips, K=HG.side(kettle), PO=HG.ear(pot,.7), LD=HG.knob(()=>pot.lid,.3*pot.R), CU=GF_CUPS.map(c=>HG.rim(c,.031,.036)), PA=(x,z)=>HG.sheet(()=>paper,x,z);
   const hands=[[1,.4,16,HG.stalk(()=>fanG,-.028)],[1,19.6,26.6,K],[0,19.7,20.8,LD],[0,25,26.2,LD],[1,27.05,32.1,PO],...[0,1,2,3].map(i=>[1,rolls(i)[0]-.2,rolls(i)[1]+.2,CU[i]]),[0,33.8,35,LD],[0,35.75,43,HG.can(()=>caddy.g,.034)],[1,36.4,37.35,PA(-.05,0)],[1,37.55,41.2,HG.knob(()=>caddy.lid,.02)],[1,41.6,46.35,PA(-.05,0)],[0,46.55,48.1,PA(-.035,-.034)],[1,47,67.95,K],[0,55.7,59.8,LD],[1,75,92.6,PO],...[3,1,2,0].map((c,n)=>[n%2?0:1,SV[c],SV[c]+1.6,CU[c]])];
   // the rolling of the cups and the leaf are watched closely, so they go slower than the rest: seconds since it was begun → the second in the lists here
   const PACE=[[0,0],[32,32],[35.2,34.2],[38.3,36.2],[52,48]], pace=(a,b)=>t=>{ for(let i=1;i<PACE.length;i++) if(t<PACE[i][a]) return PACE[i-1][b]+(t-PACE[i-1][a])*(PACE[i][b]-PACE[i-1][b])/(PACE[i][a]-PACE[i-1][a]); return t+(b?-1:1)*(GF_SERVE-98); }, play=pace(0,1), real=pace(1,0);
-  const S={field:'gf',serve:GF_SERVE,seats:GF_SEATS,hosts:[0,1,2,3],mine:()=>myGF,begin:v=>{ myGF=v; },focus:B(.03,.04,.03),lean:[.25,.2],c:V(GX,.7,GZ),hands,play,look:(el,si)=>si===GF_SEATS[0]&&el<19.4?V(sx-.2,.5,sz-.06):null,
+  const S={field:'gf',serve:GF_SERVE,again:[[97.8,92.9,4.9],[19.4,26.7,7.3],[72.2,98,25.8]],out:75,seats:GF_SEATS,hosts:[0,1,2,3],mine:()=>myGF,begin:v=>{ myGF=v; },focus:B(.03,.04,.03),lean:[.25,.2],c:V(GX,.7,GZ),cup:i=>GF_CUPS[i],hands,play,look:(el,si)=>si===GF_SEATS[0]&&el<19.4?V(sx-.2,.5,sz-.06):null,
     steps:[0,9,19.5,27,32,36.2,47.5,55.6,60.6,66.5,75,84.8,92.6,98].map(t=>real(t)),
     cues:[[.2,()=>crackle(5)],[9.5,()=>boil(10,0,.6)],[14,()=>crackle(2)],[16.5,()=>boil(4,0,1)],[20.8,()=>clink()],[22.1,()=>pour(2.6)],[26.1,()=>clink()],[28.1,()=>pour(3.1)],...[0,1,2,3].flatMap(i=>[[rolls(i)[0],()=>{ clink(.8); noiseBurst(.9,2800,3,.02); }],[rolls(i)[1]+.15,()=>clink(.6)]]),[35,()=>clink()],[38.4,()=>noiseBurst(1.6,4200,1.2,.03)],[43.2,()=>noiseBurst(2.6,3800,1.1,.035)],[49.9,()=>pour(4)],[56.8,()=>noiseBurst(1.7,2300,5,.03)],[59.8,()=>clink()],[62.1,()=>pour(3.4)],[76.7,()=>{ noiseBurst(7.4,1900,1.6,.035); }],...[0,1,2,3].map(i=>[SV[i]+1.55,()=>clink(.7)])].map(([t,f])=>[real(t),f]),
-    tick(el,on_,s,dt,near){ const t=performance.now()/1000; el=play(el); FAN.held=on_&&el>.3&&el<16.2;
+    tick(el,on_,s,dt,near){ const t=performance.now()/1000, ag=!!s&&s.n>1, cold=!ag&&el<48; FAN.held=on_&&el>.3&&el<16.2;
       // the fire: slow to catch, hot while the pot is on the table, then dying down
       const glow=on_?Math.min(1,el/8)*(el<TEA_LAST-120?1:Math.max(0,(TEA_LAST-el)/120)):0, heat=Math.min(1.5,glow+FAN.boost*.8);
       emberGF.emissiveIntensity=heat*(1.5+.35*Math.sin(t*7)+.2*Math.sin(t*13)); brazier.light.intensity=heat*1.5*(.9+.1*Math.sin(t*11)); if(!near) return; fire(clamp(heat*.8*(on_&&el<70?1:.35)),t);
@@ -231,16 +246,16 @@ const brazier={light:null,g:null};
       if(!on_){ if(!wasIdle){ wasIdle=true; el=0; } else { FX.tick(dt); return; } } else wasIdle=false;
       run(kettle.g,kKeys,el); run(pot.g,pKeys,el); run(pot.lid,lKeys,el); run(paper,paKeys,el); run(caddy.g,tKeys,el); paper.visible=on_&&el>36.2&&el<48.2; caddy.g.visible=on_&&el>35.6&&el<43.1; { const L=caddy.lid; if(el>37.5&&el<41.3){ run(L,tlKeys,el); caddy.g.updateMatrixWorld(); L.position.copy(caddy.g.worldToLocal(L.position)); L.quaternion.premultiply(_iq.copy(caddy.g.quaternion).invert()); } else { L.position.copy(tinLid); L.quaternion.identity(); } } GF_CUPS.forEach((c,i)=>run(c,cKeys[i],el));
       if(FAN.held){ run(fanW,fanKeys,el); sg.updateWorldMatrix(true,false); GF_FAN.position.copy(sg.worldToLocal(fanW.position)); sg.getWorldQuaternion(_iq).invert(); GF_FAN.quaternion.copy(_iq.multiply(fanW.quaternion)).multiply(fanIn); }
-      const hx=s?TEAS[s.t][2]:0xc8862c;
+      const hx=teaHue(s);
       // boiling: the lid chatters, steam from the lip and from under the lid
       const boilK=on_?ramp(el,9,17)*(el>98?Math.max(.12,1-(el-98)/240):1):0, chat=boilK>.8&&el<75?1:0; kettle.lid.position.y=.108+chat*.0016*Math.abs(Math.sin(t*31)); kettle.lid.rotation.set(chat*.035*Math.sin(t*27),0,chat*.04*Math.sin(t*37));
       if(boilK>.02){ FX.steam('k',TEA.tipOf(kettle),{rate:3+13*boilK,size:.03+.035*boilK,rise:.14+.12*boilK,life:1.7,op:.5*boilK},dt); if(chat) FX.steam('kl',kettle.g.position.clone().add(V(0,.112,0)),{rate:6,size:.045,rise:.12,op:.25,spread:.03},dt); }
       TEA.pours(FX,on_?list:[],el,dt,hx);
       // how full
-      const w=TEA.lv, inPot=w(el,[[22.2,0],[24.8,1],[28,1],[31.3,0],[50,0],[53,1.02],[76.7,1],[84.2,.12],[91,0]]); pot.liq.userData.set(on_?inPot:0); pot.liq.material.color.setHex(el<48?0xcfe0e0:hx); pot.liq.material.opacity=el<48?.55:.92; pot.bed.visible=on_&&el>45.2; pot.bed.scale.y=w(el,[[45,.5],[50,.7],[60,1.5]]); pot.bed.position.y=w(el,[[45,.62],[51,.72]]);
-      const wet=on_?Math.max(w(el,[[22.6,0],[24.6,.45],[36,.15],[50,.15],[53,.7],[62,.7],[63.5,1],[70,1],[110,.25],[300,0]]),0):0; pot.mat.roughness=.5-.36*wet; pot.mat.color.copy(potClay).multiplyScalar(1-.26*wet);
-      pool.userData.set(on_?w(el,[[23,0],[25,.25],[50,.25],[53,.45],[62,.45],[65.5,1],[90,.8],[400,.0]]):0); { const f=on_?w(el,[[28.3,0],[31,1],[37,1],[76,.4],[84,.8],[200,0]]):0; boat.liq.visible=f>.02; boat.liq.material.opacity=.42*f; }
-      GF_CUPS.forEach((c,i)=>{ const T=c.userData.tea, wash=el<60, k=wash?w(el,[[28.2,0],[31.2,.82]])*(tilted(el,i)?0:1):w(el,[[76.8,0],[84.1,.8],[85+i*1.55,.8],[86.3+i*1.55,.9]]); T.userData.set(on_?k:0); T.material.color.setHex(wash?0xd4e4e4:hx); T.material.opacity=wash?.5:.93; });
+      const w=TEA.lv, inPot=w(el,[[22.2,0],[24.8,1],[28,1],[31.3,0],[50,0],[53,1.02],[76.7,1],[84.2,.12],[91,0]]); pot.liq.userData.set(on_?inPot:0); pot.liq.material.color.setHex(cold?0xcfe0e0:hx); pot.liq.material.opacity=cold?.55:.92; pot.bed.visible=on_&&(ag||el>45.2); pot.bed.scale.y=w(ag?60:el,[[45,.5],[50,.7],[60,1.5]]); pot.bed.position.y=w(ag?60:el,[[45,.62],[51,.72]]);
+      const wet=soft('wet',on_?Math.max(w(el,[[22.6,0],[24.6,.45],[36,.15],[50,.15],[53,.7],[62,.7],[63.5,1],[70,1],[110,.25],[300,0]]),0):0,dt); pot.mat.roughness=.5-.36*wet; pot.mat.color.copy(potClay).multiplyScalar(1-.26*wet);
+      pool.userData.set(soft('pool',on_?w(el,[[23,0],[25,.25],[50,.25],[53,.45],[62,.45],[65.5,1],[90,.8],[400,.0]]):0,dt)); { const f=soft('boat',on_?w(ag&&el<30?76:el,[[28.3,0],[31,1],[37,1],[76,.4],[84,.8],[200,0]]):0,dt); boat.liq.visible=f>.02; boat.liq.material.opacity=.42*f; }
+      GF_CUPS.forEach((c,i)=>{ const T=c.userData.tea, wash=el<60, k=wash?w(el,[[28.2,0],[31.2,.82]])*(tilted(el,i)?0:1):w(el,[[76.8,0],[84.1,.8],[85+i*1.55,.8],[86.3+i*1.55,.9]]); T.userData.set(on_&&!s.back?k:0); T.material.color.setHex(wash?0xd4e4e4:hx); T.material.opacity=wash?.5:.93; });
       if(on_) for(let i=0;i<4;i++){ const [a]=rolls(i); if(el>a-.1&&prevEl<=a-.1&&el-prevEl<1) splashOn(cupAt(i).add(V(0,.03,0)),9); }
       // the leaf: tin to paper, paper to pot
       if(on_&&el>38.2&&el<47){ FX.leaves.wear(TEAS[s.t][0]); const tinLip=caddy.g.localToWorld(V(0,.066,0)); FX.leaves.lay((l,P)=>{ const t0=38.5+l.t*1.9, t1=43.3+l.t*2.6; if(el<t0) return false; const f=.34;
@@ -288,7 +303,7 @@ var MD_FX={cupG:[]};
   stand(TW.towel(.13,.085),B(-.2,0,.275),.05);
   { const fl=new THREE.Group(); TW.put(TW.turn([[0,0],[.018,0,1],[.02,.004],[.031,.03],[.024,.056],[.0085,.078],[.0075,.1],[.0105,.106,1],[.0085,.106]],32),TW.M.stone,fl); TW.one([TW.pipe([[0,.09,0],[.008,.17,.004],[-.014,.24,.01],[-.05,.285,.014]],[.0022,.0018,.0012],18,6),TW.pipe([[0,.185,.005],[.03,.225,.0],[.046,.25,-.006]],[.0014,.0009],10,6)],new THREE.MeshStandardMaterial({color:0x4a3524,roughness:.9}),fl); const lm=new THREE.MeshStandardMaterial({color:0x4d6b36,roughness:.55,side:THREE.DoubleSide}), pm=new THREE.MeshStandardMaterial({color:0xf3ece0,roughness:.6}); const ls=[]; for(const [x,y,z,r] of [[.01,.17,.004,.4],[-.006,.215,.008,2.6],[.034,.232,-.002,-.5],[-.03,.262,.012,3.4]]){ const q=new THREE.SphereGeometry(.013,10,6); q.scale(1.7,.12,.7); ls.push(TW.moved(q,x+Math.cos(r)*.016,y+.004,z-Math.sin(r)*.016,0,r,.3)); } TW.one(ls,lm,fl); const ps=[]; for(let i=0;i<5;i++){ const a=i/5*Math.PI*2, q=new THREE.SphereGeometry(.0085,10,7); q.scale(1,.5,.8); ps.push(TW.moved(q,-.052+Math.cos(a)*.008,.289,.014+Math.sin(a)*.008,0,-a,.35)); } TW.one(ps,pm,fl); stand(fl,B(-.75,0,.05)); }
   // cups: in a row before the pot while they are warmed, then on their saucers in front of each seat
-  const row=i=>B(-.11+i*.085,0,-.055), served=[[.17,.3],[-.66,-.28],[0,-.28],[.66,-.28]].map(([x,z])=>B(x,.0062,z)); for(let i=0;i<4;i++){ const k=TW.coaster(.041); stand(k,served[i].clone().setY(TY)); const c=TW.cup(.0325,.043,i?TW.M.celadon:TW.M.blueCup); TW.tag(c,pick); scene.add(c); ZL_DYN.push(c); c.userData.rest=served[i].clone(); MD_FX.cupG.push(c); }
+  const row=i=>B(-.11+i*.085,0,-.055), served=[[.17,.3],[-.6,-.23],[0,-.24],[.6,-.23]].map(([x,z])=>B(x,.0062,z)); for(let i=0;i<4;i++){ const k=TW.coaster(.041); stand(k,served[i].clone().setY(TY)); const c=TW.cup(.0325,.043,i?TW.M.celadon:TW.M.blueCup); TW.tag(c,pick); scene.add(c); ZL_DYN.push(c); c.userData.rest=served[i].clone(); MD_FX.cupG.push(c); }
 
   const PI=Math.PI, potRest=at(B(0,.0096,.14),PI), mouth=B(0,.0096+.057,.14), kRest=at(B(bx,.1515,bz),PI), gRest=at(B(-.215,.006,.1),0), gTop=B(-.215,.006+.066,.1), lidDown=at(LR,.5), heRest=at(B(.25,0,.225),PI*.88), stRest={p:B(.235,.008,.297),q:new THREE.Quaternion().setFromEuler(new THREE.Euler(0,.1,-PI/2))};
   const kOver=(h,tilt,r=0,w=4)=>el=>over(kettle,mouth.clone().add(V(Math.cos(el*w)*r,0,Math.sin(el*w)*r)),PI,tilt,h);
@@ -296,7 +311,7 @@ var MD_FX={cupG:[]};
   const toG=(a,b)=>el=>over(pot,gTop,PI,lv(el,a),b,.008), sl=B(-.4,.05,-.02), sYaw=PI*.92;
   const toS=el=>over(pot,sl,sYaw,lv(el,[[50.6,.7],[53,1.3]]),.05,.014);
   const g1=toG([[24.4,.75],[26.6,1.3]],.04), g2=toG([[68,.72],[72.6,1.4]],.034);
-  const pKeys=[[23,potRest],[24.2,g1,.05],[26.7,g1],[28,potRest,.03],[49.5,potRest],[50.5,toS,.05],[52.9,toS],[53.8,potRest,.05],[66.6,potRest],[67.9,g2,.05],[73,g2],[74.4,potRest,.03]];
+  const pKeys=[[23,potRest],[24.2,g1,.05],[26.7,g1],[28,potRest,.03],[49.5,potRest],[50.5,toS,.05],[52.9,toS],[53.56,potRest,.05],[66.6,potRest],[67.9,g2,.05],[73,g2],[74.4,potRest,.03]];
   const lKeys=[[15.2,()=>on(pot)],[16.4,lidDown,.05],[21.4,lidDown],[22.6,()=>on(pot),.05],[37.3,()=>on(pot)],[38.2,lidDown,.05],[48.2,lidDown],[49.1,()=>on(pot),.05],[53.6,()=>on(pot)],[54.5,lidDown,.05],[59.2,lidDown],[60.3,()=>on(pot),.05]];
   const share=(t0,d)=>el=>{ const s=clamp((el-t0)/d*4/4)*4, i=Math.min(3,Math.floor(s)), k=TEA.ease(clamp((s-i-.72)/.28)), c=row(Math.min(3,i+(i<3?k:0))); return over(gd,c.add(V(0,.04,0)),0,lv(el,[[t0,.78],[t0+d,1.35]]),.024,.008); };
   const sh1=share(28.6,3.6), sh2=share(75.6,6.4), gKeys=[[27.6,gRest],[28.6,sh1,.05],[32.2,sh1],[33.3,gRest,.05],[74.6,gRest],[75.6,sh2,.05],[82,sh2],[83.2,gRest,.05]];
@@ -309,21 +324,21 @@ var MD_FX={cupG:[]};
   const list=[[18.3,20.4,kettle,()=>B(0,.05,.14),.0036,'water'],[24.5,26.6,pot,()=>B(-.215,.02,.1),.0028,'water'],[46.7,48,kettle,()=>B(0,.056,.14),.0038,'water',2],[50.7,52.8,pot,()=>B(-.4,.02,-.02),.003,'tea'],[55.6,58.4,kettle,el=>mouth.clone().add(V(Math.cos(el*4)*.008,-.008,Math.sin(el*4)*.008)),.0036,'water',2],[68.1,72.8,pot,el=>B(-.215,.014+.04*ramp(el,68,72.8),.1),.0028,'tea']];
   const cupPour=(el)=>{ for(const [t0,d,k] of [[28.6,3.6,'water'],[75.6,6.4,'tea']]) if(flowing(t0,d)(el)){ const s=(el-t0)/d*4, i=Math.floor(s), A=TEA.tipOf(gd), C=row(i).setY(TY+.012+.016*(s%1)); FX[k].userData.run(A,C,.0024,0,clamp((s%1)*8),el); if(Math.random()<.12) FX.ring(C,.02); } };
   const HG=TEA.grips, K=HG.bail(kettle,.238), PO=HG.ear(pot,1.1), LD=HG.knob(()=>pot.lid,.3*pot.R), GD=HG.can(()=>gd.g,.04,V(0,-.1,-1),V(1,0,0)), HE=HG.sheet(()=>he,-.04,0), CU=MD_FX.cupG.map(c=>HG.rim(c,.0325,.043));
-  const hands=[[0,15.2,16.4,LD],[1,15.6,22.95,K],[0,21.4,22.6,LD],[1,23.1,28,PO],[0,27.6,33.3,GD],...[0,1,2,3].map(i=>[i%2?0:1,dump(i),dump(i)+1.55,CU[i]]),[0,37.3,38.2,LD],[1,38,44.75,HE],[0,39.6,45.2,HG.knob(()=>stick,.05)],[1,44.9,49.3,K],[0,48.2,49.1,LD],[1,49.5,53.75,PO],[0,53.6,54.5,LD],[1,53.9,61,K],[0,59.2,60.3,LD],[1,66.6,74.4,PO],[0,74.6,83.2,GD],...[3,1,2,0].map((c,n)=>[n%2?0:1,SV[c],SV[c]+1.6,CU[c]])];
-  const S={field:'md',serve:MD_SERVE,seats:MODERN_SEATS,hosts:[3,1,0,2],mine:()=>myMD,begin:v=>{ myMD=v; },focus:B(.02,.05,.06),lean:[.26,.14],c:V(MT.cx,.8,MT.cz),hands,
+  const hands=[[0,15.2,16.4,LD],[1,15.6,22.95,K],[0,21.4,22.6,LD],[1,23.1,28,PO],[0,27.6,33.3,GD],...[0,1,2,3].map(i=>[i%2?0:1,dump(i),dump(i)+1.55,CU[i]]),[0,37.3,38.2,LD],[1,38,44.75,HE],[0,39.6,45.2,HG.knob(()=>stick,.05)],[1,44.9,49.3,K],[0,48.2,49.1,LD],[1,49.5,53.5,PO],[0,53.6,54.5,LD],[1,53.9,61,K],[0,59.2,60.3,LD],[1,66.6,74.4,PO],[0,74.6,83.2,GD],...[3,1,2,0].map((c,n)=>[n%2?0:1,SV[c],SV[c]+1.6,CU[c]])];
+  const S={field:'md',serve:MD_SERVE,again:[[87.9,83.3,4.6],[53.58,61.2,7.62],[65.6,88,22.4]],out:66.6,seats:MODERN_SEATS,hosts:[3,1,0,2],mine:()=>myMD,begin:v=>{ myMD=v; },focus:B(.02,.05,.06),lean:[.26,.14],c:V(MT.cx,.8,MT.cz),cup:i=>MD_FX.cupG[(i+1)%4],hands,
     steps:[0,5,15.2,23,33,37,44.2,53,61,66.6,74.6,83,MD_SERVE],
     cues:[[1.4,()=>noiseBurst(.35,3000,1.5,.06)],[6,()=>boil(9,0,.55)],[12,()=>boil(4,0,1)],[16.3,()=>clink()],[18.3,()=>pour(2.2)],[22.6,()=>clink()],[24.5,()=>pour(2.1)],...[0,1,2,3].map(i=>[28.7+i*.9,()=>pour(.6)]),...[0,1,2,3].map(i=>[34.2+i*.8,()=>noiseBurst(.35,1100,1.4,.05)]),[38,()=>clink()],[41.2,()=>noiseBurst(2.8,4000,1.1,.03)],[46.7,()=>pour(1.4)],[49.1,()=>clink()],[50.7,()=>pour(2.1)],[54.5,()=>clink(.7)],[55.6,()=>pour(2.9)],[60.3,()=>clink()],[68.1,()=>pour(4.6)],...[0,1,2,3].map(i=>[75.7+i*1.6,()=>pour(1.1)]),...[0,1,2,3].map(i=>[SV[i]+1.55,()=>clink(.7)])],
     tick(el,on_,s,dt,near){ const t=performance.now()/1000; if(!near) return; const lit=on_&&el>1.4&&el<TEA_LAST?1:0; fire(lit*Math.min(1,(el-1.4)/.8),t);
       if(!on_){ if(!wasIdle){ wasIdle=true; el=0; } else { FX.tick(dt); return; } } else wasIdle=false;
       run(kettle.g,kKeys,el); run(pot.g,pKeys,el); run(pot.lid,lKeys,el); run(gd.g,gKeys,el); run(he,hKeys,el); he.updateMatrixWorld(); run(stick,sKeys,el); MD_FX.cupG.forEach((c,i)=>run(c,cKeys[i],el));
-      const hx=s?TEAS[s.t][2]:0xc8862c, k=on_?ramp(el,4,15)*(el>MD_SERVE?Math.max(.18,1-(el-MD_SERVE)/300):1):0; bubbles(kettle.g.position.distanceToSquared(kRest.p)<1e-5?k:k*.4,t); { const c=k>.85&&el<66?1:0; kettle.lid.position.y=.131+c*.0012*Math.abs(Math.sin(t*33)); kettle.lid.rotation.z=c*.03*Math.sin(t*29); }
+      const hx=teaHue(s), k=on_?ramp(el,4,15)*(el>MD_SERVE?Math.max(.18,1-(el-MD_SERVE)/300):1):0; bubbles(kettle.g.position.distanceToSquared(kRest.p)<1e-5?k:k*.4,t); { const c=k>.85&&el<66?1:0; kettle.lid.position.y=.131+c*.0012*Math.abs(Math.sin(t*33)); kettle.lid.rotation.z=c*.03*Math.sin(t*29); }
       if(k>.25) FX.steam('k',TEA.tipOf(kettle),{rate:3+12*k,size:.03+.032*k,rise:.13+.1*k,op:.5*k,life:1.7},dt);
       TEA.pours(FX,on_?list:[],el,dt,hx); if(on_) cupPour(el);
-      const inPot=lv(el,[[18.4,0],[20.5,1],[24.4,1],[26.6,0],[46.8,0],[48,1],[50.6,1],[52.8,.04],[55.7,.04],[58,1.02],[68,1],[72.8,.03]]); pot.liq.userData.set(on_?inPot:0); pot.liq.material.color.setHex(el<45?0xcfe0e0:hx); pot.liq.material.opacity=el<45?.55:.9; pot.bed.visible=on_&&el>42.6; pot.bed.scale.y=lv(el,[[42,.4],[47,.7],[64,1.5]]);
+      const inPot=lv(el,[[18.4,0],[20.5,1],[24.4,1],[26.6,0],[46.8,0],[48,1],[50.6,1],[52.8,.04],[55.7,.04],[58,1.02],[68,1],[72.8,.03]]); pot.liq.userData.set(on_?inPot:0); pot.liq.material.color.setHex(el<45?0xcfe0e0:hx); pot.liq.material.opacity=el<45?.55:.9; pot.bed.visible=on_&&el>42.6; pot.bed.scale.y=lv(s&&s.n>1?64:el,[[42,.4],[47,.7],[64,1.5]]);
       const wet=on_?lv(el,[[18.6,0],[20.4,.3],[46.8,.2],[48,.6],[56,.6],[58.4,1],[72,.8],[160,0]]):0; pot.mat.roughness=.52-.34*wet; pot.mat.color.copy(clay).multiplyScalar(1-.24*wet); pool.userData.set(on_?lv(el,[[47,0],[48.2,.3],[56.5,.3],[58.4,.8],[300,0]]):0);
       gd.liq.userData.set(on_?lv(el,[[24.6,0],[26.7,.34],[28.6,.34],[32.2,0],[68.2,0],[72.9,.8],[75.6,.8],[82,.05]]):0); gd.liq.material.color.setHex(el<60?0xd6e8e8:hx); gd.liq.material.opacity=el<60?.4:.8;
       slopQ.userData.set(on_?lv(el,[[34.1,0],[37,.34],[50.8,.34],[52.9,.75]]):0); slopQ.material.color.setHex(on_&&el>51?hx:0xdfeef0); slopQ.material.opacity=on_&&el>51?.7:.5;
-      MD_FX.cupG.forEach((c,i)=>{ const T=c.userData.tea, wash=el<60, f=wash?lv(el,[[28.65+i*.9,0],[29.25+i*.9,.75],[dump(i)+.72,.75],[dump(i)+.9,0]]):lv(el,[[75.7+i*1.6,0],[76.75+i*1.6,.88]]); T.userData.set(on_?f:0); T.material.color.setHex(wash?0xd4e4e4:hx); T.material.opacity=wash?.5:.93; });
+      MD_FX.cupG.forEach((c,i)=>{ const T=c.userData.tea, wash=el<60, f=wash?lv(el,[[28.65+i*.9,0],[29.25+i*.9,.75],[dump(i)+.72,.75],[dump(i)+.9,0]]):lv(el,[[75.7+i*1.6,0],[76.75+i*1.6,.88]]); T.userData.set(on_&&!s.back?f:0); T.material.color.setHex(wash?0xd4e4e4:hx); T.material.opacity=wash?.5:.93; });
       if(on_) for(let i=0;i<4;i++){ const a=dump(i)+.78; if(el>a&&el<a+.34){ const A=c0(i); FX.water.userData.run(A,B(-.4,.018,-.02),.0042,clamp((el-a-.2)/.12),clamp((el-a)/.12),el); if(Math.random()<dt*20) FX.splash(B(-.4,.03,-.02),2,TY); } }
       if(on_&&el>=0&&el<44.6&&s){ FX.leaves.wear(TEAS[s.t][0]); FX.leaves.lay((l,P)=>{ const t1=41.3+l.t*2.6; P.set(-.012+Math.cos(l.a)*l.u*.024,.0055+(1-l.u)*.006*l.h,Math.sin(l.a)*l.u*.0085); if(el>t1-.6) P.x+=(.05-P.x)*Math.min(1,(el-t1+.6)/.6); if(el>t1-.6) P.y+=.004*ramp(el,t1-.6,t1); he.localToWorld(P); if(el>t1){ const q=(el-t1)/.22; if(q>1) return false; P.x+=(mouth.x+Math.cos(l.a)*l.u*.014-P.x)*q; P.z+=(mouth.z+Math.sin(l.a)*l.u*.014-P.z)*q; P.y-=(P.y-mouth.y+.02)*q*q; return q*6; } return 0; }); } else FX.leaves.hide();
       FX.foam(mouth.clone().setY(potRest.p.y+pot.lidAt.y-.0015),.024,on_?(el<49?ramp(el,47,48)*.6:el<60?ramp(el,56.4,58.2)*.8:0):0);
@@ -369,21 +384,21 @@ const IRORI_CUPS=[];
   const list=[[9.9,12,kettle,()=>B(.01,gw.seat+.03,.03),.0046,'water'],[14.6,16.2,gw,()=>B(.125,.012,.03),.003,'water'],[34.5,38.4,kettle,el=>mouth.clone().add(V(Math.cos(el*3.2)*.024,-.012,Math.sin(el*3.2)*.024)),.0044,'water',1.6],[53.1,57.6,gw,el=>B(.125,.01+.03*ramp(el,53,57.6),.03),.0028,'tea']];
   const HG=TEA.grips, K=HG.bail(kettle,.268), LD=HG.knob(()=>gw.lid,.024), GW_=HG.bowl(gw.g), GD=HG.can(()=>gd.g,.028,V(0,-.1,-1),V(1,0,0)), CU=IRORI_CUPS.map(c=>HG.rim(c,.033,.04));
   const hands=[[1,4.4,5.7,LD],[1,6.4,13.35,K],[1,13.95,17.6,GW_],[1,17.8,22.8,GD],...[0,1,2,3].map(i=>[1,dump(i),dump(i)+1.12,CU[i]]),[1,27.7,32.2,HG.knob(()=>sc,.004,-.05)],[1,32.8,41.6,K],[0,39.6,44.8,LD],[1,46.8,50.8,LD],[1,51.6,59.2,GW_],[1,60.2,68,GD],...[0,1,2,3].map(i=>[1,give(i),give(i)+1.2,CU[i]])];
-  const S={field:'ir',serve:IR_SERVE,seats:IRORI_SEATS,hosts:[1,3,0,2],mine:()=>myIR,begin:v=>{ myIR=v; },focus:B(.06,.05,.06),lean:[.12,.22],c:V(IRC.x,.6,IRC.z),hands,
+  const S={field:'ir',serve:IR_SERVE,again:[[74.6,68.3,6],[4.3,5.75,1.45],[32.7,45,12.3],[51.4,75,23.6]],out:51.6,seats:IRORI_SEATS,hosts:[1,3,0,2],mine:()=>myIR,begin:v=>{ myIR=v; },focus:B(.06,.05,.06),lean:[.1,.08],c:V(IRC.x,.6,IRC.z),cup:i=>IRORI_CUPS[i],hands,look:(el,si)=>si===IRORI_SEATS[1]&&((el>5.6&&el<7.6)||(el>12.2&&el<13.5)||(el>31.9&&el<33.4)||(el>39&&el<41.6))?V(IRC.x-.12,IY+.25,IRC.z-.1):null,   /* to the hearth, with the kettle */
     steps:[0,6.2,13,27,33,39.6,45.4,51.6,60.2,68.4,IR_SERVE],
     cues:[[.3,()=>boil(6,0,.8)],[1,()=>crackle(4)],[5.7,()=>clink()],[9.9,()=>pour(2.2)],[14.6,()=>pour(1.6)],...[0,1,2,3].map(i=>[18.9+i*.75,()=>pour(.5)]),...[0,1,2,3].map(i=>[dump(i)+.66,()=>noiseBurst(.32,1100,1.4,.045)]),[29.3,()=>noiseBurst(2.2,4000,1.1,.03)],[34.5,()=>pour(3.9)],[40.7,()=>clink(.5)],[42.2,()=>clink(.4)],[44.8,()=>clink()],[53.1,()=>pour(4.5)],...[0,1,2,3].map(i=>[61.3+i*1.4,()=>pour(.95)]),...[0,1,2,3].map(i=>[give(i)+1.18,()=>clink(.6)])],
     tick(el,on_,s,dt,near){ const t=performance.now()/1000;
       const want=irMode==='on'||(irMode==='auto'&&irSeason())||(on_&&irMode!=='off')?1:0; irori.fire+=(want-irori.fire)*Math.min(1,dt*.6); const f=irori.fire, fl=f*(.85+.1*Math.sin(t*9)+.05*Math.sin(t*23)); ember.emissiveIntensity=1.75*fl; irori.light.intensity=3.2*fl; if(!near) return; fire(f*.8,t); FX.sparks(V(IRC.x,IY-.02,IRC.z),f*(on_&&el<8?9:1.6),dt,.09);
       const hot=Math.max(0,f-.3)/.7; if(!on_&&wasIdle){ if(hot) FX.steam('k',TEA.tipOf(kettle),{rate:7*hot,size:.05,rise:.18,op:.32*hot,life:2},dt); FX.tick(dt); return; } if(!on_) el=0; wasIdle=!on_;
       run(kettle.g,kKeys,el); run(gw.g,gwKeys,el); run(gw.lid,lKeys,el); run(gd.g,gdKeys,el); run(sc,scKeys,el); sc.updateMatrixWorld(); IRORI_CUPS.forEach((c,i)=>run(c,cKeys[i],el));
-      const hx=s?TEAS[s.t][2]:0xc8862c; if(hot||on_) FX.steam('k',TEA.tipOf(kettle),{rate:7+7*(on_?1:0),size:.05,rise:.19,op:.42*Math.max(hot,on_&&el<40?.8:0),life:1.9},dt);
+      const hx=teaHue(s); if(hot||on_) FX.steam('k',TEA.tipOf(kettle),{rate:7+7*(on_?1:0),size:.05,rise:.19,op:.42*Math.max(hot,on_&&el<40?.8:0),life:1.9},dt);
       TEA.pours(FX,on_?list:[],el,dt,hx); if(on_) for(const [t0,d,k] of [[18.8,3,'water'],[61.2,5.6,'tea']]){ const q=(el-t0)/d*4; if(q>=0&&q<4&&q%1<.7){ const C=row(Math.floor(q)); C.y+=.011+.016*(q%1); FX[k].userData.run(TEA.tipOf(gd),C,.0025,0,clamp((q%1)*8),el); if(Math.random()<.12) FX.ring(C,.02); } }
-      gw.liq.userData.set(on_?lv(el,[[10,0],[12,.85],[14.4,.85],[16.2,0],[34.6,0],[38.4,.95],[53,.92],[57.6,.05]]):0); gw.liq.material.color.setHex(el<34?0xcfe0e0:hx); gw.liq.material.opacity=el<34?.5:lv(el,[[34,.35],[46,.86]]); gw.bed.visible=on_&&el>30.4; gw.bed.position.y=lv(el,[[30,.018],[34.8,.02],[38.4,.045],[44,.038],[53,.036],[57.6,.024]]); gw.bed.rotation.y=on_&&el>34?Math.min(el,42)*1.5:0; gw.bed.scale.setScalar(Math.min(lv(el,[[30,.6],[36,.85],[46,1.12]]),gw.fit(gw.bed.position.y)));
+      gw.liq.userData.set(on_?lv(el,[[10,0],[12,.85],[14.4,.85],[16.2,0],[34.6,0],[38.4,.95],[53,.92],[57.6,.05]]):0); gw.liq.material.color.setHex(el<34?0xcfe0e0:hx); gw.liq.material.opacity=el<34?.5:lv(el,[[34,.35],[46,.86]]); { const ag=!!s&&s.n>1, L=ag?Math.max(46,el):el; gw.bed.visible=on_&&(ag||el>30.4); gw.bed.position.y=lv(el,[[30,.018],[34.8,.02],[38.4,.045],[44,.038],[53,.036],[57.6,.024]]); gw.bed.rotation.y=on_&&el>34?Math.min(el,42)*1.5:0; gw.bed.scale.setScalar(Math.min(lv(L,[[30,.6],[36,.85],[46,1.12]]),gw.fit(gw.bed.position.y))); }
       gd.liq.userData.set(on_?lv(el,[[14.7,0],[16.3,.5],[18.8,.5],[21.8,0],[53.2,0],[57.7,.85],[61.2,.85],[66.8,0]]):0); gd.liq.material.color.setHex(el<40?0xcfe0e0:hx); gd.liq.material.opacity=el<40?.5:.93;
-      slopQ.userData.set(on_?lv(el,[[23.6,0],[27.4,.7]]):0);
-      IRORI_CUPS.forEach((c,i)=>{ const T=c.userData.tea, wash=el<40, q=wash?lv(el,[[18.85+i*.75,0],[19.35+i*.75,.75],[dump(i)+.56,.75],[dump(i)+.72,0]]):lv(el,[[61.3+i*1.4,0],[62.2+i*1.4,.88]]); T.userData.set(on_?q:0); T.material.color.setHex(wash?0xd4e4e4:hx); T.material.opacity=wash?.5:.93; });
+      slopQ.userData.set(on_?lv(s.n>1?30:el,[[23.6,0],[27.4,.7]]):0);
+      IRORI_CUPS.forEach((c,i)=>{ const T=c.userData.tea, wash=el<40, q=wash?lv(el,[[18.85+i*.75,0],[19.35+i*.75,.75],[dump(i)+.56,.75],[dump(i)+.72,0]]):lv(el,[[61.3+i*1.4,0],[62.2+i*1.4,.88]]); T.userData.set(on_&&!s.back?q:0); T.material.color.setHex(wash?0xd4e4e4:hx); T.material.opacity=wash?.5:.93; });
       if(on_) for(let i=0;i<4;i++){ const a=dump(i)+.6; if(el>a&&el<a+.34){ const c=IRORI_CUPS[i], A=V(.033,.038,0).applyQuaternion(c.quaternion).add(c.position); FX.water.userData.run(A,sB,.004,clamp((el-a-.2)/.12),clamp((el-a)/.12),el); if(Math.random()<dt*18) FX.splash(sB.clone().add(V(0,.015,0)),2,IY+.016); } }
-      if(on_&&s&&el<32){ FX.leaves.wear(TEAS[s.t][0]); FX.leaves.lay((l,P)=>{ const t1=29.1+l.t*2.2; P.set(-.008+Math.cos(l.a)*l.u*.036,.0035+(1-l.u)*.005*l.h+l.u*Math.abs(Math.sin(l.a))*.003,Math.sin(l.a)*l.u*.0062); if(el>t1-.5) P.x+=(.058-P.x)*Math.min(1,(el-t1+.5)/.5); sc.localToWorld(P); if(el>t1){ const q=(el-t1)/.24; if(q>1) return false; P.x+=(mouth.x+Math.cos(l.a)*l.u*.02-P.x)*q; P.z+=(mouth.z+Math.sin(l.a)*l.u*.02-P.z)*q; P.y-=(P.y-mouth.y+.035)*q*q; return q*6; } return 0; }); } else FX.leaves.hide();
+      if(on_&&s&&el<32&&!(s.n>1)){ FX.leaves.wear(TEAS[s.t][0]); FX.leaves.lay((l,P)=>{ const t1=29.1+l.t*2.2; P.set(-.008+Math.cos(l.a)*l.u*.036,.0035+(1-l.u)*.005*l.h+l.u*Math.abs(Math.sin(l.a))*.003,Math.sin(l.a)*l.u*.0062); if(el>t1-.5) P.x+=(.058-P.x)*Math.min(1,(el-t1+.5)/.5); sc.localToWorld(P); if(el>t1){ const q=(el-t1)/.24; if(q>1) return false; P.x+=(mouth.x+Math.cos(l.a)*l.u*.02-P.x)*q; P.z+=(mouth.z+Math.sin(l.a)*l.u*.02-P.z)*q; P.y-=(P.y-mouth.y+.035)*q*q; return q*6; } return 0; }); } else FX.leaves.hide();
       FX.foam(mouth.clone().add(V(0,-.001,0)),.036*.9,on_&&el<45?ramp(el,35.4,38.4)*.75*(1-ramp(el,41,43.6)*.98):0);
       if(on_){ if((el>10&&el<17)||(el>34.6&&el<44.6)) FX.steam('p',mouth,{rate:15,size:.065,rise:.16,op:.42,spread:.025},dt); else if(el>47.6&&el<51) FX.steam('l',gw.lid.position,{rate:9,size:.045,rise:.12,op:.36,spread:.02},dt); else if(el>52&&el<220) FX.steam('ps',mouth,{rate:4*(1-ramp(el,80,220)),size:.04,rise:.1,op:.26,spread:.015},dt);
         if(el>54&&el<68) FX.steam('g',gd.g.position.clone().add(V(0,.05,0)),{rate:7,size:.05,rise:.12,op:.32,spread:.018},dt); if(el<900) IRORI_CUPS.forEach((c,i)=>{ if(c.userData.tea.visible) FX.steam('c'+i,c.position.clone().add(V(0,.037,0)),{rate:4*(1-ramp(el,80,900)),size:.032,rise:.09,op:.32,life:1.9,spread:.011},dt); }); }
@@ -396,19 +411,20 @@ for(const [w,h,d,x,y,z,type] of [[.66,.2,.66,GX-.02,GH+.1,GZ-.02,'gongfu'],[1.6,
 /* ---- every frame: where each brewing is, its words and sounds for those at the table ---- */
 let TEA_LEAN=0;
 function tickTea(dt){ dt=dt||.016; let lean=null;   // from step() in 09, before the figures are posed, so that hands and things move together
-  for(const S of TEA_SETS){ const {s,el,on}=teaNow(S), dist=Math.hypot(ME.x-S.c.x,ME.z-S.c.z), near=VIEW.mode!=='plan'&&dist<13?Math.max(.1,dist):0; S.tick(el,on,s,dt,near);
-    const here=S.seats.includes(ME.seat); if(!on){ S.last=null; continue; }
+  for(const S of TEA_SETS){ const {s,el,on}=teaNow(S), dist=Math.hypot(ME.x-S.c.x,ME.z-S.c.z), near=VIEW.mode!=='plan'&&dist<13?Math.max(.1,dist):0; { const R=brewRun(S,s); if(s) s.back=s.n>1&&el<R.back; S.tick(R.at(el),on,s,dt,near); }
+    const here=S.seats.includes(ME.seat), R=brewRun(S,s); if(!on){ S.last=null; continue; }
     const key=s.at, was=S.last&&S.last.key===key?S.last.el:(el<1.5?-.01:el); S.last={key,el};
-    if((s.mine||here||dist<3.2)&&el-was<1.5) for(const [t,f] of S.cues) if(t>was&&t<=el) f();
-    if((s.mine||here)&&el<S.serve+6){ const i=S.steps.filter(t=>el>=t).length-1, k=key+':'+i; if(i>=0&&S.seen!==k&&!(here&&!s.mine&&S.arrive===undefined&&0)){ S.seen=k; toast(TT(`tea.${S.field}.${i}`).replace('{茶}',TEAS[s.t][0]),Math.min(9000,((S.steps[i+1]||S.serve+6)-S.steps[i])*1000+400)); } }
-    if(here&&el<S.serve+1.5){ lean=S; const f=S.look&&S.look(el,ME.seat)||S.focus, aim=key+(f===S.focus?'':'l'); if(S.aimed!==aim){ S.aimed=aim; const ey=SEAT_KIND[SEATS[ME.seat].kind].eye-S.lean[1], a=Math.atan2(-(f.x-ME.x),-(f.z-ME.z)); ME.targetYaw=a; ME.targetPitch=Math.atan2(f.y-ey,Math.max(.15,Math.hypot(f.x-ME.x,f.z-ME.z)-S.lean[0])); } } }
-  TEA_LEAN+=((lean?1:0)-TEA_LEAN)*Math.min(1,dt*2.2); if(lean) window.__teaLeanBy=lean.lean; }
+    if((s.mine||here||dist<3.2)&&el-was<1.5) for(const [t,f] of R.cues) if(t>was&&t<=el) f();
+    if((s.mine||here)&&el<R.serve+6){ const i=R.steps.filter(t=>el>=t).length-1, k=key+':'+i; if(i>=0&&S.seen!==k&&!(here&&!s.mine&&S.arrive===undefined&&0)){ S.seen=k; toast(teaWord(s.n>1?`tea.again.${i}`:`tea.${S.field}.${i}`,s),Math.min(9000,((R.steps[i+1]||R.serve+6)-R.steps[i])*1000+400)); } }
+    if(here&&el<R.serve+1.5){ lean=S; const f=S.look&&!s.back&&S.look(R.at(el),ME.seat)||S.focus, aim=key+(f===S.focus?'':'l'); if(S.aimed!==aim){ S.aimed=aim; const ey=SEAT_KIND[SEATS[ME.seat].kind].eye-S.lean[1], a=Math.atan2(-(f.x-ME.x),-(f.z-ME.z)); ME.targetYaw=a; ME.soft=0; ME.targetPitch=Math.atan2(f.y-ey,Math.max(.15,Math.hypot(f.x-ME.x,f.z-ME.z)-S.lean[0])); } } }
+  sipCups(); TEA_LEAN+=((lean?1:0)-TEA_LEAN)*Math.min(1,dt*2.2); if(lean) window.__teaLeanBy=lean.lean; }
 // leaning over the table while it is being made: forward and down, first person only (applyCamera in 06)
 window.__teaLean=()=>TEA_LEAN<.002||!window.__teaLeanBy?null:[window.__teaLeanBy[0]*TEA_LEAN,window.__teaLeanBy[1]*TEA_LEAN];
 // the brewer's hands, for the figure g (me, or somebody else at the table): [left, right] for `tools` of ../figure.js, or null
 const _tg=new THREE.Quaternion();
-function teaTools(g,seat,mine,pres){ if(seat<0) return null; const S=teaSetOfSeat(seat); if(!S||!S.hands) return null; const {s,el}=teaNow(S); if(!s||el<0||el>S.serve) return null;
-  if(mine?!s.mine:!(pres&&num(pres[S.field]?.at)===s.at)) return null; const T=TEA.handsAt(S,S.play?S.play(el):el,SEATS[seat].yaw,g);
+function teaTools(g,seat,mine,pres){ if(seat<0) return null; const S=teaSetOfSeat(seat); if(!S||!S.hands) return null; const {s,el}=teaNow(S); if(!s||el<0) return null;
+  const R=brewRun(S,s); if(el>R.serve){ const c=cupOf(seat,mine), L=c&&sipHand(g,seat,c,sipOf(mine?mySip:pres&&pres.sp,c).t); return L?[[],L]:null; }   // it is made: a cup is lifted
+  if(mine?!s.mine:!(pres&&num(pres[S.field]?.at)===s.at)) return null; const T=TEA.handsAt(R,s.n>1||!S.play?el:S.play(el),SEATS[seat].yaw,g);
   // seen from within, an arm reaching across or behind would pass through the eyes
   return mine===true&&!VIEW.thirdPerson?T.map((L,i)=>L.filter(h=>(h.k*=TEA.clamp((.02-h.p.z)/.08)*TEA.clamp((.48+(i?1:-1)*h.p.x)/.1))>0)):T; }
 // {% endraw %}

@@ -110,7 +110,7 @@ window.__CT=CT;
     n.carry=null; seatAt(n,si,'zazen',now+15000); return true; }};
   NHAND_POSE.zazen=n=>{ const z=-(frontOf(n)+.075); handTo(n,1,{p:[.0,.955,z],n:[0,1,.12],g:[-1,0,-.18],sh:'soft',pole:[.9,-1,.35]}); handTo(n,0,{p:[.0,.978,z-.004],n:[0,1,.12],g:[-1,0,-.18],sh:'soft',pole:[.9,-1,.35]}); };
   const pose0=window.__staffPose; window.__staffPose=(n,P,dt,w)=>{ pose0(n,P,dt,w); if(n.pose!=='zazen') return; if(n.sSi>=0) n.yaw=SEATS[n.sSi].yaw;
-    P.F.position.y=CT.H+.305-.88*(n.hh||1); P.legs[0].rotation.x=P.legs[1].rotation.x=1.35; P.head.rotation.x=.16; n._hy=0; n._turn=0; n._lean=.02+.008*Math.sin(w*1.15+(n.ioff||0)); };
+    P.F.position.y=(n.zen?n.zen.hip:CT.H+.305)-.88*(n.hh||1);   /* n.zen {hip, floor}: cross-legged somewhere else than on the bench */ P.legs[0].rotation.x=P.legs[1].rotation.x=1.35; P.head.rotation.x=.16; n._hy=0; n._turn=0; n._lean=.02+.008*Math.sin(w*1.15+(n.ioff||0)); };
   // the legs: the knees out to the sides on the flat cushion, the shins folded in, one before the other (as the visitors sit, figure.js)
   const V=THREE.Vector3, sock=new THREE.MeshStandardMaterial({color:0xe9e5da,roughness:.95}), a1=new V(), a2=new V(), out=new V(), dn=new V(0,-1,.12), X=new V(), Y=new V(), Z=new V(), M4=new THREE.Matrix4(), q1=new THREE.Quaternion(), q2=new THREE.Quaternion(), qi=new THREE.Quaternion(), T1=.44;
   const frame=(d,q)=>{ Y.copy(d).negate().normalize(); X.crossVectors(Y,dn).normalize(); Z.crossVectors(X,Y); return q.setFromRotationMatrix(M4.makeBasis(X,Y,Z)); };
@@ -118,9 +118,9 @@ window.__CT=CT;
   window.__zazenLegs=(n,P,dt,w)=>{ const on=n.pose==='zazen'; if(P.lapB) P.lapA.scale.y=P.lapB.scale.y=on?.42:1;   // a long top is drawn up clear of the crossed legs
    
     if(!on){ n.zz=0; if(n.task==='打坐'&&n.sSi<0) n.task=null; for(let i=0;i<2;i++){ P.legs[i].rotation.set(P.legs[i].rotation.x,0,0); P.knees[i].rotation.set(-.6,0,0); P.ankles[i].rotation.set(0,0,0); if(n.socks) n.socks[i].visible=false; } for(const y of P.eyes) y.scale.y=.7; n.blinkAt=w+2; return; }
-    if(!n.zz) n.zz=.001; n.zz=Math.min(1,n.zz+dt*1.3); const k=n.zz<1?1-Math.exp(-dt*7):1, H=n.hh||1, y=h=>(h-n._m.fy)/H;   // heights above the floor, in the measure of the body
-    for(let i=0;i<2;i++){ const s=i?1:-1, d=Math.max(-.8,Math.min(.1,(y(CT.H+.105)-.88)/T1)), c=Math.sqrt(1-d*d); a1.set(s*.746*c,d,-.666*c); a2.set(s*.08,.88,0).addScaledVector(a1,T1);
-      out.set(-s*.05,y(CT.H+.08+(i?.045:0)),i?-.31:-.2).sub(a2).normalize(); frame(a1,q1); frame(out,q2); q2.premultiply(qi.copy(q1).invert());
+    if(!n.zz) n.zz=.001; n.zz=Math.min(1,n.zz+dt*1.3); const k=n.zz<1?1-Math.exp(-dt*7):1, H=n.hh||1, FL=n.zen?n.zen.floor:CT.H, y=h=>(h-n._m.fy)/H;   // heights above the floor, in the measure of the body
+    for(let i=0;i<2;i++){ const s=i?1:-1, d=Math.max(-.8,Math.min(.1,(y(FL+.105)-.88)/T1)), c=Math.sqrt(1-d*d); a1.set(s*.746*c,d,-.666*c); a2.set(s*.08,.88,0).addScaledVector(a1,T1);
+      out.set(-s*.05,y(FL+.08+(i?.045:0)),i?-.31:-.2).sub(a2).normalize(); frame(a1,q1); frame(out,q2); q2.premultiply(qi.copy(q1).invert());
       P.legs[i].quaternion.slerp(q1,k); P.knees[i].quaternion.slerp(q2,k); P.ankles[i].rotation.set(-1.25,0,0); if(n.socks) n.socks[i].visible=true; }
-    if(n.zz>.9){ n.blinkAt=w+9; for(const e of P.eyes) e.scale.y=.16; } }; }
+    if(n.zz>.9&&!n.zen){ n.blinkAt=w+9; for(const e of P.eyes) e.scale.y=.16; } }; }
 // {% endraw %}

@@ -69,6 +69,7 @@
 | `18r-rain.js` | 雨天的宅院：屋簷滴水、地面積水（映著院子）、撐傘與斗笠、門邊的傘桶、下雨收柑仔與雨停再端出去 |
 | `18s-coop.js` | 前埕東南角的雞舍「五徳居」（`COOP`）：磚石、木作、門和產蛋箱的蓋子、蛋，貞姨照顧雞鵝的六件工作與它們的時間（`COOP.TM`，跟著 `plan.yu`）；讀 `vr/fowl.bin`（`FOWLBIN`） |
 | `18t-fowl.js` | 前埕的二十八隻雞鵝（`FOWL`）：全部的雞一次畫完、全部的鵝一次畫完的著色器，雞的走動啄食回舍，鵝群照時鐘走田埂去大陂溪；網格與羽色 `vr/fowl.bin`、`vr/fowl.webp` 由 `tools/make-fowl.mjs` 照 `tools/fowl-models.js`、`tools/coop-model.js` 算出 |
+| `18u-tea-company.js` | 陪喝茶：沒有別的訪客在線上時，我泡茶就有三位家人過來坐下，各自拿起面前的杯子喝三口 |
 | `18z-township.js` | 宅外平原與大陂溪的資料 `TWP`（等著照推定圖重建） |
 | `19-land.js` | 宅外：稻田、田埂、大陂溪、雨 |
 | `19a-zhang-phone.js` | 帳房與電話 |

@@ -32,7 +32,7 @@ function tickZhiliao(dt){ const now=Date.now(), tt=performance.now()/1000;
   mySnackMesh.visible=mySnack>=0&&!!sp&&sp[0]>0&&!(FOOD.bi&&FOOD.bi[3]==='s'&&HAND.snackAway(mySnack,(now-FOOD.bi[2])/1000));   // in the hand while it is being eaten
   if(mySnackMesh.visible){ const [fx,fz]=lookY(st.yaw); mySnackMesh.position.set(st.x+fx*(sp[0]+.08)+fz*.2,sp[1]-.04,st.z+fz*(sp[0]+.08)-fx*.2); mySnackMesh.rotation.y=st.yaw; }
 }
-function teaStatus(kind){ const f=kind==='gongfu'?['gf',myGF,GF_SERVE]:kind==='modern'?['md',myMD,MD_SERVE]:['ir',myIR,IR_SERVE]; const s=sharedLatest(f[0],f[1]); if(!s) return ''; const el=(Date.now()-s.at)/1000; return el>=f[2]&&el<TEA_LAST?'・'+TEAS[s.t][0]:el>=0&&el<f[2]?'・泡茶中':''; }
+function teaStatus(kind){ const S=TEA_SETS.find(S=>S.field===(kind==='gongfu'?'gf':kind==='modern'?'md':'ir')), {s,el,on}=teaNow(S); return !on?'':el<teaServe(S,s)?'・泡茶中':'・'+TEAS[s.t][0]; }
 
 /* ---------- two preset views: the plan, seen from above with the roof cut away, and the courtyard entrance at eye height ---------- */
 const VIEW={mode:'walk',thirdPerson:false,theta:Math.PI,phi:.001,r:15.5,target:new THREE.Vector3(0,0,(ZP.front+ZP.back)/2)};

@@ -117,9 +117,9 @@ const shade = (hex,f)=>{ const c=new THREE.Color(hex); c.offsetHSL(0,0,f); retur
 
 const T = {};
 T.brick = ctex(512,512,(g,w,h)=>{
-  g.fillStyle='#ded6c9'; g.fillRect(0,0,w,h);
+  g.fillStyle='#cfbfa9'; g.fillRect(0,0,w,h);
   const random=rnd(11);
-  const colors=['#bd5f42','#b4543a','#c46c4e','#ab4c35','#c97555'];
+  const colors=['#b26a50','#ab6149','#b87358','#a35a44','#bd7a5f'];
   for(let row=0;row<12;row++){
     for(let col=-1;col<4;col++){
       const x=col*128+(row%2)*64,y=row*h/12;
@@ -177,7 +177,7 @@ T.roof = ctex(512,512,(g,w,h)=>{
   for(let row=0;row<8;row++){
     for(let col=0;col<8;col++){
       const x=col*64,y=row*64;
-      const clay=shade('#b86a4a',(random()-.5)*.19);
+      const clay=shade('#ab6b50',(random()-.5)*.19);
       const light=g.createLinearGradient(x,0,x+64,0);
       light.addColorStop(0,'#67463a'); light.addColorStop(.17,clay);
       light.addColorStop(.45,shade(clay,.12)); light.addColorStop(.68,clay);
@@ -266,7 +266,7 @@ scene.add(court);
 pickables.push(court);
 
 /* 彩繪泥塑：脊堵、水車堵用同一張帶子（瓷青、鈷藍、赭黃、朱紅，底是石灰白），山牆的鵝頭墜另畫一張。只有三座廳有帶子，廂房只有鵝頭墜 */
-const PCOL={jade:'#3f8f86',blue:'#2f5f93',ochre:'#d39a3c',red:'#b23a2c',leaf:'#5d8a4a',lime:'#efe6d2',line:'#7a5a3c'};
+const PCOL={jade:'#8ba39a',blue:'#74889a',ochre:'#bfa070',red:'#a9674f',leaf:'#8f9c7c',lime:'#dbd1bd',line:'#a5917a'};
 function flower(g,x,y,r,c){ for(let k=0;k<8;k++){ const a=k*Math.PI/4; g.fillStyle=shade(c,k%2?.05:-.02); g.beginPath(); g.ellipse(x+Math.cos(a)*r*.6,y+Math.sin(a)*r*.6,r*.5,r*.34,a,0,Math.PI*2); g.fill(); } g.fillStyle=PCOL.ochre; g.beginPath(); g.arc(x,y,r*.3,0,Math.PI*2); g.fill(); }
 const panelM=new THREE.MeshStandardMaterial({roughness:.75,map:ctex(1536,128,(g,w,h)=>{ g.fillStyle=PCOL.lime; g.fillRect(0,0,w,h);
   for(let i=0;i<4;i++){ const x=i*w/4, W=w/4, c=[PCOL.red,PCOL.blue,PCOL.ochre,PCOL.red][i];
@@ -280,19 +280,19 @@ const panelM=new THREE.MeshStandardMaterial({roughness:.75,map:ctex(1536,128,(g,
 const pendantM=new THREE.MeshStandardMaterial({roughness:.8,transparent:true,alphaTest:.4,side:THREE.DoubleSide,map:ctex(512,512,(g,w,h)=>{ g.clearRect(0,0,w,h); g.lineCap='round';
   const S=(c,l,f)=>{ for(const m of [1,-1]){ g.save(); g.translate(w/2,0); g.scale(m,1); g.strokeStyle=c; g.lineWidth=l; g.beginPath(); f(); g.stroke(); g.restore(); } };
   const vine=()=>{ g.moveTo(0,120); g.bezierCurveTo(90,60,190,120,225,205); g.bezierCurveTo(240,260,170,270,165,220); }, curl=()=>{ g.moveTo(0,380); g.bezierCurveTo(100,400,150,320,110,270); g.bezierCurveTo(80,240,50,280,80,300); }, tail=()=>{ g.moveTo(0,370); g.lineTo(0,480); };
-  for(const f of [vine,curl,tail]){ S('#47677c',40,f); S(PCOL.lime,24,f); S('#6f97a0',14,f); }
-  g.fillStyle=PCOL.blue; g.beginPath(); g.arc(w/2,220,98,0,Math.PI*2); g.fill(); g.fillStyle=PCOL.lime; g.beginPath(); g.arc(w/2,220,84,0,Math.PI*2); g.fill(); flower(g,w/2,220,66,'#a9563f'); })});
-const lineM=new THREE.MeshStandardMaterial({color:0x47677c,roughness:.85});
-// 三座廳的脊堵：石灰白底，一格一格的綠釉花磚
-const ridgeM=new THREE.MeshStandardMaterial({roughness:.6,map:ctex(256,256,(g,w,h)=>{ g.fillStyle='#e6dcc6'; g.fillRect(0,0,w,h); g.fillStyle='#3d7a6c'; g.fillRect(30,34,w-60,h-68); g.strokeStyle='#8fb7a4'; g.lineWidth=9; g.strokeRect(38,42,w-76,h-84);
-  g.fillStyle='#1f3f3a'; for(const [x,y] of [[0,-1],[1,0],[0,1],[-1,0]]){ g.beginPath(); g.ellipse(w/2+x*40,h/2+y*36,x?30:15,x?15:27,0,0,Math.PI*2); g.fill(); } })});
+  for(const f of [vine,curl,tail]){ S('#a99d87',40,f); S(PCOL.lime,24,f); S('#c2b7a1',14,f); }
+  g.fillStyle='#a99d87'; g.beginPath(); g.arc(w/2,220,98,0,Math.PI*2); g.fill(); g.fillStyle=PCOL.lime; g.beginPath(); g.arc(w/2,220,84,0,Math.PI*2); g.fill(); flower(g,w/2,220,66,'#b98a72'); })});
+const limeM=new THREE.MeshStandardMaterial({color:0xcbc1ad,roughness:.9,side:THREE.DoubleSide});
+// 正脊的灰泥面：石灰白，淺淺一格一格的框，每格一朵淡花
+const ridgeM=new THREE.MeshStandardMaterial({roughness:.9,side:THREE.DoubleSide,map:ctex(512,128,(g,w,h)=>{ g.fillStyle='#cbc1ad'; g.fillRect(0,0,w,h); g.strokeStyle='#a99d87'; g.lineWidth=4; g.strokeRect(20,34,w-40,h-68); g.strokeStyle='#8b9ba0'; g.lineWidth=2; g.strokeRect(28,42,w-56,h-84);
+  g.globalAlpha=.75; flower(g,w/2,h/2,17,PCOL.red); flower(g,w/2-90,h/2,10,PCOL.blue); flower(g,w/2+90,h/2,10,PCOL.blue); g.globalAlpha=1; speck(g,w,h,900,['#8f846f','#e6dfce'],.25,[1,3]); })});
 // opts.main: a long range or hall with deep eaves; opts.tails: 燕尾; opts.gable: a flush white gable wall (the wings); opts.sx: the hall's own x scale, so the tails keep their shape
 function tiledRoof(parent,width,halfDepth,eave,rise,tip,{main:mainRoof=false,tails=false,gable=false,sx=1}={}){
   const roof = std(T.roof,width/1.24,halfDepth/2.1);
   const underside = std(T.boards,width/2.2,halfDepth/2,{side:THREE.BackSide});
   const across=64, down=16;
   const height=(u,v)=>eave+rise*(1-v)**1.26+
-    tip*Math.abs(u)**8*(mainRoof ? (1-v)**2 : 1-.78*v)+
+    tip*(mainRoof ? Math.abs(u)**3*(1-v)**2 : Math.abs(u)**8*(1-.78*v))+
     (mainRoof ? .29*Math.abs(u)**10*v**3 : 0);
   const point=(u,v,side,lift=0)=>new THREE.Vector3(u*width/2,height(u,v)+lift,side*v*halfDepth);
   function edging(points,radius,material){
@@ -326,29 +326,28 @@ function tiledRoof(parent,width,halfDepth,eave,rise,tip,{main:mainRoof=false,tai
     }
   }
   { const a=new THREE.Object3D(); a.userData.roofAnchor={width,halfDepth,eave,rise,tip,main:mainRoof}; parent.add(a); }   // eaves: see buildEaves()
-  const RB=!tails?0:gable?.20:.36;   // 脊堵: the ridge stands on a low band, green pierced tiles on the halls, plain lime on the wings
-  if(RB) for(const f of [-1,1]){ const P=[],U=[],I=[], n=48; for(let i=0;i<=n;i++){ const q=point(2*i/n-1,0,1); for(const y of [-.12,RB]){ P.push(q.x,q.y+y,f*.12); U.push(i/n*f*Math.round(width*sx/.5),y<0?0:1); } if(i<n){ const a=2*i; I.push(...(f>0?[a,a+2,a+1,a+1,a+2,a+3]:[a,a+1,a+2,a+1,a+3,a+2])); } }
-    const ge=new THREE.BufferGeometry(); ge.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); ge.setAttribute('uv',new THREE.Float32BufferAttribute(U,2)); ge.setIndex(I); ge.computeVertexNormals(); parent.add(new THREE.Mesh(ge,gable?trim:ridgeM)); }
-  edging(Array.from({length:41},(_,i)=>point(i/20-1,0,1,.07+RB)),.13,ridgeClay);
-  edging(Array.from({length:41},(_,i)=>point(i/20-1,0,1,.18+RB)),.043,trim);
+  if(!tails){ edging(Array.from({length:41},(_,i)=>point(i/20-1,0,1,.07)),.13,trim); }
+  else {   // 正脊與燕尾: one lime body, one arc: low in the middle, rising all the way out, thinning past the gable into two fine tines
+    const Lw=width/2*sx, RB=gable?.18:.32, C=gable?.14:.32, top=X=>height(X/Lw,0)+RB+C*(X/Lw)**3, SL=(top(Lw)-top(Lw-.05))/.05, HB=RB+C+.06, rows=[];
+    const N=44; for(let i=0;i<=N;i++){ const X=Lw*i/N; rows.push({x:X,y:top(X),nx:0,ny:1,h:top(X)-height(X/Lw,0)+.06,w:.115,z:0}); }
+    const tail=new THREE.CubicBezierCurve(new THREE.Vector2(0,0),new THREE.Vector2(.34,.34*SL),new THREE.Vector2(.66,.66*SL+.10),new THREE.Vector2(.95,gable?.38:.70));
+    const T0=k=>{ const t=k/20, q=tail.getPoint(t), d=tail.getTangent(t), m=t*t*(3-2*t); return {x:Lw+q.x,y:top(Lw)+q.y,nx:-d.y*m,ny:1-m+m*d.x,h:HB*(1-t)**1.5+.03,w:.115*(1-t)**.75+.012,z:.15*Math.max(0,(t-.2)/.8)**1.2}; };
+    const body=(R,end,f)=>{ const P=[],U=[],I=[]; R.forEach((q,i)=>{ const x=q.x, y=q.y, bx=x-q.nx*q.h, by=y-q.ny*q.h, zc=f*q.z; for(const [X,Y,Z,v] of [[bx,by,zc+q.w,0],[x,y,zc+q.w,1],[x,y,zc-q.w,1],[bx,by,zc-q.w,0]]){ P.push(end*X/sx,Y,Z); U.push(q.x/1.6,v); }
+        if(i<R.length-1){ const A=4*i,B=A+4; for(const [p0,p1] of [[0,1],[1,2],[2,3],[3,0]]) I.push(A+p0,B+p0,A+p1,A+p1,B+p0,B+p1); } });
+      const g0=new THREE.BufferGeometry(); g0.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); g0.setAttribute('uv',new THREE.Float32BufferAttribute(U,2)); g0.setIndex(I); const ge=g0.toNonIndexed(); ge.computeVertexNormals(); return ge; };
+    const tines=Array.from({length:21},(_,k)=>T0(k));
+    for(const end of [-1,1]){ parent.add(new THREE.Mesh(body(rows,end,0),ridgeM)); for(const f of [-1,1]) parent.add(new THREE.Mesh(body(tines,end,f),limeM));
+      const all=[...rows,...tines.slice(1,12)], V=(q,d,z)=>new THREE.Vector3(end*(q.x-q.nx*d)/sx,q.y-q.ny*d,z);   // coping and a fine clay line under it, running out into the tail
+      edging(all.map(q=>V(q,-.01,0)),.05,limeM); for(const z of [-1,1]){ edging(rows.map(q=>V(q,.02,z*.12)),.035,limeM); edging(rows.map(q=>V(q,q.h-.09,z*.12)),.03,ridgeClay); } } }
   if(gable) for(const end of [-1,1]){   // 硬山: the wings' white gable wall runs up past the tiles, coped with the ridge's own clay
     const top=z=>height(1,Math.min(1,Math.hypot(z,.16)/halfDepth))+.11, E0=halfDepth-.04, W0=4.3, n=56, sh=new THREE.Shape();
     sh.moveTo(-E0,top(-E0)-.24); for(let k=0;k<=n;k++){ const z=-E0+2*E0*k/n; sh.lineTo(z,top(z)); }
     sh.lineTo(E0,top(E0)-.24); sh.lineTo(W0,top(W0)-.24); sh.lineTo(W0,3.66); sh.lineTo(-W0,3.66); sh.lineTo(-W0,top(W0)-.24); sh.closePath();
-    const m=std(T.white,.3,.3), wall=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:.16,bevelEnabled:false}),m), X=end*(width/2-.02);
+    const m=std(T.brick,.78,1.05), wall=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:.16,bevelEnabled:false}),m), X=end*(width/2-.02);
     wall.rotation.y=-Math.PI/2; wall.position.x=X+.08; parent.add(wall);
     const line=(dy,x,r,mat,e=E0)=>edging(Array.from({length:49},(_,k)=>{ const z=-e+2*e*k/48; return new THREE.Vector3(x,top(z)+dy,z); }),r,mat);
-    line(.03,X,.115,ridgeClay); line(-.17,X+end*.085,.028,ridgeClay,E0-.1); line(-.27,X+end*.085,.016,lineM,E0-.2); }
-  // 燕尾: the ridge runs on past the gable, sweeps up and parts into two thin tines
-  if(tails) for(const end of [-1,1]) for(const f of [-1,1]){ const base=point(end,0,1,.08+RB), P=[], I=[], N=22, M=10;
-    const path=new THREE.CubicBezierCurve3(new THREE.Vector3(-.9,-.045,0),new THREE.Vector3(-.1,.02,0),new THREE.Vector3(.46,.10,f*.05),new THREE.Vector3(.92,gable?.42:.60,f*.20));
-    for(let i=0;i<=N;i++){ const t=i/N, c=path.getPoint(t), d=path.getTangent(t), l=Math.hypot(d.x,d.y), nx=-d.y/l, ny=d.x/l, hh=.13*(1-t)**.55+.012, hw=.10*(1-t)**.6+.012;
-      for(let k=0;k<M;k++){ const q=k/M*Math.PI*2, h=Math.sin(q)*hh; P.push(base.x+end*(c.x+nx*h)/sx,base.y+c.y+ny*h,c.z+Math.cos(q)*hw);
-        if(i<N){ const A=i*M+k,B=i*M+(k+1)%M,C=A+M,D=B+M; I.push(...(end>0?[A,B,C,B,D,C]:[A,C,B,B,C,D])); } } }
-    const ge=new THREE.BufferGeometry(); ge.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); ge.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(P.length/3*2),2)); ge.setIndex(I); ge.computeVertexNormals();
-    parent.add(new THREE.Mesh(ge,tailM)); }
+    line(.02,X,.10,limeM); line(-.10,X+end*.085,.075,limeM,E0-.03); line(-.225,X+end*.085,.022,ridgeClay,E0-.1); }
 }
-const tailM=new THREE.MeshStandardMaterial({color:0xa06148,roughness:.84,side:THREE.DoubleSide});
 const mBrick=(rx,ry)=>std(T.brick,rx,ry), mWhite=(rx,ry)=>std(T.white,rx,ry);
 // Roof pitch: steep enough that the tiles and the eaves read from the courtyards, as on a 閩南 大厝.
 const RISE=2.7, RK=RISE/1.28;
@@ -363,8 +362,8 @@ for(const sx of [-1,1]){
 // Projecting side bays frame the recessed central entrance.
 const entryWall=4.15, bayEdge=3.16, facadeTop=3.69;
 // 牆腳：泉州白石，打平的大塊
-const stoneCourse=std(ctex(512,256,(g,w,h)=>{ const R=rnd(77); g.fillStyle='#8f8b80'; g.fillRect(0,0,w,h);
-  for(let row=0;row<2;row++) for(let x=-256;x<w;x+=256){ g.fillStyle=shade('#cfcabd',(R()-.5)*.06); g.fillRect(x+row*128+2,row*128+2,252,124); }
+const stoneCourse=std(ctex(512,256,(g,w,h)=>{ const R=rnd(77); g.fillStyle='#7f7a6e'; g.fillRect(0,0,w,h);
+  for(let row=0;row<2;row++) for(let x=-256;x<w;x+=256){ g.fillStyle=shade('#aea697',(R()-.5)*.05); g.fillRect(x+row*128+2,row*128+2,252,124); }
   speck(g,w,h,5200,['#8d8a84','#f1eee6','#6e6a62'],.32,[1,2.4]); }),2.5,1);
 function facadePanel(left,right,bottom,top,z,material,parent=mainHall){
   box(right-left,top-bottom,.30,material,(left+right)/2,(bottom+top)/2,z,parent,BLOCK);
@@ -406,9 +405,9 @@ mainHall.add(porch); pickables.push(porch);
 const RISES={wing:2.1,hall:3.0,main:3.6};
 function rangeRoof(range,rise,hall){ const old=range.children.find(o=>o.name==='roof'); if(old) range.remove(old);
   const g=new THREE.Group(), rk=rise/1.28; g.name='roof'; range.add(g);
-  tiledRoof(g,hall?18.02:16.76,5.62,3.50,rise,hall?.42:.34,{main:true,tails:true,gable:!hall,sx:range.scale.x});
+  tiledRoof(g,hall?18.02:16.76,5.62,3.50,rise,hall?.30:.24,{main:true,tails:true,gable:!hall,sx:range.scale.x});
   for(const sx of [-1,1]){ const gable=new THREE.Shape(); gable.moveTo(-4.3,3.62);
-    for(let step=0;step<=24;step++){ const z=-4.3+8.6*step/24; gable.lineTo(z,3.69+1.26*rk*(1-Math.abs(z)/5.02)**1.26); }
+    for(let step=0;step<=24;step++){ const z=-4.3+8.6*step/24; gable.lineTo(z,3.69+1.26*rk*(1-Math.abs(z)/5.02)**1.26+.2*(1-Math.abs(z)/5.02)**2); }
     gable.lineTo(4.3,3.62); gable.closePath();
     const face=new THREE.Mesh(new THREE.ShapeGeometry(gable),mWhite(2,1)); face.material.side=THREE.DoubleSide; face.position.x=sx*8.15; face.rotation.y=Math.PI/2; g.add(face);
     const pd=new THREE.Mesh(new THREE.PlaneGeometry(1.0,1.0),pendantM); pd.position.set(sx*(hall?8.18:8.455),3.5+rise-(hall?1.15:1.05),0); pd.rotation.y=sx*Math.PI/2; g.add(pd); }
@@ -580,6 +579,6 @@ const lawnTexture=ctex(512,512,(g,w,h)=>{
 { const L=FIRST, W=L.x1-L.x0, D=L.z1-L.z0;
   const lawn=new THREE.Mesh(new THREE.PlaneGeometry(W+.6,D+.4),std(lawnTexture,W/2.2,D/2.2)); lawn.rotation.x=-Math.PI/2; lawn.position.set((L.x0+L.x1)/2,-.012,courtAxis); lawn.userData={type:'floor'}; scene.add(lawn); pickables.push(lawn); FIRST.lawn=lawn;
   FIRST.built=true; }
-{ const W=FRONT.x1-FRONT.x0, D=FIRST.z1-FIRST.z0;   // 第一進的埕鋪紅磚
-  const lawn=new THREE.Mesh(new THREE.PlaneGeometry(W+.3,D+.4),std(T.yard,W/1.6,D/1.6)); lawn.rotation.x=-Math.PI/2; lawn.position.set((FRONT.x0+FRONT.x1)/2+.15,-.012,courtAxis); lawn.userData={type:'floor'}; scene.add(lawn); pickables.push(lawn); FRONT.lawn=lawn; }
+{ const W=FRONT.x1-FRONT.x0, D=FIRST.z1-FIRST.z0;   // 第一進的埕鋪條石，和大門邊那一片接成一整塊
+  const lawn=new THREE.Mesh(new THREE.PlaneGeometry(W+.3,D+.4),std(stonePaving,W/2.4,D/2.4,{color:0xc9c2b6})); lawn.rotation.x=-Math.PI/2; lawn.position.set((FRONT.x0+FRONT.x1)/2+.15,-.012,courtAxis); lawn.userData={type:'floor'}; scene.add(lawn); pickables.push(lawn); FRONT.lawn=lawn; }
 // {% endraw %}

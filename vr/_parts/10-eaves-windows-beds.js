@@ -5,7 +5,7 @@
    a row of round rafters (椽) runs out from the wall to the edge, carried near the edge by a purlin (桁). Where one
    roof's eave runs on under a neighbour's roof (the inside corners of the courts) it stops, so the two roofs meet in a
    valley instead of crossing. Built in world space, so the squeezed side halls keep round tiles. */
-function roofH(p,u,v){ const main=p.main; return p.eave+p.rise*(1-v)**1.26+p.tip*Math.abs(u)**8*(main?(1-v)**2:1-.78*v)+(main?.29*Math.abs(u)**10*v**3:0); }
+function roofH(p,u,v){ const main=p.main; return p.eave+p.rise*(1-v)**1.26+p.tip*(main?Math.abs(u)**3*(1-v)**2:Math.abs(u)**8*(1-.78*v))+(main?.29*Math.abs(u)**10*v**3:0); }
 function buildEaves(){ scene.updateMatrixWorld(true);
   const ROOFS=[]; scene.traverse(o=>{ const p=o.userData&&o.userData.roofAnchor; if(p) ROOFS.push({o,p,inv:o.matrixWorld.clone().invert()}); });
   const tmp=new THREE.Vector3();

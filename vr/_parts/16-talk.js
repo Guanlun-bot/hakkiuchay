@@ -167,7 +167,8 @@ ZL_ANIM.push(dt=>{ dt=dt||.016; const w=performance.now()/1000, k=Math.min(1,dt*
   const S5=B0.sdoor, sNear=Math.abs(ME.z-S5.z)<.8&&ME.x>S5.x0-.1&&ME.x<S5.x1+.1, npcLock=Object.values(NPC).some(n=>n.inSauna);
   S5.g.rotation.y+=((!S5.locked&&!npcLock&&(S5.open||sNear)?1.4:0)-S5.g.rotation.y)*k;
   // the spout: the sheet streams, foam pulses, rings spread; the surface shimmers, the mist drifts, the tray bobs
-  const P=B0.pour; P.tex.offset.y=(P.tex.offset.y+dt*1.6)%1; P.foam.scale.setScalar(1+Math.sin(w*9)*.12); P.rip.forEach((r,i)=>{ const ph=(w*.6+i/4)%1; r.scale.setScalar(1+ph*7); r.material.opacity=(1-ph)*.45; });
+  const P=B0.pour; P.tex.offset.y=(P.tex.offset.y+dt*1.9)%1; P.foam.scale.setScalar(1+Math.sin(w*9)*.05+Math.sin(w*5.3)*.05); P.foam.rotation.z=w*.5; P.rip.forEach((r,i)=>{ const ph=(w*.42+i/4)%1; r.scale.setScalar(1.2+ph*6.5); r.material.opacity=(1-ph)*(1-ph)*.3*Math.min(1,ph*6); });
+  for(const D of P.drops){ const c=w*2.3+D.ph, ph=c%1, a=D.a+Math.floor(c)*1.9; D.d.position.set(P.x+Math.cos(a)*D.r*(.35+ph),P.y+D.h*4*ph*(1-ph),P.z+Math.sin(a)*D.r*(.35+ph)); }
   B0.water.material.opacity=.58+Math.sin(w*2)*.03; B0.mist.position.y=.65+Math.sin(w*.7)*.03; B0.mist.rotation.z=w*.03; B0.mist.material.opacity=.17+Math.sin(w*.5)*.05;
   B0.tray.position.y=.56+Math.sin(w*1.1)*.012; B0.tray.rotation.x=Math.sin(w*.9)*.025; B0.tray.rotation.z=Math.cos(w*.7)*.02;
   // soft light that follows the day: the hidden coves, the mirror's ring, the plinth and tub glows come up after dark

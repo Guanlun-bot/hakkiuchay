@@ -496,7 +496,7 @@ const VIV={on:false,level:0,lights:[],mat:null};   // the rainforest tank light,
 
 // zabuton round the hearth, a tray, two andon, the instruments on the left wall
 const IRORI_SEATS=[];
-{ const zab=new THREE.MeshStandardMaterial({color:0x80593f,roughness:1}); const r=.76;   // one set of four, 柿渋 brown
+{ const zab=new THREE.MeshStandardMaterial({color:0x80593f,roughness:1}); const r=.94;   // one set of four, 柿渋 brown; a hand's breadth and more between the knees and the frame (齋主 2026-12-26)
   const zg=new THREE.BoxGeometry(.55,.075,.59,12,2,12); { const P=zg.attributes.position; for(let k=0;k<P.count;k++){ const x=P.getX(k)/.275, z=P.getZ(k)/.295, e=(1-x*x*x*x)*(1-z*z*z*z); P.setY(k,P.getY(k)*(.3+.9*e)); P.setX(k,P.getX(k)*(1-.03*(1-Math.abs(z)))); P.setZ(k,P.getZ(k)*(1-.03*(1-Math.abs(x)))); } zg.computeVertexNormals(); }   // 銘仙判 55 × 59, stuffed
   [[0,r,0],[0,-r,2],[r,0,1],[-r,0,-1]].forEach(([dx,dz,f],i)=>{ const x=IRC.x+dx, z=IRC.z+dz, yaw=faceYaw(f); const si=addSeat(x,z,yaw,'irori','囲炉裏・座布團'); IRORI_SEATS.push(si); SEATS[si].ap={x,z};
     const c=new THREE.Mesh(zg,zab); c.position.set(x,IY+.036,z); c.rotation.y=yaw; c.userData={type:'seat',si}; scene.add(c); pickables.push(c); });

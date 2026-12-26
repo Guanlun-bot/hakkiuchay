@@ -65,7 +65,7 @@ const HAB_MS={phone:9500,reckon:5200,look:6000,watch:3000,specs:1500,nose:1500,b
 const habPick=(L,not)=>{ let k=L[Math.floor(Math.random()*L.length)]; if(k===not) k=L[(L.indexOf(k)+1)%L.length]; return k; };
 // standing (or seated: sit) with nothing to do (under an umbrella, 18r-rain.js, the hands leave it at that). What it adds to the head and trunk is left in n._hbo
 function idleHands(n,w,sit){ if(n.umb&&n.umb.k>.02) return; const t=performance.now(); let c=n.hb; if(!c||c.sit!==sit||t-c.seen>1500){ c=n.hb={sit,st:null,hab:null,t0:t,ms:900+Math.random()*7000,i:1}; if(!sit) c.st=habPick(habList(n,0)); } c.seen=t;
-  if(t>c.t0+c.ms){ if(c.hab){ c.last=c.hab; c.hab=null; c.ms=3500+Math.random()*(sit?9000:5500); if(!sit) c.st=habPick(habList(n,0),c.st); } else { c.hab=habPick(habList(n,sit?2:1),c.last); c.ms=(HAB_MS[c.hab]||3200)*(.9+Math.random()*.3); } c.t0=t; c.i=Math.random()<.75?1:0; }
+  if(t>c.t0+c.ms){ if(c.hab){ c.last=c.hab; c.hab=null; c.ms=3500+Math.random()*(sit?9000:5500); if(!sit) c.st=habPick(habList(n,0),c.st); } else { const L=habList(n,sit?2:1); c.hab=habPick(n.tc?L.filter(k=>k!=='phone'&&k!=='watch'):L,c.last);   /* nobody looks at a phone over tea: 18u-tea-company.js */ c.ms=(HAB_MS[c.hab]||3200)*(.9+Math.random()*.3); } c.t0=t; c.i=Math.random()<.75?1:0; }
   if(!c.hab){ if(sit) NHAND_POSE_REST(n); else STANCE[c.st](n,c.i); return; }
   const u=(t-c.t0)/c.ms, o={hx:0,hy:0,lean:0,turn:0}; if(sit) NHAND_POSE_REST(n); HABIT[c.hab](n,c.i,u,w,o); const T=c.ms/1000, e=Math.min(1,u*T/.4,(1-u)*T/.4); for(const k in o) o[k]*=e; n._hbo=o; }
 const NHAND_POSE_REST=n=>handsLap(n,n.pose!=='ssit'&&n.fem0);

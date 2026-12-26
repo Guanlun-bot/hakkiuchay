@@ -274,8 +274,10 @@ content:
         type: object
         list: true
         fields:
+          - { name: composer, label: 作曲家（例：貝多芬）, type: string }
           - { name: title, label: 曲名（例：月光）, type: string }
           - { name: file, label: 音檔（上傳 mp3）, type: file }
+          - { name: talk, label: 小穎聊這首時說的話（一行一句，最多四句）, type: text }
       - name: films
         label: 電影院片單（12 號房；影片放在 Cloudflare R2，可拖曳排序）
         type: object

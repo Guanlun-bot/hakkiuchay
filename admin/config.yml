@@ -206,10 +206,12 @@ collections:
             label: 小穎在南廳彈的鋼琴曲
             widget: list
             required: false
-            summary: "{{fields.title}}"
+            summary: "{{fields.composer}}　{{fields.title}}"
             fields:
+              - { name: composer, label: 作曲家, widget: string, required: false }
               - { name: title, label: 曲名, widget: string }
               - { name: file, label: 音檔（mp3）, widget: file }
+              - { name: talk, label: 小穎聊這首時說的話（一行一句，最多四句）, widget: text, required: false }
           - name: films
             label: 電影院片單（12 號房；影片放在 Cloudflare R2）
             widget: list

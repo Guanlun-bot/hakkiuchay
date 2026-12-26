@@ -148,13 +148,14 @@ async function optimizeScene(){
   }catch(e){ console.warn('optimize',e); }
 }
 // point lights: keep every light's settings (code still animates them), but light the scene with the nearest few.
-// Done once before the first frame (so the shaders are never built for all ~90 lights and then rebuilt for 7), and
+// How many: QUALITY.lamps (01), 5, 7 or 12.
+// Done once before the first frame (so the shaders are never built for all ~90 lights and then rebuilt for a few), and
 // again in optimizeScene, which takes the lights afresh exactly as it always did (after the merge, in scene order).
 function poolLights(){
   scene.updateMatrixWorld(true);
   VLIGHTS.length=0; scene.traverse(o=>{ if(o.isPointLight&&!LIGHT_POOL.includes(o)&&!PASSING.has(o)) VLIGHTS.push(o); });
   for(const l of VLIGHTS){ l.userData.wp=new THREE.Vector3().setFromMatrixPosition(l.matrixWorld); l.userData.zone=zoneOf({x:l.userData.wp.x,z:l.userData.wp.z}); l.userData.room=roomOf({x:l.userData.wp.x,z:l.userData.wp.z}); l.visible=false; }
-  if(!LIGHT_POOL.length) for(let i=0;i<7;i++){ const l=new THREE.PointLight(0xffffff,0,5,2); scene.add(l); LIGHT_POOL.push(l); }
+  if(!LIGHT_POOL.length) for(let i=0;i<QUALITY.lamps;i++){ const l=new THREE.PointLight(0xffffff,0,5,2); scene.add(l); LIGHT_POOL.push(l); }
 }
 const lampNow=l=>window.__planLight?window.__planLight(l):l.intensity;   // the house's lighting hours (20b) have the last word on a lamp
 let lightPick=[], lightT=1;

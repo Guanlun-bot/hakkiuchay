@@ -18,7 +18,7 @@ function reflectOutdoors(now=false){   // now: drawn whatever the hour or the pl
   camera.updateMatrixWorld(); const eye=camera.getWorldPosition(R.eye||(R.eye=new THREE.Vector3()));   // the camera rides in the player's rig
   const visible=window.__entered&&eye.y>-.06&&window.__landOut&&window.__landOut(eye);
   if(!visible&&!now){ R.strength.value=0; return; }
-  if(!now&&typeof FPS!=='undefined'&&FPS.v<34){ R.strength.value=0; return; }
+  if(!now&&typeof FPS!=='undefined'&&QUALITY.mode!=='best'&&(QUALITY.mode==='light'||FPS.v<34)){ R.strength.value=0; return; }
   if(!now&&time-R.last<340) return;
   if(!R.target){
     R.target=new THREE.WebGLRenderTarget(320,180,{depthBuffer:true,stencilBuffer:false,samples:0});

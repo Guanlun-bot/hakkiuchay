@@ -167,7 +167,8 @@ function tickPeople(dt){ for(const [,o] of others){ const p=o.p||{};
 let diagT=0;
 const diagT_=(k,d)=>(VRT[k]&&(VRT[k].label||VRT[k].title))||d;
 const CARD=(()=>{ try{ const g=renderer.getContext(), x=g.getExtension('WEBGL_debug_renderer_info'), s=String(g.getParameter(x?x.UNMASKED_RENDERER_WEBGL:g.RENDERER)), m=/^ANGLE \([^,]*, (.*?)(?: \(0x[0-9a-f]+\))?(?: Direct3D.*)?,/i.exec(s); return m?m[1]:s; }catch{ return '—'; } })();   // which card the browser draws with
-function renderDiag(){ const now=Date.now(); const L=[`連線：${room?(window.claude&&typeof window.claude.use==='function'?'Claude 房間':(window.__roomKind||'本機')):'離線'}  狀態：${NET.st||'-'}  ${room&&room.mode?room.mode():''}`,`我：${myName}  x ${ME.x.toFixed(1)}  z ${ME.z.toFixed(1)}  畫質 ${Math.round(FPS.k*100)}%  ${FPS.v.toFixed(0)} fps`,
+const QNAME={auto:'hud.qAuto',best:'hud.qBest',light:'hud.qLight'};
+function renderDiag(){ const now=Date.now(); const L=[`連線：${room?(window.claude&&typeof window.claude.use==='function'?'Claude 房間':(window.__roomKind||'本機')):'離線'}  狀態：${NET.st||'-'}  ${room&&room.mode?room.mode():''}`,`我：${myName}  x ${ME.x.toFixed(1)}  z ${ME.z.toFixed(1)}  ${HT('hud.quality')} ${HT(QNAME[QUALITY.mode])} ${Math.round(FPS.k*100)}% × ${renderer.getPixelRatio().toFixed(2)}  ${HT('hud.light')} ${LIGHT_POOL.length}  ${FPS.v.toFixed(0)} fps`,
     `${diagT_('hud.card','顯示卡')}：${CARD}`,`${diagT_('hud.cost','每格花的時間')}：${diagT_('hud.costGpu','顯示卡')} ${OUT.gpu===null?'—':OUT.gpu.toFixed(1)+' ms'}  ${diagT_('hud.costCpu','處理器')} ${OUT.cpu.toFixed(1)} ms  ${innerWidth}×${innerHeight}×${devicePixelRatio.toFixed(2)}`];
   if(!others.size) L.push('（目前沒有收到其他人的資料）');
   for(const [k,o] of others){ const p=o.p||{}, v=NET.peers&&NET.peers.get(k); L.push(`${str(p.n,12)||'訪客'}  x ${num(p.x).toFixed(1)}  z ${num(p.z).toFixed(1)}  座位 ${num(p.s,-1)}`+(v?`  即時 ${v.fast?((now-v.fast)/1000).toFixed(1)+'s':'—'}  同步 ${v.slow?((now-v.slow)/1000).toFixed(1)+'s':'—'}`:'')); }
@@ -177,17 +178,30 @@ function toggleDiag(){ chatUI.diag.style.display=chatUI.diag.style.display==='bl
 // OUT.gpu says how long the card works on a frame. Only when the card is what is slow are there fewer points; when it is something
 // else, fewer would blur the picture for nothing. Where the browser does not tell (OUT.gpu null), it is tried, and taken back if it did not help.
 // Frames are counted by the real clock: dt stops at .05, and a house at 8 frames a second would pass for 20.
-const FPS={v:60,n:0,at:0,k:1,min:Math.min(1,.6/renderer.getPixelRatio()),good:0,hold:0,rest:20000,up:-1e9,tried:null};
-function tickFPS(){ const now=performance.now(), was=FPS.last||now; FPS.last=now; if(now-was>1500||!FPS.at){ FPS.at=now; FPS.n=0; return; }   // the window was away
+// On a screen finer than 1.5 points to a pixel the picture itself also has two sizes (QUALITY, 01): from low to full when the card has room, and back.
+const FPS={v:60,n:0,at:0,k:1,top:1,min:1,good:0,hold:0,rest:20000,up:-1e9,tried:null,bigger:null,easy:0};
+FPS.size=px=>{ if(renderer.getPixelRatio()!==px) renderer.setPixelRatio(px); FPS.min=Math.min(1,.6/px); FPS.top=QUALITY.mode==='light'?Math.min(1,(px<1.25?.8:1)/px):1; };
+FPS.begin=()=>{ const s=QUALITY.start(); FPS.size(s.px); FPS.k=Math.max(FPS.min,Math.min(FPS.top,s.k)); FPS.good=FPS.hold=FPS.easy=0; FPS.tried=FPS.bigger=null; FPS.rest=20000; FPS.up=-1e9; OUT.forget(); };
+FPS.choose=m=>{ QUALITY.mode=m; LS.set('hk-quality',m); FPS.begin(); };
+function tickFPS(){ const now=performance.now(), was=FPS.last||now, Q=QUALITY; FPS.last=now; if(now-was>1500||!FPS.at){ FPS.at=now; FPS.n=0; return; }   // the window was away
   FPS.n++; const t=(now-FPS.at)/1000; if(t<1.5) return; FPS.v=FPS.n/t; FPS.at=now; FPS.n=0; if(FPS.warm===undefined){ FPS.warm=1; return; }   // the first moments are still settling
-  let g=OUT.gpu; const v=FPS.v; if(g!==null&&(g<.2||(v<50&&g<=13&&OUT.cpu<600/v))) FPS.blind=true; if(FPS.blind) g=null;   // nobody owns up to being slow: the card's clock is not to be trusted here, so go by trying
-  const set=k=>{ k=Math.max(FPS.min,Math.min(1,Math.round(k*20)/20)); FPS.good=0; if(k===FPS.k) return; if(k>FPS.k) FPS.up=now; else FPS.rest=now-FPS.up<20000?Math.min(600000,FPS.rest*3):20000; FPS.k=k; /* went up in vain: wait longer before the next try */ OUT.forget(); };
+  if(Q.mode==='best') return;
+  let g=OUT.gpu; const v=FPS.v, px=renderer.getPixelRatio(), auto=Q.mode==='auto'; if(g!==null&&(g<.2||(v<50&&g<=13&&OUT.cpu<600/v))) FPS.blind=true; if(FPS.blind) g=null;   // nobody owns up to being slow: the card's clock is not to be trusted here, so go by trying
+  const set=k=>{ k=Math.max(FPS.min,Math.min(FPS.top,Math.round(k*20)/20)); FPS.good=0; if(k===FPS.k) return; if(k>FPS.k) FPS.up=now; else FPS.rest=now-FPS.up<20000?Math.min(600000,FPS.rest*3):20000; FPS.k=k; /* went up in vain: wait longer before the next try */ OUT.forget(); if(auto) Q.keep({k}); };
+  const size=n=>{ FPS.k=Math.min(1,FPS.k*px/n); FPS.size(n); FPS.k=Math.max(FPS.min,FPS.k); FPS.good=0; OUT.forget(); Q.keep({px:n,k:FPS.k}); };
+  if(auto){
+    // twelve lamps next time, once the card has shown for a minute that it hardly notices the house; seven again when it is hard pressed
+    if(g!==null){ FPS.easy=FPS.k===1&&px===Q.full&&g<6?FPS.easy+1:0; if(FPS.easy>=40) Q.keep({lamps:12}); } if(FPS.k<1) Q.keep({lamps:7});
+    if(Q.full>Q.low){ const B=FPS.bigger;
+      if(B&&g===null&&px===Q.full){ if(v<50){ FPS.bigger=null; FPS.small=true; size(Q.low); return; } if(++B.n>6) FPS.bigger=null; }   // tried without a clock, and it was too much
+      else if(px<Q.full&&FPS.k===1&&!FPS.small&&(g!==null?g*(Q.full/px)**2<10:v>56)){ if(++FPS.good>=(g!==null?3:6)){ FPS.bigger={n:0}; size(Q.full); FPS.k=1; Q.keep({k:1}); } return; }
+      else if(px>Q.low&&FPS.k*px<1.2){ FPS.small=true; size(Q.low); return; } } }   // enlarging to the full size is work too: not worth it for so few points
   if(g!==null){ const room=g*((FPS.k+.1)/FPS.k)**2;
     if(v<50&&g>13&&FPS.k>FPS.min){ set(Math.min(FPS.k-.05,Math.max(FPS.k*.75,FPS.k*Math.sqrt(13/g)))); FPS.hold=now+FPS.rest; }
-    else if(FPS.k<1&&(room<11||(v>56&&now>FPS.hold))){ if(++FPS.good>=(room<11?2:4)) set(FPS.k+.1); } else FPS.good=0; }
+    else if(FPS.k<FPS.top&&(room<11||(v>56&&now>FPS.hold))){ if(++FPS.good>=(room<11?2:4)) set(FPS.k+.1); } else FPS.good=0; }
   else { const T=FPS.tried; if(T&&FPS.k<=T.k*.76){ FPS.tried=null; if(v<T.v*1.1){ set(T.k); FPS.hold=now+(FPS.vain=Math.min(1800000,(FPS.vain||20000)*3)); return; } }   // no faster for it: the card is not what is slow
     if(v<45&&FPS.k>FPS.min&&now>FPS.hold){ if(!T) FPS.tried={v,k:FPS.k}; set(FPS.k-.1); }
-    else if(v>56&&FPS.k<1){ FPS.tried=null; if(++FPS.good>=4) set(FPS.k+.1); } else FPS.good=0; } }
+    else if(v>56&&FPS.k<FPS.top){ FPS.tried=null; if(++FPS.good>=4) set(FPS.k+.1); } else FPS.good=0; } }
 
 /* ---------------- toast ---------------- */
 let toastT=0; function toast(s,ms=5200){ const h=$('#hint'); h.textContent=s; h.style.opacity=1; clearTimeout(toastT); toastT=setTimeout(()=>h.style.opacity=0,ms); }

@@ -183,9 +183,9 @@ const TASKS={
   洗衣:{spots:[{x:28.75,z:17.95},{x:28.75,z:18.95},{x:28.75,z:19.75}],act:'load',dur:40000,face:()=>({x:27,z:NPC.li?NPC.li.z:18.5})},
   烘衣:{spots:[{x:28.75,z:20.7},{x:28.75,z:21.55}],act:'load',dur:40000,face:()=>({x:27,z:NPC.li?NPC.li.z:21})},
   曬衣:{spots:[()=>raining()?{x:28.75,z:21.1}:{x:27.4,z:28.2},()=>raining()?{x:28.75,z:20.7}:{x:30.2,z:28.2},()=>raining()?{x:28.75,z:21.55}:{x:31.6,z:29.6}],act:'load',dur:30000},
-  燙衣:{spots:[{x:30.3,z:19.7}],act:'iron',dur:60000,face:{x:32,z:19.7}},
-  摺衣:{spots:[{x:30.25,z:21.0},{x:30.25,z:21.7}],act:'prep',dur:60000,face:{x:32,z:21.3}},
-  縫補:{spots:[{x:30.35,z:18.3}],act:'mend2',dur:60000,face:{x:32,z:18.3}},
+  燙衣:{spots:[{x:30.3,z:18.35,f:{x:32,z:18.35}},{x:30.25,z:19.475,act:'touch',h:1.35,f:{x:32,z:19.475}}],act:'iron',dur:45000},
+  摺衣:{spots:[{x:30.25,z:20.3,f:{x:32,z:20.3}},{x:30.25,z:20.85,f:{x:32,z:20.85}},{x:30.25,z:21.775,act:'check',h:1.3,f:{x:32,z:21.775}}],act:'prep',dur:45000},
+  縫補:{spots:[{x:30.35,z:22.9}],act:'mend2',dur:60000,face:{x:32,z:22.9}},
   補毛巾:{spots:[P(42.9,22.4),P(43.2,18.2)],act:'load',dur:25000},
   幫忙茶具:{spots:[P(26.4,12.0)],act:'prep',dur:60000,face:P(25.6,12.0)},   // behind the bar in the 過廳
   聊天:{dine:true},
@@ -218,7 +218,7 @@ const TASKS={
   散步園子:{spots:[P(20.4,9.8),P(18.8,11.4),P(10,9.8),P(.4,9.8),P(-4.71,20.52),P(20,13.9),P(17.36,8.38),P(18,11.2),P(22.8,6.4),P(22.8,13.2),P(36.2,9.8),P(5.5,9.8)],act:'idle',dur:18000},   // the courts, the 二進 garden (the pool, the banyan, the shelves)
   下午茶:{tea:true}, 洗澡:{bath:true},
   唸經:{spots:[P(-11.0,9.8)],act:'bai',dur:60000,face:P(-13.8,9.8)},
-  揀茶:{spots:[P(8.2,-3.15)],act:'prep',dur:60000,face:P(8.2,-3.8),hold:'sieve'},
+  揀茶:{spots:[P(9.9,-3.05)],act:'prep',dur:60000,face:P(9.9,-3.8),hold:'sieve'},
   教寫字:{dine:true}, 學寫字:{dine:true,at:3},
   插花:{spots:[()=>NP.garden,P(-4.71,20.52)],act:'prune',dur:20000},
   餵魚:{spots:[P(-4.71,20.52)],act:'prep',dur:30000},

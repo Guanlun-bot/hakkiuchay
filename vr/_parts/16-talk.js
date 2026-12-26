@@ -167,7 +167,8 @@ ZL_ANIM.push(dt=>{ dt=dt||.016; const w=performance.now()/1000, k=Math.min(1,dt*
   const S5=B0.sdoor, sNear=Math.abs(ME.z-S5.z)<.8&&ME.x>S5.x0-.1&&ME.x<S5.x1+.1, npcLock=Object.values(NPC).some(n=>n.inSauna);
   S5.g.rotation.y+=((!S5.locked&&!npcLock&&(S5.open||sNear)?1.4:0)-S5.g.rotation.y)*k;
   // the spout: the sheet streams, foam pulses, rings spread; the surface shimmers, the mist drifts, the tray bobs
-  const P=B0.pour; P.tex.offset.y=(P.tex.offset.y+dt*1.6)%1; P.foam.scale.setScalar(1+Math.sin(w*9)*.12); P.rip.forEach((r,i)=>{ const ph=(w*.6+i/4)%1; r.scale.setScalar(1+ph*7); r.material.opacity=(1-ph)*.45; });
+  const P=B0.pour; P.tex.offset.y=(P.tex.offset.y+dt*1.9)%1; P.foam.scale.setScalar(1+Math.sin(w*9)*.05+Math.sin(w*5.3)*.05); P.foam.rotation.z=w*.5; P.rip.forEach((r,i)=>{ const ph=(w*.42+i/4)%1; r.scale.setScalar(1.2+ph*6.5); r.material.opacity=(1-ph)*(1-ph)*.3*Math.min(1,ph*6); });
+  for(const D of P.drops){ const c=w*2.3+D.ph, ph=c%1, a=D.a+Math.floor(c)*1.9; D.d.position.set(P.x+Math.cos(a)*D.r*(.35+ph),P.y+D.h*4*ph*(1-ph),P.z+Math.sin(a)*D.r*(.35+ph)); }
   B0.water.material.opacity=.58+Math.sin(w*2)*.03; B0.mist.position.y=.65+Math.sin(w*.7)*.03; B0.mist.rotation.z=w*.03; B0.mist.material.opacity=.17+Math.sin(w*.5)*.05;
   B0.tray.position.y=.56+Math.sin(w*1.1)*.012; B0.tray.rotation.x=Math.sin(w*.9)*.025; B0.tray.rotation.z=Math.cos(w*.7)*.02;
   // soft light that follows the day: the hidden coves, the mirror's ring, the plinth and tub glows come up after dark
@@ -203,6 +204,9 @@ ZL_ANIM.push(dt=>{ dt=dt||.016; const w=performance.now()/1000, k=Math.min(1,dt*
   const inBath=ME.seat>=0&&B0.seats.includes(ME.seat), base=inBath?.3:.17, C0=B0.tubC;
   B0.steam.forEach((S,i)=>{ const ph=(w*.14+S.ph)%1; if(S.spout) S.s.position.set(P.x+Math.sin(i*2.1+w*.6)*.1,.6+ph*1.0,P.z+Math.cos(i*1.7+w*.5)*.1); else S.s.position.set(C0.x+S.x*2*C0.sx+Math.sin(i*2.1+w*.2)*.15,.6+ph*1.5,C0.z+S.z*2*C0.sz+Math.cos(i*1.7+w*.15)*.15);
     S.s.material.opacity=(1-ph)*Math.min(1,ph*5)*base; S.s.scale.setScalar((S.spout?.25:.4)+ph*.8); });
+  // the hand showers: one runs while it is turned on, or while one of the household washes there; yours stops when you leave the room
+  for(const H of B0.hoses){ if(H.on&&!(ME.x>41.9&&ME.x<46.7&&ME.z>15.5&&ME.z<23.7)) H.on=false; const on=H.on||!!(window.__seatNpc&&window.__seatNpc(H.si)&&Object.values(NPC).some(n=>n.sSi===H.si&&n.pose==='wash'));
+    if(!on&&!H.was) continue; H.was=on; for(const D of H.dr){ D.d.visible=on; if(!on) continue; const p=(w*1.9+D.ph)%1; D.d.position.set(H.x+(H.tx-H.x)*p+D.a*p,H.y-1.05*p*p-.02*p,H.z+(H.tz-H.z)*p+D.b*p); D.d.rotation.z=-Math.atan2(H.x-H.tx,.02+2.1*p); } }
   // the rain shower and the fog it makes
   const sh=B0.shower; for(const R of sh.rain){ R.d.visible=sh.on; if(sh.on){ const ph=(w*2.2+R.ph)%1; R.d.position.set(R.x,2.85-ph*2.7,R.z); } }
   sh.fog.forEach((F,i)=>{ const ph=(w*.2+F.ph)%1; F.s.position.set(sh.x+Math.sin(i*2+w*.3)*.3,.15+ph*.6,sh.z+Math.cos(i*1.6+w*.25)*.3); F.s.material.opacity=sh.on?(1-ph)*.18*Math.min(1,ph*4):0; F.s.scale.setScalar(.5+ph*.6); });
@@ -222,7 +226,7 @@ ZL_ANIM.push(dt=>{ dt=dt||.016; const w=performance.now()/1000, k=Math.min(1,dt*
     // the urinal's stall: standing still at it shuts the door; turning to go opens it again
     const still=(!ME.path||!ME.path.length)&&!['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].some(c=>keys.has(c));
     for(const D of WC.doors){ if(D.uri){ const inS=Math.abs(ME.x-D.uri)<.5&&ME.z>22.55&&ME.z<23.6; D.still=inS&&still?(D.still||0)+dt:0; }
-      const busy=sitting(D.si)||(D.still||0)>.6; if(D.ind){ D.busy=busy; } const nr=!D.near||Math.hypot(ME.x-D.near[0],ME.z-D.near[1])<D.near[2]||!!D.staff&&Object.values(NPC).some(n=>n.g&&n.g.visible&&!n.away&&Math.hypot(n.x-D.near[0],n.z-D.near[1])<D.near[2]); const want=(D.open&&!busy&&nr)?-D.side*1.3:0; D.pv.rotation.y+=(want-D.pv.rotation.y)*k; if(D.ind){ const red=D.busy||!D.open; D.ind.color.setHex(red?0xb8322f:0x2f8a4a); D.ind.emissive.setHex(red?0x8a1a14:0x1a6a30); } }
+      const busy=sitting(D.si)||(D.still||0)>.6; if(D.ind){ D.busy=busy; } const nr=!D.near||Math.hypot(ME.x-D.near[0],ME.z-D.near[1])<D.near[2]||!!D.staff&&Object.values(NPC).some(n=>n.g&&n.g.visible&&!n.away&&Math.hypot(n.x-D.near[0],n.z-D.near[1])<D.near[2]); const want=(D.open&&!busy&&nr)?-D.side*(D.ang||1.3):0; D.pv.rotation.y+=(want-D.pv.rotation.y)*k; if(D.ind){ const red=D.busy||!D.open; D.ind.color.setHex(red?0xb8322f:0x2f8a4a); D.ind.emissive.setHex(red?0x8a1a14:0x1a6a30); } }
     for(const S3 of WC.slides){ const want=S3.z0+.88*S3.open; S3.g.position.z+=(want-S3.g.position.z)*k; }
     // the mirror reflects only while you stand near it: the scene drawn again from the far side of the glass
     for(const Mi of WC.mirrors) if(VIEW.mode==='walk'&&Mi.room(ME)){ Mi.t=(Mi.t||0)+dt; if(Mi.t>.05){ Mi.t=0;
@@ -245,13 +249,13 @@ window.__kitchenAct=u=>{ if(u.type==='kgas'){ const G=KGAS[u.i||0]; G.on=!G.on; 
   if(u.type==='wcslide'){ const S3=WC.slides[u.i]; S3.open=S3.open<.99?1:0; toast(NT('act.slide',S3.open?0:1)); return true; }
   if(u.type==='wcseat'){ const S2=WC.seats[u.i]; S2.open=!S2.open; toast(NT('act.seat',S2.open?0:1)); return true; }
   if(u.type==='bathshower'){ BATH.shower.on=!BATH.shower.on; toast(NT('act.shower',BATH.shower.on?0:1)); return true; }
-  if(u.type==='bathwash'){ BATH.wash=!BATH.wash; toast(NT('act.wash',BATH.wash?0:1)); return true; }
+  if(u.type==='bathwash'){ const H=BATH.hoses[u.i|0]; H.on=!H.on; toast(NT('act.wash',H.on?0:1)); return true; }
   if(u.type==='bathdoor'){ BATH.door.open=!BATH.door.open; toast(NT('act.bdoor',BATH.door.open?0:1)); return true; }
   if(u.type==='bathsdoor'){ const D=BATH.sdoor; if(Object.values(NPC).some(n=>n.inSauna)){ toast(NT('sauna.busy')); return true; } if(D.locked){ toast(NT('sauna.lock',0)); return true; } D.open=!D.open; toast(NT('act.sdoor',D.open?0:1)); return true; }
   if(u.type==='bathlatch'){ const D=BATH.sdoor, Sa=BATH.sauna, meIn=ME.x>Sa.x0&&ME.x<Sa.x1&&ME.z>Sa.z0&&ME.z<Sa.z1; if(!meIn){ toast(NT('sauna.lock',1)); return true; } D.locked=!D.locked; if(D.locked) D.open=false; toast(NT('sauna.bolt',D.locked?0:1)); return true; }
   if(u.type==='wcuri'){ goTo(u.x,u.z||23.6-.62,{faceTo:{x:u.x,y:1.1,z:u.fz||24},after:()=>setTimeout(()=>toast(NT('act.urinal')),3500)}); return true; }
   if(u.type==='wcdry'){ WC.dryer.t=5; for(let i=0;i<5;i++) noiseBurst(1.5,620,.7,.05,i*.85); toast(NT('act.dryer')); return true; }
-  if(u.type==='wcspout'){ const sp=WC.spouts[u.i||0]; sp.on=!sp.on; toast(NT('act.spout',sp.on?0:1)); return true; } return false; };
+  if(u.type==='wcspout'){ const sp=WC.spouts[u.i||0]; sp.on=!sp.on; toast(NT(sp.tap?'act.tap':'act.spout',sp.on?0:1)); return true; } return false; };
 // the calendar page for today in Taipei: 民國 year and 干支, the lunar month and day, the big date, the weekday
 function calPage(){ const C=DINE.cal; if(!C) return; const T=taipeiNow(); if(C.day===T.day) return; C.day=T.day;
   const [Y,Mo,D]=T.day.split('-').map(Number), g=C.c.getContext('2d'), W=300, H=420, _sc=C.c.width/300; g.setTransform(_sc,0,0,_sc,0,0); const wk='日一二三四五六'[T.dow%7], mon=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'][Mo-1];

@@ -629,7 +629,7 @@ await __step('zl1');
   const shelf=(b,y)=>box(bw-.03,.025,d-.03,wood,U(b),y,d/2-.005,G);
   let k=0; const tin=(u,y)=>{ const t=k++%TEAS.length, r=.05, h=.15+(k%3)*.02; const tg=new THREE.Group(); tg.position.set(u,y,d/2); G.add(tg); const pick=TIN_PICK[t];
     const body=cylinder(r,r,h,pewter,0,h/2,0,tg); body.userData=pick; pickables.push(body); cylinder(r+.004,r+.004,.03,pewter,0,h+.01,0,tg);
-    const lab=new THREE.Mesh(new THREE.CylinderGeometry(r+.0015,r+.0015,h*.62,20,1,true,-.65,1.3),LAB_M[t]); lab.position.y=h*.48; lab.userData=pick; tg.add(lab); pickables.push(lab); };
+    const lab=new THREE.Mesh(new THREE.CylinderGeometry(r+.0015,r+.0015,h*.62,20,1,true,-.65,1.3),LAB_M[t]); lab.position.y=h*.48; lab.userData=pick; tg.add(lab); pickables.push(lab); return tg; };
   const tinRow=(b,y)=>{ for(let u=U(b)-bw/2+.09;u<U(b)+bw/2-.07;u+=.13) tin(u,y); };
   // every bay its own theme, at varied heights, with gaps left — no long rows of the same tin
   const TWD=new THREE.MeshStandardMaterial({color:0xd8c39a,roughness:.8}), TW2=new THREE.MeshStandardMaterial({color:0x8a6440,roughness:.6}), kraft=new THREE.MeshStandardMaterial({color:0xb89868,roughness:.95}), redLab=new THREE.MeshStandardMaterial({color:0xb4302a,roughness:.8});
@@ -655,7 +655,7 @@ await __step('zl1');
   tinRow(3,L0); woodBox(u(3)-.12,L1); tin(u(3)+.2,L1); tin(u(3)+.33,L1);
   bigPot(u(4)-.12,L0,1.25,clay2); tin(u(4)+.22,L0); tin(u(4)+.34,L0); tinRow(4,L1);
   for(let i=0;i<3;i++) pack(u(5)-.25+i*.13,L0); tin(u(5)+.22,L0); tinRow(5,L1);
-  kettle(u(7)-.15,L0,true); tin(u(7)+.15,L0); tin(u(7)+.28,L0); jar1(u(7)-.15,L1,whitePorcelain,.9); jar1(u(7)+.15,L1,clay2,.95); tinRow(7,L2); tinRow(7,L3); tinRow(7,L4);
+  kettle(u(7)-.15,L0,true); tin(u(7)+.15,L0); tin(u(7)+.28,L0); jar1(u(7)-.15,L1,whitePorcelain,.9); jar1(u(7)+.15,L1,clay2,.95); { const R=[]; for(let i=0;i<3;i++) R.push(tin(u(7)+(i-1)*.14,L2)); for(const g of R){ ZL_DYN.push(g); g.traverse(o=>{ if(!o.isMesh) return; const f=o.raycast; o.raycast=function(r,h){ if(g.visible) f.call(this,r,h); }; }); } window.__TEAROW={x:ZP.right+d,z:(z0+z1)/2-u(7),tins:R}; }   /* 阿翔每天送來的茶罐，最多三罐，喝掉就少；要換地方搬這一段就好（18la-guoshui.js） */ tinRow(7,L3); tinRow(7,L4);
   bigPot(u(8)-.12,L0,1.1,clay2); tin(u(8)+.22,L0); tin(u(8)+.34,L0); tinRow(8,L1); books(u(8)-.15,L2,2); tin(u(8)+.15,L2); tin(u(8)+.28,L2); cups(u(8)-.2,L3,3); pot(u(8)+.05,L3,clay2); tin(u(8)+.27,L3); tinRow(8,L4);
   // pu-erh
   { const bamboo=new THREE.MeshStandardMaterial({color:0xb89a62,roughness:.9}), cord=new THREE.MeshStandardMaterial({color:0x7a5a34,roughness:1}), paper=new THREE.MeshStandardMaterial({color:0xece4d0,roughness:.95}); const pick={type:'puer'};

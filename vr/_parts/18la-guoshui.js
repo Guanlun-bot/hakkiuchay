@@ -3,12 +3,12 @@
    兩間都照「還沒對調」的座標寫（製茶室 z 15.17–23.6、廁所與貓房 z -4.0–4.43），整組放進 TURN，繞南廳中心（9.8, 9.8）轉半圈，就到對面那間；OB、addSeat、貓的地點、鏡子也跟著換算。
    所以實際上製茶室在 z -4.0–4.43（門 dprep），廁所與貓房在 z 15.17–23.6（廁所從南廳的門 dstore 進，貓房走後門 dcatB）。要再對調，把 SWAP 改成 false，並把貓洞、焙茶機、燈區、傭人的地點換回來。
    製茶室（程式裡叫 store）：頭家許龍江的製茶室。照做茶的順序：進門左手兩座萎凋架（竹笳藶），再過去是浪菁機；右手焙籠、焙茶機（18l-nanting.js）、
-   揉捻機、瓦斯炒菁機；窗下揀茶。茶葉都裝在竹編的柑仔裡。浪菁機、炒菁機、揉捻機點了會轉一陣子。
+   揉捻機、瓦斯炒菁機；窗下揀茶；浪菁機和窗戶之間是真空包裝機和包裝檯（阿翔包茶，__VAC）。茶葉都裝在竹編的柑仔裡。浪菁機、炒菁機、揉捻機點了會轉一陣子。
    廁所與貓房（程式裡叫 prep）：中間一道實牆（QZ），不開門。前半是廁所，從南廳的玻璃門（dstore）進來，靠隔牆兩間免治馬桶、一格小便斗，洗手台、烘手機、擦手巾在前面。
    後半是貓房，不另做內裝，就是三合院原本的磚牆、紅地磚，傢俱用宅裡的木色、竹編和藍布。人從宅後的後門（dcatB，從洗衣間後門走過去）進出，
    下雨天走和室松林圖裡的暗門（dsecret，04-zhiliao.js）；門洞的位置都在 CATR（02-compound-lights.js）。兩間都有平的天花板（CY）。
    貓也走和室的暗門，自己推開一條縫（18n-cats.js 的 __catAtDoor）；南廳不做貓的出入口。牠們可以待的地方列在 CAT_SPOTS，18n-cats.js 會拿去用。
-   廁所的門、馬桶、竹筒和鏡子登記在 WC（12-kitchen-dining.js），動作在 16-talk.js。說明文字在後台 texts 的 gs…。 */
+   廁所的門、馬桶、水龍頭和鏡子登記在 WC（12-kitchen-dining.js），動作在 16-talk.js。說明文字在後台 texts 的 gs…。 */
 const CAT_SPOTS=[];   // {x,z,h 離地,ap:[起跳 x,z],via:[[x,z,h]…] 中途踩的幾階,poses,yaw,high,sec 待幾秒,far 不急著去}
 { const world=scene, wOB=OB, wSeat=addSeat, SWAP=true, TURN=new THREE.Group(), turnX=v=>SWAP?19.6-v:v, turnA=a=>SWAP?a+Math.PI:a; if(SWAP){ TURN.position.set(19.6,0,19.6); TURN.rotation.y=Math.PI; } world.add(TURN); TURN.updateMatrixWorld(true);
 { const scene=TURN, OB=(a,b,c,d)=>SWAP?wOB(turnX(b),turnX(a),turnX(d),turnX(c)):wOB(a,b,c,d), addSeat=(x,z,yaw,...r)=>wSeat(turnX(x),turnX(z),turnA(yaw),...r), wDais=(a,b,c,d,h)=>DAIS.push({x0:Math.min(turnX(a),turnX(b)),x1:Math.max(turnX(a),turnX(b)),z0:Math.min(turnX(c),turnX(d)),z1:Math.max(turnX(c),turnX(d)),h});
@@ -20,6 +20,8 @@ const CAT_SPOTS=[];   // {x,z,h 離地,ap:[起跳 x,z],via:[[x,z,h]…] 中途�
     ['gsbake','焙籠','竹編的焙籠架在炭火上，茶葉放中間那層，慢火焙。'],
     ['gskam','柑仔','竹編的柑仔，裝茶葉用。淺的攤著晾，深的收著等焙。'],
     ['gspick','揀茶','坐在窗下，把茶梗和黃片一根一根揀出來。'],
+    ['gsvac','真空包裝機','把裝了茶的袋子放進模子裡，蓋上蓋子抽掉空氣，袋子縮緊成一塊，再熱封起來。'],
+    ['gspack','包裝檯','焙好放涼的茶在這裡秤，四兩一包。包好的收在這裡，也裝幾罐送去茶室。'],
     ['gswisteria','燕與藤','歌川廣重的木版畫，十九世紀。兩隻燕子，一串垂下來的藤花。'],
     ['gstree','貓跳臺','五根劍麻繩柱，一階一階上去，最高那層接到牆上的空中步道。'],
     ['gslitter','貓砂盆','五格收在兩座矮櫃裡，每天有人來鏟。'],
@@ -96,6 +98,44 @@ const CAT_SPOTS=[];   // {x,z,h 離地,ap:[起跳 x,z],via:[[x,z,h]…] 中途�
       for(const x of [tx-.42,tx+.34]){ const z=22.68; L([[0,.4],[.15,.4],[.165,.385],[.155,.36]],wvSmall,x,0,z); disc(.15,wvDisc,x,.402,z); for(let i=0;i<4;i++){ const a=i*Math.PI/2+.78, p=C(.013,.015,.38,cane,x+Math.cos(a)*.125,.19,z+Math.sin(a)*.125,scene,8); p.rotation.set(Math.sin(a)*.12,0,-Math.cos(a)*.12); } ring(.135,.008,caneD,x,.14,z); OB(x-.1,x+.1,z-.1,z+.1); }
       kam(11.13,.8,23.38,.17,.05,2,null,60);   // 矮櫃上，阿翔搬進來的兩箱茶旁邊
       for(const [z,y,r] of [[21.55,1.95,.36],[22.42,1.72,.3],[22.28,2.36,.22]]){ const q=grp(X1-.03,z,0,y); q.rotation.z=Math.PI/2; kam(0,0,0,r,.05,0,q); } }
+    // ---- 真空包裝機與包裝檯：揀茶桌和浪菁機之間那面牆。機器點了、或阿翔站在前面（act 'press'，18q-chores.js）就跑一輪：放袋、蓋上、抽氣、封口、打開
+    //      包好幾包、茶罐在不在檯上，照阿翔作息裡「包裝茶葉」「送茶罐到茶室」的時間算（OPLAN.cai）；送到的茶罐在茶室茶櫃 __TEAROW（04-zhiliao.js）
+    { const TL=(NT('gs.tea',0)||'龍江製茶'), TS=(NT('gs.tea',1)||''), PW=String(NT('gs.vac')||'真空，封口，電源，真空包裝機').split(/[，,]/), foil=m(0x7f8776,.42,{metalness:.25}), foilD=m(0x7f8776,.5,{metalness:.2,side:THREE.DoubleSide}), F_='"Noto Serif TC",serif';
+      const labM=m(0xffffff,.85,{map:textCanvas(160,240,(g,w,h)=>{ g.fillStyle='#efe6d0'; g.fillRect(0,0,w,h); g.strokeStyle='#8a3a2c'; g.lineWidth=5; g.strokeRect(9,9,w-18,h-18); g.fillStyle='#2e2620'; g.textAlign='center'; g.textBaseline='middle'; const c=[...TL], fs=Math.min(44,150/c.length); g.font='700 '+fs+'px '+F_; c.forEach((q,i)=>g.fillText(q,w/2,34+fs*(i+.5))); g.fillStyle='#8a3a2c'; g.font='600 26px '+F_; g.fillText(TS,w/2,h-32); })});
+      // 一包茶：抽緊的袋子有細細的皺，兩頭是封口
+      const bg=new THREE.BoxGeometry(.078,.046,.112,8,4,10); { const p=bg.attributes.position, h=(x,y,z)=>{ const v=Math.sin(x*917+y*1313+z*733)*4375.85; return v-Math.floor(v)-.5; }; for(let i=0;i<p.count;i++){ const x=p.getX(i), y=p.getY(i), z=p.getZ(i), r=1-.05*(Math.pow(Math.abs(x)/.039,6)+Math.pow(Math.abs(z)/.056,6)), k=h(Math.round(x*1e4),Math.round(y*1e4),Math.round(z*1e4)); p.setXYZ(i,x*r+k*.0022,y*r+k*.0026,z*r+k*.0018); } bg.computeVertexNormals(); }
+      const brick=(g,x,y,z,ry=0)=>{ const q=grp(x,z,ry,y,g), b=sh(new THREE.Mesh(bg,foil)); b.position.y=.024; q.add(b); for(const e of [-1,1]) B(.076,.0025,.02,foil,0,.012,e*.064,q); const l=new THREE.Mesh(new THREE.PlaneGeometry(.046,.069),labM); l.rotation.x=-Math.PI/2; l.position.y=.0495; q.add(l); return q; };
+
+      // 機器：不鏽鋼箱子帶輪子，上面是凹下去的真空室和透明蓋
+      const MZ=21.0, q=grp(X1-.03-.26,MZ,-Math.PI/2), w=.5, d=.52, top=.88, S=(...a)=>B(...a,q); for(const a of [-1,1]) for(const b of [-1,1]){ const o=C(.035,.035,.025,blk,a*.2,.035,b*.2,q,14); o.rotation.z=Math.PI/2; S(.04,.03,.04,st2,a*.2,.075,b*.2); }
+      S(w,.66,d,st,0,.42,0); for(const e of [-1,1]){ S(.05,.13,d,st,e*(w/2-.025),.815,0); S(w-.1,.13,.06,st,0,.815,e*(d/2-.03)); } S(w-.1,.012,d-.12,m(0xe8e4da,.5),0,.756,0); S(w-.14,.05,.022,blk,0,.785,.155); S(w-.14,.006,.012,m(0xc9803c,.4,{metalness:.4}),0,.813,.155);   // 封口條
+      for(const e of [-1,1]) S(.012,.075,.15,st2,e*.052,.8,.03); S(.092,.075,.012,st2,0,.8,-.05);   // 模子
+      S(w-.06,.37,.008,st2,0,.32,d/2+.003); S(.08,.012,.02,blk,0,.47,d/2+.012);
+      const pc=new THREE.Mesh(new THREE.PlaneGeometry(.4,.15),m(0xffffff,.55,{map:textCanvas(800,300,(g,W,H)=>{ g.fillStyle='#3d3a35'; g.fillRect(0,0,W,H); g.fillStyle='#ddd5c4'; g.textAlign='center'; g.font='500 38px '+F_; [470,590,710].forEach((x,i)=>g.fillText(PW[i]||'',x,232)); g.font='500 30px '+F_; g.fillText([...(PW[3]||'')].join('　'),590,62); g.beginPath(); g.arc(170,150,112,0,7); g.fillStyle='#f1ede2'; g.fill(); g.lineWidth=8; g.strokeStyle='#a9a498'; g.stroke(); g.strokeStyle='#2e2a26'; for(let i=0;i<=10;i++){ const a=(-225+27*i)*Math.PI/180; g.lineWidth=i%5?3:6; g.beginPath(); g.moveTo(170+Math.cos(a)*(i%5?86:78),150+Math.sin(a)*(i%5?86:78)); g.lineTo(170+Math.cos(a)*98,150+Math.sin(a)*98); g.stroke(); } })})); pc.position.set(0,.64,d/2+.005); q.add(pc);
+      const nd=grp(-.115,d/2+.012,0,.64,q); B(.004,.046,.003,red,0,.018,0,nd); C(.006,.006,.006,blk,0,0,0,nd,12).rotation.x=Math.PI/2; const lampM=[0,1,2].map(i=>m([0xb4452e,0xc98a3a,0x5c8a55][i],.35,{emissive:[0xff5a34,0xffa83c,0x7fd070][i],emissiveIntensity:0})); lampM.forEach((mt,i)=>{ const o=C(.013,.013,.012,mt,.035+i*.06,.645,d/2+.01,q,18); o.rotation.x=Math.PI/2; });
+      const lid=grp(0,-.215,0,top+.004,q), clr=m(0xdfeaec,.06,{transparent:true,opacity:.24,depthWrite:false}), LW=.44, LD=.42, LH=.1; for(const [a,b,c,x,y,z] of [[LW,.01,LD,0,LH,LD/2],[LW,LH,.01,0,LH/2,LD],[LW,LH,.01,0,LH/2,0],[.01,LH,LD,-LW/2,LH/2,LD/2],[.01,LH,LD,LW/2,LH/2,LD/2]]) box(a,b,c,clr,x,y,z,lid); for(const e of [-1,1]){ B(.016,.012,LD+.02,st2,e*LW/2,.006,LD/2,lid); C(.012,.012,.05,st2,e*.15,.0,-.012,lid,12).rotation.z=Math.PI/2; } for(const z of [0,LD]) B(LW,.012,.016,st2,0,.006,z,lid); B(.16,.02,.022,blk,0,.03,LD+.02,lid);
+      const bag=brick(q,0,.763,.03); hit('gsvac',.56,1.3,.54,X1-.29,.66,MZ); OB(X1-.56,X1,MZ-.25,MZ+.25);
+
+      // 檯子：秤、一柑仔的茶、空袋、包好的、茶罐；底下兩箱
+      const BZ=22.1, BL=1.5, t=grp(X1-.02-.26,BZ,-Math.PI/2), H=.78; B(BL,.045,.52,wood,0,H-.022,0,t); B(BL-.1,.06,.42,woodD,0,H-.075,0,t); for(const a of [-1,1]) for(const b of [-1,1]) B(.055,H-.05,.055,woodD,a*(BL/2-.06),(H-.05)/2,b*.2,t); B(BL-.12,.025,.44,woodD,0,.17,0,t);
+      const card=m(0xb08d60,.95), tape=m(0xcdb288,.8); for(const [x,cw,ch] of [[-.42,.42,.27],[.1,.42,.27],[.52,.3,.2]]){ B(cw,ch,.32,card,x,.183+ch/2,0,t); B(cw+.002,.003,.05,tape,x,.184+ch,0,t); }
+      const SX=-.32, FZ=.07; B(.2,.045,.22,st2,SX,H+.028,FZ,t); B(.19,.008,.17,st,SX,H+.056,FZ-.02,t); { const o=new THREE.Mesh(new THREE.PlaneGeometry(.08,.026),m(0x1a1714,.4,{emissive:0xffffff,emissiveIntensity:.9,emissiveMap:textCanvas(160,52,(g,W,h)=>{ g.fillStyle='#000'; g.fillRect(0,0,W,h); g.fillStyle='#d9603c'; g.font='600 42px monospace'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('150.0',W/2,h/2+2); })})); o.position.set(SX,H+.03,FZ+.1115); t.add(o); }
+      const ob=grp(SX,FZ-.02,0,H+.061,t), wl=new THREE.Mesh(new THREE.CylinderGeometry(.066,.056,.15,4,1,true),foilD); wl.rotation.y=Math.PI/4; const wg=new THREE.Group(); wg.scale.z=.7; wg.position.y=.075; wg.add(sh(wl)); ob.add(wg); const lf=new THREE.Mesh(new THREE.CircleGeometry(.056,4,Math.PI/4),teaM); lf.rotation.x=-Math.PI/2; lf.scale.y=.7; lf.position.y=.03; ob.add(lf); ZL_DYN.push(ob);
+      kam(0,0,0,.17,.055,2,grp(.02,FZ,0,H,t)); for(let i=0;i<14;i++) B(.11,.0016,.17,foil,-.6+(i%3-1)*.003,H+.002+i*.0017,FZ-.02,t).rotation.y=(i%4-1.5)*.02;
+      const PK=[]; for(let i=0;i<12;i++){ const l=Math.floor(i/4), k=i%4; const b=brick(t,.29+(k%2)*.092,H+l*.05,-.02+Math.floor(k/2)*.145-.06,(i%3-1)*.03); ZL_DYN.push(b); PK.push(b); }
+      window.__teaTin=i=>{ const g=window.__TEAROW.tins[i].clone(); g.visible=true; g.position.set(0,0,0); g.traverse(o=>{ o.userData={}; }); return g; };   // 就是茶室架上那三罐（04-zhiliao.js），檯上、木盤上、架上是同一批
+      const TN=[0,1,2].map(i=>{ const g=window.__teaTin(i); g.position.set(.55+(i%2)*.12,H,i<2?.1:-.03); t.add(g); ZL_DYN.push(g); return g; });
+      hit('gspack',BL,.3,.52,0,0,0); { const o=pickables[pickables.length-1]; o.rotation.y=-Math.PI/2; o.position.set(X1-.28,H+.12,BZ); } OB(X1-.54,X1,BZ-BL/2,BZ+BL/2);
+
+      ZL_DYN.push(lid,nd,bag); const V=window.__VAC={T:12.5,t0:-1e9,k:1,at:{pack:{x:turnX(10.96),z:turnX(BZ-.22)},press:{x:turnX(10.96),z:turnX(MZ)},tin:{x:turnX(10.96),z:turnX(BZ+.5)}},fx:turnX(X1),fill:0,ph:0,start(){ if(this.k>=1){ this.t0=performance.now(); this.hum=false; } }};
+      const s01=(a,b,x)=>{ x=Math.max(0,Math.min(1,(x-a)/(b-a))); return x*x*(3-2*x); }, job=k=>(typeof OPLAN!=='undefined'&&OPLAN.cai||[]).find(e=>e.k===k); let nx=0, last=0;
+      const pose=k=>{ const down=s01(.2,.32,k)-s01(.84,.94,k), vac=s01(.36,.64,k)-s01(.78,.85,k), tight=s01(.4,.66,k); lid.rotation.x=-1.2*(1-down); nd.rotation.z=2.35-4.7*vac; bag.visible=k>.07&&k<.985; bag.scale.set(1.12-.12*tight,1.45-.45*tight,1.1-.1*tight); lampM[0].emissiveIntensity=k>.36&&k<.66?1.3:0; lampM[1].emissiveIntensity=k>=.66&&k<.78?1.3:0; }; pose(1); lampM[2].emissiveIntensity=.7;
+      ZL_ANIM.push(()=>{ const now=performance.now(), n=NPC.cai, on=n&&n.act==='press'&&n.task==='包裝茶葉'; if(on&&V.on!==n.busyUntil){ V.on=n.busyUntil; V.start(); } if(V.k<1||now-V.t0<V.T*1000){ V.k=Math.min(1,(now-V.t0)/1000/V.T); pose(V.k); if(V.k>.36&&!V.hum){ V.hum=true; if(Math.hypot(ME.x-V.at.press.x,ME.z-V.at.press.z)<6) noiseBurst(3.4,170,.9,.03); } }
+        ob.visible=!(V.k>.05&&V.k<.98&&on); if(n&&n.act==='pack') V.fill=Math.min(1,V.fill+Math.min(.1,(now-last)/1000)/11); else if(n&&n.act==='press') V.fill=0; last=now; lf.position.y=.02+.09*V.fill; lf.visible=V.fill>.02;
+        if(now<nx) return; nx=now+500; const P=job('包裝茶葉'), D=job('送茶罐到茶室'), min=taipeiNow().min, inD=D&&min>=D.a&&min<D.b; if(!inD) V.ph=0; else if(n&&n.prop==='tins') V.ph=1; else if(V.ph===1) V.ph=2;
+        const c=!P||min<P.a?2:min<P.b?2+Math.floor(10*(min-P.a)/(P.b-P.a)):12; PK.forEach((b,i)=>b.visible=i<c); const here=!!(P&&D)&&(min>=P.a&&min<D.a||inD&&V.ph===0); TN.forEach((g,i)=>g.visible=here&&(min>=D.a||min>=P.a+(P.b-P.a)*(i+1)/4));
+        const R=window.__TEAROW; if(R&&D){ const m0=min-D.b, k=inD?(V.ph===2?3:1):m0>=0||min<480?3:min<660?2:1; R.tins.forEach((g,i)=>g.visible=i<k); } }); }
+
     // ---- 茶簍與疊起來的柑仔，靠窗的角落
     deep(8.12,23.31,.25,.46,2); deep(8.1,22.76,.24,.42,2,wvDk); deep(8.58,23.1,.2,.36,1); for(let i=0;i<4;i++) kam(8.1,.004+i*.062,22.2,.3-i*.004,.06,i===3?2:0,null,i===3?240:0);
     OB(X0,8.42,21.88,Z1); OB(8.42,8.78,22.95,Z1); hit('gskam',.95,.6,1.75,8.25,.3,22.85);
@@ -133,7 +173,7 @@ const CAT_SPOTS=[];   // {x,z,h 離地,ap:[起跳 x,z],via:[[x,z,h]…] 中途�
       lay(F,FRESH,['#5f7c34','#6f8d42','#83994c','#4d6a2a'],1); lay(G,BALLS,['#2e2d1c','#3d3921','#4c4529','#262718'],0); }
 
     // 點了就轉：慢慢起步，四十秒後慢慢停
-    const say=window.__dThing; window.__dThing=t=>{ if(say) say(t); if(GS[t]) GS[t].until=performance.now()+40000; };
+    const say=window.__dThing; window.__dThing=t=>{ if(say) say(t); if(GS[t]) GS[t].until=performance.now()+40000; if(t==='gsvac') window.__VAC.start(); };
     let last=performance.now(); ZL_ANIM.push(()=>{ const now=performance.now(), dt=Math.min(.1,(now-last)/1000); last=now; for(const k in GS){ const Q=GS[k], on=now<Q.until; if(!on&&Q.v<.01) continue; Q.v+=((on?Q.max:0)-Q.v)*Math.min(1,dt*(on?.9:.7)); if(Q.ph!=null){ Q.ph+=Q.v*dt; Q.g.position.set(Q.x+.075*Math.cos(Q.ph),0,Q.z+.075*Math.sin(Q.ph)); } else Q.g.rotation[Q.ax||'z']+=Q.v*dt; if(Q.flame) Q.flame.emissiveIntensity=1.6*Q.v/Q.max; } });
     window.__GS=GS; }
 
@@ -150,64 +190,88 @@ const CAT_SPOTS=[];   // {x,z,h 離地,ap:[起跳 x,z],via:[[x,z,h]…] 中途�
     // 馬桶間的門：往房裡開
     const door=(x,z,extra,build)=>{ const pv=grp(x-.022,z), tag={type:'wcdoor',i:WC.doors.length}, ind=m(0x3a8a4a,.35,{emissive:0x1a5a2a,emissiveIntensity:.4}); const P=(...a)=>{ const o=B(...a,pv); o.userData=tag; pickables.push(o); return o; }; build(P,pv,tag,ind); const Q=Object.assign({pv,open:true,stall:true,side:1,ind,si:-1},extra); WC.doors.push(Q); ZL_DYN.push(pv); return Q; };
     const lw=D=>D.x1-D.x0-.045, H=DH-.05;
-    // ---- 廁所：做法跟一進的廁所一樣：素面米白牆、一道矮台、淺橡木。靠隔牆兩間馬桶間（各寬 1.3 公尺，有門）和一格小便斗；前面是洗手台。大門是原本的玻璃門
-    { const xa=X0+.02, xb=X1-.02, za=QZ+.05, zb=4.4, LH=1.1, LP=.08, SZ=2.55, ST=[{a:xa,b:9.13,c:8.48,x0:8.12,x1:8.84},{a:9.23,b:10.53,c:9.88,x0:9.52,x1:10.24}];   // ST 兩間馬桶間：左右牆、馬桶、門洞
-      const cream=m(0xf8ecdb,.92), creamD=m(0xf7efe3,.7), porc=m(0xf9f5ee,.2), ivory=m(0xf4ebdd,.32), bamboo=m(0xc2a66a,.75), bambooD=m(0x9a7f4a,.75), W=m(0xfaf8f3,.3), gl=m(0xfff2dc,.6,{emissive:0xffd9a8,emissiveIntensity:1.0});
-      const oakT=ctex(256,512,grainDraw('#d9b98d','150,105,60','246,226,190',163,{lines:120})), oak=m(0xffffff,.5,{map:oakT}), oakH=m(0xffffff,.5,{map:(()=>{ const t=oakT.clone(); t.needsUpdate=true; t.rotation=Math.PI/2; return t; })()});
+    // ---- 廁所：做法跟一進的廁所一樣：素面的牆、一道矮台，顏色收暗：上半土黃的灰泥、下半灰褐，木頭跟宅裡同色（2026-12-26 齋主嫌太白太刺眼）。靠隔牆兩間馬桶間（各寬 1.3 公尺，有門）和一格小便斗；前面是洗手台。大門是原本的玻璃門
+    { const xa=X0+.02, xb=X1-.02, za=QZ+.05, zb=4.4, LH=1.1, LP=.08, SZ=2.55, ST=[{a:xa,b:9.13,c:8.48,x0:8.29,x1:9.05},{a:9.23,b:10.53,c:9.88,x0:9.69,x1:10.45}];   // ST 兩間馬桶間：左右牆、馬桶、門洞（鉸鏈那邊貼著隔牆，門開到底就平貼在牆上，不擋馬桶）
+      // 灰泥：細砂的底色和一點深淺，照牆的大小重複，不會拉長
+      const clay=(seed,c,a,b)=>ctex(512,512,(g,w,h)=>{ g.fillStyle=c; g.fillRect(0,0,w,h); const R=rnd(seed); for(let k=0;k<14;k++){ const x=R()*w, y=R()*h, r=70+R()*110, q=g.createRadialGradient(x,y,0,x,y,r), t=R()<.5?a:b; q.addColorStop(0,`rgba(${t},.07)`); q.addColorStop(1,`rgba(${t},0)`); g.fillStyle=q; g.fillRect(0,0,w,h); } for(let k=0;k<16000;k++){ g.fillStyle=`rgba(${R()<.5?a:b},${.04+R()*.1})`; const d=.4+R()*.7; g.fillRect(R()*w,R()*h,d,d); } });
+      const clayU=clay(31,'#cdb894','116,92,62','236,220,188'), clayL=clay(37,'#978671','74,60,46','180,162,136'), CM=new Map(), wallM=(low,w,h)=>{ const u=Math.max(1,Math.round(w/1.1)), v=Math.max(1,Math.round(h/1.1)), k=low+'|'+u+'|'+v; if(!CM.has(k)) CM.set(k,m(0xffffff,.95,{map:texRep(low?clayL:clayU,u,v)})); return CM.get(k); };
+      const wallS=m(0xffffff,.95,{map:texRep(clayU,1/1.1,1/1.1)});   // 切出門洞的那面牆，貼圖以公尺計
+      const porc=m(0xf0e9dc,.22,{side:THREE.DoubleSide}), ivory=m(0xd9cbb2,.4), bronze=m(0x8a6841,.3,{metalness:.4}), rug=m(0xa8957a,.97), W=m(0xefe8db,.32), gl=m(0xe8c08a,.6,{emissive:0xffb868,emissiveIntensity:.45});
+      const oakT=ctex(256,512,grainDraw('#8f6240','74,42,22','172,120,78',163,{lines:70})), oak=m(0xffffff,.55,{map:oakT}), oakH=m(0xffffff,.55,{map:(()=>{ const t=oakT.clone(); t.needsUpdate=true; t.rotation=Math.PI/2; return t; })()});
       const pick=(o,u)=>{ o.userData=u; pickables.push(o); return o; }, rrect=(w,h,r,x=0,y=0,P=THREE.Shape)=>{ const s=new P(), a=x-w/2, b=x+w/2, c=y, d=y+h; s.moveTo(a+r,c); s.lineTo(b-r,c); s.absarc(b-r,c+r,r,-Math.PI/2,0); s.lineTo(b,d-r); s.absarc(b-r,d-r,r,0,Math.PI/2); s.lineTo(a+r,d); s.absarc(a+r,d-r,r,Math.PI/2,Math.PI); s.lineTo(a,c+r); s.absarc(a+r,c+r,r,Math.PI,Math.PI*1.5); return s; };
       const ext=(s,d,mt,x,y,z,g=scene,bv=0)=>{ const o=new THREE.Mesh(new THREE.ExtrudeGeometry(s,{depth:d,bevelEnabled:bv>0,bevelSize:bv,bevelThickness:bv,bevelSegments:4,curveSegments:20}),mt); o.position.set(x,y,z); g.add(o); return sh(o); };
-      // 地：米色大磚；牆是素面米白，下半厚八公分，上緣一道平台，底下藏燈
-      const tiles=ctex(512,512,(g,w,h)=>{ g.fillStyle='#d6cab8'; g.fillRect(0,0,w,h); const R=rnd(21); for(let i=0;i<2;i++) for(let j=0;j<2;j++){ const x=i*256+2, y=j*256+2, v=230+(R()-.5)*8; g.fillStyle=`rgb(${v|0},${v-11|0},${v-28|0})`; g.fillRect(x,y,252,252); for(let k=0;k<2200;k++){ g.fillStyle=R()<.5?`rgba(255,250,240,${R()*.18})`:`rgba(150,135,110,${R()*.12})`; const d=.8+R()*2.4; g.fillRect(x+R()*250,y+R()*250,d,d); } } });
-      { const f=new THREE.Mesh(new THREE.PlaneGeometry(X1-X0,Z1-za+.05),m(0xfff3e0,.4,{map:texRep(tiles,(X1-X0)/1.2,(Z1-za)/1.2)})); f.rotation.x=-Math.PI/2; f.position.set(XM,.008,(za+Z1+.05)/2); f.receiveShadow=true; pick(f,{type:'floor'}); scene.add(f); B(X1-X0,.04,Z1-za+.05,m(0xf8f3ea,.95),XM,CY+.02,(za+Z1+.05)/2); }
-      const face=(ax,at,n,a,b,low=true)=>{ const l=b-a, c=(a+b)/2, P=(t,h,mt,off,y,ll=l)=>ax==='x'?B(t,h,ll,mt,at+n*off,y,c):B(ll,h,t,mt,c,y,at+n*off); P(.02,CY,cream,.01,CY/2); if(low){ P(LP,LH,cream,LP/2,LH/2); P(LP+.03,.02,creamD,LP/2+.015,LH+.01); P(.006,.008,gl,LP+.024,LH-.006,l-.04); } };
-      face('x',X0+.02,1,za,zb); face('x',xb,-1,za,zb); for(const [a,b] of [[xa,ST[0].b],[ST[1].a,ST[1].b],[10.63,xb]]) face('z',za,1,a,b); for(const [a,b] of [[xa,DW.x0-.13],[DW.x1+.13,xb]]) face('z',zb,-1,a,b,false); B(1.46,CY-2.8,.02,cream,(DW.x0+DW.x1)/2,(CY+2.8)/2,zb-.01);
+      // 瓷器：一圈一圈疊起來的曲面，每圈 [離地, 半寬, 往前到哪, 往後到哪]，前面圓、後面方，+z 朝房裡；plate 是同樣輪廓的平板（馬桶座、蓋子），y 是上緣
+      const loft=(rs,mt,g,N=44)=>{ const P=[], I=[]; rs.forEach(([y,w,f,b])=>{ const c=b+Math.min(w,(f-b)*.45); for(let i=0;i<N;i++){ const a=i/N*Math.PI*2, u=Math.cos(a), v=Math.sin(a), e=v<0?.4:1; P.push(Math.sign(u)*Math.pow(Math.abs(u),e)*w,y,c+(v<0?-Math.pow(-v,e)*(c-b):v*(f-c))); } }); for(let r=0;r+1<rs.length;r++) for(let i=0;i<N;i++){ const k=(i+1)%N, A=r*N+i, B2=r*N+k, C2=A+N, D2=B2+N; I.push(A,C2,B2,B2,C2,D2); } const q=new THREE.BufferGeometry(); q.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); q.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(P.length/3*2),2)); q.setIndex(I); q.computeVertexNormals(); const o=new THREE.Mesh(q,mt); g.add(o); return sh(o); };
+      const oval=(w,b,f,r=.03,P=THREE.Shape)=>{ const s=new P(), c=b+(f-b)*.42; s.moveTo(-w+r,b); s.lineTo(w-r,b); s.absarc(w-r,b+r,r,-Math.PI/2,0); s.lineTo(w,c); s.absellipse(0,c,w,f-c,0,Math.PI); s.lineTo(-w,b+r); s.absarc(-w+r,b+r,r,Math.PI,Math.PI*1.5); return s; };
+      const plate=(s,d,mt,y,g,bv=.006)=>{ const o=ext(s,d-bv*2,mt,0,y-bv,0,g,bv); o.rotation.x=Math.PI/2; return o; };
+      // 地：灰褐的大塊石磚；牆的下半厚八公分，上緣一道平台，底下藏燈
+      const tiles=ctex(512,512,(g,w,h)=>{ g.fillStyle='#4f463c'; g.fillRect(0,0,w,h); const R=rnd(21); for(let i=0;i<2;i++) for(let j=0;j<2;j++){ const x=i*256+2, y=j*256+2, v=136+(R()-.5)*14; g.fillStyle=`rgb(${v|0},${v-11|0},${v-25|0})`; g.fillRect(x,y,252,252); for(let k=0;k<2200;k++){ g.fillStyle=R()<.5?`rgba(196,182,160,${R()*.16})`:`rgba(66,54,42,${R()*.18})`; const d=.8+R()*2.4; g.fillRect(x+R()*250,y+R()*250,d,d); } } });
+      { const f=new THREE.Mesh(new THREE.PlaneGeometry(X1-X0,Z1-za+.05),m(0xffecd4,.55,{map:texRep(tiles,(X1-X0)/1.2,(Z1-za)/1.2)})); f.rotation.x=-Math.PI/2; f.position.set(XM,.008,(za+Z1+.05)/2); f.receiveShadow=true; pick(f,{type:'floor'}); scene.add(f); B(X1-X0,.04,Z1-za+.05,wallM(0,X1-X0,Z1-za),XM,CY+.02,(za+Z1+.05)/2); }
+      const face=(ax,at,n,a,b,low=true)=>{ const l=b-a, c=(a+b)/2, P=(t,h,mt,off,y,ll=l)=>ax==='x'?B(t,h,ll,mt,at+n*off,y,c):B(ll,h,t,mt,c,y,at+n*off); P(.02,CY,wallM(0,l,CY),.01,CY/2); if(low){ P(LP,LH,wallM(1,l,LH),LP/2,LH/2); P(LP+.03,.024,ax==='x'?oak:oakH,LP/2+.015,LH+.012); P(.006,.008,gl,LP+.024,LH-.006,l-.04); } };
+      face('x',X0+.02,1,za,zb); face('x',xb,-1,za,zb); for(const [a,b] of [[xa,ST[0].b],[ST[1].a,ST[1].b],[10.63,xb]]) face('z',za,1,a,b); for(const [a,b] of [[xa-.015,DW.x0-.1],[DW.x1+.1,xb+.015]]) face('z',zb,-1,a,b,false); B(1.46,CY-2.8,.02,wallM(0,1.46,.5),(DW.x0+DW.x1)/2,(CY+2.8)/2,zb-.01);
       { const x0=9.15, x1=10.45; B(x1-x0,.4,.16,woodD,XM,2.55,4.585); B(x1-x0,.05,.2,cyD,XM,2.33,4.585); }   // 門洞上半的木板，和隔壁製茶室的門一樣高
 
       // 馬桶間：平常門關著，走近自己開，坐下就關
-for(const x of [9.18,10.58]){ B(.1,CY,SZ-.05-za,cream,x,CY/2,(za+SZ-.05)/2); OB(x-.05,x+.05,za,SZ+.05); }
-      { const sp=new THREE.Shape(), x1=10.63; sp.moveTo(xa,0); for(const D of ST){ sp.lineTo(D.x0,0); sp.lineTo(D.x0,DH); sp.lineTo(D.x1,DH); sp.lineTo(D.x1,0); } sp.lineTo(x1,0); sp.lineTo(x1,CY); sp.lineTo(xa,CY); sp.closePath(); const w=new THREE.Mesh(new THREE.ExtrudeGeometry(sp,{depth:.1,bevelEnabled:false}),cream); w.position.z=SZ-.05; scene.add(sh(w)); }
-      for(const D of ST){ for(const x of [D.x0,D.x1]) B(.04,DH,.13,oak,x,DH/2,SZ); B(D.x1-D.x0+.04,.04,.13,oakH,(D.x0+D.x1)/2,DH,SZ); OB(D.a-.05,D.x0-.15,SZ-.05,SZ+.05); OB(D.x1+.15,D.b+.05,SZ-.05,SZ+.05); }
-      const pull=(w,y,pv,d)=>{ for(const s of [-1,1]){ B(.014,.3,.014,chrome,-w+.07,y,s*(d+.022),pv); for(const e of [-.12,.12]) B(.012,.012,.024,chrome,-w+.07,y+e,s*(d+.01),pv); } };
-      const stalls=ST.map(DS=>door(DS.x1,SZ-.02,{near:[turnX((DS.x0+DS.x1)/2),turnX(SZ),1.0]},(P,pv,tag,ind)=>{ const w=lw(DS); P(w,H,.036,oak,-w/2,H/2+.02,0); pull(w,1.0,pv,.018); B(.05,.016,.006,ind,-w+.08,1.24,.021,pv,tag); }));
+for(const x of [9.18,10.58]){ const l=SZ-.05-za, c=(za+SZ-.05)/2; B(.1,CY,l,wallM(0,l,CY),x,CY/2,c); for(const e of [-1,1]){ B(.012,LH,l,wallM(1,l,LH),x+e*.056,LH/2,c); B(.018,.024,l,oak,x+e*.059,LH+.012,c); } OB(x-.05,x+.05,za,SZ+.05); }
+      { const sp=new THREE.Shape(), x1=10.63; sp.moveTo(xa,0); for(const D of ST){ sp.lineTo(D.x0,0); sp.lineTo(D.x0,DH); sp.lineTo(D.x1,DH); sp.lineTo(D.x1,0); } sp.lineTo(x1,0); sp.lineTo(x1,CY); sp.lineTo(xa,CY); sp.closePath(); const w=new THREE.Mesh(new THREE.ExtrudeGeometry(sp,{depth:.1,bevelEnabled:false}),wallS); w.position.z=SZ-.05; scene.add(sh(w));
+        for(const [a,b] of [[xa,ST[0].x0-.02],[ST[0].x1+.02,ST[1].x0-.02],[ST[1].x1+.02,x1+.012]]){ B(b-a,LH,.012,wallM(1,b-a,LH),(a+b)/2,LH/2,SZ+.056); B(b-a,.024,.018,oakH,(a+b)/2,LH+.012,SZ+.059); } B(.012,LH,.112,wallM(1,.1,LH),x1+.006,LH/2,SZ+.006); B(.018,.024,.118,oak,x1+.009,LH+.012,SZ+.009); }
+      for(const D of ST){ for(const x of [D.x0,D.x1]) B(.05,DH,.15,oak,x,DH/2,SZ); B(D.x1-D.x0+.05,.05,.15,oakH,(D.x0+D.x1)/2,DH,SZ); OB(D.a-.05,D.x0-.15,SZ-.05,SZ+.05); }
+      // 門：木框夾直條木板，古銅把手，把手上面一小格顯示有沒有人
+      const stalls=ST.map(DS=>door(DS.x1-.012,SZ-.04,{ang:1.54,near:[turnX((DS.x0+DS.x1)/2),turnX(SZ),1.0]},(P,pv,tag,ind)=>{ const w=DS.x1-DS.x0-.058, y0=.015, h=DH-.05, S=.085, n=4, bw=(w-S*2)/n;
+        for(const x of [-S/2,-w+S/2]) P(S,h,.04,oak,x,y0+h/2,0); for(const [y,k] of [[y0+.07,.14],[y0+h-S/2,S]]) P(w-S*2,k,.04,oakH,-w/2,y,0);
+        for(let i=0;i<n;i++) P(bw-.004,h-S-.14,.022,oak,-S-bw*(i+.5),y0+.14+(h-S-.14)/2,0); P(w-S*2,h-S-.14,.012,cyD,-w/2,y0+.14+(h-S-.14)/2,0);
+        for(const e of [-1,1]){ P(.013,.26,.013,bronze,-w+S/2,1.02,e*.052); for(const k of [-.1,.1]) P(.011,.011,.034,bronze,-w+S/2,1.02+k,e*.035); P(.036,.036,.004,bronze,-w+S/2,1.24,e*.022); } B(.022,.01,.004,ind,-w+S/2,1.24,.0255,pv,tag); }));
 
       // 免治馬桶
-      for(const [k,D] of ST.entries()){ const tx=D.c, stall=stalls[k], g=grp(tx,za+LP,Math.PI), tag={type:'wcseat',i:WC.seats.length}, S=(...a)=>{ const o=box(...a,g); pick(o,tag); return sh(o); }, zf=-.36;   // 這組的 -z 朝房裡
+      for(const [k,D] of ST.entries()){ const tx=D.c, stall=stalls[k], g=grp(tx,za+LP), tag={type:'wcseat',i:WC.seats.length};
         const si=addSeat(tx,za+LP+.42,Math.PI,'wc',NT('wc.seat')); SEATS[si].ap={x:turnX(tx),z:turnX(za+LP+.98)}; stall.si=si; OB(tx-.2,tx+.2,za,za+LP+.62);
-        pick(L([[0,0],[.14,0],[.12,.2],[.16,.36]],porc,0,0,zf+.06,g),tag); const bowl=new THREE.Mesh(new THREE.SphereGeometry(.19,22,12,0,Math.PI*2,0,Math.PI/2),porc); bowl.rotation.x=Math.PI; bowl.scale.set(1,.55,1.3); bowl.position.set(0,.42,zf-.02); g.add(bowl); pick(bowl,tag);
-        S(.34,.06,.24,porc,0,.42,zf+.2); pick(ext(rrect(.4,.42,.04),.13,porc,0,.46,-.175,g,.02),tag); box(.05,.012,.02,chrome,-.13,.8,-.2,g); const seat=new THREE.Mesh(new THREE.TorusGeometry(.165,.028,8,26),W); seat.rotation.x=Math.PI/2; seat.scale.set(1,1.3,1); seat.position.set(0,.45,zf-.02); g.add(seat);
-        S(.36,.07,.14,W,0,.46,zf+.22); const led=m(0x9ad0ff,.3,{emissive:0x4aa8ff,emissiveIntensity:0}); box(.03,.006,.015,led,.12,.497,zf+.18,g);
-        const lid=grp(0,zf+.16,0,.48,g), lp=new THREE.Mesh(new THREE.CylinderGeometry(.19,.19,.022,26),W); lp.scale.z=1.3; lp.position.z=-.24; lid.add(lp); pick(lp,tag); WC.seats.push({lid,led,open:false,si}); ZL_DYN.push(lid);
+        // 一體成形：裙邊到地、後面收窄的水箱，座圈和蓋子跟缸口同一個輪廓
+        pick(loft([[0,.118,.5,.03],[.02,.124,.515,.03],[.16,.128,.53,.03],[.27,.15,.585,.03],[.345,.178,.64,.03],[.385,.186,.658,.03],[.405,.184,.656,.032],[.412,.176,.648,.04],[.412,.132,.6,.27],[.39,.126,.592,.28],[.3,.1,.545,.31],[.225,.055,.47,.34],[.215,.001,.41,.40]],porc,g),tag);
+        const wt=new THREE.Mesh(new THREE.CircleGeometry(.07,24),m(0xb9c6c2,.08)); wt.rotation.x=-Math.PI/2; wt.scale.y=1.2; wt.position.set(0,.245,.42); g.add(wt);
+        pick(loft([[.36,.172,.17,.012],[.44,.178,.18,.01],[.74,.186,.19,.008],[.765,.186,.19,.008]],porc,g),tag); pick(loft([[.767,.17,.17,.012],[.767,.192,.198,.004],[.785,.194,.2,.004],[.795,.188,.194,.006],[.798,.17,.17,.02],[.798,.001,.1,.09]],porc,g),tag);   // 水箱與水箱蓋
+        for(const [x,r] of [[-.018,.015],[.018,.015]]) C(r,r,.006,chrome,x,.8,.1,g,18);
+        const seat=oval(.186,.24,.664); seat.holes.push(oval(.118,.29,.585,.05,THREE.Path)); pick(plate(seat,.022,W,.436,g),tag); pick(loft([[.412,.18,.262,.17],[.46,.18,.262,.17],[.474,.174,.255,.176],[.476,.15,.24,.19],[.476,.001,.22,.21]],W,g),tag);   // 座圈、免治的機身
+        const led=m(0x9ad0ff,.3,{emissive:0x4aa8ff,emissiveIntensity:0}); box(.022,.003,.008,led,-.13,.4775,.235,g);
+        const lid=grp(0,0,0,0,grp(0,.255,Math.PI,.446,g)), lp=ext(oval(.186,.01,.412),.01,W,0,-.002,0,lid,.006); lp.rotation.x=-Math.PI/2; pick(lp,tag); WC.seats.push({lid,led,open:false,si}); ZL_DYN.push(lid);
         // 紙捲、遙控、高處一扇小窗，借貓房那邊的天光
-        const wx=D.b, wl=k?D.a:X0+.02+LP; C(.055,.055,.1,towel,wx-.07,.74,za+.62).rotation.z=Math.PI/2; B(.12,.014,.014,oak,wx-.06,.74,za+.62); pick(B(.016,.2,.06,W,wl+.008,.88,za+.66),tag); for(let k=0;k<4;k++) B(.004,.012,.022,m(k?0xc8ccd0:0x4a8ad0,.3),wl+.018,.94-k*.03,za+.66);
-        { const w=.8, h=.34, y=2.35; B(w,h,.012,m(0xf6f4ee,.4,{emissive:0xf0ebe0,emissiveIntensity:.5}),tx,y,za+.026); for(const e of [-1,1]){ B(w+.05,.03,.035,oakH,tx,y+e*h/2,za+.036); B(.03,h+.03,.035,oak,tx+e*w/2,y,za+.036); } B(.02,h,.03,oak,tx,y,za+.036); }
-        const sl=new THREE.PointLight(0xffdcb2,.8,3,1.7); sl.position.set(tx,2.8,za+.85); scene.add(sl); }
+        const wx=D.b, wl=k?D.a:X0+.02+LP; C(.055,.055,.1,towel,wx-.07,.74,za+.62).rotation.z=Math.PI/2; B(.13,.012,.012,bronze,wx-.065,.74,za+.62); B(.014,.05,.05,bronze,wx-.013,.74,za+.62); pick(B(.016,.2,.06,W,wl+.008,.88,za+.66),tag); for(let k=0;k<4;k++) B(.004,.012,.022,m(k?0xc8ccd0:0x4a8ad0,.3),wl+.018,.94-k*.03,za+.66);
+        { const w=.8, h=.34, y=2.35; B(w,h,.012,m(0xe6dcc6,.5,{emissive:0xe8d6b4,emissiveIntensity:.3}),tx,y,za+.026); for(const e of [-1,1]){ B(w+.05,.03,.035,oakH,tx,y+e*h/2,za+.036); B(.03,h+.03,.035,oak,tx+e*w/2,y,za+.036); } B(.02,h,.03,oak,tx,y,za+.036); }
+        const sl=new THREE.PointLight(0xffcf98,.75,3,1.7); sl.position.set(tx,2.8,za+.85); scene.add(sl); }
 
       // 小便斗：圓角的白瓷，掛在牆上
       { const ux=11.2, g=grp(ux,za+LP,0,.4), ut={type:'wcuri',x:turnX(ux),z:turnX(za+LP+.62),fz:turnX(za)}; OB(ux-.2,ux+.2,za,za+LP+.3);
-        const s=rrect(.36,.68,.06); s.holes.push(rrect(.25,.5,.05,0,.09,THREE.Path)); pick(ext(s,.24,porc,0,0,.02,g,.015),ut); pick(ext(rrect(.3,.6,.05,0,.04),.03,m(0xeeeae2,.25),0,0,.02,g),ut); const b=new THREE.Mesh(new THREE.SphereGeometry(.125,22,10,0,Math.PI*2,Math.PI/2,Math.PI/2),porc); b.material=m(0xf2eee6,.2,{side:THREE.DoubleSide}); b.scale.set(1,.7,.95); b.position.set(0,.2,.15); g.add(b); C(.014,.014,.006,chrome,0,.122,.15,g,14); C(.014,.014,.05,chrome,0,.53,.07,g,14).rotation.x=Math.PI/2; const e=new THREE.Mesh(new THREE.CircleGeometry(.016,18),m(0x55585a,.2)); e.position.set(0,.635,.276); g.add(e);
-        const mt=ext(rrect(.6,.44,.02),.012,cotton,ux,.01,za+LP+.86); mt.rotation.x=-Math.PI/2;
+        // 背板、往前伸的斗，斗口一圈圓邊
+        pick(ext(rrect(.34,.7,.07),.05,porc,0,0,.012,g,.012),ut); pick(loft([[.01,.09,.13,.01],[.05,.12,.2,.01],[.14,.15,.285,.01],[.22,.166,.32,.01],[.245,.168,.325,.01],[.256,.16,.317,.02],[.254,.146,.302,.066],[.2,.125,.262,.068],[.12,.07,.19,.072],[.105,.001,.13,.12]],porc,g),ut);
+        C(.018,.018,.004,chrome,0,.113,.125,g,16); C(.02,.024,.03,chrome,0,.52,.085,g,18).rotation.x=Math.PI/2; const e=new THREE.Mesh(new THREE.CircleGeometry(.014,18),m(0x3c3a38,.2)); e.position.set(0,.62,.0755); g.add(e);
+        const mt=ext(rrect(.6,.44,.02),.012,rug,ux,.01,za+LP+.86); mt.rotation.x=-Math.PI/2;
         // 上方掛一幅花鳥：歌川廣重《燕與藤》（大都會美術館開放資料，館藏 36726）
         const W=.4, HH=W*998/760, y=1.78, pz=za+.02, t=new THREE.TextureLoader().load('painting-wisteria.jpg'); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=MAXANI; B(W+.11,HH+.11,.012,m(0xf6f1e6,.95),ux,y,pz+.008); const pic=new THREE.Mesh(new THREE.PlaneGeometry(W,HH),m(0xffffff,.85,{map:t})); pic.position.set(ux,y,pz+.016); scene.add(pic); for(const e of [-1,1]){ B(W+.14,.02,.026,oakH,ux,y+e*(HH/2+.06),pz+.013); B(.02,HH+.14,.026,oak,ux+e*(W/2+.06),y,pz+.013); } hit('gswisteria',W+.14,HH+.14,.04,ux,y,pz+.02); }
 
-      // 洗手台：橡木台下兩片門的櫃子，毛巾收在裡面；白瓷盆、竹筒出水、一面方鏡
+      // 洗手台：橡木台下兩片門的櫃子，毛巾收在裡面；白瓷盆、古銅水龍頭、一面方鏡
       const bx=8.42, bz=zb-.27, cw=1.0;
       { const D=.46, z=zb-D/2; B(cw,.05,.48,oakH,bx,.76,zb-.24); for(const e of [-1,1]) B(.03,.615,D,oak,bx+e*(cw/2-.015),.4275,z); B(cw-.06,.03,D,oakH,bx,.135,z); B(cw-.06,.6,.015,oak,bx,.43,zb-.01); B(cw-.02,.12,.03,oakH,bx,.06,zb-.2);
-        for(const e of [-1,1]){ const w=cw/2-.024; B(w-.004,.575,.02,oak,bx+e*(w/2+.006),.4275,zb-D-.008); B(.012,.13,.016,bambooD,bx+e*.05,.58,zb-D-.027); } B(cw-.05,.59,.006,m(0x4a3826,.9),bx,.4275,zb-D+.004);   // 兩片關著的門，毛巾收在裡面
+        for(const e of [-1,1]){ const w=cw/2-.024; B(w-.004,.575,.02,oak,bx+e*(w/2+.006),.4275,zb-D-.008); B(.012,.13,.016,bronze,bx+e*.05,.58,zb-D-.027); } B(cw-.05,.59,.006,m(0x4a3826,.9),bx,.4275,zb-D+.004);   // 兩片關著的門，毛巾收在裡面
         OB(bx-cw/2,bx+cw/2,zb-.48,zb);
-        const bowl={type:'wcbowl'}, tag={type:'wcspout',i:WC.spouts.length}; pick(L([[0,0],[.2,0],[.25,.05],[.265,.14],[.245,.17],[.19,.17],[.17,.1],[0,.08]],m(0xf7f5f0,.25),bx,.785,bz),bowl); const py=.92, pool=disc(.187,m(0xb4c6c4,.05,{transparent:true,opacity:.7}),bx,py,bz);
-        const pipe=pick(C(.024,.024,.27,bamboo,bx,1.17,zb-.135,scene,12),tag); pipe.rotation.x=Math.PI/2; for(const d of [.05,.2]){ const n=new THREE.Mesh(new THREE.TorusGeometry(.025,.005,5,12),bambooD); n.position.set(bx,1.17,zb-d); scene.add(n); } const tip=pick(C(.02,.024,.07,bamboo,bx,1.145,bz+.01,scene,12),tag); tip.rotation.x=-.6;
-        const stM=m(0xeaf4f8,.05,{transparent:true,opacity:.8,emissive:0x8aa8b8,emissiveIntensity:.25}), sm=new THREE.Mesh(new THREE.CylinderGeometry(.006,.009,.2,8,1,true),stM); sm.position.set(bx,1.02,bz+.02); sm.visible=false; scene.add(sm); const rip=[]; for(let k=0;k<3;k++){ const r=new THREE.Mesh(new THREE.RingGeometry(.03,.036,24),new THREE.MeshBasicMaterial({color:0xf2f8fa,transparent:true,opacity:0,depthWrite:false})); r.rotation.x=-Math.PI/2; r.position.set(bx,py+.002,bz+.02); scene.add(r); rip.push(r); } WC.spouts.push({on:false,st:sm,rip}); ZL_DYN.push(sm,...rip);
-        L([[0,0],[.032,0],[.036,.1],[.028,.13],[.012,.14]],m(0xf4f2ee,.3),bx+.38,.785,zb-.18); C(.006,.006,.04,chrome,bx+.38,.94,zb-.18,scene,8); B(.011,.011,.05,chrome,bx+.38,.958,zb-.2);
+        const bowl={type:'wcbowl'}, tag={type:'wcspout',i:WC.spouts.length}, tz=zb-.062, sz=bz-.012; { const o=pick(L([[0,0],[.15,0],[.2,.03],[.236,.085],[.248,.122],[.246,.127],[.241,.127],[.228,.09],[.19,.045],[.12,.026],[0,.022]],m(0xf0e9dc,.25),bx,.785,bz,scene,48),bowl); o.scale.z=.68; }
+        C(.022,.022,.004,bronze,bx,.81,bz,scene,20);
+        // 水龍頭：古銅的細彎管，立在盆後的檯面上，右邊一支小把手
+        const TT=o=>pick(o,tag); TT(C(.027,.029,.008,bronze,bx,.789,tz,scene,24)); TT(C(.0165,.0185,.085,bronze,bx,.834,tz,scene,22)); TT(C(.0145,.0165,.006,bronze,bx,.879,tz,scene,22));
+        { const r=(tz-sz)/2, top=1.0, P=[[bx,.86,tz],[bx,.93,tz]]; for(let k=0;k<=8;k++){ const a=k/8*Math.PI; P.push([bx,top+Math.sin(a)*r,tz-r+Math.cos(a)*r]); } P.push([bx,.968,sz]); TT(tube(P,.0095,bronze,scene,44)); TT(C(.0125,.0125,.022,bronze,bx,.965,sz,scene,18)); }
+        TT(C(.0095,.0095,.03,bronze,bx+.028,.842,tz,scene,16)).rotation.z=Math.PI/2; { const o=TT(C(.0045,.0065,.075,bronze,bx+.05,.872,tz,scene,14)); o.rotation.z=-.3; }
+        const py=.832, stM=m(0xeaf4f8,.05,{transparent:true,opacity:.75,emissive:0x8aa8b8,emissiveIntensity:.15}), sm=new THREE.Mesh(new THREE.CylinderGeometry(.0065,.005,.954-py,10,1,true),stM); sm.position.set(bx,(.954+py)/2,sz); sm.visible=false; scene.add(sm);
+        { const w=disc(.158,m(0xb4c6c4,.05,{transparent:true,opacity:.45}),0,py-.002-(.954+py)/2,bz-sz,sm); w.scale.y=.68; }   // 盆底的水，開了才有
+        const rip=[]; for(let k=0;k<3;k++){ const r=new THREE.Mesh(new THREE.RingGeometry(.016,.0195,24),new THREE.MeshBasicMaterial({color:0xf2f8fa,transparent:true,opacity:0,depthWrite:false})); r.rotation.x=-Math.PI/2; r.position.set(bx,py+.002,sz); scene.add(r); rip.push(r); } WC.spouts.push({on:false,st:sm,rip,tap:true}); ZL_DYN.push(sm,...rip);
+        L([[0,0],[.032,0],[.036,.1],[.028,.13],[.012,.14]],m(0x5c4a3a,.45),bx+.38,.785,zb-.18); C(.006,.006,.04,bronze,bx+.38,.94,zb-.18,scene,8); B(.011,.011,.05,bronze,bx+.38,.958,zb-.2);
         WC.addMirror({x:turnX(bx),y:1.74,z:turnX(zb-.045),w:.8,h:.8,back:SWAP,room:p=>{ const x=turnX(p.x), z=turnX(p.z); return x>X0&&x<X1&&z>QZ&&z<Z1; }}); B(.8,.8,.01,oak,bx,1.74,zb-.03); for(const e of [-1,1]){ B(.84,.02,.03,oakH,bx,1.74+e*.41,zb-.035); B(.02,.84,.03,oak,bx+e*.41,1.74,zb-.035); }
-        const pl=new THREE.PointLight(0xffe8cc,.6,2.6,2); pl.position.set(bx,1.95,zb-.6); scene.add(pl);
-        const r=ext(rrect(.9,.5,.02),.012,cotton,bx,.01,zb-.56); r.rotation.x=-Math.PI/2; }
+        const pl=new THREE.PointLight(0xffd3a0,.6,2.6,2); pl.position.set(bx,1.95,zb-.6); scene.add(pl);
+        const r=ext(rrect(.9,.5,.02),.012,rug,bx,.01,zb-.56); r.rotation.x=-Math.PI/2; }
 
       // 洗手台旁的牆：烘手機、掛著的擦手巾
       { const wx=X0+.04, q=grp(wx,3.6,Math.PI/2,1.2), dt={type:'wcdry'}; pick(ext(rrect(.25,.32,.035),.13,ivory,0,0,.015,q,.018),dt); const f=ext(rrect(.17,.05,.024,0,.21),.006,oakH,0,0,.16,q); pick(f,dt); B(.15,.006,.05,m(0x4a4640,.6),0,-.02,.08,q); const led=m(0xffe2b0,.4,{emissive:0xffc070,emissiveIntensity:0}); C(.008,.008,.006,led,0,.12,.166,q,14).rotation.x=Math.PI/2;
         const air=new THREE.Mesh(new THREE.CylinderGeometry(.05,.1,.3,18,1,true),new THREE.MeshBasicMaterial({color:0xfff0d8,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide})); air.position.set(0,-.18,.08); q.add(air); ZL_DYN.push(air); WC.dryer={led,air,t:0};
         const z=3.12, y=1.46; for(const e of [-1,1]) C(.009,.009,.09,oak,wx+.045,y,z+e*.17,scene,10).rotation.z=Math.PI/2; C(.011,.011,.42,oak,wx+.085,y,z,scene,12).rotation.x=Math.PI/2; for(const [d,h] of [[.017,.4],[-.017,.3]]) B(.012,h,.28,towel,wx+.085+d,y-h/2+.005,z); C(.022,.022,.28,towel,wx+.085,y,z,scene,14).rotation.x=Math.PI/2; for(const o of [.3,.33]) B(.014,.012,.282,m(0xcfc0a6,.95),wx+.102,y-o,z); }
       // 光：天花板正中一片方燈，四周一道細木邊
-      { const lx=XM, lz=(SZ+zb)/2; B(.5,.03,.5,m(0xfff6e8,.8,{emissive:0xffe4bf,emissiveIntensity:.7}),lx,CY-.02,lz); for(const e of [-1,1]){ B(.54,.04,.02,oakH,lx,CY-.02,lz+e*.26); B(.02,.04,.54,oak,lx+e*.26,CY-.02,lz); } const lp=new THREE.PointLight(0xffd9ae,1.7,5.4,1.5); lp.position.set(lx,2.7,lz); scene.add(lp);
+      { const lx=XM, lz=(SZ+zb)/2; B(.5,.03,.5,m(0xf3dfbd,.8,{emissive:0xffcf94,emissiveIntensity:.55}),lx,CY-.02,lz); for(const e of [-1,1]){ B(.54,.04,.02,oakH,lx,CY-.02,lz+e*.26); B(.02,.04,.54,oak,lx+e*.26,CY-.02,lz); } const lp=new THREE.PointLight(0xffcf98,1.4,5.4,1.5); lp.position.set(lx,2.7,lz); scene.add(lp);
         for(const [a,b,z] of [[xa,xb,zb-.015],[xa,xb,SZ+.065]]) B(b-a,.05,.03,oakH,(a+b)/2,CY-.025,z); for(const x of [xa+.03,xb-.015]) B(.03,.05,zb-SZ-.05,oak,x,CY-.025,(zb+SZ+.05)/2); } }
 
     // ---- 貓房

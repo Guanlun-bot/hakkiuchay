@@ -450,8 +450,6 @@ const FIRST={cx:2*courtAxis, x0:13.95, x1:25.1, z0:4.15, z1:2*courtAxis-4.15, ga
 const FRONT={cx:4*courtAxis, x0:33.7, x1:46.84};
 const firstWings=[matchingRange(FIRST.cx,0,0),matchingRange(FIRST.cx,2*courtAxis,Math.PI)];
 const frontWings=[matchingRange(FRONT.cx,0,0),matchingRange(FRONT.cx,2*courtAxis,Math.PI)];
-// 街面兩座山牆也有白石牆腳，和院子裡的接成一圈
-frontWings.forEach((w,i)=>box(.05,.78,8.66,stoneCourse,(i?-1:1)*8.315,.39,0,w)); frontWings.forEach((w,i)=>box(.38,.78,.05,stoneCourse,(i?-1:1)*8.15,.39,4.315,w));
 for(const side of [-1,1]){
   const hall=matchingRange(side*hallOffset,courtAxis,-side*Math.PI/2);
   hall.scale.x=SIDE_SCALE;

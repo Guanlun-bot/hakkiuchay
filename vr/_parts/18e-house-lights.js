@@ -2,8 +2,8 @@
 /* ================= 全宅主燈：每間房的亮度向學鳩齋看齊 =================
    學鳩齋 is lit by its chandelier (40) and two hidden fills (24 each): about 0.9 of light per square metre of floor. Every
    other room gets a hidden main light (or two, when it is long) at the same density, near the ceiling, so each room is as
-   bright as 學鳩齋; the room's own lamps stay as they are and give it its character. The 正廳 is set brighter (18d-zhengting
-   adds its own, ZT.MAIN). The cinema keeps its dark.
+   bright as 學鳩齋; the room's own lamps stay as they are and give it its character. The 正廳 is lit by itself (18d-zhengting
+   adds its own, ZT.MAIN, in three scenes). The cinema keeps its dark.
    When each room is lit, and how brightly by day and by lamplight, is 20b-light-plan.js.
    So that a strong light does not shine through a wall into the next room, every room has its own id (roomOf below): the
    pool of seven live lights (20-blinds.js) only takes lights from the room you are in. */
@@ -17,7 +17,7 @@ const ROOMS=(()=>{ const L=[], add=(id,x0,x1,z0,z1,y=2.85,dens=.9,opt={})=>L.pus
   wing('W2E',19.6,-4.0,4.0); wing('W2W',19.6,15.6,23.6,['a']);              // 第二進: the east rooms, the 明間 and 教室
   add('W2Wa',12.5,16.95,15.6,23.6,2.75,0,{own:true});                       // 電影院: its own scenes (14b), no main light
   wing('W1E',39.2,-4.0,4.0); wing('W1W',39.2,15.6,23.6);                     // 第一進: 22號房、飯廳、灶腳; 26號房、廁所、浴室
-  add('H-zt',-13.8,-5.8,4.68,14.92,3.3,0,{own:true});                        // 正廳: lit by 18d (brighter than 學鳩齋)
+  add('H-zt',-13.8,-5.8,4.68,14.92,3.3,0,{own:true});                        // 正廳: lit by 18d (its three scenes)
   // white-walled rooms throw more light back: their main light is turned down so they read as bright as 學鳩齋, not brighter
   const TRIM={'H-wc2':1,'H-cat':1.05,'H-store':.75,'W1Wb':.1,'H-laund':.35,'W2Wb':.3,'W2Wc':.3,'W1Eb':.3,'W1Wc':.55,'W1Ec':.5,'W1Ea':.55,'W1Wa':.55,'W2Ea':.55,'W2Eb':.5,'W2Ec':.55};
   for(const R of L) if(TRIM[R.id]!=null) R.dens=TRIM[R.id];

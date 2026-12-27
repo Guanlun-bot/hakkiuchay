@@ -688,9 +688,9 @@ window.__ZT=ZT; window.__inZT=p=>p.x>-13.8&&p.x<-5.8&&p.z>4.68&&p.z<14.92;
      lights-out or getting-up comes round. One scene goes over into the next in five seconds.
      ch 吊燈, main 主燈, day the room's daylight, amb the light without direction, glass the chandelier's shades, pic and bud the two
      spots, glow the wall, cand 佛前燈 */
-  const LSC=[{ch:.55,main:.42,day:.4,amb:.9,glass:1,pic:14,bud:20,glow:.35,cand:1},
-             {ch:.26,main:.03,day:.26,amb:.48,glass:.16,pic:15,bud:40,glow:1.5,cand:1.2},
-             {ch:.12,main:.02,day:.12,amb:.4,glass:.08,pic:8,bud:20,glow:.6,cand:2}], LS_FULL=4;
+  const LSC=[{ch:1.1,main:.42,day:.45,amb:1.1,glass:1,pic:13,bud:22,glow:.3,cand:1},
+             {ch:.7,main:.2,day:.48,amb:1,glass:.45,pic:14,bud:40,glow:1.1,cand:1.2},
+             {ch:.36,main:.1,day:.28,amb:.75,glass:.2,pic:11,bud:28,glow:.8,cand:2}], LS_FULL=4;
   const LW=[0,1,0], LV={}; let lsAt=0, lsAuto=1, lsNow=-1, crowd=false, crowdT=0;
   const inHall=()=>{ let n=window.__inZT(ME)?1:0; for(const [,o] of others) if(o.p&&window.__inZT(o.p)) n++; for(const id in NPC){ const m=NPC[id]; if(m.g.visible!==false&&window.__inZT(m)) n++; } return n; };
   function lsStep(dt,t){
@@ -723,7 +723,7 @@ window.__ZT=ZT; window.__inZT=p=>p.x>-13.8&&p.x<-5.8&&p.z>4.68&&p.z<14.92;
     CH.L.intensity=38*k*LV.ch*(1-.4*sk); MAIN.intensity=36*k*LV.main*(1-.6*sk);
     const mul=window.__roomMul?window.__roomMul('H-zt'):1, on=window.__planK?window.__planK('H-zt'):1, rm=mul*(window.__altarK?window.__altarK():1);   // the lights on the altar stay by day too (20b)
     CH.bulb.emissiveIntensity=.7*LV.glass*(1-.4*sk)*on*mul; CH.bulb.color.setScalar(.3+.7*Math.min(1,LV.glass*on+.35*SKY_DAY)); CH.dot.emissiveIntensity=LV.glass;
-    PIC.intensity=LV.pic*k*(1-sk)*rm; GILT.intensity=LV.bud*k*(1-sk)*rm; WALLGLOW.emissiveIntensity=LV.glow*(1-.35*SKY_DAY)*k*(1-.7*sk)*rm;
+    PIC.intensity=LV.pic*(1-.7*SKY_DAY)*k*(1-sk)*rm; GILT.intensity=LV.bud*k*(1-sk)*rm; WALLGLOW.emissiveIntensity=LV.glow*(1-.35*SKY_DAY)*k*(1-.7*sk)*rm;
     if(CANDLE.silk) CANDLE.silk.emissiveIntensity=.85*CANDLE.k*fl; SC.pm.emissiveIntensity=.03;
     // the incense: a stick laid in the ash, burning from the far end toward the near one
     let lit=HOUSE.inc||0, el=(Date.now()-lit)/1000; const dur=incDur(); { const zm=zkMin(); if(!(lit&&el>=0&&el<dur)&&zm>=ZK.prep&&zm<ZK.prep+dur/60){ lit=Date.now()-(zm-ZK.prep)*60000; el=(Date.now()-lit)/1000; } } const burn=lit&&el>=0&&el<dur;

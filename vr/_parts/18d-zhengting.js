@@ -683,14 +683,14 @@ window.__ZT=ZT; window.__inZT=p=>p.x>-13.8&&p.x<-5.8&&p.z>4.68&&p.z<14.92;
   /* ---------- three scenes of light, each with a different lamp in the lead ----------
      0 共修  the chandelier: the whole hall bright enough to read in; for 早課, when the 拜墊 are out, or when four or more are in the hall
      1 平日  the spots on the picture and the 釋迦佛, and the glow on the wall behind the altar
-     2 靜夜  the altar lamps, the chandelier out; from lights-out to getting-up
+     2 靜夜  every lamp still on, turned low, the altar lamps in the lead; from lights-out to getting-up
      The scene goes by the hours and the people (auto) or is chosen on the brass panel for everyone (HOUSE.zls), which holds until
      lights-out or getting-up comes round. One scene goes over into the next in five seconds.
      ch 吊燈, main 主燈, day the room's daylight, amb the light without direction, glass the chandelier's shades, pic and bud the two
      spots, glow the wall, cand 佛前燈 */
   const LSC=[{ch:.55,main:.42,day:.4,amb:.9,glass:1,pic:14,bud:20,glow:.35,cand:1},
              {ch:.26,main:.03,day:.26,amb:.48,glass:.16,pic:15,bud:40,glow:1.5,cand:1.2},
-             {ch:0,main:.015,day:.1,amb:.33,glass:0,pic:5,bud:13,glow:.3,cand:2.2}], LS_FULL=4;
+             {ch:.12,main:.02,day:.12,amb:.4,glass:.08,pic:8,bud:20,glow:.6,cand:2}], LS_FULL=4;
   const LW=[0,1,0], LV={}; let lsAt=0, lsAuto=1, lsNow=-1, crowd=false, crowdT=0;
   const inHall=()=>{ let n=window.__inZT(ME)?1:0; for(const [,o] of others) if(o.p&&window.__inZT(o.p)) n++; for(const id in NPC){ const m=NPC[id]; if(m.g.visible!==false&&window.__inZT(m)) n++; } return n; };
   function lsStep(dt,t){

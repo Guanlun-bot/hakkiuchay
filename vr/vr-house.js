@@ -9,6 +9,8 @@ await __step('01-core');
 await __step('02-compound-lights');
 {% include_relative _parts/02a-bodhi-tree.js %}
 await __step('02a-bodhi-tree');
+{% include_relative _parts/02b-incense-smoke.js %}
+await __step('02b-incense-smoke');
 {% include_relative _parts/03-xuejiu-furniture.js %}
 await __step('03-xuejiu-furniture');
 {% include_relative _parts/03z-teaware.js %}

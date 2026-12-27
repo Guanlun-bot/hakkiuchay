@@ -227,9 +227,10 @@ function tickExtras(dt){
     if(m===0&&cuckoo.last!==h){ cuckoo.last=h; cuckoo.pop=((h%12)||12)*1.0+.6; if(zoneOf(ME)==='S') cuckooCall((h%12)||12); }
     if(m!==0) cuckoo.last=-1;
     if(cuckoo.pop>0){ cuckoo.pop-=dt; cuckoo.cu.position.z=Math.min(.24,cuckoo.cu.position.z+dt*.6); cuckoo.door.position.x=.05; } else { cuckoo.cu.position.z=Math.max(.1,cuckoo.cu.position.z-dt*.4); cuckoo.door.position.x=0; } }
-  // cigarette smoke
+  // the censers' smoke (02b), and the cigarettes'
   const inc=INCENSE[myIncense];
-  for(const c of SMOKES) for(const p of c.smoke){ if(c.censer){ if(!inc[2]){ p.sp.material.opacity=0; continue; } p.sp.material.color.setHex(inc[2]); } p.t=(p.t+dt*.22)%1; p.sp.position.set(c.x+Math.sin(p.t*7+c.x*40)*.012*(1+p.t*3),c.y+p.t*.42,c.z+Math.cos(p.t*5)*.008*(1+p.t*3)); p.sp.material.opacity=.32*Math.sin(p.t*Math.PI); p.sp.scale.setScalar(.012+p.t*.07); }
+  for(const c of CENSERS){ c.on=!!inc[2]; if(c.on) c.tint.setHex(inc[2]); } PLUME.step(dt);
+  for(const c of SMOKES) for(const p of c.smoke){ p.t=(p.t+dt*.22)%1; p.sp.position.set(c.x+Math.sin(p.t*7+c.x*40)*.012*(1+p.t*3),c.y+p.t*.42,c.z+Math.cos(p.t*5)*.008*(1+p.t*3)); p.sp.material.opacity=.32*Math.sin(p.t*Math.PI); p.sp.scale.setScalar(.012+p.t*.07); }
   // record player: shared state, spatial volume, spinning platter
   syncT+=dt; if(syncT>.5){ syncT=0; syncRecord(); }
   trySeek();

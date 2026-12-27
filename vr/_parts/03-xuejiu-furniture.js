@@ -336,7 +336,7 @@ function deskLamp(lx,lz){
   scene.add(light);
 }
 // 文房四寶, an ashtray with a burning cigarette and a coffee cup; local +z is the sitter's side
-const SMOKES=[], TRAYS=[];   // TRAYS: every ashtray, {x, y (the table's top), z} in the house
+const SMOKES=[], CENSERS=[], TRAYS=[];   // TRAYS: every ashtray, {x, y (the table's top), z} in the house
 function deskSet(g,two){
   const y=.82, paper=new THREE.MeshStandardMaterial({color:0xf4efe2,roughness:1}), stoneInk=new THREE.MeshStandardMaterial({color:0x2b2b2d,roughness:.5});
   for(const x of two?[-.55,.55]:[0]){ box(.34,.003,.46,paper,x,y+.002,.12,g); const w=box(.3,.02,.025,M.woodDark,x,y+.014,-.08,g); }
@@ -363,7 +363,7 @@ function deskSet(g,two){
     for(let i=0;i<4;i++){ const bx=hx-.105+i*.07; cylinder(.0025,.0025,.03,M.ink,bx,y+.29,hz,g); cylinder(.006,.006,.17,i%2?M.wood:new THREE.MeshStandardMaterial({color:0x6e2e32,roughness:.6}),bx,y+.19,hz,g);
       const tip=new THREE.Mesh(new THREE.ConeGeometry(.008,.04,8),new THREE.MeshStandardMaterial({color:0xe8dcc4,roughness:1})); tip.rotation.x=Math.PI; tip.position.set(bx,y+.085,hz); g.add(tip); } }
 }
-// a scholar's incense burner: celadon bowl on three feet, pierced dome lid, a thread of smoke
+// a scholar's incense burner: celadon bowl on three feet, pierced dome lid, its smoke (PLUME, 02b)
 const INCENSE=[['沉香','木質甘甜，沉穩綿長',0xf4efe6],['檀香','奶香溫潤',0xf6efe2],['降真香','清涼帶藥香',0xeef2f0],['龍腦','清冽提神',0xf0f4f6],['柏子香','山林清氣',0xeef2e8],['艾草','草本微苦',0xeef0e4],['不點香','讓香爐歇一歇',0]]; if(Array.isArray(VRD.incense)&&VRD.incense.filter(t=>t&&t.name).length){ const cs=INCENSE.slice(0,-1).map(t=>t[2]); const off=INCENSE[INCENSE.length-1]; INCENSE.splice(0,INCENSE.length,...VRD.incense.filter(t=>t&&t.name).map((t,i)=>[String(t.name),String(t.note||''),cs[i%cs.length]]),off); }
 let myIncense=Math.min(INCENSE.length-1,Math.max(0,+(LS.get('hk-incense')||0)));
 // a plain bronze burner with an old patina (宣德爐 shape), bridge handles, three low feet, rosewood pierced lid with a jade knob
@@ -377,7 +377,8 @@ function censer(x,y,z){ const g=new THREE.Group(); g.position.set(x,y,z); scene.
   for(let i=0;i<12;i++){ const a=i*Math.PI/6; const h=new THREE.Mesh(new THREE.CircleGeometry(.0075,6),new THREE.MeshBasicMaterial({color:0x0e0907})); h.position.set(Math.cos(a)*.05,.091,Math.sin(a)*.05); h.lookAt(Math.cos(a)*.2,.15,Math.sin(a)*.2); g.add(h); }
   const knob=new THREE.Mesh(new THREE.SphereGeometry(.014,12,8),new THREE.MeshStandardMaterial({color:0xc9d8b8,roughness:.2})); knob.scale.y=.8; knob.position.y=.108; g.add(knob);
   box(.17,.012,.17,M.woodDark,0,.004,0,g);
-  const smoke=[]; for(let i=0;i<7;i++){ const sp=new THREE.Sprite(steamMatBase.clone()); sp.material.opacity=0; g.add(sp); smoke.push({sp,t:i/7}); } SMOKES.push({smoke,x:0,y:.11,z:0,censer:true}); }
+  // the smoke comes out through two of the holes in the lid
+  CENSERS.push(PLUME.add({at:[[x+.047,y+.093,z-.017],[x-.033,y+.093,z+.036,.45]],r:.0019,a:.85})); }
 function showIncense(){ const body=openPanel('焚香',`<p class="meta">爐裡現在是：${esc(INCENSE[myIncense][0])}。</p><ul class="list menu">${INCENSE.map(([n,d],i)=>`<li data-in="${i}"><div><div class="bt">${n}</div><div class="ba">${d}</div></div><span class="ba">${i===myIncense?'正在燒':'換這個'}</span></li>`).join('')}</ul>`);
   body.querySelector('.list').onclick=e=>{ const li=e.target.closest('li[data-in]'); if(!li) return; myIncense=+li.dataset.in; LS.set('hk-incense',myIncense); toast(INCENSE[myIncense][2]?`點上${INCENSE[myIncense][0]}。`:'香熄了。'); showIncense(); }; }
 const steamMatBase=new THREE.SpriteMaterial({map:(()=>{ const c=document.createElement('canvas'); c.width=c.height=64; const g=c.getContext('2d'); const r=g.createRadialGradient(32,32,0,32,32,32); r.addColorStop(0,'rgba(255,255,255,.7)'); r.addColorStop(1,'rgba(255,255,255,0)'); g.fillStyle=r; g.fillRect(0,0,64,64); return new THREE.CanvasTexture(c); })(),transparent:true,depthWrite:false});

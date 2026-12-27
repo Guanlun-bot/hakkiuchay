@@ -206,7 +206,7 @@ window.__ZT=ZT; window.__inZT=p=>p.x>-13.8&&p.x<-5.8&&p.z>4.68&&p.z<14.92;
     INC.glowM=new THREE.MeshBasicMaterial({color:0xff7a2a,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}); ZL_LIVE.push(INC.glowM);
     INC.glow=new THREE.Mesh(new THREE.CircleGeometry(.012,12),INC.glowM); INC.glow.rotation.x=-Math.PI/2; INC.glow.position.y=INC.y+.001; g.add(INC.glow); ZL_DYN.push(INC.glow);
     INC.stickM=mat(0x8a5a3a,.8); INC.stick=Cy(.0028,.0028,1,INC.stickM,0,INC.y,0,g,6); INC.stick.rotation.x=Math.PI/2; INC.stick.visible=false; ZL_DYN.push(INC.stick);
-    INC.smoke=[]; for(let i=0;i<16;i++){ const sp=new THREE.Sprite(steamMatBase.clone()); sp.material.color.setHex(0xc9ced6); sp.material.opacity=0; g.add(sp); INC.smoke.push({sp,t:i/16}); ZL_DYN.push(sp); } }
+    g.updateMatrixWorld(true); INC.g=g; INC.at=new THREE.Vector3(); INC.smoke=PLUME.add({at:[g.localToWorld(new THREE.Vector3(0,INC.y+.003,0)).toArray()],a:1.1}); INC.smoke.on=false; }
   CANDLE.wall=[];
   // a pair of 高腳果盤 at the altar's ends: dark red lacquer, the fruit of the month heaped in three tiers
   { const lac=mat(0x8e2f25,.35);
@@ -679,7 +679,7 @@ window.__ZT=ZT; window.__inZT=p=>p.x>-13.8&&p.x<-5.8&&p.z>4.68&&p.z<14.92;
   const INCK=[{c:0x3a2a1e,s:0xc4ccd8},{c:0x8a5a3a,s:0xd6d6d8},{c:0x6a3a2a,s:0xd0d4d0},{c:0xb8a888,s:0xdde2e6},{c:0x5a5030,s:0xd2d8cc},{c:0x6a7040,s:0xd4d6c8}];
   const incNames=()=>(Array.isArray(VRD.incense)&&VRD.incense.length?VRD.incense.map(t=>t&&t.name).filter(Boolean):['沉香','檀香','降真香','龍腦','柏子香','艾草']);   // the same list as the 學鳩齋 censer (back office incense)
   const incDur=()=>Math.max(60,(+String(NT('ft.incMin',0)).trim()||25)*60);
-  ZL_ANIM.push(dt=>{ dt=Math.min(dt||.016,.1); const t=performance.now()/1000, near=Math.hypot(ME.x-(-10),ME.z-ZC)<16||VIEW.mode==='plan', k=lv(), night=1-SKY_DAY;
+  ZL_ANIM.push(dt=>{ dt=Math.min(dt||.016,.1); const t=performance.now()/1000, k=lv(), night=1-SKY_DAY;
     if(t>lampCheck){ lampCheck=t+5; const man=HOUSE.zlamp&&Date.now()-HOUSE.zlamp.at<3*3600e3?HOUSE.zlamp.v:null; CANDLE.on=(ZT.forceLamp!=null?ZT.forceLamp:man!=null?man:lampsLit())?1:0; }
     CANDLE.k+=(CANDLE.on-CANDLE.k)*Math.min(1,dt*.8);
     const fl=.92+.05*Math.sin(t*7.3)+.04*Math.sin(t*12.1+1)+.02*Math.sin(t*23);
@@ -696,9 +696,8 @@ window.__ZT=ZT; window.__inZT=p=>p.x>-13.8&&p.x<-5.8&&p.z>4.68&&p.z<14.92;
     let lit=HOUSE.inc||0, el=(Date.now()-lit)/1000; const dur=incDur(); { const zm=zkMin(); if(!(lit&&el>=0&&el<dur)&&zm>=ZK.prep&&zm<ZK.prep+dur/60){ lit=Date.now()-(zm-ZK.prep)*60000; el=(Date.now()-lit)/1000; } } const burn=lit&&el>=0&&el<dur;
     INC.glow.visible=!!burn; let ez=0; if(burn){ ez=INC.len/2-INC.len*(el/dur); INC.glow.position.z=ez; INC.glowM.opacity=.55+.25*Math.sin(t*3); }
     { const K=INCK[(HOUSE.incK|0)%INCK.length]; INC.stick.visible=!!burn; if(burn){ const left=ez+INC.len/2; INC.stick.scale.y=Math.max(.001,left); INC.stick.position.z=-INC.len/2+left/2; INC.stickM.color.setHex(K.c); }
-      if(INC.smokeK!==K){ INC.smokeK=K; for(const p of INC.smoke) p.sp.material.color.setHex(K.s); } }
-    for(const p of INC.smoke){ if(!burn||!near){ p.sp.material.opacity=0; continue; } p.t=(p.t+dt*.16)%1; const h=p.t*.75;
-      p.sp.position.set(.012*Math.sin(p.t*9+t*.7)*(1+p.t*4)+.03*p.t*p.t,INC.y+.01+h,ez+.01*Math.cos(p.t*7+t*.5)*(1+p.t*3)); const s=.014+.06*p.t; p.sp.scale.set(s,s*1.8,1); p.sp.material.opacity=.6*(1-p.t)*Math.min(1,p.t*6); }
+      INC.smoke.tint.setHex(K.s); }
+    INC.smoke.on=!!burn; if(burn){ INC.g.localToWorld(INC.at.set(0,INC.y+.003,ez)); INC.smoke.move(0,INC.at.x,INC.at.y,INC.at.z); }
     { const want=HOUSE.mural===0?0:1; MURAL.k=MURAL.k==null?want:MURAL.k+Math.sign(want-MURAL.k)*Math.min(Math.abs(want-MURAL.k),dt*1.2); for(const o of MURAL){ o.m.opacity=.85*MURAL.k; o.pl.visible=MURAL.k>.01; } }
     const gxW=HOUSE.gx?1:0; if(gxW!==gxK){ gxK=gxW; for(const c of GX) c.g.position.y=gxK?0:-9; }
     if(ME.seat!==lastSeat){ lastSeat=ME.seat; if(BAI.sis.includes(ME.seat)) bow={t0:t+.8,n:3}; else if(bow){ bow=null; SEAT_KIND.baidian.eye=.95; } }

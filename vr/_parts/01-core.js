@@ -12,7 +12,7 @@ const LATE=[]; { const m=THREE.DefaultLoadingManager; let done; m.onStart=()=>{ 
 // instead of the ones below, so the bar keeps an even pace from the second visit on. Both let the page draw and answer the
 // mouse before going on, so no piece should run much longer than a tenth of a second. A piece without a line here counts 60 ms.
 const LOAD=new Map(Object.entries({
-  'data':400, 'cloth':30, '01-core':115, '02-compound-lights':100, '02a-bodhi-tree':85, 'shelves':15, '03-xuejiu-furniture':10, '03z-teaware':20,
+  'data':400, 'cloth':30, '01-core':115, '02-compound-lights':100, '02a-bodhi-tree':85, '02b-incense-smoke':2, 'shelves':15, '03-xuejiu-furniture':10, '03z-teaware':20,
   'zl1':55, 'zl2':120, '04-zhiliao':20, '04a-rainforest-tank':400, '04b-tea-brew':55, '05-looks-plan':5, '06-gate-controls-ui':2,
   '07-network-voice':2, '08-chat-map-gestures':2, '09-vr-loop-perf':2, '10-eaves-windows-beds':35, '11a-npc-hands':2, '11c-npc-habits':2,
   '11b-npc-body':2, '11-npc':120, '12-kitchen-dining':125, '12a-dishes':15, '12b-dishes-menu':10, '12c-in-hand':8, '13-classroom':2, '13a-classroom-decor':30,

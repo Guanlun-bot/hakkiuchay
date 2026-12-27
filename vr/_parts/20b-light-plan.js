@@ -4,7 +4,7 @@
    by day      the lamps are out and the room is lit by daylight (the room's main lights stand in for it, in a day's white)
    from dusk   the lamps come up as the light goes, and go down again as it comes back in the morning
    lights-out  (DAY.sleep to DAY.wake, the same hours as the doors and the bamboo blinds; 書僮房 keeps the boys' own) every
-               room goes dark, except the three halls (HALLS), which are kept low all night
+               room goes dark, except the halls: 南廳 and 過廳 are kept low all night, the 正廳 has its scene 靜夜 (18d)
    by hand     a switch by each room's door, L in the room you are in, or the menu (18f): it holds until lights-out or
                getting-up comes round, then the room goes back to these hours. HOUSE.lsw, shared with everyone.
    LGAIN: [lamps, daylight, the sky's own fill by day] for each room, measured so that all rooms look about equally bright (white walls need
@@ -24,6 +24,7 @@ function planHours(P){ const m=taipeiNow().min, night=P.kids?kidAsleep(m):asleep
 const planHand=P=>{ const h=HOUSE.lsw&&HOUSE.lsw[P.id]; return Array.isArray(h)&&h[1]>P.since?(h[0]?1:0):null; };   // 1 on, 0 off, null: the hours decide
 function planWant(P,day){ const hand=planHand(P); if(hand!=null) return hand?1-.4*day:0;
   if(P.id==='W2Wa') return P.night&&!(window.__cine&&window.__cine.S&&window.__cine.S.u)?0:1;   // 電影院 has scenes of its own: only dark at lights-out, when nothing is on
+  if(P.id==='H-zt'&&ZT.lampWant) return ZT.lampWant(day);   // 正廳 has three scenes of its own (18d)
   if(P.night){ if(typeof ST!=='undefined'&&ST&&ST.C.at&&planRoom(ST.C.at.x,ST.C.at.z)===P.id) return 1; return HALLS.has(P.id)?HALL_NIGHT:0; }   // a scene played at night has its lamp
   return 1-THREE.MathUtils.smoothstep(day,.35,.85); }
 // is this room lit just now (for the switch and the panel)
@@ -49,10 +50,10 @@ window.__lampRoom=l=>{ const L=LAMP_OF.get(l); return L?L.P.id:null; };
 const DAY_TINT=kelvin(5600), planTint=new THREE.Color();
 // what the light pool (20-blinds.js) gives each lamp now: its strength, and its colour between lamplight and daylight
 function lampKof(L){ const f=L.f; if(f&&f.solo) return f.solo>L.P.since?Math.max(L.P.k,1):L.P.k; return L.P.k; }
-window.__planLight=l=>{ const L=LAMP_OF.get(l); if(!L) return l.intensity; const g=LGAIN[L.P.id]||[1,1]; L.a=l.intensity*Math.max(0,lampKof(L))*g[0]; L.b=L.day*L.P.sun*g[1]; return L.a+L.b; };
+window.__planLight=l=>{ const L=LAMP_OF.get(l); if(!L) return l.intensity; const g=LGAIN[L.P.id]||[1,1]; L.a=l.intensity*Math.max(0,lampKof(L))*g[0]; L.b=L.day*(l.userData.dayK??1)*L.P.sun*g[1]; return L.a+L.b; };
 window.__planTint=(l,c)=>{ const L=LAMP_OF.get(l); return L&&L.b>0?planTint.copy(c).lerp(DAY_TINT,L.b/(L.a+L.b)):c; };
-// the altar's own spot lights (18d): on all day, low through the night, off only by the room's switch
-window.__altarK=()=>{ const P=LPLAN['H-zt']; return P.k<0?1:planHand(P)!=null?Math.min(1,P.k*(P.k>.5?2:1)):P.night?P.k:Math.max(1,P.k); };
+// the altar's own lights (18d): as its scene has them, off only by the room's switch
+window.__altarK=()=>{ const P=LPLAN['H-zt']; return P.k<0?1:planHand(P)!=null?Math.min(1,P.k*(P.k>.5?2:1)):1; };
 window.__planK=id=>{ const P=LPLAN[id]; return P&&P.k>=0?P.k:1; };
 // one lamp switched by hand (a table lamp, a floor lamp): it lights even in a dark room, until the room's hours change
 window.__lampTap=l=>{ const P=(LAMP_OF.get(l.f.light)||{}).P, lit=l.f.on&&(!P||P.k>.05||l.f.solo>P.since); l.f.on=!lit; l.f.solo=lit?0:Date.now(); applyLighting(); };
@@ -85,7 +86,7 @@ const PLAN_SPOTS=[]; scene.traverse(o=>{ if(o.isSpotLight&&o.intensity>0){ const
       if(P.k<0) P.k=P.want; else P.k+=Math.max(-dt*1.6,Math.min(dt*1.6,P.want-P.k)); }
     glowStep(); for(const S of PLAN_SPOTS) S.o.intensity=S.b*S.P.k*__roomMul(S.P.id);
     // the light that has no direction follows the room you stand in: less of the sky indoors, almost none in a dark room at night
-    const P=VIEW.mode!=='plan'&&LPLAN[planRoomAt()], lit=P?Math.max(day,P.k):1, e=Math.min(1,dt*2.5), mul=P?.25+.75*Math.min(1.6,__roomMul(P.id)):1;   // the room's own brightness (18f) reaches this too
+    const P=VIEW.mode!=='plan'&&LPLAN[planRoomAt()], lit=P?Math.max(day,P.k):1, e=Math.min(1,dt*2.5), mul=P?(.25+.75*Math.min(1.6,__roomMul(P.id)))*(P.id==='H-zt'?ZT.amb??1:1):1;   // the room's own brightness (18f) reaches this too
     sky+=((P?(P.id[0]==='N'?.65:1)*(1.15-.15*lit)*(1+((LGAIN[P.id]||[])[2]-1||0)*day):1)-sky)*e; fk+=((P?.62+.38*lit:1)-fk)*e;
     GDOOR.glass.emissiveIntensity=paneE*(.12+.88*lit);   // the ribbed panes of the doors
     ambientSky.userData.k=sky; if(ambientSky.userData.base!==undefined) ambientSky.intensity=ambientSky.userData.base*sky*mul;

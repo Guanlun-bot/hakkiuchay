@@ -50,11 +50,20 @@ window.__ZT=ZT; window.__inZT=p=>p.x>-13.8&&p.x<-5.8&&p.z>4.68&&p.z<14.92;
     const fl=plane(X1-X0,Z1-Z0,new THREE.MeshStandardMaterial(Object.assign({map:t,roughness:.55},OFF)),(X0+X1)/2,.002,(Z0+Z1)/2,0,-Math.PI/2); fl.receiveShadow=true; fl.userData={type:'floor'}; pickables.push(fl); }
 
   /* ---------- the back wall: warm lime plaster (淡米黃) above a red brick dado, a thin wooden cap between ---------- */
-  const PLASTER=0xebe3d3;
+  const PLASTER=0xebe3d3; let WALLGLOW=null;
   { const H0=.926, H=roof(X0+.05)-.02-H0, L=Z1-Z0, t=textCanvas(1536,420,(c,w,h)=>{ c.fillStyle='#efe7d7'; c.fillRect(0,0,w,h);
       for(let i=0;i<240;i++){ const x=R()*w, y=R()*h, Lr=90+R()*200, a=(R()-.5)*.9; c.save(); c.translate(x,y); c.rotate(a); c.fillStyle=R()<.5?'rgba(255,248,230,.035)':'rgba(170,130,80,.025)'; c.beginPath(); c.ellipse(0,0,Lr,10+R()*22,0,0,7); c.fill(); c.restore(); }
       speck(c,w,h,4000,['#d8cfbd','#fbf7ee'],.15); });
-    plane(L,H,new THREE.MeshStandardMaterial(Object.assign({map:t,roughness:.95},OFF)),X0+.004,H0+H/2,(Z0+Z1)/2,Math.PI/2);
+    // the glow from behind the altar: light from lamps out of sight low on the wall, brightest just above the altar in three pools (the
+    // picture, 伽藍, 韋馱), dying away toward the roof. It is drawn into the plaster's own emission, so it costs no lamp.
+    const gl=textCanvas(512,256,(c,w,h)=>{ const im=c.createImageData(w,h), d=im.data; for(let y=0;y<h;y++) for(let x=0;x<w;x++){ const z=(x/(w-1)-.5)*L, u=(1-y/(h-1))*H;
+        let p=.05; for(const [q,a,s2] of [[0,.9,1.25],[-3,.75,.8],[3,.75,.8]]) p+=a*Math.exp(-(((z-q)/(s2*(1+.12*u)))**2));
+        const v=Math.min(1,p*Math.min(1,.7+u*.9)/(1+Math.pow(u/.95,2.2))), n=((x*7+y*13)%5-2)*.3, i=(y*w+x)*4, e=k=>255*Math.pow(v*k,.4545)+n;   // n: a little grain, against banding
+        d[i]=e(1); d[i+1]=e(.52+.14*v); d[i+2]=e(.17+.17*v); d[i+3]=255; } c.putImageData(im,0,0); });
+    const wm=new THREE.MeshStandardMaterial(Object.assign({map:t,roughness:.95,emissive:0xffffff,emissiveMap:gl,emissiveIntensity:0},OFF)); WALLGLOW=wm; ZL_LIVE.push(wm);
+    plane(L,H,wm,X0+.004,H0+H/2,(Z0+Z1)/2,Math.PI/2);
+    // the ledge that hides those lamps, on the cap of the dado either side of the altar
+    for(const s2 of [-1,1]) B(.09,.05,L/2-1.6,ky,X0+.075,.95,ZC+s2*(1.6+(L/2-1.6)/2));
     B(.03,.026,L,ky,X0+.015,.913,(Z0+Z1)/2);
     // the dado: red brick, the same as the side walls, so the brick runs round the hall under the plaster
     plane(L,H0-.02,mBrick(L*.78,(H0-.02)*1.05),X0+.006,(H0-.02)/2,(Z0+Z1)/2,Math.PI/2); }
@@ -548,8 +557,8 @@ window.__ZT=ZT; window.__inZT=p=>p.x>-13.8&&p.x<-5.8&&p.z>4.68&&p.z<14.92;
   { const g=G(CH.x,CH.y,CH.z), top=roof(CH.x)-.02-CH.y, bz=mat(0x6a5232,.42,{metalness:.75}), bzD=mat(0x47361f,.5,{metalness:.7});
     const tT=textCanvas(256,128,(c,w,h)=>{ const gr=c.createLinearGradient(0,0,0,h); gr.addColorStop(0,'#fbf7ee'); gr.addColorStop(.62,'#f4e6c8'); gr.addColorStop(.88,'#e8c07a'); gr.addColorStop(1,'#d9a352'); c.fillStyle=gr; c.fillRect(0,0,w,h);
       for(let x=0;x<w;x+=16){ c.fillStyle='rgba(255,255,255,.22)'; c.fillRect(x,0,3,h); c.fillStyle='rgba(180,140,80,.08)'; c.fillRect(x+8,0,2,h); } });
-    const tM=new THREE.MeshStandardMaterial({map:tT,emissiveMap:tT,emissive:0xffffff,emissiveIntensity:.55,roughness:.55,side:THREE.DoubleSide}); CH.bulb=tM; ZL_LIVE.push(tM);
-    const bulbM=new THREE.MeshStandardMaterial({color:0xfff2dc,emissive:0xffd29a,emissiveIntensity:1,roughness:.3});
+    const tM=new THREE.MeshStandardMaterial({map:tT,emissiveMap:tT,emissive:0xffffff,emissiveIntensity:0,roughness:.55,side:THREE.DoubleSide}); CH.bulb=tM; ZL_LIVE.push(tM);
+    const bulbM=new THREE.MeshStandardMaterial({color:0xfff2dc,emissive:0xffd29a,emissiveIntensity:1,roughness:.3}); CH.dot=bulbM;
     const tulip=(x,y,z,sc)=>{ const t=G(x,y,z,0,g), pts=[]; for(let i=0;i<=10;i++){ const q=i/10; pts.push([(.022+.1*Math.pow(q,1.25)+.012*Math.pow(q,6))*sc,.15*q*sc]); }
       const geo=new THREE.LatheGeometry(pts.reverse().map(([r,yy])=>new THREE.Vector2(r,yy)),32), P=geo.attributes.position;
       for(let i=0;i<P.count;i++){ const px=P.getX(i), pz=P.getZ(i), py=P.getY(i), q=py/(.15*sc); if(q>.75){ const a=Math.atan2(pz,px), kk=1+.07*(q-.75)/.25*Math.cos(a*8); P.setX(i,px*kk); P.setZ(i,pz*kk); P.setY(i,py+.008*sc*(q-.75)/.25*Math.cos(a*8)); } }
@@ -567,15 +576,13 @@ window.__ZT=ZT; window.__inZT=p=>p.x>-13.8&&p.x<-5.8&&p.z>4.68&&p.z<14.92;
     tag(g,'chand');
     CH.L=new THREE.PointLight(0xffd8a6,0,11,1.65); CH.L.position.set(CH.x,CH.y+.1,CH.z); CH.L.userData.lbl='吊燈'; scene.add(CH.L); }
 
-  /* ---------- recessed in the ceiling before the picture: the light on it ---------- */
-  const PL=new THREE.SpotLight(0xffe4c4,0,3.4,.95,.9,1.3); PL.position.set(X0+.55,roof(X0+.55)-.04,ZC); PL.target.position.set(X0,SC.bot+SC.ph*.45,ZC); PL.userData.lbl='洗牆燈'; scene.add(PL,PL.target);
-  // two small spots under the roof timbers 1.3 m out from the wall, crossing onto the picture at about 30° to the wall
-  const SPOT=[-1,1].map(s2=>{ const x=X0+1.3, y=roof(x)-.12, l=new THREE.SpotLight(0xfff0dc,0,6,.2,.55,1.2); l.position.set(x,y,ZC+s2*.55); l.target.position.set(X0,SC.bot+.2,ZC-s2*.08); scene.add(l,l.target);
-    const g=G(x,y+.06,ZC+s2*.55); Cy(.035,.03,.1,mat(0x2a2420,.4,{metalness:.5}),0,0,0,g,14).rotation.z=-.9; return l; });
-  // the back wall either side of the picture is left bare and washed with light instead: from each side a hidden spot in the
-  // ceiling 1 m out from the wall throws a soft, warm scallop down the plaster, brightest at the top, fading toward the dado
-  const WASH=[-1,1].map(s2=>{ const z=ZC+s2*2.9, x=X0+1.0, l=new THREE.SpotLight(0xffd9a8,0,5.5,.62,1,1.4); l.position.set(x,roof(x)-.06,z); l.target.position.set(X0,1.3,z); l.userData.lbl='牆面洗牆燈'; scene.add(l,l.target); return l; });
-  // the hall's main light, hidden under the ridge over the altar: with the chandelier's, a third more per square metre than 學鳩齋
+  /* ---------- the light on the altar ----------
+     Two spots high up in the hall, soft-edged: one on the picture and the couplets, one from the side on the gilt 釋迦佛, so the gold
+     has a light and a dark side. The glow on the wall behind the altar (WALLGLOW, with the back wall above) is the third part. */
+  const spotAt=(c,dist,ang,pen,p,t,lbl)=>{ const l=new THREE.SpotLight(c,0,dist,ang,pen,1.2); l.position.set(...p); l.target.position.set(...t); l.userData.lbl=lbl; scene.add(l,l.target);
+    const g=G(p[0],p[1]+.05,p[2]); Cy(.035,.03,.1,mat(0x2a2420,.4,{metalness:.5}),0,0,0,g,14).rotation.z=-.9; return l; };
+  const PIC=spotAt(0xffe6c8,8,.44,.7,[X0+2.3,4.55,ZC],[X0,2.62,ZC],'畫像聚光燈'), GILT=spotAt(0xffd9a6,8,.17,.8,[X0+1.9,4.4,ZC+.9],[X0+.38,1.45,ZC],'金佛聚光燈');
+  // the hall's main light, hidden under the ridge over the altar: how much of it is used is the scene's (LSC below)
   const MAIN=new THREE.PointLight(0xffe2bc,0,11,1.65); MAIN.position.set(-11.6,3.3,ZC); MAIN.userData.lbl='主燈'; scene.add(MAIN); ZT.MAIN=MAIN;
 
   /* ---------- the projection screen (out of a slot in the ceiling) and the projector (in a wooden box under the ridge) ---------- */
@@ -642,17 +649,17 @@ window.__ZT=ZT; window.__inZT=p=>p.x>-13.8&&p.x<-5.8&&p.z>4.68&&p.z<14.92;
     const local=!!FP.src; P.prev.disabled=!local||FP.busy||FP.page<=1; P.next.disabled=!local||FP.busy||FP.page>=FP.total; P.pn.disabled=!local; P.pn.value=FP.page||''; P.pn.max=FP.total||1;
     P.pt.textContent=FP.total?'/ '+FP.total:''; P.sb.textContent=NT('cls.screen',FP.down?1:0); P.off.disabled=!FP.has; }
 
-  /* ---------- the brass panel on the front wall: 布幕, 投影, 共修, 佛號, 壁畫 ---------- */
+  /* ---------- the brass panel on the front wall: 布幕, 投影, 共修, 佛號, 壁畫, 燈光 ---------- */
   { const z=12.2, y=1.3, g=G(X1-.012,y,z,-Math.PI/2); const plate=mat(0xb8955a,.3,{metalness:.8});
-    B(.2,.54,.012,plate,0,-.1,0,g); const labs=String(NT('ft.btn',0)||'布幕,投影,共修,佛號,壁畫').split(/[,，、]/);
-    ['scr','proj','gx','chant','mural'].forEach((k,i)=>{ const yy=.1-i*.1, bg=new THREE.Group(); g.add(bg); const b=Cy(.022,.024,.014,mat(0x2a2420,.4),-.05,yy,.012,bg,16); b.rotation.x=Math.PI/2;
+    B(.2,.64,.012,plate,0,-.15,0,g); const labs=String(NT('ft.btn',0)||'布幕,投影,共修,佛號,壁畫,燈光').split(/[,，、]/);
+    ['scr','proj','gx','chant','mural','ls'].forEach((k,i)=>{ const yy=.1-i*.1, bg=new THREE.Group(); g.add(bg); const b=Cy(.022,.024,.014,mat(0x2a2420,.4),-.05,yy,.012,bg,16); b.rotation.x=Math.PI/2;
       const lab=(labs[i]||'').trim(), lt=textCanvas(128,48,(c,w,h)=>{ c.fillStyle='#b8955a'; c.fillRect(0,0,w,h); c.fillStyle='#2a1e12'; c.font='30px "Noto Serif TC",serif'; c.textBaseline='middle'; c.fillText(lab,4,h/2+2); });
       plane(.09,.034,new THREE.MeshStandardMaterial({map:lt,metalness:.6,roughness:.4}),.045,yy,.0075,0,0,g);
       if(k==='chant') Sp(.006,CHANT.led,-.09,yy,.01,bg,6,5);
       tag(bg,k); }); }
 
   /* ---------- 早課, every morning 05:00–05:40 (back office ft.zkTimes: prepare, start, end). 小穎 sets out the water, lights the
-     lamps and a stick of incense at 04:50; the chandelier comes on at 60%. 貞姨 leads on the 拜墊, strikes the 大磬 once at the
+     lamps and a stick of incense at 04:50; the hall goes over to the bright scene (LSC). 貞姨 leads on the 拜墊, strikes the 大磬 once at the
      start and once at the end; the 木魚 keeps time meanwhile; the first chant in the back office list plays, if there is one.
      Seats at the reading tables: front left 頭家 (kept free) and 許總管, front right 小穎 and 鴻師, second left 阿睿 and
      阿恩, second right 阿玲 (some days) and a guest. ---------- */
@@ -673,6 +680,29 @@ window.__ZT=ZT; window.__inZT=p=>p.x>-13.8&&p.x<-5.8&&p.z>4.68&&p.z<14.92;
   const lampHours=()=>{ const L=(typeof OPLAN!=='undefined'&&OPLAN.chun)||[], on=L.find(e=>e.k==='點佛燈'), off=L.find(e=>e.k==='收佛燈'); return {on:on?on.b:1075,off:off?off.b:(DAY.sleep%1440||1440)}; };
   const lampsLit=()=>{ const m=taipeiNow().min, h=lampHours(); if(m>=ZK.prep&&m<ZK.b) return true; return h.on<h.off?(m>=h.on&&m<h.off):(m>=h.on||m<h.off); };
 
+  /* ---------- three scenes of light, each with a different lamp in the lead ----------
+     0 共修  the chandelier: the whole hall bright enough to read in; for 早課, when the 拜墊 are out, or when four or more are in the hall
+     1 平日  the spots on the picture and the 釋迦佛, and the glow on the wall behind the altar
+     2 靜夜  the altar lamps, the chandelier out; from lights-out to getting-up
+     The scene goes by the hours and the people (auto) or is chosen on the brass panel for everyone (HOUSE.zls), which holds until
+     lights-out or getting-up comes round. One scene goes over into the next in five seconds.
+     ch 吊燈, main 主燈, day the room's daylight, amb the light without direction, glass the chandelier's shades, pic and bud the two
+     spots, glow the wall, cand 佛前燈 */
+  const LSC=[{ch:.55,main:.42,day:.4,amb:.9,glass:1,pic:14,bud:20,glow:.35,cand:1},
+             {ch:.26,main:.03,day:.26,amb:.48,glass:.16,pic:15,bud:40,glow:1.5,cand:1.2},
+             {ch:0,main:.015,day:.1,amb:.33,glass:0,pic:5,bud:13,glow:.3,cand:2.2}], LS_FULL=4;
+  const LW=[0,1,0], LV={}; let lsAt=0, lsAuto=1, lsNow=-1, crowd=false, crowdT=0;
+  const inHall=()=>{ let n=window.__inZT(ME)?1:0; for(const [,o] of others) if(o.p&&window.__inZT(o.p)) n++; for(const id in NPC){ const m=NPC[id]; if(m.g.visible!==false&&window.__inZT(m)) n++; } return n; };
+  function lsStep(dt,t){
+    if(t>lsAt){ lsAt=t+1; const full=inHall()>=LS_FULL; if(full===crowd) crowdT=t; else if(t-crowdT>(full?15:60)||lsNow<0){ crowd=full; crowdT=t; }   // people passing through change nothing
+      const m=taipeiNow().min; lsAuto=prepZK()||HOUSE.gx||crowd?0:asleepAt(m)?2:1; }
+    const P=typeof LPLAN!=='undefined'?LPLAN['H-zt']:null, h=HOUSE.zls, man=h&&LSC[h.v]&&(!P||!P.since||h.at>P.since)?h.v:null, first=lsNow<0; ZT.lsMan=man; lsNow=ZT.ls=man!=null?man:lsAuto;
+    let sum=0; for(let i=0;i<3;i++){ const w=i===lsNow?1:0; LW[i]=first?w:LW[i]+Math.max(-dt/5,Math.min(dt/5,w-LW[i])); sum+=LW[i]; }
+    for(const k in LSC[0]) LV[k]=LSC.reduce((a,S,i)=>a+S[k]*LW[i],0)/(sum||1); ZT.amb=LV.amb; MAIN.userData.dayK=LV.day; }
+  // how far the hall's lamps are up (20b asks): out by day under 平日, on by day for 共修, and at night as the scene has them
+  ZT.lampWant=day=>{ const k=LW[0]+LW[1]+LW[2]||1; return (LW[0]*(1-.65*day)+(LW[1]+LW[2])*(1-THREE.MathUtils.smoothstep(day,.35,.85)))/k; };
+  ZT.lsPick=v=>{ hAct({zls:v==null?null:{v,at:Date.now()}}); lsAt=0; };
+
   /* ---------- per frame ---------- */
   let lampCheck=0, bow=null, lastSeat=-1, gxK=0;
   // the kinds of incense (back office ft.incKinds: names, comma-separated, in this order): the stick's colour and the smoke's
@@ -680,18 +710,21 @@ window.__ZT=ZT; window.__inZT=p=>p.x>-13.8&&p.x<-5.8&&p.z>4.68&&p.z<14.92;
   const incNames=()=>(Array.isArray(VRD.incense)&&VRD.incense.length?VRD.incense.map(t=>t&&t.name).filter(Boolean):['沉香','檀香','降真香','龍腦','柏子香','艾草']);   // the same list as the 學鳩齋 censer (back office incense)
   const incDur=()=>Math.max(60,(+String(NT('ft.incMin',0)).trim()||25)*60);
   ZL_ANIM.push(dt=>{ dt=Math.min(dt||.016,.1); const t=performance.now()/1000, k=lv(), night=1-SKY_DAY;
-    if(t>lampCheck){ lampCheck=t+5; const man=HOUSE.zlamp&&Date.now()-HOUSE.zlamp.at<3*3600e3?HOUSE.zlamp.v:null; CANDLE.on=(ZT.forceLamp!=null?ZT.forceLamp:man!=null?man:lampsLit())?1:0; }
+    if(t>lampCheck){ lampCheck=t+5; const man=HOUSE.zlamp&&Date.now()-HOUSE.zlamp.at<3*3600e3?HOUSE.zlamp.v:null; CANDLE.on=(ZT.forceLamp!=null?ZT.forceLamp:man!=null?man:ZT.ls===2||lampsLit())?1:0; }
+    lsStep(dt,t);
     CANDLE.k+=(CANDLE.on-CANDLE.k)*Math.min(1,dt*.8);
     const fl=.92+.05*Math.sin(t*7.3)+.04*Math.sin(t*12.1+1)+.02*Math.sin(t*23);
     flameM.opacity=CANDLE.k; for(const f of CANDLE.flames){ f.scale.set(1,2.2*(.9+.12*Math.sin(t*9+f.id)),1); f.position.x=.001*Math.sin(t*5+f.id); }
-    for(const L of CANDLE.lights) L.intensity=1.1*CANDLE.k*fl*k; 
+    for(const L of CANDLE.lights) L.intensity=1.1*LV.cand*CANDLE.k*fl*k;
     // the screen rolls down from the lintel; the projector comes down out of its box; the room dims a little for it
     FP.k+=Math.sign((FP.down?1:0)-FP.k)*Math.min(Math.abs((FP.down?1:0)-FP.k),dt*.5);
     const sk=FP.k; SCR.g.visible=sk>.004; SCR.g.scale.y=Math.max(.001,sk); SCR.bar.position.y=SCR.top-SCR.H*sk-.015; SCR.bar.visible=sk>.004;
     SCR.im.visible=sk>.995&&FP.has; SCR.pjBody.position.y=SCR.py-.25*sk;
-    const zk=prepZK()?.6:1; CH.L.intensity=38*k*(1-.4*sk)*zk; MAIN.intensity=36*k*(1-.6*sk)*(prepZK()?.35:1); CH.bulb.emissiveIntensity=(.5+.2*night)*(1-.4*sk)*zk*(window.__roomMul?window.__roomMul('H-zt'):1);
-    const rm=(window.__roomMul?window.__roomMul('H-zt'):1)*(window.__altarK?window.__altarK():1);   // the lights on the altar stay by day too (20b)
-    PL.intensity=(3.2+1.6*night)*k*(1-.7*sk)*rm; for(const l of WASH) l.intensity=(5+3*night)*k*(1-.5*sk)*rm; for(const l of SPOT) l.intensity=(5+3*night)*k*(1-sk)*(1-.3*CANDLE.k)*rm; if(CANDLE.silk) CANDLE.silk.emissiveIntensity=.85*CANDLE.k*fl; SC.pm.emissiveIntensity=.04+.05*night;
+    CH.L.intensity=38*k*LV.ch*(1-.4*sk); MAIN.intensity=36*k*LV.main*(1-.6*sk);
+    const mul=window.__roomMul?window.__roomMul('H-zt'):1, on=window.__planK?window.__planK('H-zt'):1, rm=mul*(window.__altarK?window.__altarK():1);   // the lights on the altar stay by day too (20b)
+    CH.bulb.emissiveIntensity=.7*LV.glass*(1-.4*sk)*on*mul; CH.bulb.color.setScalar(.3+.7*Math.min(1,LV.glass*on+.35*SKY_DAY)); CH.dot.emissiveIntensity=LV.glass;
+    PIC.intensity=LV.pic*k*(1-sk)*rm; GILT.intensity=LV.bud*k*(1-sk)*rm; WALLGLOW.emissiveIntensity=LV.glow*(1-.35*SKY_DAY)*k*(1-.7*sk)*rm;
+    if(CANDLE.silk) CANDLE.silk.emissiveIntensity=.85*CANDLE.k*fl; SC.pm.emissiveIntensity=.03;
     // the incense: a stick laid in the ash, burning from the far end toward the near one
     let lit=HOUSE.inc||0, el=(Date.now()-lit)/1000; const dur=incDur(); { const zm=zkMin(); if(!(lit&&el>=0&&el<dur)&&zm>=ZK.prep&&zm<ZK.prep+dur/60){ lit=Date.now()-(zm-ZK.prep)*60000; el=(Date.now()-lit)/1000; } } const burn=lit&&el>=0&&el<dur;
     INC.glow.visible=!!burn; let ez=0; if(burn){ ez=INC.len/2-INC.len*(el/dur); INC.glow.position.z=ez; INC.glowM.opacity=.55+.25*Math.sin(t*3); }
@@ -736,6 +769,9 @@ window.__ZT=ZT; window.__inZT=p=>p.x>-13.8&&p.x<-5.8&&p.z>4.68&&p.z<14.92;
     case 'scr': setDown(!FP.down); toast(NT('ft.scr',FP.down?0:1),2500); return;
     case 'proj': openProj(); return;
     case 'mural': { const on=HOUSE.mural===0; hAct({mural:on?1:0}); toast(NT('ft.mural',on?0:1)||(on?'牆上的伽藍、韋馱顯現。':'牆上的伽藍、韋馱隱去。'),3000); return; }
+    case 'ls': { const ns=String(NT('ft.ls',0)||'自動,共修,平日,靜夜').split(/[,，、]/).map(x=>x.trim()), cur=ZT.lsMan==null?0:ZT.lsMan+1;
+      const body=openPanel(NT('ft.lsPick',0)||'佛堂的燈光',`<p class="meta">${esc(NT('ft.lsPick',1)||'')}</p><p>${[0,1,2,3].map(i=>`<button type="button" data-l="${i}" aria-pressed="${i===cur}" style="margin:.2em .4em .2em 0${i===cur?';font-weight:600;border-color:var(--seal)':''}">${esc(ns[i]||'')}</button>`).join('')}</p>`);
+      body.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{ const i=+b.dataset.l; closePanel(); ZT.lsPick(i?i-1:null); toast(String(NT('ft.ls',1)||'佛堂的燈光：{名}').replace('{名}',ns[i]||''),3000); }); return; }
     case 'gx': { const on=!HOUSE.gx; hAct({gx:on?Date.now():0}); toast(NT('ft.gx',on?0:1),3000); return; } } };
   ACTION_TYPES.add('fotang');
   const nearAltar={x:PLAT.x1+.3,z:ZC+.9};

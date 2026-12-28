@@ -83,6 +83,7 @@ button{font-family:var(--f);cursor:pointer}
 #gate.dress .gdraw{transform:none;visibility:visible;transition:transform .6s var(--go),visibility 0s}
 #gate .gtabs{display:flex;border-bottom:1px solid var(--rule)}
 #gate .gtabs button{flex:1;height:46px;border:0;background:none;color:var(--ink-soft);font-size:16px;letter-spacing:.08em;position:relative;transition:color .2s var(--ez)}
+#gate .gtabs button.off{display:none}
 #gate .gtabs button:hover{color:var(--ink)}
 #gate .gtabs button.on{color:var(--ink);font-weight:600}
 #gate .gtabs button.on::after{content:"";position:absolute;left:22%;right:22%;bottom:-1px;height:2px;background:var(--seal)}
@@ -104,6 +105,7 @@ button{font-family:var(--f);cursor:pointer}
 #gate .gsw button.on{box-shadow:0 0 0 2px var(--ink)}
 #gate .gsw button::after{content:attr(data-n);position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);background:var(--ink);color:var(--paper);font-size:12px;padding:2px 6px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s}
 #gate .gsw button:hover::after{opacity:1}
+#gate .gsw button[data-c=own]{background:linear-gradient(to top right,#fffdf8 46%,var(--ink-soft) 47%,var(--ink-soft) 53%,#fffdf8 54%)}
 #gate .gacts{display:flex;align-items:center;gap:24px;border-top:1px solid var(--rule);padding-top:16px}
 #gate .gacts .gbtn{width:180px;height:46px;font-size:17px;letter-spacing:.2em;padding-left:.2em;margin-left:auto}
 @media (max-width:1100px){ #gate .gslip,#gate .ghelp{right:3vw} #gate .gslip{width:330px;padding:28px} #gate .gacts{gap:16px} #gate .gacts .gbtn{width:130px} }
@@ -244,10 +246,12 @@ button{font-family:var(--f);cursor:pointer}
     <div class="gdraw">
       <div class="gtabs" id="gtabs" role="tablist"></div>
       <div class="gpick" id="gpick"></div>
-      <div class="gcols">
-        <div><span class="gl" data-t="ui.color">衣色</span><div class="gsw" id="gsw"></div></div>
-        <div id="glcF"><span class="gl" data-t="ui.low">下身</span><div class="gsw" id="glc"></div></div>
-        <div><span class="gl" data-t="ui.hair">髮色</span><div class="gsw" id="ghc"></div></div>
+      <div class="gcols" id="gcols">
+        <div data-p="color"><span class="gl" data-t="ui.color">衣色</span><div class="gsw"></div></div>
+        <div data-p="low"><span class="gl" data-t="ui.low">下身</span><div class="gsw"></div></div>
+        <div data-p="shoe"><span class="gl" data-t="ui.shoe">鞋色</span><div class="gsw"></div></div>
+        <div data-p="hair"><span class="gl" data-t="ui.hair">髮色</span><div class="gsw"></div></div>
+        <div data-p="skin"><span class="gl" data-t="ui.skin">膚色</span><div class="gsw"></div></div>
       </div>
       <div class="gacts"><div class="gopt" data-k="g"><button type="button" data-v="m" data-t="g.m">男</button><button type="button" data-v="f" data-t="g.f">女</button></div><button type="button" class="glink" id="gwalk" data-t="ui.walk">走走看</button><button type="button" class="glink" id="grand" data-t="ui.random">隨機扮相</button><button type="button" class="gbtn" id="gdressed" data-t="ui.dressed">穿好了</button></div>
     </div>
@@ -270,7 +274,7 @@ button{font-family:var(--f);cursor:pointer}
 (()=>{ const K=window.HK_LOOK, LS={get:k=>{ try{ return localStorage.getItem(k); }catch{ return null; } }};
   // texts the back office can change (_data/vr.yml › look); these are the defaults
   const UI={'ui.mode':'模式','ui.solo':'單人','ui.multi':'多人','ui.ctrl':'鼠標','ui.fps':'FPS','ui.hand':'手模式','ui.room':'房間','ui.copy':'複製邀請連結','ui.copied':'已複製連結',
-    'ui.name':'名字','ui.namePh':'怎麼稱呼你','ui.nameNeed':'請先取個名字','ui.color':'衣色','ui.low':'下身','ui.walk':'走走看','ui.stand':'站好','ui.hair':'髮色','ui.random':'隨機扮相','ui.start':'開始','ui.dress':'換衣服','ui.dressed':'穿好了','ui.card':'改名片','ui.keysBtn':'按鍵說明','ui.enter':'進門','ui.change':'換好了','ui.pcOnly':'線上書齋只有電腦版，請用電腦開啟','ui.failed':'載入失敗，點此重新整理',
+    'ui.name':'名字','ui.namePh':'怎麼稱呼你','ui.nameNeed':'請先取個名字','ui.color':'衣色','ui.low':'下身','ui.shoe':'鞋色','ui.skin':'膚色','ui.walk':'走走看','ui.stand':'站好','ui.hair':'髮色','ui.random':'隨機扮相','ui.start':'開始','ui.dress':'換衣服','ui.dressed':'穿好了','ui.card':'改名片','ui.keysBtn':'按鍵說明','ui.enter':'進門','ui.change':'換好了','ui.pcOnly':'線上書齋只有電腦版，請用電腦開啟','ui.failed':'載入失敗，點此重新整理',
     'ui.keys':'進門後｜WASD 移動｜Shift 跑｜空白鍵 跳｜Z 蹲｜V 第三人稱｜M 麥克風｜C 抽菸｜Q 吃喝｜Enter 聊天',
     'hud.menu':'選單','hud.day':'晝','hud.night':'夜','hud.light':'燈光','hud.ctemp':'色溫','hud.here':'在齋','hud.voice':'加入語音 (M)','hud.mute':'靜音','hud.vol':'語音音量','hud.settings':'設定','hud.quality':'畫質','hud.qAuto':'自動','hud.qBest':'最佳','hud.qLight':'省力','hud.qNext':'畫面已經換好，燈光下次進門時才會跟著變','hud.audio':'音效',
     'hud.audioOn':'全部音效（含腳步聲）','hud.audioAmb':'只留互動提示（無腳步聲）','hud.audioOff':'全部靜音','hud.mouse':'鼠標','hud.fps':'FPS（鎖定視角）','hud.hand':'手模式（自由拖曳）','hud.acts':'動作',
@@ -287,29 +291,29 @@ button{font-family:var(--f);cursor:pointer}
   const $=s=>document.querySelector(s), gate=$('#gate'), inp=$('#gname'), btn=$('#genter'), roomInp=$('#groom'), roomF=$('#groomF'), copyBtn=$('#gcopy'), prev=$('#gprev');
   inp.value=G.name; roomInp.value=G.room;
   // the wardrobe: a tab for each kind of thing, every choice shown as a small picture
-  const TABS=['o','hs','h','f','a','p'], esc=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]); let tab='o';
+  const TABS=K.TABS, PAL={color:v=>v===undefined?G.color:G.color=v}, esc=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]); let tab='wear', dressedAs='';
+  for(const [p,k] of [['low','lc'],['shoe','sc'],['hair','hc'],['skin','sk']]) PAL[p]=v=>v===undefined?G.look[k]:G.look[k]=v;
   const W=window.HK_WARDROBE({stage:prev,get:()=>({look:G.look,color:G.color})});
-  const swatches=(el,list,key,pick)=>{ el.innerHTML=list.map(([c])=>`<button type="button" data-c="${c}" data-n="${esc(T(key+c))}" style="background:${c}" aria-label="${esc(T(key+c))}"></button>`).join(''); el.onclick=e=>{ const b=e.target.closest('button'); if(!b) return; pick(b.dataset.c); sync(true); }; };
-  function build(){ $('#gtabs').innerHTML=TABS.map(k=>`<button type="button" role="tab" data-k="${k}">${esc(T('cat.'+k))}</button>`).join('');
-    swatches($('#gsw'),K.COLORS,'color.',c=>{ G.color=c; }); swatches($('#glc'),K.LOW,'low.',c=>{ G.look.lc=c; }); swatches($('#ghc'),K.HAIR,'hair.',c=>{ G.look.hc=c; });
+  const colours=[...document.querySelectorAll('#gcols>div')].map(d=>({p:d.dataset.p,d,el:d.querySelector('.gsw')}));
+  function build(){ $('#gtabs').innerHTML=TABS.map(([k])=>`<button type="button" role="tab" data-k="${k}">${esc(T('tab.'+k))}</button>`).join('');
+    for(const {p,el} of colours){ el.innerHTML=K.PAL[p].map(([c])=>`<button type="button" data-c="${c}" data-n="${esc(T(p+'.'+c))}"${c==='own'?'':` style="background:${c}"`} aria-label="${esc(T(p+'.'+c))}"></button>`).join(''); el.onclick=e=>{ const b=e.target.closest('button'); if(!b) return; PAL[p](b.dataset.c); sync(true); }; }
     document.querySelectorAll('[data-t]').forEach(e=>{ e.textContent=T(e.dataset.t); });
     inp.placeholder=T('ui.namePh');
     $('#gkeys').innerHTML=T('ui.keys').split('｜').map((p,i)=>i?`<span>${p.replace(/^(\S+)\s/,(m,k)=>`<kbd>${k}</kbd>`)}</span>`:`<span>${p}</span>`).join('');
     showTab(tab); }
-  function showTab(k){ tab=k; $('#gpick').innerHTML=K.CAT[k].groups.map((g,gi)=>(g.label?`<h4>${esc(T('grp.'+k+'.'+gi))}</h4>`:'')+`<div class="gcards${k==='o'||k==='p'?' full':''}">${g.items.map(([id])=>`<button type="button" data-v="${id}"><img alt="">${esc(T(k+'.'+id))}</button>`).join('')}</div>`).join(''); $('#gpick').scrollTop=0; if(gate.classList.contains('dress')) W.view(k); sync(true); }
+  // a page of the wardrobe: each kind of thing on it, what is made for this figure first
+  function showTab(k){ tab=k; dressedAs=G.look.g; const cats=TABS.find(t=>t[0]===k)[2]; $('#gpick').innerHTML=cats.map(c=>K.groups(c,G.look.g).map((q,i)=>{ const h=q.label?T(q.key):cats.length>1&&!i?T('cat.'+c):''; return (h?`<h4>${esc(h)}</h4>`:'')+`<div class="gcards${['o','pt','b','ht','p'].includes(c)?' full':''}">${q.items.map(([id])=>`<button type="button" data-k="${c}" data-v="${id}"><img alt="">${esc(T(c+'.'+id))}</button>`).join('')}</div>`; }).join('')).join(''); $('#gpick').scrollTop=0; if(gate.classList.contains('dress')) W.view(k); sync(true); }
   $('#gtabs').onclick=e=>{ const b=e.target.closest('button'); if(b) showTab(b.dataset.k); };
-  $('#gpick').onclick=e=>{ const b=e.target.closest('button'); if(!b) return; G.look[tab]=b.dataset.v; W.view(tab,b.dataset.v); sync(true); };
-  function sync(dress){ G.look=K.clean(G.look);
+  $('#gpick').onclick=e=>{ const b=e.target.closest('button'); if(!b) return; const {k,v}=b.dataset; K.put(G.look,k,v); W.view(tab,k,v); sync(true); };
+  function sync(dress){ G.look=K.clean(G.look); const [,,cats,pals]=TABS.find(t=>t[0]===tab); if(dressedAs&&(dressedAs!==G.look.g||!K.has(G.look,cats[0]))) return showTab(K.has(G.look,cats[0])?tab:'wear');
     document.querySelectorAll('#gate .gopt').forEach(d=>d.querySelectorAll('button').forEach(b=>b.classList.toggle('on',(d.dataset.k==='mode'?G.mode:d.dataset.k==='ctrlMode'?G.ctrlMode:G.look[d.dataset.k])===b.dataset.v)));
-    document.querySelectorAll('#gtabs button').forEach(b=>{ b.classList.toggle('on',b.dataset.k===tab); b.setAttribute('aria-selected',b.dataset.k===tab); });
-    const cards=[...document.querySelectorAll('#gpick button')]; cards.forEach(b=>b.classList.toggle('on',b.dataset.v===G.look[tab]));
-    roomF.style.display=G.mode==='multi'?'':'none'; $('#gwho').textContent=inp.value.trim(); $('#gwhere').textContent=G.mode==='multi'?T('ui.multi')+'・'+(roomInp.value.trim().toUpperCase()||'HAKKIUCHAY-01'):T('ui.solo'); $('#glcF').classList.toggle('off',K.NO_LOW.includes(G.look.o));
-    for(const [id,v] of [['#gsw',G.color],['#glc',G.look.lc],['#ghc',G.look.hc]]) document.querySelectorAll(id+' button').forEach(b=>b.classList.toggle('on',b.dataset.c===v));
-    if(dress){ W.refresh(); W.thumbs(cards.map(b=>({img:b.firstChild,cat:tab,id:b.dataset.v}))); } }
-  // changing the build changes what goes with it, unless it suits both
-  const TO={f:{hs:{part:'bob',crew:'bob',back:'pony'},o:{robe:'qipao'},f:{mous:'none',beard:'none'}},m:{hs:{bob:'part',long:'part',wavy:'curl',pony:'back',bun:'back'},o:{dress:'overshirt',qipao:'robe',aoqun:'robe'}}};
+    document.querySelectorAll('#gtabs button').forEach(b=>{ b.classList.toggle('on',b.dataset.k===tab); b.setAttribute('aria-selected',b.dataset.k===tab); b.classList.toggle('off',!K.has(G.look,TABS.find(t=>t[0]===b.dataset.k)[2][0])); });
+    const cards=[...document.querySelectorAll('#gpick button')]; cards.forEach(b=>b.classList.toggle('on',b.dataset.v===G.look[b.dataset.k]));
+    roomF.style.display=G.mode==='multi'?'':'none'; $('#gwho').textContent=inp.value.trim(); $('#gwhere').textContent=G.mode==='multi'?T('ui.multi')+'・'+(roomInp.value.trim().toUpperCase()||'HAKKIUCHAY-01'):T('ui.solo');
+    for(const {p,d,el} of colours){ d.classList.toggle('off',!pals.includes(p)); for(const b of el.children) b.classList.toggle('on',b.dataset.c===PAL[p]()); }
+    if(dress){ W.refresh(); W.thumbs(cards.map(b=>({img:b.firstChild,cat:b.dataset.k,id:b.dataset.v}))); } }
   document.querySelectorAll('#gate .gopt').forEach(d=>d.onclick=e=>{ const b=e.target.closest('button'); if(!b) return; const k=d.dataset.k, v=b.dataset.v;
-    if(k==='mode') G.mode=v; else if(k==='ctrlMode') G.ctrlMode=v; else if(v!==G.look.g){ G.look.g=v; for(const q in TO[v]) G.look[q]=TO[v][q][G.look[q]]||G.look[q]; } sync(k==='g'); });
+    if(k==='mode') G.mode=v; else if(k==='ctrlMode') G.ctrlMode=v; else K.turn(G.look,v); sync(k==='g'); });
   $('#grand').onclick=()=>{ G.look=K.random(G.look.g); G.color=COLORS[Math.floor(Math.random()*COLORS.length)]; sync(true); };
   $('#gwalk').onclick=()=>{ const on=W.walk(); $('#gwalk').dataset.t=on?'ui.stand':'ui.walk'; $('#gwalk').textContent=T($('#gwalk').dataset.t); };
   roomInp.oninput=()=>{ G.room=roomInp.value.trim().toUpperCase().slice(0,16)||'HAKKIUCHAY-01'; };

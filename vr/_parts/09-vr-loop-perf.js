@@ -108,7 +108,7 @@ function step(dt){
       // times on another computer's clock: from when the news arrived
       const since=(key,at)=>{ if(at>0&&o[key]!==at){ o[key]=at; o[key+'L']=Math.abs(nowEpoch-at)<12000?nowMs:-1e9; } return at>0?(nowMs-o[key+'L'])/1000:99; };
       const sp=p.sp&&typeof p.sp==='object'?p.sp:null, sip=since('sipK',sp?num(sp.a):0), bi=Array.isArray(p.bi)?p.bi:null, bt=since('biK',bi?num(bi[2]):0), em=Array.isArray(p.em)?p.em:null, st0=s>=0&&!(o.fallenTimer>0)?SEATS[s]:null;
-      const D=doing({vx:o.wx,vz:o.wz,yaw:g.rotation.y,seat:st0?s:-1,jy:o.jyNow,fly:num(p.fy)>0,crouch:p.cr===1,posture:cleanLook(p.av).p,emote:em&&(EMOTES.includes(em[0])||em[0]==='give')&&nowEpoch-num(em[1])<120000?[em[0],(nowEpoch-num(em[1]))/1000]:null,
+      const D=doing({vx:o.wx,vz:o.wz,yaw:g.rotation.y,seat:st0?s:-1,jy:o.jyNow,fly:num(p.fy)>0,crouch:p.cr===1,posture:cleanLook(p.av).p,face:EXPR.includes(p.fc)?p.fc:'',emote:em&&(EMOTES.includes(em[0])||em[0]==='give')&&nowEpoch-num(em[1])<120000?[em[0],(nowEpoch-num(em[1]))/1000]:null,
         smoke:num(p.sm)>0?[(nowEpoch-num(p.sm))/1000,SMOKE_TYPES.includes(p.sk)?p.sk:'cig']:null,dk:num(p.dk,-1),sn:num(p.sn,-1),bt:num(p.bt,-1),...HAND.coffeeOf(sp&&/^cf/.test(str(sp.k,20))?sp:null,sip),dkAt:o.av.cup.getWorldPosition(new THREE.Vector3()),snAt:o.av.snack.getWorldPosition(new THREE.Vector3()),
         bi:bi?[num(bi[0]),num(bi[1],1),bt,str(bi[3],1),str(bi[4],24),Array.isArray(bi[5])?new THREE.Vector3(num(bi[5][0]),num(bi[5][1]),num(bi[5][2])):null]:null});
       poseLie(o.av,st0);
@@ -116,7 +116,7 @@ function step(dt){
       av.cup.visible=rest&&num(p.dk,-1)>=0&&!!DRINKS[p.dk]; if(av.cup.visible){ av.cup.position.set(.2,ty-.045,-D.spot[0]+.06); const q=HAND.coffeeOf(sp&&/^cf/.test(str(sp.k,20))?sp:null,sip); HAND.setCup(av.cup,p.dk,q.dl,q.sip); }
       if(av.snI!==sn){ av.snI=sn; g.remove(av.snack); av.snack=snackMesh(SNACKS[sn]?sn:-1); g.add(av.snack); } av.snack.visible=rest&&!(bi&&bi[3]==='s'&&HAND.snackAway(sn,bt)); if(av.snack.visible) av.snack.position.set(-.2,ty-.04,-D.spot[0]+.04);
       D.st.tools=teaTools(g,st0?s:-1,false,p);
-      av.tag.position.y=1.95-.36*av.P.s.crouch; holdSmoke(av,D.st.smoke);
+      av.tag.position.y=1.95-.36*av.P.s.crouch+(st0?0:av.P.up); holdSmoke(av,D.st.smoke);
       // far away, one frame in six will do
       av.lag=(av.lag||0)+dt; if((g.position.x-ME.x)**2+(g.position.z-ME.z)**2<1600||av.lag>.1){ poseFigure(av,D.st,D.want,Math.min(.1,av.lag)); av.lag=0; } } }
   // seat cushions show occupancy

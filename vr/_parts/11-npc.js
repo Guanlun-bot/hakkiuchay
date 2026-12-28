@@ -278,7 +278,7 @@ const NPCS=[
   {id:'he', look:{fem:1,bust:.052,mod:1,top:0xa9c2a0,low:0x6d87a6,hair:0x16130f,tail:1,crew:1,loose:1,short:1,strap:0xe9e0cf,leg:1.28,shoe:0xf0efeb,sole:0xffffff,thin:1,h:.98}, home:{x:36.2,z:5.3}, tool:'broom'},
   {id:'fu', look:{mod:1,top:0xd08a3e,low:0x39434f,hair:0x1a1714,crop:0x26211d,hood:1,glasses:1,watch:0x3f7fb5,cuff:1,shoe:0x3f5f86,sole:0xffffff,thin:1,h:.8,w:.86,kid:1}, home:{x:3,z:1}, tool:'duster'},
   {id:'lai', look:{mod:1,top:0x2f5d8a,low:0x24364f,hair:0x14110f,crop:0x2b231f,dark:1,track:0xf0efe9,side:0xf0efe9,shoe:0xe8e8e6,sole:0x2b2d31,h:.86,w:.98,kid:1}, home:{x:0,z:2.8}, tool:'broom'},
-  // from outside the house (ext): 吳玉蘭, the Chinese-medicine doctor, every other day (16e-doctor.js)
+  // from outside the house (ext): 吳玉蘭, the Chinese-medicine doctor, on the afternoons of working days (16e-doctor.js)
   {id:'wu', ext:1, look:{fem:1,mod:1,top:0x9a8a6e,low:0x4a4038,hair:0x2e2a28,short0:1,part:1,glasses:1,blazer:0xf1ebdf,leg:1.15,shoe:0x4a3427,h:.97}, home:{x:108,z:3.8}, tool:null},
   // the 南管 society 竹石遏雲軒 (18m-music.js): 拍板 and the singing, 琵琶, 洞簫, 三弦, 二弦. They come when the steward sends for them
   {id:'nga', ext:1, troupe:'pai', look:{fem:1,mod:1,tang:1,top:0x7a3b3f,low:0x2a2528,hair:0x5a5450,short0:1,leg:1.12,shoe:0x2b2422,h:.95}, home:{x:108,z:3.8}, tool:null},

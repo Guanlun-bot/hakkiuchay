@@ -4,8 +4,8 @@ const NET={st:'',run:false,peers:null,errs:0};
 // chat: the last line each person said rides along in their shared state; new lines show in the log and over their head
 const HUD_TXT={'chat.all':'全齋','chat.jin':'同進','chat.ph':'說點什麼，Enter 送出，Esc 取消','chat.btn':'聊天 (Enter)',
   'place.xjz':'學鳩齋','place.zlj':'知了間','place.zt':'正廳','place.j3':'第三進','place.nt':'南廳','place.j2':'第二進','place.gt':'過廳','place.j1':'第一進','place.qt':'前庭',
-  'help.btn':'? 操作說明 (H)','help.title':'操作說明','help.keys':'Tab 選單｜WASD 移動｜Shift 奔跑｜空白鍵 跳躍｜Z 蹲下｜E 互動・入座｜V 第三人稱｜右鍵＋滾輪 放大｜左鍵 互動・揮拳｜M 麥克風｜C 抽菸｜Q 吃一口・喝一口｜T 把手上的東西遞給旁邊的人｜U 放下手上的東西｜G 微動作｜N 全鄉地圖（點地方可傳送）｜空白鍵連按兩下 飛行（空白鍵上升、Z 下降）｜H 操作說明｜Enter 聊天｜Esc 釋放滑鼠',
-  'smoke.cig':'紙菸','smoke.pipe':'菸斗','smoke.cigar':'雪茄','smoke.longpipe':'旱菸桿','smoke.outTray':'菸捻熄在菸灰缸裡。','smoke.outTin':'菸捻熄，收進隨身的菸灰盒。','smoke.outPipe':'菸斗熄了。','emote.btn':'微動作 (G)','emote.bow':'作揖','emote.behind':'負手','emote.think':'沉思','emote.clap':'撫掌','map.title':'宅院平面・點一下就過去','map.close':'關閉','map.tea':'茶席','map.books':'書櫃','hud.join':'進來了','hud.leave':'離開了'};
+  'help.btn':'? 操作說明 (H)','help.title':'操作說明','help.keys':'Tab 選單｜WASD 移動｜Shift 奔跑｜空白鍵 跳躍｜Z 蹲下｜E 互動・入座｜V 第三人稱｜右鍵＋滾輪 放大｜左鍵 互動・揮拳｜M 麥克風｜C 抽菸｜Q 吃一口・喝一口｜T 把手上的東西遞給旁邊的人｜U 放下手上的東西｜G 動作・表情（再按一次 G 換到表情）｜N 全鄉地圖（點地方可傳送）｜空白鍵連按兩下 飛行（空白鍵上升、Z 下降）｜H 操作說明｜Enter 聊天｜Esc 釋放滑鼠',
+  'smoke.cig':'紙菸','smoke.pipe':'菸斗','smoke.cigar':'雪茄','smoke.longpipe':'旱菸桿','smoke.outTray':'菸捻熄在菸灰缸裡。','smoke.outTin':'菸捻熄，收進隨身的菸灰盒。','smoke.outPipe':'菸斗熄了。','emote.btn':'動作・表情 (G)','emote.bow':'作揖','emote.behind':'負手','emote.think':'沉思','emote.clap':'撫掌','map.title':'宅院平面・點一下就過去','map.close':'關閉','map.tea':'茶席','map.books':'書櫃','hud.join':'進來了','hud.leave':'離開了'};
 const HT=k=>(window.HK_LOOK&&window.HK_LOOK.labels[k])||HUD_TXT[k]||'';
 const chatUI=(()=>{ const css=document.createElement('style'); css.textContent=`
 #chatwrap{position:fixed;left:14px;bottom:calc(var(--blh,120px) + 22px);width:min(380px,calc(100vw - 28px));z-index:7;background:var(--hud-bg);color:var(--hud-ink);border-radius:4px;box-shadow:var(--hud-sh);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);font:14px/1.6 "Noto Serif TC",serif;transition:opacity .2s,transform .2s;opacity:0;transform:translateY(8px);pointer-events:none}
@@ -124,27 +124,32 @@ ZL_ANIM.push(dt=>mapUI.tick(dt||.016));
 addEventListener('keydown',e=>{ if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT'||e.repeat) return; const k=e.key.toLowerCase();
   if(k==='h'){ e.preventDefault(); helpUI.toggle(); } else if(k==='n'){ e.preventDefault(); mapUI.toggle(); } else if(k==='escape'){ $('#helpbox')?.classList.remove('on'); } });
 /* ---- the little capsule rows: what to smoke (C, in the middle at the foot of the screen: a number, a click, or C again for the one
-   lit up, which is the last one smoked; it goes away by itself), and the gestures (G, over the action bar) ----
-   Gestures play on the figure's arms (and a bow of the body); everyone sees them (presence `em`); moving ends them. */
-var myEmote=null;   // [id, start ms]
-const EMOTES=['bow','behind','think','clap'];
+   lit up, which is the last one smoked; it goes away by itself), and the gestures and expressions (G, over the action bar) ----
+   Gestures play on the figure's arms (and a bow of the body); everyone sees them (presence `em`); moving ends them. An expression
+   (presence `fc`) stays on until it is chosen again, and then the face is the everyday one of the look. */
+var myEmote=null, myFace='';   // [id, start ms]; the expression put on for now
+const EMOTES=['bow','behind','think','clap'], EXPR=window.HK_LOOK.ids('x');
 const capUI=(()=>{ const css=document.createElement('style'); css.textContent=`
-#smokepick,#emotepick{position:fixed;left:50%;bottom:112px;transform:translateX(-50%);z-index:30}
-.caps{display:none;gap:6px;justify-content:flex-end;flex-wrap:wrap}
+#smokepick,#emotebox{position:fixed;left:50%;bottom:112px;transform:translateX(-50%);z-index:30}
+#emotebox{display:flex;flex-direction:column;gap:6px;width:max-content;max-width:96vw}
+.caps{display:none;gap:6px;justify-content:center;flex-wrap:wrap}
 .caps.on{display:flex}
+.caps button i{font-style:normal;margin-right:1em}
+.caps.off button i{display:none}
 .caps button{background:var(--hud-bg);border:1px solid var(--hud-rule);color:var(--hud-ink);font:13px "Noto Serif TC",serif;padding:5px 12px;border-radius:999px;box-shadow:var(--hud-sh);cursor:pointer}
 .caps button.on{background:var(--hud-on);color:var(--hud-on-ink);border-color:var(--hud-on)}`; document.head.appendChild(css);
-  const mk=(id,list,key,pick)=>{ const d=document.createElement('div'); d.className='caps'; d.id=id; d.innerHTML=list.map((k,i)=>`<button data-k="${k}">${i+1}　${esc(HT(key+'.'+k))}</button>`).join(''); document.body.appendChild(d); d.onclick=e=>{ const b=e.target.closest('button'); if(b) pick(b.dataset.k); }; return d; };
+  const mk=(id,list,key,pick)=>{ const d=document.createElement('div'); d.className='caps'; d.id=id; d.innerHTML=list.map((k,i)=>`<button data-k="${k}"><i>${i+1}</i>${esc(HT(key+'.'+k))}</button>`).join(''); document.body.appendChild(d); d.onclick=e=>{ const b=e.target.closest('button'); if(b) pick(b.dataset.k); }; return d; };
   const sm=mk('smokepick',SMOKE_TYPES,'smoke',k=>{ closeSmoke(); lightUp(k); });
   let smT=0; const closeSmoke=()=>{ clearTimeout(smT); sm.classList.remove('on'); };
   function pickSmoke(){ if(sm.classList.contains('on')){ closeSmoke(); lightUp(SMOKE_TYPES.includes(mySmokeType)?mySmokeType:'cig'); return; }
     sm.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.k===mySmokeType)); sm.classList.add('on'); smT=setTimeout(closeSmoke,10000); }
   addEventListener('keydown',e=>{ if(!sm.classList.contains('on')||e.target.tagName==='INPUT'||e.target.tagName==='SELECT'||e.repeat) return; const i=/^(Digit|Numpad)([1-4])$/.exec(e.code); if(i){ e.preventDefault(); e.stopImmediatePropagation(); closeSmoke(); lightUp(SMOKE_TYPES[i[2]-1]); } else if(e.key==='Escape') closeSmoke(); },true);
   const em=mk('emotepick',EMOTES,'emote',k=>{ if(myEmote&&myEmote[0]===k){ myEmote=null; } else { myEmote=[k,Date.now()]; } pushPresence(); toggleEmotes(false); });
-  // G (or the menu) shows the four with their numbers; a number or a click does one and puts them away
-  let emT=0; function toggleEmotes(on){ on=on??!em.classList.contains('on'); clearTimeout(emT); if(on){ closeSmoke(); emT=setTimeout(()=>toggleEmotes(false),10000); } em.classList.toggle('on',on); sync(); }
-  addEventListener('keydown',e=>{ if(!em.classList.contains('on')||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)||e.repeat) return; const i=/^(Digit|Numpad)([1-4])$/.exec(e.code); if(i){ e.preventDefault(); e.stopImmediatePropagation(); em.children[i[2]-1].click(); } else if(e.key==='Escape') toggleEmotes(false); },true);
-  function sync(){ em.querySelectorAll('button').forEach(b=>b.classList.toggle('on',!!myEmote&&b.dataset.k===myEmote[0])); }
+  const fc=mk('facepick',EXPR,'x',k=>{ myFace=k===(myFace||myLook.x)?'':k; pushPresence(); toggleEmotes(false); }), box=document.createElement('div'); box.id='emotebox'; box.append(em,fc); document.body.appendChild(box);
+  // G (or the menu) shows both rows, the gestures with their numbers; G again gives the numbers to the expressions, once more puts them away. A number or a click does one
+  let emT=0, row=em; function toggleEmotes(on){ const was=em.classList.contains('on'); if(on===undefined&&was&&row===em){ row=fc; on=true; } else { row=em; on=on??!was; } clearTimeout(emT); if(on){ closeSmoke(); emT=setTimeout(()=>toggleEmotes(false),10000); } for(const r of [em,fc]){ r.classList.toggle('on',on); r.classList.toggle('off',r!==row); } sync(); }
+  addEventListener('keydown',e=>{ if(!em.classList.contains('on')||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)||e.repeat) return; const i=/^(Digit|Numpad)([1-9])$/.exec(e.code); if(i){ e.preventDefault(); e.stopImmediatePropagation(); row.children[i[2]-1]?.click(); } else if(e.key==='Escape') toggleEmotes(false); },true);
+  function sync(){ em.querySelectorAll('button').forEach(b=>b.classList.toggle('on',!!myEmote&&b.dataset.k===myEmote[0])); fc.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.k===(myFace||myLook.x))); }
   setInterval(sync,400);
   return {toggleEmotes,pickSmoke,sync}; })();
 addEventListener('keydown',e=>{ if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT'||e.repeat) return; const k=e.key.toLowerCase();

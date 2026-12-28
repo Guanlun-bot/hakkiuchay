@@ -13,7 +13,8 @@ window.HK_WARDROBE=({stage,get})=>{
   const lights=s=>{ s.add(new T3.HemisphereLight(0xfff8ec,0xb5a894,1.75)); const k=new T3.DirectionalLight(0xfff1dc,2.1); k.position.set(-1.6,2.6,-2.4); s.add(k); const f=new T3.DirectionalLight(0xdfe8f2,.6); f.position.set(2.2,1.4,1.6); s.add(f); };
   const aim=(c,[y,h],asp)=>{ c.fov=22; c.aspect=asp; const d=h/2/Math.tan(c.fov*Math.PI/360); c.position.set(0,y+h*.03,-d); c.lookAt(0,y,0); c.updateProjectionMatrix(); };
   const load=()=>loading||(loading=import('three').then(m=>{ T3=m; VF=window.HK_FIGURE(T3); }));
-  const make=(look,color,st={},n=30)=>{ const P=VF.build(look,color); for(let i=0;i<n;i++) VF.tick(P,{posture:look.p,...st},1/20); return P; };
+  // stiff: the cloth goes straight to where it hangs, as it does for people far away; the figure that walks about lets it swing
+  const make=(look,color,st={},n=30)=>{ const P=VF.build(look,color); for(let i=0;i<n;i++) VF.tick(P,{posture:look.p,stiff:true,...st},1/20); return P; };
   function setup(){ if(R) return; R=new T3.WebGLRenderer({antialias:true,alpha:true}); R.setPixelRatio(Math.min(2,devicePixelRatio||1)); R.domElement.style.cssText='position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab'; stage.append(R.domElement); scene=new T3.Scene(); lights(scene); cam=new T3.PerspectiveCamera(); size();
     const el=R.domElement; el.onpointerdown=e=>{ drag=e.clientX; el.setPointerCapture(e.pointerId); el.style.cursor='grabbing'; }; el.onpointermove=e=>{ if(drag==null) return; turn=turnTo=turnTo+(e.clientX-drag)*.011; drag=e.clientX; }; el.onpointerup=el.onpointercancel=()=>{ drag=null; el.style.cursor='grab'; }; }
   function size(){ if(!R) return; const w=stage.clientWidth, h=stage.clientHeight; if(w&&h) R.setSize(w,h,false); }

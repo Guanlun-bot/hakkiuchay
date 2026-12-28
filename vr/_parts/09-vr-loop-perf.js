@@ -72,6 +72,7 @@ function step(dt){
   }
   // others (velocity prediction + smooth interpolation + what they do + punch knockback)
   const nowMs=performance.now(), nowEpoch=Date.now(), rAlpha=1-Math.exp(-16*dt), yAlpha=1-Math.exp(-18*dt);
+  let swung=0;
   for(const [,o] of others){ const p=o.p; const s=num(p.s,-1); let x=num(p.x), z=num(p.z), r=num(p.r), y=(p.cy!=null&&isFinite(p.cy))?+p.cy:num(p.fy)>0?num(p.fy)-1.6:floorY(x,z);   /* cy: down in the 暗河 */
     if(s>=0&&SEATS[s]){ const P=seatPlace(SEATS[s]); x=P.x; z=P.z; r=P.yaw; y=P.y; }
     else { const lead=Math.min(0.18,Math.max(0,(nowMs-(o.lastNet||nowMs))/1000)); x+=num(p.vx)*lead; z+=num(p.vz)*lead; }
@@ -117,8 +118,9 @@ function step(dt){
       if(av.snI!==sn){ av.snI=sn; g.remove(av.snack); av.snack=snackMesh(SNACKS[sn]?sn:-1); g.add(av.snack); } av.snack.visible=rest&&!(bi&&bi[3]==='s'&&HAND.snackAway(sn,bt)); if(av.snack.visible) av.snack.position.set(-.2,ty-.04,-D.spot[0]+.04);
       D.st.tools=teaTools(g,st0?s:-1,false,p);
       av.tag.position.y=1.95-.36*av.P.s.crouch+(st0?0:av.P.up); holdSmoke(av,D.st.smoke);
-      // far away, one frame in six will do
-      av.lag=(av.lag||0)+dt; if((g.position.x-ME.x)**2+(g.position.z-ME.z)**2<1600||av.lag>.1){ poseFigure(av,D.st,D.want,Math.min(.1,av.lag)); av.lag=0; } } }
+      // cloth and hair swing by their own weight on the few who are near; far away, one frame in six will do
+      const far=(g.position.x-ME.x)**2+(g.position.z-ME.z)**2; D.st.stiff=far>100||swung>=(QUALITY.mode==='light'?2:6); if(!D.st.stiff) swung++;
+      av.lag=(av.lag||0)+dt; if(far<1600||av.lag>.1){ poseFigure(av,D.st,D.want,Math.min(.1,av.lag)); av.lag=0; } } }
   // seat cushions show occupancy
   presT+=dt; if(presT>0.12){ presT=0; pushPresence(); }
   tickExtras(dt); tickLights(dt);

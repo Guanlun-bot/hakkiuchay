@@ -1,18 +1,19 @@
 /* 學鳩齋線上書齋：扮相目錄（門口的衣櫃與 3D 人物共用；人物的形狀在 figure.js）
    Every item has a short code that travels with the visitor (presence `av`) and a name; the names here are the
    defaults, the back office (_data/vr.yml › look) can rename any of them.
-   An item is [code, name, for whom]: 'm' or 'f' only decides where it is shown, anybody can wear anything. */
+   An item is [code, name, for whom]: 'm' men's, 'f' women's, 'mf' cut differently for each (shown with the wearer's own), none: for everybody.
+   That only decides under which heading it is shown; anybody can wear anything. */
 (function(){
   const G=(label,items)=>({label,items});
   const CAT={
     o:{label:'衣服',groups:[
-      G('上衣',[['tee','T恤'],['polo','Polo衫','m'],['overshirt','襯衫外套'],['shirt','寬襯衫'],['hoodie','連帽上衣'],['knit','針織衫'],['jacket','夾克','m'],['crop','短版針織','f'],['cardigan','開襟針織','f'],['trench','風衣'],['linen','棉麻新中式']]),
-      G('整套',[['suit','西裝'],['skirtsuit','套裝','f'],['shirtdress','襯衫洋裝','f'],['dress','素色洋裝','f']]),
-      G('傳統',[['kimono','和服'],['robe','長袍','m'],['zhongshan','中山裝','m'],['aodai','奧黛','f'],['qipao','旗袍','f'],['aoqun','襖裙','f']])]},
+      G('',[['polo','Polo衫','m'],['jacket','夾克','m'],['zhongshan','中山裝','m'],['robe','長袍','m'],['suit','西裝','mf'],
+        ['crop','短版針織','f'],['cardigan','開襟針織','f'],['shirtdress','襯衫洋裝','f'],['dress','素色洋裝','f'],['skirtsuit','套裝','f'],['kimono','和服','mf'],['qipao','旗袍','f'],['aodai','奧黛','f'],['aoqun','襖裙','f'],
+        ['tee','T恤'],['shirt','寬襯衫'],['overshirt','襯衫外套'],['hoodie','連帽上衣'],['knit','針織衫'],['trench','風衣'],['linen','棉麻新中式']])]},
     pt:{label:'下身',groups:[G('',[['straight','直筒褲'],['slim','合身褲'],['wide','寬褲'],['jeans','牛仔褲'],['jogger','束口褲'],['cropped','九分褲'],['shorts','短褲'],['skirt','長裙','f'],['pencil','窄裙','f'],['pleat','百褶裙','f']])]},
-    sh:{label:'鞋子',groups:[G('',[['auto','配衣服'],['sneaker','球鞋'],['canvas','高筒帆布鞋'],['loafer','樂福鞋'],['oxford','皮鞋'],['boot','短靴'],['sandal','涼鞋'],['heel','低跟鞋','f'],['slipper','室內拖'],['geta','木屐']])]},
-    hs:{label:'髮型',groups:[G('',[['crew','俐落短髮','m'],['part','旁分','m'],['mid','中分','m'],['curl','微捲短髮','m'],['back','後梳','m'],['slick','油頭','m'],['buzz','平頭','m'],['wolf','狼尾','m'],
-      ['bob','齊肩鮑伯','f'],['pixie','短鮑伯','f'],['long','長直髮','f'],['fringe','齊瀏海長髮','f'],['wavy','微捲長髮','f'],['half','公主頭','f'],['pony','低馬尾','f'],['twin','雙馬尾','f'],['braid','編髮','f'],['bun','丸子頭','f']])]},
+    sh:{label:'鞋子',groups:[G('',[['auto','配衣服'],['sneaker','球鞋'],['canvas','高筒帆布鞋'],['loafer','樂福鞋'],['oxford','皮鞋','m'],['boot','短靴'],['sandal','涼鞋'],['heel','低跟鞋','f'],['slipper','室內拖'],['geta','木屐']])]},
+    hs:{label:'髮型',groups:[G('',[['crew','俐落短髮','m'],['part','旁分','m'],['mid','中分'],['curl','微捲短髮'],['back','後梳','m'],['slick','油頭','m'],['buzz','平頭','m'],['wolf','狼尾'],
+      ['bob','齊肩鮑伯','f'],['pixie','短鮑伯'],['long','長直髮','f'],['fringe','齊瀏海長髮','f'],['wavy','微捲長髮','f'],['half','公主頭','f'],['pony','低馬尾','f'],['twin','雙馬尾','f'],['braid','編髮','f'],['bun','丸子頭','f']])]},
     x:{label:'表情',groups:[G('',[['calm','平靜'],['smile','微笑'],['happy','開心'],['stern','嚴肅'],['sleepy','想睡'],['wow','驚訝'],['worry','擔心'],['wink','眨眼']])]},
     f:{label:'眼鏡',groups:[G('',[['none','無'],['round','圓框眼鏡'],['square','方框眼鏡'],['gold','金絲眼鏡'],['cat','貓眼眼鏡'],['shades','墨鏡']])]},
     m:{label:'鬍子',groups:[G('',[['none','無'],['mous','短髭'],['goatee','山羊鬍'],['beard','短鬚']])]},
@@ -37,9 +38,11 @@
   const SETS=['suit','skirtsuit','shirtdress','dress','kimono','robe','zhongshan','aodai','qipao','aoqun'];   // a whole set: nothing to choose below it
   const has=(l,k)=>k==='pt'||k==='low'?!SETS.includes(l.o):k==='sh'||k==='shoe'?l.o!=='kimono':true;   // whether this page has anything to change with what is worn
   const ids=k=>CAT[k].groups.flatMap(g=>g.items.map(i=>i[0]));
-  // the groups as this person is shown them: their own first, what is mostly worn by the others at the end
-  const groups=(k,g)=>{ const own=[], rest=[]; CAT[k].groups.forEach((q,i)=>{ const L=q.items.filter(t=>!t[2]||t[2]===g); if(L.length) own.push({key:'grp.'+k+'.'+i,label:q.label,items:L}); rest.push(...q.items.filter(t=>t[2]&&t[2]!==g)); }); if(rest.length) own.push({key:'grp.'+(g==='f'?'men':'women'),label:g==='f'?'男款':'女款',items:rest}); return own; };
-  const labels={'grp.men':'男款','grp.women':'女款'}; for(const k in CAT){ labels['cat.'+k]=CAT[k].label; CAT[k].groups.forEach((g,i)=>{ if(g.label) labels['grp.'+k+'.'+i]=g.label; for(const [id,l] of g.items) labels[k+'.'+id]=l; }); }
+  // the headings as this person is shown them: 男裝 or 女裝, whichever is their own, then 中性, then the other's. What is not divided so has no heading
+  const NAMES={m:['men','男裝','男生'],f:['women','女裝','女生'],n:['both','中性','中性']}, own=k=>k==='hs'?'hs.':'';
+  const groups=(k,g)=>{ const L=CAT[k].groups.flatMap(q=>q.items), of=t=>!t[2]?'n':t[2]==='mf'?g:t[2]; if(k==='g'||!L.some(t=>t[2])) return [{key:'',label:'',items:L}];
+    return [g,'n',g==='f'?'m':'f'].map(w=>({key:'grp.'+own(k)+NAMES[w][0],label:NAMES[w][own(k)?2:1],items:L.filter(t=>of(t)===w)})).filter(q=>q.items.length); };
+  const labels={}; for(const h of ['','hs.']) for(const w in NAMES) labels['grp.'+h+NAMES[w][0]]=NAMES[w][h?2:1]; for(const k in CAT){ labels['cat.'+k]=CAT[k].label; for(const g of CAT[k].groups) for(const [id,l] of g.items) labels[k+'.'+id]=l; }
   for(const [k,l] of TABS) labels['tab.'+k]=l; for(const p in PAL) for(const [c,l] of PAL[p]) labels[p+'.'+c]=l;
   // looks saved before the wardrobe was last changed: each old item goes over to its nearest one today
   const OLD={o:{magua:'robe',rushan:'robe',lanshan:'robe',daopao:'robe',cloak:'robe',student:'zhongshan',tang:'linen',duanda:'linen',modern:'tee',tails:'suit',frock:'suit',vest:'suit',tweed:'suit',gown:'overshirt',beizi:'aoqun',victorian:'dress',edwardian:'dress',blouse:'shirt'},
@@ -63,7 +66,7 @@
     const o=R(trad?(f?['kimono','aodai','qipao','aoqun','linen']:['kimono','robe','zhongshan','linen']):f?['tee','overshirt','hoodie','knit','shirt','crop','crop','cardigan','trench','dress','shirtdress','skirtsuit']:['tee','polo','overshirt','overshirt','hoodie','knit','shirt','jacket','trench','suit']);
     const low=o==='suit'||SETS.includes(o)?'straight':R(f?['straight','slim','wide','jeans','cropped','skirt','skirt','pencil','pleat']:['straight','straight','slim','wide','jeans','jogger','cropped','shorts']);
     return clean({g,o,pt:low,sh:P()<.4||trad?'auto':R(f?['sneaker','canvas','loafer','boot','sandal','heel']:['sneaker','canvas','loafer','oxford','boot','sandal']),sc:'own',lc:low==='jeans'?'#4f6480':R(LOW)[0],hc:P()<.8?R(HAIR.slice(0,3))[0]:R(HAIR)[0],sk:P()<.6?SKIN[0][0]:R(SKIN)[0],
-      hs:R(CAT.hs.groups[0].items.filter(i=>i[2]===g))[0],x:P()<.7?R(['calm','smile']):R(ids('x')),f:P()<.65?'none':R(ids('f')),m:f||P()<.8?'none':R(ids('m')),b:P()<.55?'mid':R(ids('b')),ht:P()<.5?'mid':R(ids('ht')),
+      hs:R(CAT.hs.groups[0].items.filter(i=>!i[2]||i[2]===g))[0],x:P()<.7?R(['calm','smile']):R(ids('x')),f:P()<.65?'none':R(ids('f')),m:f||P()<.8?'none':R(ids('m')),b:P()<.55?'mid':R(ids('b')),ht:P()<.5?'mid':R(ids('ht')),
       h:P()<.8?'none':R(trad?['straw','douli']:['cap','bucket','beanie','straw']),hp:f&&P()<.3?(trad?'flower':R(['clip','ribbon'])):'none',er:f&&P()<.4?R(['stud','drop','hoop']):'none',nk:o==='suit'&&!f?R(['tie','tie','bow']):k||(P()<.8?'none':R(['chain','scarf'])),
       a:P()<.45?'none':R(trad?['fan','book']:['bag','cross','backpack','phones','watch','book']),p:R(ids('p'))}); }
   window.HK_LOOK={CAT,TABS,PAL,COLORS,LOW,HAIR,SKIN,SHOE,ids,groups,has,labels,clean,put,turn,random,

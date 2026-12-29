@@ -373,9 +373,11 @@ const npcSub=document.createElement('div'); npcSub.id='npcsub';
 npcSub.style.cssText='position:fixed;left:50%;bottom:92px;transform:translateX(-50%);max-width:min(640px,86vw);padding:8px 14px;background:#211b16e6;color:#f3ead8;font:16px/1.6 "Noto Serif TC",serif;border-radius:3px;display:none;z-index:30;pointer-events:none;text-align:left';
 document.body.append(npcSub);
 const subQ=[]; let subUntil=0;
-function npcSay(id,text){ if(!text) return; subQ.push({id,text}); if(subQ.length>4) subQ.splice(0,subQ.length-4); }
-function tickSub(){ const now=performance.now(); if(now<subUntil) return; if(!subQ.length){ npcSub.style.display='none'; if(window.__dQuiet) window.__dQuiet(); return; }
-  const {id,text}=subQ.shift(); if(window.__dLine&&window.__dLine(id,text)){ npcSub.style.display='none'; subUntil=now+1500+text.length*130; const k=NPC[id]; if(k){ k.talk=Math.max(k.talk,now+3500); k.mouth=now+600+text.length*110; } return; } npcSub.innerHTML=`<b style="color:#e3c58c;margin-right:.5em">${esc(npcName(id))}</b>${esc(text)}`; npcSub.style.display='block'; subUntil=now+2600+text.length*140;
+function npcSay(id,text){ if(!text) return; subQ.push({id,text,t:performance.now()}); if(subQ.length>4) subQ.splice(0,subQ.length-4); }
+function tickSub(){ const now=performance.now(); if(now<subUntil) return; const who=window.__dWith&&window.__dWith(); let at=0;
+  if(who){ for(let i=subQ.length;i--;) if(subQ[i].id!==who&&subQ[i].id!=='me'&&now-subQ[i].t>9000) subQ.splice(i,1); at=subQ.findIndex(q=>q.id===who||q.id==='me'); }   // you are talking with somebody: the others wait, or are not heard
+  if(!subQ.length||at<0){ npcSub.style.display='none'; if(window.__dQuiet) window.__dQuiet(); return; }
+  const {id,text}=subQ.splice(at,1)[0]; if(window.__dLine&&window.__dLine(id,text)){ npcSub.style.display='none'; subUntil=now+1500+text.length*130; const k=NPC[id]; if(k){ k.talk=Math.max(k.talk,now+3500); k.mouth=now+600+text.length*110; } return; } npcSub.innerHTML=`<b>${esc(npcName(id))}</b>${esc(text)}`; npcSub.style.display='block'; subUntil=now+2600+text.length*140;
   const n=NPC[id]; if(n){ n.talk=Math.max(n.talk,performance.now()+3500); n.mouth=performance.now()+1500+text.length*90; } }
 
 // ---- the talk box: choices for the steward and a few questions for the others; keys 1–4 work while looking around
@@ -384,7 +386,7 @@ npcBox.style.display='none';   // its looks: 16a-drama.js
 document.body.append(npcBox);
 let boxFor=null;
 // a choice: [words, what it does, a small word on the right (the tone of an answer)]
-function npcChoices(id,list){ boxFor=list.length?id:null; npcBox._far=5; npcBox.className=''; npcBox.innerHTML=''; list.forEach(([label,fn,tone],i)=>{ const b=document.createElement('button'); b.type='button'; b.innerHTML=`<kbd>${i+1}</kbd><span>${esc(label)}</span>${tone?`<i>${esc(tone)}</i>`:''}`;
+function npcChoices(id,list){ boxFor=list.length?id:null; npcBox._far=5; npcBox.className='inked'; npcBox.innerHTML=''; list.forEach(([label,fn,tone],i)=>{ const b=document.createElement('button'); b.type='button'; b.innerHTML=`<kbd>${i+1}</kbd><span>${esc(label)}</span>${tone?`<i>${esc(tone)}</i>`:''}`;
     b.onclick=e=>{ e.stopPropagation(); closeChoices(); if(window.__dPick) window.__dPick(); fn(); }; npcBox.append(b); }); npcBox.style.display=list.length?'block':'none'; npcBox._list=list; if(list.length&&window.__dOpen) window.__dOpen(id); }
 function closeChoices(){ npcBox.style.display='none'; boxFor=null; npcBox._list=null; }
 // in a list of ten or more a second figure may follow: 1 waits a moment for it, 1 then 2 is number 12

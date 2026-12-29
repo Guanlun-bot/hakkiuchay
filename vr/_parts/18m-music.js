@@ -172,7 +172,7 @@
   function which(){ const L=list('nan'), id=TR[0].id, tell=(t,f)=>{ if(!HOUSE.mus||HOUSE.mus.k!=='nan'||!S||!S.open) return; npcSay(id,t); hAct({mus:{...HOUSE.mus,q:{f,at:Date.now()}}}); };
     npcSay(id,HF('music.which',{},S.round?1:0));
     npcChoices(id,L.slice(0,7).map(c=>[c.title||c.file,()=>tell(HF('music.go',{曲:c.title||''},0),c.file)]).concat([[NT('music.pick',0),()=>tell(NT('music.go',1),'*')],[NT('music.pick',1),()=>{ if(HOUSE.mus&&HOUSE.mus.k==='nan') hAct({mus:{...HOUSE.mus,end:Date.now()}}); }]]));
-    npcBox._far=11; npcBox.className='songs'; }
+    npcBox._far=11; npcBox.className='inked songs'; }
   /* ---- 小穎's pieces, by composer and title ---- */
   const pieces=()=>{ const L=list('pno'), by=[...new Set(L.map(c=>c.composer||''))]; return by.flatMap(w=>L.filter(c=>(c.composer||'')===w)); };
   const named=c=>(c.composer?c.composer+' — ':'')+(c.title||c.file), pieceOf=f=>list('pno').find(c=>c.file===f);
@@ -181,7 +181,7 @@
     if(S&&S.k==='nan'&&S.ph!=='leave'){ npcSay('chun',NT('piano.no',0)); return; }
     if(!on&&(!free(CH)||mealNow())){ npcSay('chun',NT('piano.no',1)); return; }
     npcSay('chun',c?HF('piano.go',{曲:c.title||''},0):NT('piano.go',1)); hAct({mus:{k:'pno',t0:at?now-LEAD.pno*1000:on?S.m.t0:now,q:{f,at:now}}}); }
-  function songList(more,pick){ const L=pieces(); npcChoices('chun',L.map(c=>[c.title||c.file,()=>pick(c)]).concat(more)); npcBox._far=11; npcBox.className='songs pno';
+  function songList(more,pick){ const L=pieces(); npcChoices('chun',L.map(c=>[c.title||c.file,()=>pick(c)]).concat(more)); npcBox._far=11; npcBox.className='inked songs pno';
     [...npcBox.children].forEach((b,i)=>{ if(i<L.length){ const w=document.createElement('em'); w.textContent=L[i].composer||''; b.querySelector('kbd').after(w); } }); }
   // one piece: hear about it, or have it played
   function piece(c){ const says=String(c.talk||'').split(/\n+/).map(x=>x.trim()).filter(Boolean); lenOf(c.file); for(const x of says) npcSay('chun',x);

@@ -35,10 +35,16 @@ PANES.here=pane=>{ const list=para(pane,''), acts=blk(pane,'',[['',()=>$('#voice
 PANES.me=pane=>{ const g=grp(pane); nav(g,HT('hud.name'),myName,away(showName)); nav(g,HT('hud.smoke'),'',away(toggleSmoke)); nav(g,HT('emote.btn'),'',away(()=>capUI.toggleEmotes(true)));
   const third=()=>{ toggleThirdPerson(); bRender(); }; nav(g,HT('hud.third'),'',third,null,[VIEW.thirdPerson,third]); };
 
+// how large the writing on the screen is: three steps, and a little more by itself in a tall window
+const UISIZE={k:Math.max(0,Math.min(2,Number(LS.get('hk-ui-size')??1)||0)),
+  put(){ document.documentElement.style.setProperty('--ui',([.9,1,1.2][this.k]*Math.max(1,Math.min(1.35,Math.sqrt(innerHeight/860)))).toFixed(3)); },
+  set(k){ this.k=k; LS.set('hk-ui-size',String(k)); this.put(); } };
+UISIZE.put(); addEventListener('resize',()=>UISIZE.put());
 // one of a few, the chosen one ticked; the choice goes to the field that keeps it
 function pickOne(pane,title,sel){ const g=grp(pane,title); for(const o of sel.options) nav(g,o.textContent,o.value===sel.value?'✓':'',()=>{ sel.value=o.value; sel.dispatchEvent(new Event('change')); bRender(); }).firstChild.setAttribute('aria-pressed',o.value===sel.value); }
 PNAME.set=()=>HT('hud.settings');
 PANES.set=pane=>{ const g=grp(pane,HT('hud.quality')); for(const m in QNAME){ const on=QUALITY.mode===m; nav(g,HT(QNAME[m]),on?'✓':'',()=>{ FPS.choose(m); bRender(); if(QUALITY.start().lamps!==LIGHT_POOL.length) toast(HT('hud.qNext'),5000); }).firstChild.setAttribute('aria-pressed',on); }
+  { const s=grp(pane,HT('hud.size')); [0,1,2].forEach(i=>nav(s,HT('hud.size'+i),UISIZE.k===i?'✓':'',()=>{ UISIZE.set(i); bRender(); }).firstChild.setAttribute('aria-pressed',UISIZE.k===i)); }
   pickOne(pane,HT('hud.audio'),$('#audio-mode')); pickOne(pane,HT('hud.mouse'),$('#ctrl-mode')); nav(grp(pane),HT('help.btn'),'',away(()=>helpUI.toggle(true))); };
 { const st=document.createElement('style'); st.textContent='.bp>div:has(.cal)~.grp{margin-top:18px}.bp>div:has(.cal)~.grp .go{padding:9px 0}.bp .who .p{display:flex;align-items:baseline;gap:10px;padding:10px 0;border-bottom:1px solid var(--rule);font-size:15.5px}.bp .who .p:last-child{border-bottom:0}.bp .who .dot{width:9px;height:9px;border-radius:50%;flex:none}.bp .who .st{all:unset;margin-left:auto;font-size:14px;color:var(--ink-soft)}.bp button:disabled{opacity:.5;cursor:default}.bp [hidden]{display:none!important}'; document.head.append(st); }
 // {% endraw %}

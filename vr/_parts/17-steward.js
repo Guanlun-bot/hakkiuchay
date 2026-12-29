@@ -175,6 +175,7 @@ PANES.news=pane=>{ const T=taipeiNow(), Lb=L8('h.r.labels'), on=online(), seen=(
   row(g,Lb[4],houseStatus().map(esc).join('<br>'));
   const up=[]; for(let k=1;k<=7&&!up.length;k++){ const x=festOf(k); if(x.length) up.push(HF('h.fest.soon',{天:k,節:x.join('、')},0)); } if(up.length) row(g,HT2('h.r.fest'),esc(up[0]));
   nav(g,Lb[6],'','lesson'); nav(g,Lb[7],'','acct');
+  if(EVENTS.length){ const e=grp(pane,HT('hud.just')); for(const v of EVENTS) row(e,hhmm(tpMin(v.t)),esc(v.s)); }
   const L=newPosts().slice(0,3); if(L.length){ const p=grp(pane,HT2('h.posts')); for(const o of L) nav(p,o.p.title,'',()=>{ closePanel(); openReader(o.i); }).classList.add('long'); } };
 PNAME.lesson=()=>L8('h.r.labels')[6]; PNAME.acct=()=>L8('h.r.labels')[7];
 PANES.lesson=pane=>{ const g=grp(pane), T=taipeiNow(); row(g,npcName('fu'),esc(HT2('lesson.'+T.dow,0))); row(g,npcName('lai'),esc(HT2('lesson.'+T.dow,1))); };
@@ -206,7 +207,8 @@ PANES.staff=pane=>{ const G=HOUSE.gather;
 PNAME.who=id=>npcName(id);
 PANES.who=(pane,id)=>{ const x=NPCS.find(n=>n.id===id), q=RW[id]||{p:0,r:0}, plan=x.ext?[]:String(NT('plan.'+id)||HT2('h.d.usual')).split(/[、\n]+/).map(l=>/^(\d[\d:]*[-–]\d[\d:]*)\s*(.+)$/.exec(l.trim())||[0,'',l.trim()]).filter(m=>m[2]);
   const d=para(pane,`<div style="display:flex;align-items:center;gap:16px;margin-bottom:14px">${stampOf(id).replace('"st"','"st big"')}<span data-st="${id}">${esc(nState(NPC[id]))}</span></div>`);
-  if(id!=='xu'&&!x.ext) blk(pane,'',[[HT2('h.call.btn'),()=>{ callOne(id); bRender(); }]]);
+  const n=NPC[id], kid=id==='fu'||id==='lai';   // the pages stay with you until you send them back; 阿恩 fetches tea while you sit
+  if(id!=='xu'&&!x.ext) blk(pane,'',[kid&&n.follow?[String(NT('kid.callL',1)).replace('{名}',npcName(id)),()=>{ callKid(id); bRender(); }]:[HT2('h.call.btn'),()=>{ callOne(id); bRender(); }],...(id==='lai'&&n.follow&&ME.seat>=0&&!n.teaRun?[[NT('lai.teaL'),()=>{ teaRun(); bRender(); }]]:[])]);
   blk(pane,'',[[HT2('h.rw.p'),()=>{ reward(id,'p'); bRender(); }],[HT2('h.rw.r'),()=>{ reward(id,'r'); bRender(); }]],q.p||q.r?HF('h.rw.count',{表揚:q.p,紅包:q.r},0):'');
   if(plan.length) para(grp(pane,HT2('h.who.plan')),`<table style="margin:8px 0">${plan.map(p=>p[1]?`<tr><td class="meta">${esc(p[1])}</td><td>${esc(p[2])}</td></tr>`:`<tr><td colspan="2">${esc(p[2])}</td></tr>`).join('')}</table>`); };
 // where everybody is, kept up to date while you look
@@ -222,7 +224,7 @@ function gatherRun(G){ gatherEnd(true); const cx=COURTS[G.c]||39.2, xu=NPC.xu, i
   if(xu.lead) leadEnd(false); leaveSpot(xu); xu.errand=true; xu.gather=true; xu.butler=0; xu.task=null; xu.next=null; xu.carry=null;
   // 二進的草地有樹有石頭：大家排在通兩廂的石板上，許總管站在往南廳的石板上
   npcSay('xu',HF('h.g.call')); const yard=G.c===1, xs=plSpot({x:cx-(yard?1.7:.5),z:courtAxis}); npcGo(xu,xs,k=>{ npcFace(k,{x:cx+2,z:courtAxis}); k.act='idle'; k.busyUntil=Infinity; });
-  present.forEach((id,i)=>{ const n=NPC[id], z=courtAxis+(i-(present.length-1)/2)*.72, s=plSpot({x:cx+(yard?0:1.4),z}); if(n.follow){ n.follow=false; renderKidUI(); }
+  present.forEach((id,i)=>{ const n=NPC[id], z=courtAxis+(i-(present.length-1)/2)*.72, s=plSpot({x:cx+(yard?0:1.4),z}); n.follow=false;
     leaveSpot(n); n.errand=true; n.gather=true; n.task=null; n.next=null; n.carry=null; n.prop=null;
     setTimeout(()=>{ if(!GA||!n.gather) return; npcGo(n,s,k=>{ npcFace(k,{x:cx-3,z:k.z}); k.act='idle'; k.busyUntil=Infinity; GA&&GA.arrived.add(id); }); },300+i*250); }); }
 function gatherEnd(quiet){ if(!GA) return; for(const id in NPC){ const n=NPC[id]; if(n.gather){ n.gather=false; n.errand=false; n.busyUntil=0; n.act='idle'; } } if(!quiet) npcSay('xu',HF('h.g.bye')); GA=null; }
@@ -289,7 +291,7 @@ let SH=null;   // this browser's run of the shared showing
 function showEnd(){ if(!SH) return; for(const id of SH.ids){ const n=NPC[id]; if(n&&n.cineW){ n.cineW=false; if(n.sSi>=0) npcStand(n,SEATS[n.sSi].ap); n.errand=false; n.busyUntil=0; n.act='idle'; } } SH=null; }
 setInterval(()=>{ const S=HOUSE.show, now=Date.now(); if(!S){ if(SH) showEnd(); return; } const C=window.__cine; if(!C) return;
   if(!SH||SH.at!==S.at){ showEnd(); SH={at:S.at,called:false,started:false,ids:[]}; }
-  if(!SH.called&&now>=S.at-5*60000){ SH.called=true; const f=C.FILMS[S.fi]; toast(HF('h.c.soon',{片:f?f.title:''},0),6000); if(near(NPC.xu,12)) npcSay('xu',HF('h.c.soon',{片:f?f.title:''},1));
+  if(!SH.called&&now>=S.at-5*60000){ SH.called=true; const f=C.FILMS[S.fi]; note(HF('h.c.soon',{片:f?f.title:''},0),6000); if(near(NPC.xu,12)) npcSay('xu',HF('h.c.soon',{片:f?f.title:''},1));
     // the household takes the back seats first and leaves one for every guest in the house and one more
     const seats=SEATS.map((s,i)=>(s.kind==='cine'||s.kind==='cine2')?i:-1).filter(i=>i>=0).reverse(); seats.length=Math.max(0,seats.length-((typeof others!=='undefined'?others.size:0)+2));
     for(const d of NPCS){ const n=NPC[d.id]; if(d.ext||n.lie||n.look||n.follow||n.lead||n.tl||n.gather||n.pose==='ssit') continue; const si=seats.find(i=>i!==ME.seat&&!occupied(i)&&!Object.values(NPC).some(m=>m.sSi===i)); if(si==null) break;
@@ -308,7 +310,7 @@ PANES.cine=(pane)=>{ const C=window.__cine, FL=C?C.FILMS:[], S=HOUSE.show;
 /* ---- 提醒、讀書計時、記事 (this browser only) ---- */
 const REM=(()=>{ let o={}; try{ o=JSON.parse(localStorage.getItem('hkRemind')||'{}'); }catch{} o.list=o.list||[]; return o; })();
 const remSave=()=>{ try{ localStorage.setItem('hkRemind',JSON.stringify(REM)); }catch{} };
-function xuTell(text){ toast(npcName('xu')+'：'+text,8000); const n=NPC.xu; if(n&&!n.look&&!n.lead&&!n.gather&&Math.hypot(ME.x-n.x,ME.z-n.z)<60&&!(ME.x>53.4)){ xuCome(); setTimeout(()=>npcSay('xu',text),Math.min(9000,Math.hypot(ME.x-n.x,ME.z-n.z)*700)); } }
+function xuTell(text){ note(npcName('xu')+'：'+text,8000); const n=NPC.xu; if(n&&!n.look&&!n.lead&&!n.gather&&Math.hypot(ME.x-n.x,ME.z-n.z)<60&&!(ME.x>53.4)){ xuCome(); setTimeout(()=>npcSay('xu',text),Math.min(9000,Math.hypot(ME.x-n.x,ME.z-n.z)*700)); } }
 setInterval(()=>{ if(!window.__entered) return; const T=taipeiNow(), now=Date.now(); let ch=false;
   for(const r of REM.list){ if(r.done===T.day) continue; const [h,mi]=r.at.split(':').map(Number), m=h*60+mi; if(T.min>=m&&T.min<m+3){ r.done=T.day; ch=true; xuTell(HF('h.m.say',{事:r.t},0)); } }
   if(REM.read&&now>=REM.read){ const mins=REM.readMin||0; REM.read=0; ch=true; xuTell(HF('h.m.readDone',{分:mins},0)); }

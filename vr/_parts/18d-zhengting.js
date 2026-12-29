@@ -7,7 +7,7 @@
    the 唸佛機 (hidden; the panel's 佛號 button); 大磬 and 木魚; the 經櫃 (大正藏); the reading tables; the front half (太師椅,
    羅漢松, shoe racks outside the door); the chandelier, the picture lights, the screen and projector; the panel; 早課; per frame;
    clicks; the staff tasks. */
-SEAT_KIND.baidian={eye:.95,pitch:.28,front:true,sink:-.75,fz:.04,get label(){ return NT('ft.seat',0); },get hello(){ return NT('ft.hello',0); },status:()=>NT('ft.status',0)};
+SEAT_KIND.baidian={eye:1.27,pitch:.16,front:true,sink:-.75,fz:-.14,kneel:1,get label(){ return NT('ft.seat',0); },get hello(){ return NT('ft.hello',0); },status:()=>NT('ft.status',0)};
 const ZT={X0:-13.8,X1:-5.8,Z0:4.68,Z1:14.92,ZC:9.8};
 window.__ZT=ZT; window.__inZT=p=>p.x>-13.8&&p.x<-5.8&&p.z>4.68&&p.z<14.92;
 { const {X0,X1,Z0,Z1,ZC}=ZT;
@@ -704,7 +704,7 @@ window.__ZT=ZT; window.__inZT=p=>p.x>-13.8&&p.x<-5.8&&p.z>4.68&&p.z<14.92;
   ZT.lsPick=v=>{ hAct({zls:v==null?null:{v,at:Date.now()}}); lsAt=0; };
 
   /* ---------- per frame ---------- */
-  let lampCheck=0, bow=null, lastSeat=-1, gxK=0;
+  let lampCheck=0, lastSeat=-1, gxK=0, look0=null;
   // the kinds of incense (back office ft.incKinds: names, comma-separated, in this order): the stick's colour and the smoke's
   const INCK=[{c:0x3a2a1e,s:0xc4ccd8},{c:0x8a5a3a,s:0xd6d6d8},{c:0x6a3a2a,s:0xd0d4d0},{c:0xb8a888,s:0xdde2e6},{c:0x5a5030,s:0xd2d8cc},{c:0x6a7040,s:0xd4d6c8}];
   const incNames=()=>(Array.isArray(VRD.incense)&&VRD.incense.length?VRD.incense.map(t=>t&&t.name).filter(Boolean):['沉香','檀香','降真香','龍腦','柏子香','艾草']);   // the same list as the 學鳩齋 censer (back office incense)
@@ -733,11 +733,12 @@ window.__ZT=ZT; window.__inZT=p=>p.x>-13.8&&p.x<-5.8&&p.z>4.68&&p.z<14.92;
     INC.smoke.on=!!burn; if(burn){ INC.g.localToWorld(INC.at.set(0,INC.y+.003,ez)); INC.smoke.move(0,INC.at.x,INC.at.y,INC.at.z); }
     { const want=HOUSE.mural===0?0:1; MURAL.k=MURAL.k==null?want:MURAL.k+Math.sign(want-MURAL.k)*Math.min(Math.abs(want-MURAL.k),dt*1.2); for(const o of MURAL){ o.m.opacity=.85*MURAL.k; o.pl.visible=MURAL.k>.01; } }
     const gxW=HOUSE.gx?1:0; if(gxW!==gxK){ gxK=gxW; for(const c of GX) c.g.position.y=gxK?0:-9; }
-    if(ME.seat!==lastSeat){ lastSeat=ME.seat; if(BAI.sis.includes(ME.seat)) bow={t0:t+.8,n:3}; else if(bow){ bow=null; SEAT_KIND.baidian.eye=.95; } }
-    if(bow&&BAI.sis.includes(ME.seat)){ const e=t-bow.t0, per=2.6, i=Math.floor(e/per), ph=(e%per)/per;
-      if(e>=0&&i<bow.n){ const d=ph<.35?THREE.MathUtils.smootherstep(ph,0,.35):ph<.6?1:1-THREE.MathUtils.smootherstep(ph,.6,1); SEAT_KIND.baidian.eye=.95-.42*d; ME.pitch=.28-1.15*d; }
-      else if(e>=0){ bow=null; SEAT_KIND.baidian.eye=.95; ME.pitch=.28; } } });
-  BAI.bow=()=>{ if(BAI.sis.includes(ME.seat)&&!bow) bow={t0:performance.now()/1000,n:3}; };
+    // on the 拜墊: three bows, played by the figure (figure.js, baiAt) and seen by everyone (presence `em`); my own eyes go down with the head
+    if(ME.seat!==lastSeat){ lastSeat=ME.seat; if(BAI.sis.includes(ME.seat)) bowOn(); else if(bowing()){ myEmote=null; pushPresence(); } }
+    const d=bowing()&&BAI.sis.includes(ME.seat)?FIG.baiAt((Date.now()-myEmote[1])/1000).d:0; SEAT_KIND.baidian.eye=1.27-.85*d;
+    if(d>0){ look0??=ME.pitch; ME.pitch=look0+(-1.15-look0)*d; } else if(look0!=null){ if(BAI.sis.includes(ME.seat)) ME.pitch=look0; look0=null; } });
+  const bowing=()=>!!myEmote&&myEmote[0]==='bai', bowOn=()=>{ myEmote=['bai',Date.now()]; pushPresence(); };
+  BAI.bow=()=>{ if(BAI.sis.includes(ME.seat)&&!bowing()) bowOn(); };
 
   /* ---------- clicks ---------- */
   window.__fotangAct=(u)=>{ switch(u.k){

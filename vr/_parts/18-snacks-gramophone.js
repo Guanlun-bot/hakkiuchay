@@ -2,7 +2,7 @@
 /* ================= 茶點與客飯：現做的茶點送到茶室、待客的飯菜 =================
    An order (from 小穎 or from the menu) goes into the shared state with its time: a runner
    takes it to the kitchen (許總管's way: 阿恩, else 阿睿, else 小穎 herself), 鴻師 makes it at its station for its minutes,
-   and 小穎 carries it with a pot of tea to the tea room (茶室). Everyone sees the same: the dish is on the tea table from
+   and 小穎 carries it to the tea room (茶室). Everyone sees the same: the dish is on the tea table from
    the same moment for all (served = ordered + 1 min + the minutes + 1 min), and someone coming in later finds it there.
    A meal for guests (2–8, now or at a time) is cooked by 鴻師 with 阿玲 washing and 小穎 cutting, laid on the round table
    in the 飯廳 and called by 小穎. Names and lines are in the back office (snack.<id>: name and 小穎's line; snack.cat.*). */
@@ -125,16 +125,12 @@ const snMesh=s=>HAND.dish(s.id)||new THREE.Group();
 // The steamed cake 小穎 brings has its own place there (propsSync, 11-npc.js)
 const TEA_T=ZP.modern, SNACK_ON=new Map(), SN_AT=[[.87,-.02],[1.12,-.3],[1.12,-.02],[.87,.27],[-1.12,-.3],[-1.12,.29]];
 function snPlace(slot){ const used=new Set([...SNACK_ON.values()].map(g=>g.userData.at)); let i=slot%6; for(let k=0;k<6&&used.has(i);k++) i=(i+1)%6; const [x,z]=SN_AT[i]; return {i,x:TEA_T.cx+x,y:TEA_T.h+.004,z:TEA_T.cz+z}; }
-// one little pot of tea and a cup for them all
-const snPot=new THREE.Group(); { const porc=snMat(0xf6f3ec), clay=snMat(0x5a3428), M=(geo,m,x,y,z)=>{ const o=new THREE.Mesh(geo,m); o.position.set(x,y,z); snPot.add(o); return o; };
-  M(new THREE.SphereGeometry(.045,12,10),clay,0,.038,0).scale.y=.85; M(new THREE.CylinderGeometry(.006,.009,.05,6),clay,.05,.05,0).rotation.z=-.9; M(new THREE.CylinderGeometry(.022,.016,.03,12),porc,-.03,.016,-.085);
-  snPot.position.set(TEA_T.cx+1.12,TEA_T.h,TEA_T.cz+.29); snPot.visible=false; scene.add(snPot); NPC_DYN.push(snPot); }
-function snShow(o,slot){ if(SNACK_ON.has(o.id)) return; const s=SNKI[o.sk]; if(!s) return; const g=snMesh(s), p=snPlace(slot); g.position.set(p.x,p.y,p.z); g.userData.at=p.i; snPot.visible=true; g.rotation.y=Math.PI*(slot%2?.1:-.1); scene.add(g); SNACK_ON.set(o.id,g); HAND.table.add(g);
+function snShow(o,slot){ if(SNACK_ON.has(o.id)) return; const s=SNKI[o.sk]; if(!s) return; const g=snMesh(s), p=snPlace(slot); g.position.set(p.x,p.y,p.z); g.userData.at=p.i; g.rotation.y=Math.PI*(slot%2?.1:-.1); scene.add(g); SNACK_ON.set(o.id,g); HAND.table.add(g);
   g.traverse(c=>{ if(c.isMesh){ c.userData={type:'snackdish',oid:o.id,aim:()=>String(NT('snack.aim')).replace('{菜}',snName(o.sk))}; pickables.push(c); } }); }
-function snHide(id){ const g=SNACK_ON.get(id); if(!g) return; HAND.table.delete(g); scene.remove(g); g.traverse(c=>{ if(c.isMesh){ const i=pickables.indexOf(c); if(i>=0) pickables.splice(i,1); } }); SNACK_ON.delete(id); snPot.visible=SNACK_ON.size>0; }
+function snHide(id){ const g=SNACK_ON.get(id); if(!g) return; HAND.table.delete(g); scene.remove(g); g.traverse(c=>{ if(c.isMesh){ const i=pickables.indexOf(c); if(i>=0) pickables.splice(i,1); } }); SNACK_ON.delete(id); }
 // the dish in 小穎's hands on the way (a plain tray with a cover)
 for(const id of ['chun','he']){ const n=NPC[id]; if(n&&n.propG){ const P0=n.g.userData.parts, h=new THREE.Group(); const tray=new THREE.Mesh(new THREE.BoxGeometry(.34,.02,.24),snMat(0x6a4630)); h.add(tray); const cv=new THREE.Mesh(new THREE.SphereGeometry(.09,12,8,0,Math.PI*2,0,Math.PI/2),snMat(0xd8d2c4)); cv.position.y=.01; h.add(cv);
-    const tp=new THREE.Mesh(new THREE.SphereGeometry(.04,10,8),snMat(0x5a3428)); tp.position.set(.11,.04,.05); h.add(tp); h.visible=false; n.propG.mail.parent.add(h); n.propG.tray=h; } }
+    h.visible=false; n.propG.mail.parent.add(h); n.propG.tray=h; } }
 
 /* ---- running the orders: each browser plays the same times ---- */
 const RUN=new Map();   // order id → this browser's progress
@@ -149,7 +145,7 @@ function orderRun(o,slot){ const now=Date.now(), T=oTimes(o); let R=RUN.get(o.id
   // the cook: at the station from cook to ready
   if(R.st<2&&now>=T.cook-10000){ R.st=2; if(!huo.lie&&!huo.look&&!huo.gather&&!huo.cineW){ leaveSpot(huo); huo.snackJob=o.id; if(near(huo,9)) npcSay('huo',npcLine('snack.huo',{菜:snName(o.sk)}));
       doErrand(huo,[{to:K.at,face:K.face,act:K.act,dur:Math.max(5000,T.ready-Date.now())}],m=>{ m.snackJob=null; if(near(m,9)) npcSay('huo',npcLine('snack.ready',{菜:snName(o.sk)})); }); } }
-  // 小穎 comes for it as it is done, and takes it with a pot of tea to the tea room
+  // 小穎 comes for it as it is done, and takes it to the tea room
   if(R.st<3&&now>=T.ready-25000){ R.st=3; if(freeForRun('chun')||chun.snackJob){ leaveSpot(chun); chun.snackJob=o.id;
       doErrand(chun,[{to:P(43.2,-2.2),face:P(45,-2.2),act:'load',dur:Math.max(3000,T.ready-Date.now()+3000)},{to:()=>NP.tea,prop:'tray',act:'unload',drop:true,dur:3000,on:m=>{ snShow(o,slot); R.st=5; if(near(m,9)) npcSay('chun',String(NT('snack.'+o.sk,1)||npcLine('snack.served',{菜:snName(o.sk)})).replace(/\{稱呼\}/g,titleFill().稱呼)); }}],m=>{ m.snackJob=null; }); } }
 }

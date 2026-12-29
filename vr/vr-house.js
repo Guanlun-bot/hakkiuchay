@@ -147,6 +147,8 @@ await __step('18s-coop');
 await __step('18t-fowl');
 {% include_relative _parts/18u-tea-company.js %}
 await __step('18u-tea-company');
+{% include_relative _parts/18v-tea-tray.js %}
+await __step('18v-tea-tray');
 {% include_relative _parts/18z-township.js %}
 await __step('18z-township');
 {% include_relative _parts/19-land.js %}

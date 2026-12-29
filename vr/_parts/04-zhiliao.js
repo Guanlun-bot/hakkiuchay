@@ -1130,15 +1130,15 @@ const SIP_TEXT={ tea:[t=>`第一口：${t}，先聞香，再小口啜。`,t=>'�
 // the cup in front of seat si right now: {g, liq, type, key, name}
 function cupOf(si,mine){ if(si<0) return null; if(!SEATS[si]) return null;
   const T=teaSetOfSeat(si); if(T){ const {s,el,on}=teaNow(T); if(!on||el<teaServe(T,s)) return null; const g=T.cup(T.seats.indexOf(si)); return g?{g,liq:g.userData.tea,type:T.field==='gf'?'tea':T.field,key:T.field+s.at,name:TEAS[s.t][0]}:null; }
-  if(mine&&myDrink>=0&&myCup.visible) return {g:myCup,type:'coffee',key:'cf'+myCoffeeAt,name:DRINKS[myDrink][0]};
+  if(mine&&myDrink>=0&&myCup.visible) return {g:myCup,type:'coffee',key:'cf'+myCoffeeAt,name:DRINKS[myDrink][0],tea:!!DRINKS[myDrink][4]};
   return null; }
 // my cup: the one before my seat, or the drink I carry (standing, or on a seat with no table for it): it can be drunk anywhere
-function myCupNow(){ return cupOf(ME.seat,true)||(myDrink>=0&&DRINKS[myDrink]?{g:myCup,type:'coffee',key:'cf'+myCoffeeAt,name:DRINKS[myDrink][0]}:null); }
+function myCupNow(){ return cupOf(ME.seat,true)||(myDrink>=0&&DRINKS[myDrink]?{g:myCup,type:'coffee',key:'cf'+myCoffeeAt,name:DRINKS[myDrink][0],tea:!!DRINKS[myDrink][4]}:null); }
 function sipsLeft(c){ return mySip&&mySip.k===c.key?mySip.l:3; }
 function takeSip(){ const c=myCupNow(); if(!c){ toast(ME.seat<0?'先坐下或點杯咖啡。':'面前還沒有茶。'); return; }
   const left=sipsLeft(c); if(left<=0){ if(tickSips.more){ wakeSound(); startTea(tickSips.more,true); } else toast('杯子已經空了。'); return; } if(mySip&&mySip.k===c.key&&(Date.now()-mySip.a)/1000<sipTime(c)) return;
   mySip={k:c.key,l:left-1,a:Date.now(),s:ME.seat}; pushPresence(true);
-  const txt=SIP_TEXT[c.type==='coffee'?'coffee':'tea'][3-left]; setTimeout(()=>toast(left===1&&c.g===myCup&&!myCup.visible?'最後一口：杯子空了。':txt(c.name),4500),900); if(left===3) setTimeout(()=>FOOD.fx(c.type==='coffee'?['energy']:['energy','warm'],c.name),2400);
+  const txt=SIP_TEXT[c.type==='coffee'&&!c.tea?'coffee':'tea'][3-left]; setTimeout(()=>toast(left===1&&c.g===myCup&&!myCup.visible?'最後一口：杯子空了。':txt(c.name),4500),900); if(left===3) setTimeout(()=>FOOD.fx(c.type==='coffee'&&!c.tea?['energy']:['energy','warm'],c.name),2400);
   try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); actx.resume(); }catch{} const tea=c.type!=='coffee'; noiseBurst(.45,650,.9,.03,tea?SIP.tip+.15:1.1); noiseBurst(.04,3400,9,.06,tea?SIP.down-.03:SIP_T-.08); }
 const _sv=new THREE.Vector3(), _sq=new THREE.Quaternion(), _sa=new THREE.Vector3(), sEase=x=>{ x=Math.max(0,Math.min(1,x)); return x*x*(3-2*x); };
 const sipUp=t=>t<SIP.end?sEase((t-SIP.take)/(SIP.up-SIP.take)):1-sEase((t-SIP.end)/(SIP.down-SIP.end));   // 0 on the table, 1 at the lips
@@ -1168,7 +1168,7 @@ let sipHtml='';
 function tickSips(){ window.__teaCups?.(); const c=myCupNow();
   // the bar at the bottom left
   const bar=$('#drink'), show=!!c; if(bar.classList.contains('hide')===show) bar.classList.toggle('hide',!show);
-  const left=c?sipsLeft(c):-1, label=c?(c.type==='coffee'?'☕ ':'🍵 ')+c.name+'　'+(left>0?'●'.repeat(left)+'○'.repeat(3-left):'已喝完'):'';
+  const left=c?sipsLeft(c):-1, label=c?(c.type==='coffee'&&!c.tea?'☕ ':'🍵 ')+c.name+'　'+(left>0?'●'.repeat(left)+'○'.repeat(3-left):'已喝完'):'';
   const nm=$('#dname'); if(nm.textContent!==label) nm.textContent=label;   // setDrink() writes here too
   // an empty cup: the next pot from the same leaves, as long as they have one in them
   const set=c&&left<=0?teaSetOfSeat(ME.seat):null, pot=set&&teaNow(set).s, more=!!pot&&pot.n<TEA_BREWS, word=more?teaWord('tea.again.go',{...pot,n:pot.n+1}):''; tickSips.more=more?set:null;

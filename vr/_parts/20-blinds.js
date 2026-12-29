@@ -181,6 +181,6 @@ addEventListener('resize',()=>{ camera.aspect=innerWidth/innerHeight; baseFov=fo
 /* ---------------- boot ---------------- */
 canvas.focus();
 renderPeople();
-$('#pzIn').onclick=()=>planZoom(.8); $('#pzOut').onclick=()=>planZoom(1.25); $('#pTop').onclick=()=>{ VIEW.theta=Math.PI/2; VIEW.phi=.001; }; $('#pWalk').onclick=()=>setView('walk');
+
 buildBlinds();
 // {% endraw %}

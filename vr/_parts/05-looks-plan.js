@@ -161,8 +161,9 @@ ZL_ANIM.push(()=>{ if(typeof others==='undefined') return; for(const [,o] of oth
 
 // ---- plan of the whole compound: name tags for everyone, yourself marked
 function tickPlanLabels(){ const box=$('#planlabels'); if(!box) return; const on=VIEW.mode==='plan'; box.classList.toggle('hide',!on); if(!on) return;
-  const W=innerWidth, H=innerHeight, v=new THREE.Vector3(), list=[{n:myName,c:myColor,x:ME.x,z:ME.z,me:true}];
-  for(const [,o] of others){ const g=o.av.g; list.push({n:str(o.p.n,12)||'訪客',c:/^#[0-9a-f]{6}$/i.test(o.p.c)?o.p.c:'#888',x:g.position.x,z:g.position.z}); }
+  const W=innerWidth, H=innerHeight, v=new THREE.Vector3(), P=window.__hplan, list=[]; if(P.sees(ME.x,ME.z)) list.push({n:myName,c:myColor,x:ME.x,z:ME.z,me:true});
+  for(const n of P.folk()) list.push({n:npcName(n.id),c:'#d9b98a',x:n.x,z:n.z});
+  for(const [,o] of others){ const g=o.av.g; if(P.sees(g.position.x,g.position.z)) list.push({n:str(o.p.n,12)||'訪客',c:/^#[0-9a-f]{6}$/i.test(o.p.c)?o.p.c:'#888',x:g.position.x,z:g.position.z}); }
   while(box.children.length<list.length){ const d=document.createElement('div'); d.className='pl'; d.innerHTML='<i></i><span></span>'; box.appendChild(d); }
   [...box.children].forEach((d,i)=>{ const p=list[i]; if(!p){ d.style.display='none'; return; } v.set(p.x,1.2,p.z).project(camera); d.style.display=v.z<1?'':'none';
     d.style.transform=`translate(${(v.x*.5+.5)*W}px,${(-v.y*.5+.5)*H}px)`; d.firstChild.style.background=p.c; d.classList.toggle('me',!!p.me); const nm=p.me?p.n+'（你）':p.n; if(d.lastChild.textContent!==nm) d.lastChild.textContent=nm; }); }

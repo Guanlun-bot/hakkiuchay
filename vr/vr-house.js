@@ -153,6 +153,8 @@ await __step('18p-yard');
 await __step('18q-chores');
 {% include_relative _parts/18qa-bar.js %}
 await __step('18qa-bar');
+{% include_relative _parts/18qc-herb-work.js %}
+await __step('18qc-herb-work');
 {% include_relative _parts/18r-rain.js %}
 await __step('18r-rain');
 {% include_relative _parts/18s-coop.js %}

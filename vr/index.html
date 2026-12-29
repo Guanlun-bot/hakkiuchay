@@ -134,9 +134,9 @@ button{font-family:var(--f);cursor:pointer}
 #loading-overlay .lnum{font-size:14px;color:var(--ink-soft);width:3em;text-align:right;font-variant-numeric:tabular-nums}
 @media (prefers-reduced-motion:reduce){ #loading-overlay,#lplan button,#lplan button::before,#loading-overlay .lbar b{transition:none} }
 #planlabels{position:fixed;inset:0;pointer-events:none;z-index:9}
-#planlabels .pl{position:absolute;left:0;top:0;display:flex;align-items:center;gap:4px;font-size:12px;white-space:nowrap;margin:-9px 0 0 -6px;background:rgba(241,239,232,.88);padding:1px 6px 1px 3px;border-radius:9px;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+#planlabels .pl{position:absolute;left:0;top:0;display:flex;align-items:center;gap:4px;font-size:12px;white-space:nowrap;margin:-9px 0 0 -6px;background:rgba(21,17,15,.8);color:#f6f1e6;font-family:var(--f);padding:1px 7px 1px 4px;border-radius:4px}
 #planlabels .pl i{width:10px;height:10px;border-radius:50%;display:inline-block}
-#planlabels .pl.me{background:var(--ink);color:#f1efe8}
+#planlabels .pl.me{background:#a8343a;color:#fff}
 /* hud：四角散點。白晝宣紙、夜裡松煙墨；開啟中的按鈕用墨色反白（朱色只留標題細線） */
 :root{--hud-bg:rgba(244,241,234,.94);--hud-ink:#1f1d1a;--hud-soft:#5f5a52;--hud-rule:rgba(63,58,57,.22);--hud-on:#1f1d1a;--hud-on-ink:#f4f1ea;--hud-track:#d9d3c6;--hud-sh:0 4px 18px rgba(0,0,0,.22)}
 /* 墨色：邊走邊看的（對話、提示、事件、手上的東西）不分日夜都是深底淺字，沒有框；停下來讀的（選單、心事簿）才是紙。--ui 是字的大小（設定 › 字體大小） */
@@ -182,8 +182,6 @@ body:has(#panel.open) #evs{right:calc(460px*var(--ui) + 14px)}
 @media (prefers-reduced-motion:reduce){ #evs div{transform:none} }
 #hud-tr.mmoff{display:none}
 #pl{max-height:26vh;overflow:auto;margin-top:4px;font-size:13px}
-#planbar{position:absolute;right:14px;bottom:70px;display:flex;flex-direction:column;gap:6px;pointer-events:auto}
-#planbar button{background:var(--hud-bg);border:1px solid var(--hud-rule);color:var(--hud-ink);font-size:14px;padding:7px 12px;border-radius:4px;box-shadow:var(--hud-sh)}
 #drink{display:flex;gap:8px;align-items:center}
 .menu li{display:flex;justify-content:space-between;gap:10px;align-items:center}
 .vol{display:flex;align-items:center;gap:8px;font-size:13px;margin:10px 0}
@@ -366,6 +364,7 @@ body:has(#panel.open) #menuBtn{visibility:hidden}
   const piece=(l,w,t,h)=>`--pw:${1e4/w}%;--ph:${1e4/h}%;--px:${l/(100-w||1)*100}%;--py:${t/(100-h||1)*100}%`;   // where a room lies in the picture of the whole house
   const cells=PLAN.map(([id,x0,x1,z0,z1,k,name])=>{ const b=document.createElement('button'); b.type='button'; b.className=(OPEN.includes(id)?'open '+id:'')+(x1-x0>1.3*(z1-z0)?' wide':''); b.dataset.id=id; b.dataset.k=k; b.innerHTML='<span></span>'; upright(b.firstChild,name); says[id]=[name,''];
     b.style.cssText=`left:${X(x1)}%;width:calc(${X(x0)-X(x1)}% + 1px);top:${Z(z1)}%;height:calc(${Z(z0)-Z(z1)}% + 1px);${piece(X(x1),X(x0)-X(x1),Z(z1),Z(z0)-Z(z1))}`; lp.append(b); return b; });
+  window.__housePlan={rooms:PLAN,says};   // the plan inside the house shows the same rooms (20e-house-plan.js)
   const lamps=PLAN.map((r,i)=>[(r[1]+r[2])/2,cells[i]]).sort((a,b)=>b[0]-a[0]).map(r=>r[1]);
   const tell=()=>{ if(over){ const [n,s]=says[over]; lt.innerHTML='<b></b><span></span>'; lt.firstChild.textContent=n; lt.lastChild.textContent=s; } else if(li>=0) lt.textContent=LOADING[li]; };
   const cell=e=>e.target.closest&&e.target.closest('#lplan button');
@@ -442,7 +441,6 @@ body:has(#panel.open) #menuBtn{visibility:hidden}
     <select id="audio-mode"><option value="on" data-t="hud.audioOn">全部音效（含腳步聲）</option><option value="ambient" data-t="hud.audioAmb">只留互動提示（無腳步聲）</option><option value="off" data-t="hud.audioOff">全部靜音</option></select>
     <select id="ctrl-mode"><option value="fps" data-t="hud.fps">FPS（鎖定視角）</option><option value="hand" data-t="hud.hand">手模式（自由拖曳）</option></select>
   </div>
-  <div id="planbar" class="hide"><button id="pzIn">＋</button><button id="pzOut">－</button><button id="pTop">回到正上方</button><button id="pWalk">回到行走</button></div>
 </div>
 
 <div id="panel"><div class="ph"><h2 id="ptitle"></h2><button class="x" id="pclose" aria-label="關閉">×</button></div><div class="pb" id="pbody"></div></div>

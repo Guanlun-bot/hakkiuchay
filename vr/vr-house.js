@@ -169,6 +169,8 @@ await __step('20b-light-plan');
 await __step('20c-occlude');
 {% include_relative _parts/20d-sharp.js %}
 await __step('20d-sharp');
+{% include_relative _parts/20e-house-plan.js %}
+await __step('20e-house-plan');
 {% include_relative _parts/21-tmap-fly.js %}
 await __step('21-tmap-fly');
 {% include_relative _parts/22-boot.js %}

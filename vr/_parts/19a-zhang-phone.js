@@ -161,7 +161,7 @@ var ZHANG={x0:18.0,x1:22.17,gx0:17.03,z0:21.85,z1:22.38,gate:null,top:.86,si:-1,
       const acorn=new THREE.LatheGeometry([[0,0],[.008,.004],[.016,.03],[.018,.06],[.014,.08],[.006,.09],[0,.095]].map(([r,y])=>new THREE.Vector2(r,y)),12);
       for(const [x,len] of [[-.1,.14],[.1,.1]]){ const ch=new THREE.Mesh(new THREE.CylinderGeometry(.0025,.0025,len,4),brassA); ch.position.set(x,-.02-len/2,.04); g.add(ch); const w=new THREE.Mesh(acorn,brassA); w.rotation.x=Math.PI; w.position.set(x,-.02-len,.04); g.add(w); }
       for(const x of [-.05,.05]){ const ch=new THREE.Mesh(new THREE.CylinderGeometry(.002,.002,.09,4),brassA); ch.position.set(x,-.065,.04); g.add(ch); }
-      ZHANG.hands={h:hand(.07,.012),m:hand(.1,.008),pend};
+      ZHANG.hands={h:hand(.07,.012),m:hand(.1,.008),pend}; NPC_DYN.push(ZHANG.hands.h,ZHANG.hands.m,pend);   // or optimizeScene merges them and they stop
       g.traverse(o=>{ if(o.isMesh){ o.userData=ctag; pickables.push(o); } }); } }
   // a nameplate on the counter for guests to read: a dark wooden wedge, a gold face with a red double border, the title
   // small on the left and the name large (title and an optional second line from desk.title; the name from who.xu)

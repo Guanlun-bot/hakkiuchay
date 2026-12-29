@@ -368,8 +368,8 @@ function route(a,b){ const L0=window.__landOut, C0=CATR.lane, LO=L0&&(p=>L0(p)&&
     if(!path&&MY_WAY){ MY_WAY=false; path=gridPath(from,to); MY_WAY=true; }
     if(path) out.push(...path); else out.push(to); }
   return out.slice(1); }
-function standUp(){ if(ME.seat<0) return; const s=SEATS[ME.seat]; ME.seat=-1; const back=seatApproach(s);
-  ME.x=back.x; ME.z=back.z; if(!walkable(ME.x,ME.z)){ // the nearest open floor round the seat, never through a wall
+function standUp(){ if(ME.seat<0) return; const s=SEATS[ME.seat]; ME.seat=-1; const tw=ME.tw; ME.tw=null; const back=seatApproach(s);
+  if(!tw){ ME.x=back.x; ME.z=back.z; }   /* on the way to the urn for the tea: up already */ if(!walkable(ME.x,ME.z)){ // the nearest open floor round the seat, never through a wall
     let best=null; for(let r=.2;r<2&&!best;r+=.15) for(let a=0;a<6.28;a+=.3){ const xx=back.x+Math.cos(a)*r, zz=back.z+Math.sin(a)*r; if(walkable(xx,zz)){ best={x:xx,z:zz}; break; } }
     if(best){ ME.x=best.x; ME.z=best.z; } } $('#timer').classList.add('hide'); setFocus('',0); pushPresence(); }
 function goTo(x,z,{faceTo=null,after=null}={}){ if(ME.seat>=0) standUp(); if(!walkable(x,z)){ // nudge toward nearest walkable
@@ -492,12 +492,12 @@ function act(h){ const u=h.object.userData; if(!ACTION_TYPES.has(u.type)&&VRT[u.
   case 'cicada': showText('葡萄知了','<p style="line-height:2">水墨葡萄藤下垂著一隻知了，紙本，藍地小花紋的裱。掛在和室的床之間。</p><p class="meta">The Metropolitan Museum of Art 開放資料。</p>'); break;
   case 'beauty': showText('Beauty Revealed','<p style="line-height:2">Sarah Goodridge，1828 年，象牙上的水彩細密畫，裝在紅色皮盒裡。</p><p class="meta">The Metropolitan Museum of Art 開放資料。</p>'); break;
   case 'ikebana2': showText('插花','<p style="line-height:2">窗戶另一邊，矮櫃上一隻白瓷長頸瓶，依真、副、控三枝插山茶：高枝紅花，斜出一枝白花，低處一朵紅。</p>'); break;
-  case 'pyra': showText('火棘','<p style="line-height:2">條案左側高几上一盆火棘，斜幹，細枝拱垂，小葉深綠，一簇簇紅果。</p>'); break;
-  case 'plum2': showText('老樁梅','<p style="line-height:2">條案右側高几上一盆老樁梅：樹樁劈裂中空，只抽出幾條細枝，開著淡粉的花，紅苞未放；橢圓宜興盆裡伴一塊小靈璧石。</p>'); break;
+  case 'pyra': showText('火棘','<p style="line-height:2">條案左側高几上一盆火棘，樹幹斜曲，枝條一層層拱垂，小葉深綠，葉下一簇簇紅果。</p>'); break;
+  case 'plum2': showText('老樁梅','<p style="line-height:2">條案右側高几上一盆老樁梅：樹樁蒼老，裂成三股，枝條曲折，開滿淡粉的五瓣花，枝梢還有紅苞；橢圓宜興盆裡鋪青苔，伴一塊小靈璧石。</p>'); break;
   case 'viv': showText('雨林缸','<p style="line-height:2">茶櫃裡的一格做成雨林缸：苔蘚、沉木、鳳梨科、蕨與蘭，石階上一道細瀑落進小潭。兩隻綠色樹蛙，紅眼睛，伏在橫枝上；五隻箭毒蛙在林地間跳動。</p>'); break;
   case 'teapaint': showText('玉川煎茶圖','<p style="line-height:2">明・丁雲鵬《玉川煎茶圖》，壬子年（1612）冬作。畫盧仝（玉川子）在芭蕉、太湖石下烹茶，一僕提壺汲水，一婢捧盒。</p><p style="line-height:2">兩旁對聯：上聯「知味粗茶堪作伴」，下聯「了心陋室可安身」。</p>'); break;
   case 'couplet': showText('對聯','<p style="line-height:2">上聯　知味粗茶堪作伴<br>下聯　了心陋室可安身</p><p class="meta">兩句句首合為「知了」。</p>'); break;
-  case 'altar2': showText('翹頭案','<p style="line-height:2">明間正中的翹頭案，案上一隻錫茶罐、一副蓋碗；牆上掛《玉川煎茶圖》與對聯。</p>'); break;
+  case 'altar2': showText('翹頭案','<p style="line-height:2">明間正中的翹頭案，案上擺三件清供：中間一只銅香爐，一邊是開片青瓷瓶，一邊是大理石小插屏，石紋像遠山；牆上掛《玉川煎茶圖》與對聯。</p>'); break;
   case 'taishi': showText('太師椅','<p style="line-height:2">明間兩側各一對太師椅，中間一張茶几。點椅子可以坐下。</p>'); break;
   case 'console': showText('玄關桌','<p style="line-height:2">畫下的長桌，放隨身的東西。</p>'); break;
   case 'chandelier2': showText('水晶吊燈','<p style="line-height:2">跟學鳩齋一樣的兩層銅吊燈，S 形燈臂、燭台和水晶垂珠，從屋脊垂下。</p>'); break;

@@ -60,7 +60,7 @@ const FOLK={L:[],t:-1};
 function folk(){ const t=performance.now(); if(t-FOLK.t<12) return FOLK.L; FOLK.t=t; const L=FOLK.L=[]; const put=(who,x,z,yaw,sit)=>{ L.push({who,x,z}); if(sit) L.push({who,x:x-Math.sin(yaw)*.42,z:z-Math.cos(yaw)*.42}); };
   for(const id in NPC){ const n=NPC[id], g=n.g; if(!g.visible||n.lie) continue; put(n,g.position.x,g.position.z,n.yaw,n.seated||n.sSi>=0); }
   for(const [,o] of others){ const g=o.av&&o.av.g; if(!g||!g.visible||o.fallenTimer>0||o.p&&num(o.p.fy)>0) continue; const s=o.p?num(o.p.s,-1):-1; put(o,g.position.x,g.position.z,g.rotation.y,s>=0); }
-  if(!ME.fly){ const p=ME.seat>=0&&SEATS[ME.seat]?seatPlace(SEATS[ME.seat]):null; if(!p||!SEAT_KIND[SEATS[ME.seat].kind].lie) put(ME,p?p.x:ME.x,p?p.z:ME.z,p?p.yaw:ME.yaw,!!p); } return L; }
+  if(!ME.fly){ const p=ME.seat>=0&&!ME.tw&&SEATS[ME.seat]?seatPlace(SEATS[ME.seat]):null; if(!p||!SEAT_KIND[SEATS[ME.seat].kind].lie) put(ME,p?p.x:ME.x,p?p.z:ME.z,p?p.yaw:ME.yaw,!!p); } return L; }
 // my step against them: not closer than a body's width. Held up for over a second (someone in a narrow door), I may squeeze by
 let folkAt=0, folkT=0;
 function folkStop(x,z){ if(ME.fly) return false; for(const p of folk()){ if(p.who===ME) continue; const d=Math.hypot(p.x-x,p.z-z); if(d>.38||d>=Math.hypot(p.x-ME.x,p.z-ME.z)) continue; const t=performance.now(); if(t-folkT>400) folkAt=t; folkT=t; if(t-folkAt<1200) return true; } return false; }

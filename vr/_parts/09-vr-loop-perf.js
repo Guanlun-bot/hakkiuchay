@@ -14,7 +14,7 @@ function step(dt){
     if(d<=sp){ ME.x=t.x; ME.z=t.z; ME.path.shift(); if(!ME.path.length){ if(ME.faceTo){ const f=ME.faceTo; ME.targetYaw=Math.atan2(-(f.x-ME.x),-(f.z-ME.z)); ME.targetPitch=Math.atan2(f.y-ME.eye,Math.hypot(f.x-ME.x,f.z-ME.z)); ME.faceTo=null; } const a=ME.afterArrive; ME.afterArrive=null; a&&a(); } }
     else if(ME.fly){ const f=Math.min(d,sp*6); ME.x+=dx/d*f; ME.z+=dz/d*f; } else { const ok=tryMove(dx/d*sp,dz/d*sp,true); if(!ok){ ME.path=[]; ME.afterArrive=null; } } }
   ME.vx=dt>0?(ME.x-prevX)/dt:0; ME.vz=dt>0?(ME.z-prevZ)/dt:0;
-  const isMoving=(ME.vx*ME.vx+ME.vz*ME.vz)>0.04 && ME.seat<0;
+  const isMoving=(ME.vx*ME.vx+ME.vz*ME.vz)>0.04 && (ME.seat<0||!!ME.tw);
   if(isMoving && !(ME.jy>0) && !ME.fly){
     ME.walkBob=(ME.walkBob||0)+dt*(sprinting?11:7.5);
     ME.stepTimer=(ME.stepTimer||0)+dt;
@@ -27,7 +27,7 @@ function step(dt){
   }
   if(ME.targetYaw==null) ME.soft=null; else { let dy=ME.targetYaw-ME.yaw; dy=Math.atan2(Math.sin(dy),Math.cos(dy)); const r=ME.soft==null?5:(ME.soft=Math.min(3.4,ME.soft+dt*5)); ME.yaw+=dy*Math.min(1,dt*r); ME.pitch+=(ME.targetPitch-ME.pitch)*Math.min(1,dt*r); if(Math.abs(dy)<0.01){ ME.targetYaw=null; } }
   const wasAir=ME.jy>0;
-  const eyeT=ME.seat>=0?SEAT_KIND[SEATS[ME.seat].kind].eye:(ME.crouch?1.05-(ME.dip||0):1.6)+floorY(ME.x,ME.z)+sillRise(ME.x,ME.z); ME.eb=(ME.eb??ME.eye); ME.eb+=(eyeT-ME.eb)*Math.min(1,dt*6); if(ME.jv||ME.jy){ ME.jv-=9.8*dt; ME.jy=Math.max(0,(ME.jy||0)+ME.jv*dt); if(ME.jy===0){ ME.jv=0; if(wasAir) playStep(); } } ME.eye=ME.eb+(ME.jy||0);
+  const eyeT=ME.tw?1.6-ME.tw.dip+floorY(ME.x,ME.z):ME.seat>=0?SEAT_KIND[SEATS[ME.seat].kind].eye:(ME.crouch?1.05-(ME.dip||0):1.6)+floorY(ME.x,ME.z)+sillRise(ME.x,ME.z); ME.eb=(ME.eb??ME.eye); ME.eb+=(eyeT-ME.eb)*Math.min(1,dt*6); if(ME.jv||ME.jy){ ME.jv-=9.8*dt; ME.jy=Math.max(0,(ME.jy||0)+ME.jv*dt); if(ME.jy===0){ ME.jv=0; if(wasAir) playStep(); } } ME.eye=ME.eb+(ME.jy||0);
   if(ME.fly&&window.__flyStep){ window.__flyStep(dt); ME.eye=ME.fy; ME.eb=ME.fy; ME.jv=0; ME.jy=0; }
   applyCamera();
   // Zoom FOV lerp
@@ -42,9 +42,9 @@ function step(dt){
   tickFPV(dt);
   { const show3P=VIEW.mode==='walk'&&VIEW.thirdPerson, av=ME.av; av.g.visible=show3P&&!(ME.camD<.45);   /* right against a wall the camera is at my own head */
     if(!show3P){ dressFigure(av,myColor,myLook); shoesOff(av,{fly:ME.fly},ME.seat>=0?SEATS[ME.seat]:ME); }   // my shoes wait by the step in first person too
-    if(show3P){ const s=ME.seat>=0?SEATS[ME.seat]:null, pl=s&&seatPlace(s), D=myDoing(); D.st.punch=punchAnimTimer>0?punchAnimTimer/.22:0;
+    if(show3P){ const s=ME.seat>=0&&!ME.tw?SEATS[ME.seat]:null, pl=s&&seatPlace(s), D=myDoing(); D.st.punch=punchAnimTimer>0?punchAnimTimer/.22:0;
       const by=pl?pl.y:ME.fly?ME.fy-1.6:floorY(ME.x,ME.z); av.by=pl||ME.fly||av.by==null||Math.abs(by-av.by)>.6?by:av.by+(by-av.by)*Math.min(1,dt*9);   /* a step up is climbed, not jumped */
-      av.g.position.set(pl?pl.x:ME.x,av.by+(ME.jy||0),pl?pl.z:ME.z); av.g.rotation.y=pl?pl.yaw:ME.yaw;
+      av.g.position.set(pl?pl.x:ME.x,av.by+(ME.jy||0),pl?pl.z:ME.z); av.g.rotation.y=pl?pl.yaw:ME.tw?ME.tw.yaw:ME.yaw;
       poseLie(av,s);
       D.st.tools=teaTools(av.g,ME.seat,true);
       { const w=window.__petHand?.(av.g); if(w) D.st.pet=w; window.__birdHand?.(av.g,D.st); }
@@ -76,7 +76,7 @@ function step(dt){
   const nowMs=performance.now(), nowEpoch=Date.now(), rAlpha=1-Math.exp(-30*dt), yAlpha=1-Math.exp(-18*dt);
   let swung=0;
   for(const [oid,o] of others){ const p=o.p; const s=num(p.s,-1); let x=num(p.x), z=num(p.z), r=num(p.r), y=(p.cy!=null&&isFinite(p.cy))?+p.cy:num(p.fy)>0?num(p.fy)-1.6:floorY(x,z);   /* cy: down in the 暗河 */
-    if(s>=0&&SEATS[s]){ const P=seatPlace(SEATS[s]); x=P.x; z=P.z; r=P.yaw; y=P.y; }
+    const tw=s>=0?teaWalk(s,false,p):null;   /* fetching water for the tea */ if(tw){ x=tw.x; z=tw.z; r=tw.yaw; y=floorY(x,z); } else if(s>=0&&SEATS[s]){ const P=seatPlace(SEATS[s]); x=P.x; z=P.z; r=P.yaw; y=P.y; }
     else if(o.trk&&o.trk.q.length){ const q=trkAt(o.trk,dt,nowMs); x=q.x; z=q.z; r=q.r; y=p.cy!=null&&isFinite(p.cy)?+p.cy:q.y>0?q.y-1.6:floorY(x,z); }
     else { const lead=Math.min(0.18,Math.max(0,(nowMs-(o.lastNet||nowMs))/1000)); x+=num(p.vx)*lead; z+=num(p.vz)*lead; }
     // remote punch hit notification
@@ -111,15 +111,15 @@ function step(dt){
     { const mx=(g.position.x-px)/Math.max(dt,.001), mz=(g.position.z-pz)/Math.max(dt,.001), jump=mx*mx+mz*mz>900, a=1-Math.exp(-10*dt); o.wx=(o.wx||0)+((jump?0:mx)-(o.wx||0))*a; o.wz=(o.wz||0)+((jump?0:mz)-(o.wz||0))*a;
       // times on another computer's clock: from when the news arrived
       const since=(key,at)=>{ if(at>0&&o[key]!==at){ o[key]=at; o[key+'L']=Math.abs(nowEpoch-at)<12000?nowMs:-1e9; } return at>0?(nowMs-o[key+'L'])/1000:99; };
-      const sp=p.sp&&typeof p.sp==='object'?p.sp:null, sip=since('sipK',sp?num(sp.a):0), bi=Array.isArray(p.bi)?p.bi:null, bt=since('biK',bi?num(bi[2]):0), em=Array.isArray(p.em)?p.em:null, st0=s>=0&&!(o.fallenTimer>0)?SEATS[s]:null; let emT=em?since('emK',num(em[1])):0; if(emT>1e4) emT=Math.max(0,nowEpoch-num(em[1]))/1000;
+      const sp=p.sp&&typeof p.sp==='object'?p.sp:null, sip=since('sipK',sp?num(sp.a):0), bi=Array.isArray(p.bi)?p.bi:null, bt=since('biK',bi?num(bi[2]):0), em=Array.isArray(p.em)?p.em:null, st0=s>=0&&!tw&&!(o.fallenTimer>0)?SEATS[s]:null; let emT=em?since('emK',num(em[1])):0; if(emT>1e4) emT=Math.max(0,nowEpoch-num(em[1]))/1000;
       const D=doing({vx:o.wx,vz:o.wz,yaw:g.rotation.y,seat:st0?s:-1,jy:o.jyNow,fly:num(p.fy)>0,crouch:p.cr===1,posture:cleanLook(p.av).p,face:EXPR.includes(p.fc)?p.fc:'',emote:em&&(EMOTES.includes(em[0])||em[0]==='give'||em[0]==='bai')&&emT<120?[em[0],emT]:null,
-        smoke:num(p.sm)>0?[(nowEpoch-num(p.sm))/1000,SMOKE_TYPES.includes(p.sk)?p.sk:'cig']:null,dk:num(p.dk,-1),sn:num(p.sn,-1),bt:num(p.bt,-1),...HAND.coffeeOf(sp&&/^cf/.test(str(sp.k,20))?sp:null,sip),dkAt:o.av.cup.getWorldPosition(new THREE.Vector3()),snAt:o.av.snack.getWorldPosition(new THREE.Vector3()),
+        smoke:num(p.sm)>0?[(nowEpoch-num(p.sm))/1000,SMOKE_TYPES.includes(p.sk)?p.sk:'cig']:null,dk:tw?-1:num(p.dk,-1),sn:tw?-1:num(p.sn,-1),bt:tw?-1:num(p.bt,-1),...HAND.coffeeOf(sp&&/^cf/.test(str(sp.k,20))?sp:null,sip),dkAt:o.av.cup.getWorldPosition(new THREE.Vector3()),snAt:o.av.snack.getWorldPosition(new THREE.Vector3()),
         bi:bi?[num(bi[0]),num(bi[1],1),bt,str(bi[3],1),str(bi[4],24),Array.isArray(bi[5])?new THREE.Vector3(num(bi[5][0]),num(bi[5][1]),num(bi[5][2])):null]:null});
       poseLie(o.av,st0);
       const av=o.av, sn=num(p.sn,-1), rest=!!D.spot&&D.spot[0]>0, ty=rest?D.spot[1]-y:0;
       av.cup.visible=rest&&num(p.dk,-1)>=0&&!!DRINKS[p.dk]; if(av.cup.visible){ av.cup.position.set(.2,ty-.045,-D.spot[0]+.06); const q=HAND.coffeeOf(sp&&/^cf/.test(str(sp.k,20))?sp:null,sip); HAND.setCup(av.cup,p.dk,q.dl,q.sip); }
       if(av.snI!==sn){ av.snI=sn; g.remove(av.snack); av.snack=snackMesh(SNACKS[sn]?sn:-1); g.add(av.snack); } av.snack.visible=rest&&!(bi&&bi[3]==='s'&&HAND.snackAway(sn,bt)); if(av.snack.visible) av.snack.position.set(-.2,ty-.04,-D.spot[0]+.04);
-      D.st.tools=teaTools(g,st0?s:-1,false,p); window.__birdOn?.(oid,g,D.st);
+      D.st.tools=teaTools(g,st0||tw?s:-1,false,p); window.__birdOn?.(oid,g,D.st);
       av.tag.position.y=1.95-.36*av.P.s.crouch+(st0?0:av.P.up); holdSmoke(av,D.st.smoke);
       // cloth and hair swing by their own weight on the few who are near; far away, one frame in six will do
       const far=(g.position.x-ME.x)**2+(g.position.z-ME.z)**2; D.st.stiff=far>100||swung>=(QUALITY.mode==='light'?2:6); if(!D.st.stiff) swung++;

@@ -568,9 +568,36 @@ for(const [x,z] of [[ZP.left-.3,JR.tat.z0+.3]]){ const g=furn(x,z,0); g.position
     const x=cx+sx*(pw/2+.5); m.position.set(x,cy,wz-.012); m.rotation.y=Math.PI; m.userData={type:'couplet'}; scene.add(m); pickables.push(m);
     for(const dy of [ch/2+.02,-ch/2-.02]) cylinder(.012,.012,cw+.06,darkWood,x,cy+dy,wz-.02).rotation.z=Math.PI/2; }
   const halo=new THREE.PointLight(0xfff0d8,0,2.6,2); halo.position.set(cx,py+.4,wz-1.1); scene.add(halo); fixtures.push({light:halo,power:1.6});
-  // a small tea set on the table instead of the figure: a pewter caddy and a covered bowl
-  { const caddy=TW.tin(.05,.15,'茗').g; caddy.position.set(.35,H,0); caddy.rotation.y=Math.PI; g.add(caddy); TW.tag(caddy,pick);
-    const gw=lidded(TW.M.blue); gw.position.set(-.3,H,0); g.add(gw); } }
+  // 清供 on the table: a bronze censer in the middle, a crackled celadon vase and a small marble screen (瓶、鏡) on either side.
+  // The censer is low, so the painting over it is seen whole; the front of the table is toward -z
+  { const V=TW.put, std=o=>new THREE.MeshStandardMaterial(o), rose=std({color:0x3a1c12,roughness:.34}), bronze=TW.M.brass.clone(); bronze.color.set(0x8a5c34); bronze.roughness=.36; bronze.envMapIntensity=.8;
+    const own=(m)=>{ m.userData=pick; pickables.push(m); return m; }, at=(x,yaw=0)=>{ const o=new THREE.Group(); o.position.set(x,H,0); o.rotation.y=yaw; g.add(o); return o; }, B=(w,h,d,x,y,z)=>new THREE.BoxGeometry(w,h,d).translate(x,y,z);
+    // a round low stand with a waist and little feet
+    const seat=(r,h)=>mergeGeos([TW.turn([[0,h-.028],[r*.95,h-.028,1],[r*.98,h-.024,1],[r*.9,h-.019],[r*.88,h-.013],[r,h-.01,1],[r*1.02,h-.005],[r,h,1],[0,h]],40),...[0,1,2,3,4].map(i=>{ const a=i*Math.PI*.4+.3; return new THREE.CylinderGeometry(.011,.007,h-.02,10).translate(Math.cos(a)*r*.86,(h-.02)/2,Math.sin(a)*r*.86); })]);
+    // 宣德爐: a squat belly on three nipple feet, two loop ears standing on the lip, ash inside
+    { const o=at(0), sh=.034; V(seat(.078,sh),rose,o);
+      const loop=s=>TW.pipe([[s*.05,.083,-.02],[s*.056,.104,-.021],[s*.058,.118,-.011],[s*.058,.12,0],[s*.058,.118,.011],[s*.056,.104,.021],[s*.05,.083,.02]],[.0052,.005,.005,.005,.005,.005,.0052],26,10);
+      const feet=[0,1,2].map(i=>{ const a=-Math.PI/2+i*Math.PI*2/3; return TW.turn([[0,0],[.007,.001],[.009,.006],[.017,.026],[.012,.034]],16).translate(Math.cos(a)*.042,0,Math.sin(a)*.042); });
+      own(V(mergeGeos([TW.turn([[0,.016],[.035,.018],[.063,.034],[.071,.052],[.064,.07],[.055,.077],[.056,.082],[.064,.086,1],[.0645,.09,1],[.057,.09,1],[.05,.078],[.058,.06],[.05,.056]],48),loop(1),loop(-1),...feet]),bronze,o,0,sh,0));
+      V(TW.turn([[.056,.062],[.045,.064],[.02,.069],[0,.07]],28),std({color:0xb9b3a8,roughness:1}),o,0,sh,0); }
+    // the vase: Longquan celadon, long neck, two ring ears, a fine brown crackle under the glaze
+    { const o=at(-.62), sh=.03; V(seat(.056,sh),rose,o);
+      const crack=ctex(1024,1024,(c,w,h)=>{ c.fillStyle='#a8bfae'; c.fillRect(0,0,w,h); const R=rnd(44), n=13, P=[]; for(let j=0;j<n;j++) for(let i=0;i<n;i++) P.push([(i+R()*.9)*w/n,(j+R()*.9)*h/n]);
+        for(let i=0;i<40;i++){ const x=R()*w,yy=R()*h,r=60+R()*140,a=c.createRadialGradient(x,yy,0,x,yy,r); a.addColorStop(0,i%2?'rgba(140,172,154,.22)':'rgba(196,208,190,.25)'); a.addColorStop(1,'rgba(168,191,174,0)'); c.fillStyle=a; c.fillRect(0,0,w,h); }
+        const at=(i,j)=>{ const p=P[((j+n)%n)*n+(i+n)%n]; return [p[0]+(i<0?-w:i>=n?w:0),p[1]+(j<0?-h:j>=n?h:0)]; };
+        for(let j=-1;j<n;j++) for(let i=-1;i<n;i++) for(const [a,b] of [[1,0],[0,1],[1,1]]){ if(R()<.2) continue; const p=at(i,j), q=at(i+a,j+b); c.strokeStyle=`rgba(98,74,44,${.22+R()*.34})`; c.lineWidth=.8+R()*1.1; c.beginPath(); c.moveTo(...p); c.quadraticCurveTo((p[0]+q[0])/2+(R()-.5)*26,(p[1]+q[1])/2+(R()-.5)*26,...q); c.stroke(); } });
+      const glaze=TW.M.celadon.clone(); glaze.color.set(0xffffff); glaze.map=crack; glaze.roughness=.2;
+      const ear=s=>new THREE.TorusGeometry(.0125,.0028,8,22).rotateY(.35*s).translate(s*.0335,.196,0), lug=s=>new THREE.SphereGeometry(.0065,10,8).translate(s*.0225,.209,0);
+      own(V(mergeGeos([TW.turn([[0,.006],[.034,.004,1],[.037,0,1],[.041,.002],[.042,.012],[.05,.03],[.066,.066],[.069,.086],[.06,.114],[.038,.14],[.025,.164],[.0205,.2],[.0205,.24],[.025,.262],[.035,.274,1],[.034,.277,1],[.021,.26],[.0165,.235],[.016,.18]],56,8),ear(1),ear(-1),lug(1),lug(-1)]),glaze,o,0,sh,0)); }
+    // the screen: a slab of Dali marble whose veins make a landscape, in a rosewood frame between two drum-stone feet
+    { const o=at(.61); o.scale.setScalar(.88); const W2=.225, y0=.062, h2=.225, stone=ctex(512,512,(c,w,h)=>{ const a=c.createLinearGradient(0,0,0,h); a.addColorStop(0,'#ece9e0'); a.addColorStop(.6,'#e2dfd5'); a.addColorStop(1,'#cfcdc4'); c.fillStyle=a; c.fillRect(0,0,w,h); const R=rnd(73);
+        for(const [base,amp,al,s] of [[230,95,.24,1],[300,80,.36,2.6],[385,70,.55,4.1],[455,40,.5,6.3]]){ const ridge=x=>base-amp*Math.pow(Math.abs(Math.sin(x*.0062*(1+s*.09)+s)),1.7)-amp*.32*Math.sin(x*.021+s*3)-7*Math.sin(x*.071+s*5)-3*Math.sin(x*.19+s);
+          for(let x=0;x<w;x+=2){ const yy=ridge(x), l=55+amp*.9, q=c.createLinearGradient(0,yy,0,yy+l); q.addColorStop(0,`rgba(58,68,72,${al})`); q.addColorStop(.25,`rgba(84,96,98,${al*.6})`); q.addColorStop(1,'rgba(150,156,152,0)'); c.fillStyle=q; c.fillRect(x,yy,2.4,l); } }
+        c.filter='blur(5px)'; c.globalAlpha=.75; c.drawImage(c.canvas,0,0); c.filter='none'; c.globalAlpha=1; for(let i=0;i<60;i++){ const x=R()*w,yy=R()*h,r=20+R()*90,b=c.createRadialGradient(x,yy,0,x,yy,r); b.addColorStop(0,i%3?'rgba(244,240,228,.22)':'rgba(176,146,100,.16)'); b.addColorStop(1,'rgba(230,224,208,0)'); c.fillStyle=b; c.fillRect(0,0,w,h); }   // clouds soften the ridges, as in the stone
+        for(let i=0;i<26;i++){ let x=R()*w, yy=120+R()*h*.8; c.strokeStyle=i%4?`rgba(70,80,82,${.08+R()*.14})`:`rgba(150,112,66,${.1+R()*.16})`; c.lineWidth=.8+R()*3; c.beginPath(); c.moveTo(x,yy); for(let k=0;k<6;k++) c.lineTo(x+=18+R()*30,yy+=(R()-.5)*26); c.stroke(); } });
+      const face=V(new THREE.PlaneGeometry(W2,h2).rotateY(Math.PI),std({map:stone,roughness:.32}),o,0,y0+h2/2,-.0065); own(face); V(new THREE.PlaneGeometry(W2,h2),face.material,o,0,y0+h2/2,.0065);
+      const f=.017, X=W2/2+f/2; own(V(mergeGeos([B(f,h2+f*2+.03,.021,-X,y0+h2/2-.015,0),B(f,h2+f*2+.03,.021,X,y0+h2/2-.015,0),B(W2,f,.021,0,y0-f/2,0),B(W2,f,.021,0,y0+h2+f/2,0),B(W2,.024,.011,0,.031,0),B(W2+f*2+.012,.008,.026,0,y0+h2+f+.004,0),
+        ...[-1,1].flatMap(s=>[B(.026,.016,.12,s*X,.008,0),...[-1,1].flatMap(k=>[new THREE.CylinderGeometry(.02,.02,.022,22).rotateZ(Math.PI/2).translate(s*X,.034,k*.031),new THREE.CylinderGeometry(.0085,.0085,.026,14).rotateZ(Math.PI/2).translate(s*X,.034,k*.031)])])]),rose,o)); } } }
 // 太師椅: a pair on each side wall with a tea stand between, facing across the bay
 const TAISHI_SEATS=[];
 function taishi(x,z,yaw){ const g=furn(x,z,yaw); const wood=new THREE.MeshStandardMaterial({color:0x3a2014,roughness:.38}); const si=addSeat(x,z,yaw,'taishi','太師椅'); TAISHI_SEATS.push(si); const tag={type:'seat',si};
@@ -589,36 +616,88 @@ for(const side of [1,-1]){ const x=side*(ZR.wallX-.38), yaw=side>0?Math.PI/2:-Ma
   for(const dx of [-.12,.12]){ const c=lidded(TW.M.blue); c.position.set(dx,.74,.02); tg.add(c); }
   OB(x+side*.02-.23,x+side*.02+.23,zc-.2,zc+.2); }
 
-// a matching pair of tall rosewood stands flanking the table, each with a branchy penjing in the same oval Yixing pot:
-// an old plum stump in flower (老樁梅) on the right, a firethorn with red berries (火棘) on the left
-{ const z=ZP.back-.36, wood=new THREE.MeshStandardMaterial({color:0x2a1810,roughness:.38}), potM=new THREE.MeshStandardMaterial({color:0x7a3a24,roughness:.5});
-  const bark=new THREE.MeshStandardMaterial({color:0x5a4a3c,roughness:1}), twig=new THREE.MeshStandardMaterial({color:0x3a2a20,roughness:1}), y=1.05;
+// a matching pair of tall rosewood stands flanking the table, each with an old penjing in an oval Yixing pot:
+// a plum stump in flower (老樁梅) on the right, a firethorn with red berries (火棘) on the left.
+// Bark, leaves, petals and berries are each gathered into one mesh, so a whole tree is a handful of draws
+{ const z=ZP.back-.36, y=1.05, V=(a,b,c)=>new THREE.Vector3(a,b,c), std=o=>new THREE.MeshStandardMaterial(o), UP=V(0,1,0), wood=std({color:0x2a1810,roughness:.38}), potM=TW.M.zisha();
+  const barkOf=(base,dk,lt,seed)=>ctex(256,256,(g,w,h)=>{ g.fillStyle=base; g.fillRect(0,0,w,h); const q=rnd(seed);
+    for(let i=0;i<46;i++){ const X=q()*w, Y=q()*h, r=10+q()*26; for(const x of [X-w,X,X+w]) for(const yy of [Y-h,Y,Y+h]){ const a=g.createRadialGradient(x,yy,0,x,yy,r); a.addColorStop(0,`rgba(${i%4?lt:'104,116,82'},.4)`); a.addColorStop(1,`rgba(${lt},0)`); g.fillStyle=a; g.fillRect(x-r,yy-r,r*2,r*2); } }
+    for(let i=0;i<520;i++){ let x=q()*w, yy=q()*h; g.strokeStyle=q()<.68?`rgba(${dk},${.2+q()*.4})`:`rgba(${lt},${.15+q()*.3})`; g.lineWidth=.8+q()*2.2; g.beginPath(); g.moveTo(x,yy); for(let k=0;k<4;k++) g.lineTo(x+=(q()-.5)*7,yy+=5+q()*10); g.stroke(); } });
+  const mossT=ctex(256,256,(g,w,h)=>{ g.fillStyle='#3e4628'; g.fillRect(0,0,w,h); speck(g,w,h,5200,['#5f6a34','#2a3119','#7a8046','#4a5429','#3a2f20','#5a4a30'],.8,[1,3.4]); });
+  const mossM=std({map:mossT,bumpMap:mossT,bumpScale:2.5,roughness:1}), stoneM=std({roughness:.6,map:ctex(256,256,(g,w,h)=>{ g.fillStyle='#4a4d4e'; g.fillRect(0,0,w,h); speck(g,w,h,2600,['#6c7071','#2e3132','#85898a'],.6,[1,3]); const q=rnd(8); for(let i=0;i<9;i++){ g.strokeStyle=`rgba(226,226,218,${.25+q()*.4})`; g.lineWidth=.8+q()*2; let x=q()*w, yy=q()*h; g.beginPath(); g.moveTo(x,yy); for(let k=0;k<7;k++) g.lineTo(x+=(q()-.3)*36,yy+=(q()-.4)*30); g.stroke(); } })});
+  // a limb: a tube through pts whose thickness follows radii, ridged and knotted by amp like old wood
+  const limb=(pts,radii,seg,rs,amp=0,s=0)=>{ const c=new THREE.CatmullRomCurve3(pts,false,'centripetal'), F=c.computeFrenetFrames(seg,false), L=c.getLength(), P=[],U=[],I=[], rep=Math.max(1,Math.round(radii[0]*36));
+    for(let i=0;i<=seg;i++){ const t=i/seg, p=c.getPointAt(t), f=t*(radii.length-1), k=Math.min(radii.length-2,Math.floor(f)), r=radii[k]+(radii[k+1]-radii[k])*(f-k), l=t*L*26;
+      for(let j=0;j<=rs;j++){ const a=(j%rs)/rs*Math.PI*2, d=r*(1+amp*(.5*Math.sin(2*a+l*.32+s)+.42*Math.sin(3*a-l*.5+s*2)+.32*Math.sin(5*a+l*.4+s*3)+.3*Math.sin(l*.9+s)*Math.cos(a-s)));
+        const q=p.clone().addScaledVector(F.normals[i],-Math.cos(a)*d).addScaledVector(F.binormals[i],Math.sin(a)*d); P.push(q.x,q.y,q.z); U.push(j/rs*rep,t*L*7); } }
+    for(let i=0;i<seg;i++) for(let j=0;j<rs;j++){ const a=i*(rs+1)+j, b=a+rs+1; I.push(a,b,a+1,b,b+1,a+1); }
+    const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2)); g.setIndex(I); g.computeVertexNormals();
+    const N=g.attributes.normal; for(let i=0;i<=seg;i++){ const a=i*(rs+1), b=a+rs, n=V(N.getX(a)+N.getX(b),N.getY(a)+N.getY(b),N.getZ(a)+N.getZ(b)).normalize(); N.setXYZ(a,n.x,n.y,n.z); N.setXYZ(b,n.x,n.y,n.z); }   // no seam down the back
+    return {geo:g,c}; };
+  const set=(geo,p,q,s)=>geo.clone().applyMatrix4(new THREE.Matrix4().compose(p,q,V(s,s,s)));
+  const toward=(d,spin)=>new THREE.Quaternion().setFromUnitVectors(UP,d).multiply(new THREE.Quaternion().setFromAxisAngle(UP,spin));
+  const lump=(r,det,amp,f,s)=>{ const g=new THREE.SphereGeometry(r,det*2,det), p=g.attributes.position, v=V(); for(let i=0;i<p.count;i++){ v.fromBufferAttribute(p,i); const n=v.clone().divideScalar(r), k=1+amp*(Math.sin(n.x*f+s)*Math.cos(n.y*f*1.3+s*2)+.6*Math.sin(n.z*f*2.1+n.y*f+s)); p.setXYZ(i,v.x*k,v.y*k,v.z*k); } g.computeVertexNormals(); return g; };
   const stand=(x,pick)=>{ const g=furn(x,z,0), H=y;
     box(.4,.04,.4,wood,0,H-.02,0,g,pick); box(.36,.08,.36,wood,0,H-.08,0,g);
     for(const sx of [-1,1]) for(const sz of [-1,1]){ box(.04,H-.06,.04,wood,sx*.16,(H-.06)/2,sz*.16,g); box(.05,.05,.05,wood,sx*.165,.025,sz*.165,g); }
     for(const sz of [-1,1]) box(.32,.03,.025,wood,0,.2,sz*.16,g); for(const sx of [-1,1]) box(.025,.03,.32,wood,sx*.16,.2,0,g);
-    const pot=lathe([[0,0],[.16,0],[.18,.02],[.19,.08],[.2,.09]],potM,32); pot.scale.z=.65; pot.position.y=y; pot.userData=pick; g.add(pot); pickables.push(pot);
-    const soil=new THREE.Mesh(new THREE.CircleGeometry(.185,32),new THREE.MeshStandardMaterial({color:0x4f5d33,roughness:1})); soil.rotation.x=-Math.PI/2; soil.scale.y=.65; soil.position.y=y+.085; g.add(soil);
-    OB(x-.24,x+.24,z-.24,z+.24); return g; };
-  const stump=(g,parts)=>{ for(const [dx,h,r,lean] of parts){ const c=new THREE.CatmullRomCurve3([[dx,.08,0],[dx+lean*.3,.08+h*.5,.01],[dx+lean*.6,.08+h,-.01]].map(v=>new THREE.Vector3(v[0],y+v[1],v[2]))); g.add(new THREE.Mesh(new THREE.TubeGeometry(c,16,r,7,false),bark)); } };
-  const branches=(g,list,R,dot)=>{ for(const pts of list){ const c=new THREE.CatmullRomCurve3(pts.map(v=>new THREE.Vector3(v[0],y+v[1],v[2]))); g.add(new THREE.Mesh(new THREE.TubeGeometry(c,16,.006,5,false),twig)); for(let i=0;i<10;i++) dot(c.getPoint(.25+R()*.75),i); } };
-  // 3D physics collision-resolution for penjing stands & branches against back wall / byobu screen
-  const clampPenjing=(g)=>{ g.updateMatrixWorld(true); const zMax=ZP.back-.06;
-    g.traverse(o=>{ if(!o.isMesh) return; const w=new THREE.Vector3(); o.getWorldPosition(w);
-      if(o.geometry&&o.geometry.boundingSphere===null) o.geometry.computeBoundingSphere();
-      const r=o.geometry&&o.geometry.boundingSphere?o.geometry.boundingSphere.radius:0;
-      if(w.z+r>zMax){ o.position.z-=w.z+r-zMax; } }); };
-  // right (-x): plum
-  { const pick={type:'plum2'}, g=stand(-1.55,pick), R=rnd(91); stump(g,[[-.04,.24,.045,.15],[.035,.18,.038,-.25]]);
-    const bloom=new THREE.MeshStandardMaterial({color:0xf3d9de,roughness:.7,emissive:0x2a1418}), bud=new THREE.MeshStandardMaterial({color:0xc2445a,roughness:.6});
-    branches(g,[[[0,.32,0],[-.05,.46,.02],[-.02,.6,0],[.06,.7,-.03]],[[0,.32,0],[-.12,.4,-.02],[-.2,.44,.03]],[[0,.26,0],[.1,.32,.02],[.17,.42,-.02],[.22,.47,0]]],R,(p,i)=>{ const b=new THREE.Mesh(new THREE.SphereGeometry(i%4?.012:.008,8,6),i%4?bloom:bud); b.position.copy(p).add(new THREE.Vector3((R()-.5)*.02,(R()-.5)*.02,(R()-.5)*.02)); g.add(b); });
-    const st=new THREE.Mesh(new THREE.DodecahedronGeometry(.05,0),new THREE.MeshStandardMaterial({color:0x6a6a66,roughness:.8})); st.scale.set(.8,1.4,.7); st.position.set(.11,y+.14,.02); g.add(st); clampPenjing(g); }
-  // left (+x): firethorn, a leaning trunk with arching twigs, small dark leaves and clusters of red berries
-  { const pick={type:'pyra'}, g=stand(1.55,pick), R=rnd(57); stump(g,[[.03,.22,.04,-.3],[-.03,.14,.03,.2]]);
-    const leaf=new THREE.MeshStandardMaterial({color:0x2c4a26,roughness:.7}), berry=new THREE.MeshStandardMaterial({color:0xd0301c,roughness:.35});
-    branches(g,[[[-.05,.28,0],[-.1,.4,.03],[-.08,.55,0],[0,.64,-.02]],[[-.05,.28,0],[-.18,.34,-.02],[-.27,.3,.02],[-.32,.22,0]],[[-.03,.24,0],[.08,.34,.03],[.18,.38,0],[.25,.33,-.02]],[[-.08,.42,.02],[-.02,.5,.06],[.08,.52,.04]]],R,(p,i)=>{
-      if(i%3===0){ for(let k=0;k<5;k++){ const b=new THREE.Mesh(new THREE.SphereGeometry(.009,8,6),berry); b.position.copy(p).add(new THREE.Vector3((R()-.5)*.03,-.01-(R())*.015,(R()-.5)*.03)); g.add(b); } }
-      else { const l=new THREE.Mesh(new THREE.SphereGeometry(.012,6,4),leaf); l.scale.set(1.6,.35,.8); l.position.copy(p).add(new THREE.Vector3((R()-.5)*.02,.005,(R()-.5)*.02)); l.rotation.y=R()*3; g.add(l); } }); clampPenjing(g); }
+    // the pot: a shallow oval on four feet, a rolled lip and a raised line round the belly
+    const t=new THREE.Group(); t.position.y=y; g.add(t);
+    const body=TW.turn([[0,.014],[.128,.014,1],[.14,.02],[.163,.052],[.168,.058],[.169,.063],[.171,.068],[.18,.092,1],[.193,.094],[.196,.1],[.192,.106,1],[.176,.106,1],[.166,.08],[0,.08]],48); body.scale(1,1,.68);
+    const feet=[-1,1].flatMap(a=>[-1,1].map(b=>{ const f=new THREE.CylinderGeometry(.026,.018,.02,14); f.scale(1,1,.7); f.translate(a*.098,.01,b*.056); return f; }));
+    const pot=TW.put(mergeGeos([body,...feet]),potM,t); pot.userData=pick; pickables.push(pot);
+    const mound=new THREE.SphereGeometry(1,32,10,0,Math.PI*2,0,Math.PI/2), mp=mound.attributes.position; for(let i=0;i<mp.count;i++){ const a=mp.getX(i), b=mp.getZ(i), h=mp.getY(i); mp.setXYZ(i,a*.176,.086+h*(.03+.007*Math.sin(a*9+x)+.006*Math.cos(b*11)),b*.12); } mound.computeVertexNormals();
+    TW.put(mound,mossM,t); OB(x-.24,x+.24,z-.24,z+.24); return t; };
+
+  // right (-x): the plum. A stump split into three strands round a hollow, bare angular twigs, five-petalled flowers and red buds
+  { const pick={type:'plum2'}, t=stand(-1.55,pick), R=rnd(91), W=[], tips=[];
+    const tr=(p,r,seg,rs,amp,s)=>{ const o=limb(p.map(a=>V(...a)),r,seg,rs,amp,s); W.push(o.geo); return o.c; };
+    const A=tr([[.05,.085,.01],[.035,.16,.012],[-.012,.23,.02],[-.05,.3,.004],[-.035,.38,-.012]],[.05,.036,.032,.026,.014],34,16,.3,1.2);
+    const B=tr([[.012,.085,-.012],[-.012,.15,-.02],[-.045,.21,-.014],[-.06,.27,.012],[-.1,.33,.02]],[.042,.034,.029,.022,.012],30,14,.34,3.1);
+    const C=tr([[.08,.09,.0],[.088,.15,-.008],[.072,.21,-.014],[.1,.27,-.01]],[.03,.024,.017,.009],22,12,.36,4.4);
+    for(const [a,l] of [[.2,.1],[1.5,.05],[2.7,.1],[3.6,.09],[4.9,.055],[5.7,.085]]) tr([[.03+Math.cos(a)*.02,.13,Math.sin(a)*.015],[.03+Math.cos(a)*l*.6,.112,Math.sin(a)*l*.5],[.03+Math.cos(a)*l,.098,Math.sin(a)*l*.7]],[.022,.014,.004],8,8,.2,a);
+    // every bough bends at its joints, and stiff young shoots stand up from it
+    const bough=(pts,r,n)=>{ const c=tr(pts,[r,r*.72,r*.5,.0026],22,8,.16,n); 
+      for(let i=0;i<n;i++){ const u=.24+.72*(i+.3+R()*.4)/n, p=c.getPointAt(u), side=c.getTangentAt(u), d=V((R()-.5)*1.1+side.x*.5,.75+R()*.35,(R()-.5)*.9).normalize(), l=.055+R()*.1*(1.2-u*.4), m=p.clone().addScaledVector(d,l*.5).add(V((R()-.5)*.014,0,(R()-.5)*.014)), e=p.clone().addScaledVector(d,l), o=limb([p,m,e],[.0036,.0026,.0013],6,5); W.push(o.geo); tips.push([o.c,l]); }
+      tips.push([c,.2]); };
+    bough([[-.036,.37,-.01],[-.012,.44,.012],[-.05,.52,.02],[-.02,.62,-.01],[.03,.69,-.02]],.0135,8);
+    bough([[-.1,.325,.02],[-.16,.36,.04],[-.2,.345,.05],[-.27,.39,.03],[-.315,.385,.01]],.011,7);
+    bough([[-.03,.27,.01],[.03,.33,.05],[.1,.35,.07],[.15,.41,.05],[.225,.43,.06]],.0105,7);
+    bough([[.1,.265,-.01],[.15,.31,-.05],[.21,.31,-.04],[.27,.36,-.05]],.0085,4);
+    bough([[-.045,.5,.018],[-.11,.55,-.02],[-.15,.61,-.03],[-.2,.62,-.05]],.007,4);
+    const bark=barkOf('#5b4d40','34,26,20','142,130,112',21), trunk=TW.put(mergeGeos(W),std({map:bark,bumpMap:bark,bumpScale:2,roughness:.95}),t); trunk.userData=pick; pickables.push(trunk);
+    // one flower: five round cupped petals, a red calyx behind, a spray of yellow stamens
+    const petal=(()=>{ const g=new THREE.CircleGeometry(.5,10), p=g.attributes.position, u=g.attributes.uv; for(let i=0;i<p.count;i++){ const a=p.getX(i), b=p.getY(i)+.5; u.setXY(i,.5+a,b); p.setXYZ(i,a*(.72+.36*b),.42*b*b-.08*b+.34*a*a,b+.06); } g.computeVertexNormals(); g.scale(.0088,.0088,.0088); return g; })();
+    const flower=mergeGeos([0,1,2,3,4].map(i=>petal.clone().rotateY(i*Math.PI*.4))), stamen=mergeGeos([...Array(6)].flatMap((_,i)=>{ const a=i*1.05, l=.0052+(i%3)*.0008, s=new THREE.CylinderGeometry(.00018,.00024,l,3,1,true); s.translate(0,l/2,0); s.rotateZ(.25+(i%3)*.22); s.rotateY(a); const d=new THREE.OctahedronGeometry(.0007); const e=.25+(i%3)*.22; d.translate(-Math.sin(e)*l,Math.cos(e)*l,0); d.rotateY(a); return [s,d]; })), calyx=new THREE.SphereGeometry(.0032,6,4), F=[],S=[],K=[];
+    for(const [c,l] of tips){ const n=Math.max(2,Math.round(l*42)); for(let i=0;i<n;i++){ const u=.3+.7*(i+R())/n, p=c.getPointAt(Math.min(1,u)), T=c.getTangentAt(Math.min(1,u)), d=V(R()-.5,(R()-.35)*.9,R()-.72).addScaledVector(T,-.2).normalize(); p.addScaledVector(d,.0045); const q=toward(d,R()*6);
+      if(R()<.24||u>.95){ K.push(set(calyx,p,q,1.25)); if(R()<.5) K.push(set(calyx,p.clone().addScaledVector(T,-.011).addScaledVector(d,.002),q,.95)); } else { const s=1.5+R()*.45; F.push(set(flower,p,q,s)); S.push(set(stamen,p,q,s)); K.push(set(calyx,p.clone().addScaledVector(d,-.0022),q,.8)); } } }
+    const petT=ctex(64,64,(g,w,h)=>{ const a=g.createLinearGradient(0,h,0,0); a.addColorStop(0,'#cf5f7c'); a.addColorStop(.3,'#eaa9b8'); a.addColorStop(.75,'#f7dfe3'); a.addColorStop(1,'#fbeef0'); g.fillStyle=a; g.fillRect(0,0,w,h); });
+    TW.put(mergeGeos(F),std({map:petT,roughness:.75,side:THREE.DoubleSide,emissive:0x2c1a1c}),t); TW.put(mergeGeos(S),std({color:0xe6bf58,roughness:.7}),t); TW.put(mergeGeos(K),std({color:0x9c2740,roughness:.6}),t);
+    const st=lump(.036,16,.2,4.2,2); st.scale(.8,1.75,.62); st.rotateZ(-.12); const s2=lump(.018,10,.18,4,5); s2.scale(1.3,.8,1); s2.translate(-.036,-.036,-.018); TW.put(mergeGeos([st,s2]),stoneM,t,-.112,.142,-.022); }
+
+  // left (+x): the firethorn. A leaning trunk that sweeps out and hangs past the lip of the pot, small dark leaves in tiers, berries in bunches under them
+  { const pick={type:'pyra'}, t=stand(1.55,pick), R=rnd(57), W=[], Lf=[], Be=[], Ca=[];
+    const tr=(p,r,seg,rs,amp,s)=>{ const o=limb(p.map(a=>V(...a)),r,seg,rs,amp,s); W.push(o.geo); return o.c; };
+    tr([[-.05,.085,0],[-.055,.16,.008],[-.015,.24,.018],[.035,.3,.006],[.03,.38,-.01],[-.005,.45,-.012],[.01,.53,0]],[.052,.037,.031,.026,.02,.014,.007],46,16,.24,2.2);
+    for(const [a,l] of [[.4,.09],[1.7,.05],[2.8,.085],[3.7,.09],[4.8,.055],[5.8,.09]]) tr([[-.05+Math.cos(a)*.022,.135,Math.sin(a)*.018],[-.05+Math.cos(a)*l*.6,.112,Math.sin(a)*l*.5],[-.05+Math.cos(a)*l,.097,Math.sin(a)*l*.7]],[.022,.014,.004],8,8,.2,a);
+    const leaf=(()=>{ const g=new THREE.PlaneGeometry(1,1,2,3), p=g.attributes.position, w=[.16,.88,1,.3]; for(let i=0;i<p.count;i++){ const v=p.getY(i)+.5, k=Math.round(v*3), a=p.getX(i)*w[k]; p.setXYZ(i,a*.0088,.0045*Math.sin(v*2.6)+Math.abs(a)*.0036,v*.021); } g.computeVertexNormals(); return g; })(), berry=new THREE.SphereGeometry(.0052,7,5), eye=new THREE.OctahedronGeometry(.0013);
+    const spray=(p,n,r)=>{ for(let i=0;i<n;i++){ const a=R()*6.283, q=Math.sqrt(R())*r, d=V(Math.cos(a),.25+R()*.5,Math.sin(a)).normalize(), at=p.clone().add(V(Math.cos(a)*q,(R()-.35)*.022,Math.sin(a)*q*.85)), e=new THREE.Quaternion().setFromEuler(new THREE.Euler(-.15-R()*.55,Math.PI/2-a+(R()-.5)*1.1,(R()-.5)*.7,'YXZ')); Lf.push(set(leaf,at,e,.8+R()*.45)); } };
+    const bunch=(p,n)=>{ for(let i=0;i<n;i++){ const a=i*2.4, q=.0052*Math.sqrt(i)*.98, b=p.clone().add(V(Math.cos(a)*q,-.008-R()*.006+q*.2,Math.sin(a)*q-.004)), s=.85+R()*.3; Be.push(set(berry,b,new THREE.Quaternion(),s)); Ca.push(eye.clone().translate(b.x,b.y-.0045*s,b.z-.0022)); } };
+    // a bough carries side twigs both ways, and each twig ends in a flat spray of leaves
+    const bough=(pts,r,n,len)=>{ const c=tr(pts,[r,r*.7,r*.45,.0024],20,8,.15,n+len*9);
+      for(let i=0;i<=n;i++){ const u=.28+.72*i/n, p=c.getPointAt(u), T=c.getTangentAt(u), sd=i%2?1:-1, d=V(-T.z*sd+T.x*.7,.28+R()*.25,T.x*sd*.9+T.z*.7+(R()-.5)*.4).normalize(), l=i===n?.012:len*(.65+R()*.5), e=p.clone().addScaledVector(d,l); if(i<n) W.push(limb([p,p.clone().lerp(e,.5).add(V(0,.006,0)),e],[.003,.0022,.0012],5,5).geo);
+        spray(e,15,.032); spray(p.clone().lerp(e,.45),8,.022); if((i+n)%2===0||R()<.45) bunch(e.clone().add(V((R()-.5)*.02,-.004,-.016-R()*.012)),7+Math.floor(R()*7)); } };
+    bough([[.034,.33,0],[.1,.39,.02],[.17,.385,.02],[.235,.33,.0],[.275,.255,-.01]],.0115,8,.05);
+    bough([[-.03,.215,.014],[-.1,.27,-.02],[-.17,.295,-.03],[-.235,.27,-.02],[-.27,.215,-.02]],.011,7,.05);
+    bough([[-.002,.44,-.01],[-.07,.475,.02],[-.14,.48,.03],[-.2,.45,.02]],.0085,6,.045);
+    bough([[.032,.36,-.006],[.04,.42,-.05],[.1,.47,-.07],[.16,.475,-.06]],.0075,5,.042);
+    bough([[.008,.51,0],[.04,.565,.01],[.05,.61,0],[.03,.645,-.01]],.0065,6,.05);
+    bough([[-.002,.48,-.01],[-.03,.54,-.03],[-.075,.575,-.03]],.0055,4,.042);
+    const bark=barkOf('#574a3e','30,24,18','136,126,108',33), trunk=TW.put(mergeGeos(W),std({map:bark,bumpMap:bark,bumpScale:2,roughness:.95}),t); trunk.userData=pick; pickables.push(trunk);
+    const leafT=ctex(128,128,(g,w,h)=>{ const a=g.createLinearGradient(0,0,0,h); a.addColorStop(0,'#5f7f3a'); a.addColorStop(.6,'#3a5a2a'); a.addColorStop(1,'#2b4522'); g.fillStyle=a; g.fillRect(0,0,w,h); g.strokeStyle='rgba(190,208,140,.6)'; g.lineWidth=5; g.beginPath(); g.moveTo(w/2,0); g.lineTo(w/2,h); g.stroke(); g.lineWidth=1.5; g.strokeStyle='rgba(190,208,140,.28)'; for(let k=10;k<h;k+=16){ g.beginPath(); g.moveTo(w/2,k+12); g.lineTo(0,k-8); g.moveTo(w/2,k+12); g.lineTo(w,k-8); g.stroke(); } });
+    const half=Math.floor(Lf.length*.62); TW.put(mergeGeos(Lf.slice(0,half)),std({map:leafT,roughness:.42,side:THREE.DoubleSide}),t); TW.put(mergeGeos(Lf.slice(half)),std({map:leafT,color:0xc8d8a0,roughness:.45,side:THREE.DoubleSide}),t);
+    TW.put(mergeGeos(Be),std({color:0xc8281a,roughness:.28}),t); TW.put(mergeGeos(Ca),std({color:0x2c1610,roughness:.9}),t);
+    const st=lump(.026,12,.2,4,7); st.scale(1.5,.8,.8); TW.put(st,stoneM,t,.085,.112,-.03); }
 }
 await __step('zl1');
 /* ================= right: the tea room ================= */
@@ -858,6 +937,7 @@ await __step('zl2');
 }
 
 // ---- a bronze lion mask on the door wall, spouting into a tall pottery urn (front corner of the tea room)
+const LADLE={};   // the urn's ladle, for whoever fetches the tea water (04b-tea-brew.js)
 { const wallX=-ZR.wallX-ZR.wallT/2, ux=wallX-.27, uz=16.72, H=.78, pick={type:'fountain'};
   const urnM=new THREE.MeshStandardMaterial({color:0x5a3e2c,roughness:.6}), glaze=new THREE.MeshStandardMaterial({color:0x2e3a34,roughness:.25});
   const urn=lathe([[0,0],[.12,0],[.18,.12],[.21,.36],[.2,.56],[.15,.7],[.13,.76],[.145,.78]],urnM,32); urn.position.set(ux,0,uz); urn.userData=pick; scene.add(urn); pickables.push(urn);
@@ -887,7 +967,7 @@ await __step('zl2');
   const stream=new THREE.Mesh(new THREE.TubeGeometry(curve,24,.007,8,false),new THREE.MeshStandardMaterial({map:sCan,color:0xdff2ee,transparent:true,opacity:.6,roughness:.05,depthWrite:false})); scene.add(stream); ZL_DYN.push(stream);
   // a bamboo ladle resting across the rim
   { const lad=new THREE.MeshStandardMaterial({color:0xc8b078,roughness:.75,side:THREE.DoubleSide}), node=new THREE.MeshStandardMaterial({color:0xa58c58,roughness:.8});
-    const lg=new THREE.Group(); lg.position.set(ux,H+.007,uz); lg.rotation.y=Math.PI-.5; scene.add(lg);   /* bamboo ladle (竹水杓): the cup over the water, the handle across the far rim */
+    const lg=new THREE.Group(); lg.position.set(ux,H+.007,uz); lg.rotation.y=Math.PI+.48; scene.add(lg); ZL_DYN.push(lg); Object.assign(LADLE,{g:lg,x:ux,y:H,z:uz,yaw:lg.rotation.y});   /* bamboo ladle (竹水杓): the cup over the water, the handle out over the rim to the right hand of whoever stands there */
     const hl=cylinder(.0055,.0065,.36,lad,.14,0,0,lg); hl.rotation.z=Math.PI/2;
     const cupG=lathe([[0,-.05],[.031,-.05],[.031,0],[.028,0],[.028,-.046],[0,-.046]],lad,20); cupG.position.set(-.07,.008,0); lg.add(cupG);
     for(const yy of [-.05,0]){ const rn=new THREE.Mesh(new THREE.TorusGeometry(.031,.002,6,20),node); rn.rotation.x=Math.PI/2; rn.position.set(-.07,yy+.008,0); lg.add(rn); }

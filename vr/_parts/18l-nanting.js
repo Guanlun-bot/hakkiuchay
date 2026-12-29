@@ -386,7 +386,7 @@ const NANGUAN={};
     const g=grp(n?X0+.13:X1-.13,z,n?Math.PI/2:-Math.PI/2,3.3); g.rotation.order='YXZ'; g.rotation.x=.12; B(1.94,.64,.045,dark,0,0,0,g); const o=new THREE.Mesh(new THREE.PlaneGeometry(1.84,.589),new THREE.MeshStandardMaterial({map:tx,roughness:.5})); o.position.z=.0235; g.add(o);
     for(const e of [-1,1]){ B(.05,.68,.06,ky,e*.965,0,.004,g); B(1.98,.045,.06,ky,0,e*.32,.004,g); } }
 
-  /* ---- under 世濟其美, between the two windows beside the medicine chest: the family before the new house in 1955 (民國四十四年), drawn by hand in thin tints (not a likeness render: 齋主 2026-12-29), each of the fifteen with a face of their own.
+  /* ---- under 世濟其美, between the two windows beside the medicine chest: the family before the new house in 1955 (民國四十四年), of true proportions but softened like a studio's retouched print (齋主 2026-12-29: 不用這麼寫實, yet not a cartoon), each of the fifteen with a face of their own.
      Seated: 林氏, 許海順, 許海潮, 劉春妹, 許罔市; standing: 許春生 the herb doctor, 許清輝 and his wife, 許俊雄 at fourteen, 許水木, 許玉蓮; the children 許秀鳳, 許文欽, 許俊彥, 許淑卿 */
   const FP=textCanvas(2400,1360,(q,w,h)=>{ q.fillStyle='#8a7a5e'; q.fillRect(0,0,w,h); });
   { const im=new Image(); im.onload=()=>{ const q=FP.image.getContext('2d'), w=2400, h=1360; q.drawImage(im,0,0,w,h);     // the writing goes on last, in white along the foot, so that it can be changed in the 後台

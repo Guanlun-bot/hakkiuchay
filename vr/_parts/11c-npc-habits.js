@@ -31,7 +31,7 @@ const HABIT={
   palms:(n,i,t,w,o)=>{ o.hx=.14; handsClasp(n,1.02,.017*Math.sin(w*6.4)); },
   knuckles:(n,i,t,w,o)=>{ o.hx=.16; const k=Math.max(0,Math.sin(w*2.6)), z=-(frontOf(n)+.1); handTo(n,1-i,{p:[.0,1.04,z],n:[0,-.2,1],g:[-.9,-.1,0],sh:'fist'}); handTo(n,i,{p:[-.035,1.045,z-.055+.012*k],n:[0,0,1],g:[-.8,.3,.1],sh:k>.4?'fist':'cup'}); },
   // the hands wiped on the apron (or down the thighs), and one hand smoothing the cloth
-  wipe:(n,i,t,w,o)=>{ o.hx=.26; o.lean=.05; const ap=n.id==='chun'||n.id==='huo'; for(const j of [0,1]){ const q=Math.sin(w*7+j*2.6); handTo(n,j,ap?{p:[.09,.985+.045*q,-(frontOf(n)+.035)],n:[0,.05,1],g:[-.35,-1,-.05],sh:'flat',pole:[1,-.6,.5]}:{p:[.172,.83+.045*q,-.045],n:[-1,0,.15],g:[-.05,-1,-.1],sh:'flat',pole:[.9,-.4,.6]}); } },
+  wipe:(n,i,t,w,o)=>{ o.hx=.26; o.lean=.05; const wo=n.g.userData.parts.on.o, ap=wo.apron||wo.bib; for(const j of [0,1]){ const q=Math.sin(w*7+j*2.6); handTo(n,j,ap?{p:[.09,.985+.045*q,-(frontOf(n)+.035)],n:[0,.05,1],g:[-.35,-1,-.05],sh:'flat',pole:[1,-.6,.5]}:{p:[.172,.83+.045*q,-.045],n:[-1,0,.15],g:[-.05,-1,-.1],sh:'flat',pole:[.9,-.4,.6]}); } },
   smooth:(n,i,t,w,o)=>{ const f=(t*2.6)%1, k=THREE.MathUtils.smoothstep(f,.1,.7), l=Math.sin(Math.max(0,f-.7)/.3*Math.PI); o.hx=.24; o.lean=.04; handTo(n,i,{p:[.085,1.03-.15*k,-(frontOf(n)+.022+.03*l)],n:[0,.05,1],g:[-.35,-.93,0],sh:'flat',pole:[1,-.5,.4]}); },
   // the back of the wrist over the forehead
   brow:(n,i,t,w,o)=>{ const k=THREE.MathUtils.smoothstep(t,.25,.7); o.hx=-.04; handTo(n,i,{head:true,p:[-.045+.075*k,.058,-.124],n:[0,.1,-1],g:[-.94,.3,.1],sh:'soft',pole:[1,-.35,-.1]}); },
@@ -60,7 +60,8 @@ const HAB_OF={ yu:['clasp clasp down','sleeve shoulder palms lapel smooth look',
   fu:['down behind arm','string specs nose sleeve look nails','string specs nose nails','- - behind'], lai:['down pocket hip arm','zip nape wrist rubarm knuckles nose','zip nape rubarm nails','pocket - -'],
   wu:['clasp pocket down','specs lapel sleeve chin watch palms','specs chin sleeve palms','- pocket'] };
 const HAB_ANY=['clasp down behind','sleeve palms rubarm chin look','palms sleeve rubarm','- -'], HAB_L={};
-const habList=(n,j)=>HAB_L[n.id+j]||(HAB_L[n.id+j]=(HAB_OF[n.id]||HAB_ANY)[j].split(' '));
+// what needs a watch, a hood, an apron string … is only done with it on (HAB_IF, 11d-npc-wardrobe.js)
+const habList=(n,j)=>{ const P=n.g.userData.parts, W=P.on; let c=HAB_L[n.id+j]; if(!c||c.W!==W){ const L=(HAB_OF[n.id]||HAB_ANY)[j].split(' ').filter(k=>!HAB_IF[k]||HAB_IF[k](W.o,W===P.sets.night)); c=HAB_L[n.id+j]={W,L:L.length?L:[['down','palms','palms','-'][j]]}; } return c.L; };
 const HAB_MS={phone:9500,reckon:5200,look:6000,watch:3000,specs:1500,nose:1500,bud:1700,hair:1900,scarf:2200,hat:2000,brow:1900,chin:5200,nails:3800,wipe:2600,smooth:2800,lapel:2600,zip:2800,sleeve:2900};
 const habPick=(L,not)=>{ let k=L[Math.floor(Math.random()*L.length)]; if(k===not) k=L[(L.indexOf(k)+1)%L.length]; return k; };
 // standing (or seated: sit) with nothing to do (under an umbrella, 18r-rain.js, the hands leave it at that). What it adds to the head and trunk is left in n._hbo

@@ -121,6 +121,6 @@ window.__CT=CT;
     if(!n.zz) n.zz=.001; n.zz=Math.min(1,n.zz+dt*1.3); const k=n.zz<1?1-Math.exp(-dt*7):1, H=n.hh||1, FL=n.zen?n.zen.floor:CT.H, y=h=>(h-n._m.fy)/H;   // heights above the floor, in the measure of the body
     for(let i=0;i<2;i++){ const s=i?1:-1, d=Math.max(-.8,Math.min(.1,(y(FL+.105)-.88)/T1)), c=Math.sqrt(1-d*d); a1.set(s*.746*c,d,-.666*c); a2.set(s*.08,.88,0).addScaledVector(a1,T1);
       out.set(-s*.05,y(FL+.08+(i?.045:0)),i?-.31:-.2).sub(a2).normalize(); frame(a1,q1); frame(out,q2); q2.premultiply(qi.copy(q1).invert());
-      P.legs[i].quaternion.slerp(q1,k); P.knees[i].quaternion.slerp(q2,k); P.ankles[i].rotation.set(-1.25,0,0); if(n.socks) n.socks[i].visible=true; }
+      P.legs[i].quaternion.slerp(q1,k); P.knees[i].quaternion.slerp(q2,k); P.ankles[i].rotation.set(-1.25,0,0); if(n.socks) n.socks[i].visible=!P.skirt.length; }
     if(n.zz>.9&&!n.zen){ n.blinkAt=w+9; for(const e of P.eyes) e.scale.y=.16; } }; }
 // {% endraw %}

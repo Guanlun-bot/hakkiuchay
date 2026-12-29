@@ -31,6 +31,10 @@ await __step('06-gate-controls-ui');
 await __step('07-network-voice');
 {% include_relative _parts/07a-voice.js %}
 await __step('07a-voice');
+{% include_relative _parts/07b-motion.js %}
+await __step('07b-motion');
+{% include_relative _parts/07c-creatures.js %}
+await __step('07c-creatures');
 {% include_relative _parts/08-chat-map-gestures.js %}
 await __step('08-chat-map-gestures');
 {% include_relative _parts/09-vr-loop-perf.js %}
@@ -185,4 +189,6 @@ await __step('20d-sharp');
 await __step('20e-house-plan');
 {% include_relative _parts/21-tmap-fly.js %}
 await __step('21-tmap-fly');
+{% include_relative _parts/21a-household-sync.js %}
+await __step('21a-household-sync');
 {% include_relative _parts/22-boot.js %}

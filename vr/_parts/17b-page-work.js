@@ -101,8 +101,8 @@ function kidSing(){ const n=NPC.lai, f=NPC.fu; jobOn('lai','sing'); kSay('lai','
 
 /* ---- 阿恩：餵錦鯉。他先走，等你到池邊才撒 ---- */
 function kidKoi(){ const n=NPC.lai, at=P(17.0,10.1), pool=P(16.6,12.2); jobOn('lai','koi'); kSay('lai','lai.koiGo'); convEnd();
-  jobGo(n,at,()=>{ npcFace(n,mDist(n)<6?pool:ME); let k=0; const wait=()=>{ if(mDist(n)>5.5&&k++<25) return jobIn(n,1000,wait); npcFace(n,pool); n.act='feed'; window.__koiFeed?.(pool.x,pool.z);
-      if(near(n,8)) kSay('lai','lai.koi'); jobIn(n,7000,()=>{ window.__koiFeed?.(pool.x+.3,pool.z+.2); jobIn(n,5000,()=>{ if(near(n,8)) kSay('lai','lai.koiEnd'); jobOff(n); }); }); }; wait(); }); }
+  jobGo(n,at,()=>{ npcFace(n,mDist(n)<6?pool:ME); let k=0; const wait=()=>{ if(mDist(n)>5.5&&k++<25) return jobIn(n,1000,wait); npcFace(n,pool); n.act='feed'; CRE.say('koi',{f:[pool.x,pool.z]});
+      if(near(n,8)) kSay('lai','lai.koi'); jobIn(n,7000,()=>{ CRE.say('koi',{f:[pool.x+.3,pool.z+.2]}); jobIn(n,5000,()=>{ if(near(n,8)) kSay('lai','lai.koiEnd'); jobOff(n); }); }); }; wait(); }); }
 
 /* ---- 能吩咐的事：對他說話時「請他幫忙」，或選單的人手 › 他的那一頁 ---- */
 function kidJobs(id){ const n=NPC[id], J=n.job; if(J&&J.k!=='stay') return [[NT('kid.stop'),()=>{ jobOff(n); kSay(id,'kid.stopped'); }]];

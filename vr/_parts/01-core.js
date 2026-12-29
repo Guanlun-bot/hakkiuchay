@@ -14,7 +14,7 @@ const LATE=[]; { const m=THREE.DefaultLoadingManager; let done; m.onStart=()=>{ 
 const LOAD=new Map(Object.entries({
   'data':400, 'cloth':30, '01-core':115, '02-compound-lights':100, '02a-bodhi-tree':85, '02b-incense-smoke':2, 'shelves':15, '03-xuejiu-furniture':10, '03z-teaware':20,
   'zl1':55, 'zl2':120, '04-zhiliao':20, '04a-rainforest-tank':400, '04b-tea-brew':55, '05-looks-plan':5, '06-gate-controls-ui':2,
-  '07-network-voice':2, '07a-voice':2, '08-chat-map-gestures':2, '09-vr-loop-perf':2, '10-eaves-windows-beds':35, '11a-npc-hands':2, '11c-npc-habits':2,
+  '07-network-voice':2, '07a-voice':2, '07b-motion':1, '07c-creatures':1, '08-chat-map-gestures':2, '09-vr-loop-perf':2, '10-eaves-windows-beds':35, '11a-npc-hands':2, '11c-npc-habits':2,
   '11b-npc-body':2, '11d-npc-wardrobe':2, '11-npc':120, '12-kitchen-dining':125, '12a-dishes':15, '12b-dishes-menu':10, '12c-in-hand':8, '13-classroom':2, '13a-classroom-decor':30,
   '13y-youtube':35, '14-cinema':40, '14a-laundry':10, '14b-cinema-play':5, '15-staff-pages':5, '15b-npc-dress':60, '15c-almanac':2, '16-talk':5, '16a-drama':2, '16b-drama-ui':2,
   '16c-drama-daily':2, '16d-drama-names':5, '16e-doctor':2, '16f-drama-hearth':5, '16g-drama-hall':5, '16h-drama-night':2, '17-steward':2, '17a-menu':1, '17b-news':2, '17b-page-work':2, '17c-house-group':1,
@@ -22,7 +22,7 @@ const LOAD=new Map(Object.entries({
   '18f-light-panel':2, '18g-chantang':5, '18gk-koi':5, '18h-viet-garden':685, '18i-macaws':155, '18j-rooms':125, '18k-staff-rooms':70,
   '18l-nanting':175, '18la-guoshui':380, '18m-music':45, '18n-kitchen-pro':10, '18n-cats':10, '18o-cooking':20, '18p-yard':25, '18q-chores':2, '18qa-bar':10,
   '18r-rain':10, '18s-coop':15, '18t-fowl':10, '18u-tea-company':2, '18v-tea-tray':2, '18z-township':2, '19-land':150, '19a-zhang-phone':10, '19b-smoking':5, '19c-mac':10, '19y-batch':2, '20-blinds':365, '20a-solid':145, '20b-light-plan':15,
-  '20c-occlude':2, '20d-sharp':2, '21-tmap-fly':2, 'fonts':100, 'writing':900, 'pictures':300, 'merge':2000, 'shaders':3000, 'upload':1800, 'first':900}));
+  '20c-occlude':2, '20d-sharp':2, '21-tmap-fly':2, '21a-household-sync':1, 'fonts':100, 'writing':900, 'pictures':300, 'merge':2000, 'shaders':3000, 'upload':1800, 'first':900}));
 const __load=(()=>{ let mine={}; try{ mine=JSON.parse(localStorage.getItem('hk-load')||'{}')||{}; }catch{} const took={}, gone=new Set(); let t0=performance.now(), done=0, drawn=t0;
   const cost=k=>Math.max(1,+mine[k]>0?+mine[k]:LOAD.get(k)??60); let all=0; for(const k of LOAD.keys()) all+=cost(k);
   const tell=(f,k)=>{ const next=[...LOAD.keys()].find(q=>!gone.has(q)); try{ window.__loadStep&&window.__loadStep(Math.min(1,(done+(next?cost(next)*f:0))/all),k); }catch{} };

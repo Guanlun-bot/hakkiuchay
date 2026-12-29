@@ -181,11 +181,12 @@ function addGlassDoor(key,x,z,rot,width,H,wallT,{solid,mats,flap,seal,...opt}={}
     else { B(gw,gh,.008,W.glass,0,gm,0); B(.03,gh,t,W.wood,0,gm,0); for(const k of [1,2]) B(gw,.03,t,W.wood,0,gy0+gh*k/3,0); }  // the glazing bars: two by three
     for(const fz of [-1,1]){ const hx=-side*(lw-.08); const r=new THREE.Mesh(new THREE.CylinderGeometry(.022,.022,.01,14),W.black); r.rotation.x=Math.PI/2; r.position.set(hx,1.0,fz*(t/2+.006)); pv.add(r);
       const lv=new THREE.Mesh(new THREE.BoxGeometry(.11,.016,.016),W.black); lv.position.set(hx+side*.05,1.0,fz*(t/2+.024)); pv.add(lv); }
-    if(seal&&!i) B(.045,lh,.012,W.wood,lw/2+.006,lh/2,t/2+.006);                                  // a strip on one leaf laps over the other, so the pair shuts without a slit
+    if(seal&&!i) B(.03,lh,.01,W.wood,lw/2+.01,lh/2,t/2+.005);                                  // a strip on one leaf laps over the other, so the pair shuts without a slit
     leaves.push({pv,side}); }
   for(const fz of [-1,1]){ const zz=fz*(wallT/2+.012); for(const sx of [-1,1]) box(.07,H,.024,W.wood,sx*(width/2+.035),H/2,zz,g); box(width+.14,.07,.024,W.wood,0,H+.035,zz,g); }   // casings
   if(H-lh>.05) box(width,H-lh,wallT*.6,W.wood,0,(lh+H)/2,0,g);                                      // the panel over the door
-  if(solid||seal){ for(const sx of [-1,1]) box(.03,lh,wallT,W.wood,sx*(width/2-.015),lh/2,0,g); box(width,.03,wallT,W.wood,0,lh-.015,0,g); }   // stops round the opening, so that no light shows past a shut leaf
+  if(seal) box(width-.1,.05,.06,W.wood,0,lh,-wallT*.3-.032,g);                                      // a slim rail behind the panel closes the gap above the leaves
+  if(solid){ for(const sx of [-1,1]) box(.03,lh,wallT,W.wood,sx*(width/2-.015),lh/2,0,g); box(width,.03,wallT,W.wood,0,lh-.015,0,g); }   // stops round the opening, so that no light shows past a shut leaf
   DOORS[key]=Object.assign({leaves,bar:null,open:true,k:1,barK:0,euro:true,glass:!solid,pose(d){ d.barK=0; for(const {pv,side} of d.leaves) pv.rotation.y=-side*(Math.PI/2-.08)*d.k; }},opt);
   DOORS[key].pose(DOORS[key]); const alongZ=Math.abs(Math.sin(rot))>.5; DOOR_BLOCKS.push(alongZ?{key,x0:x-.15,x1:x+.15,z0:z-width/2,z1:z+width/2}:{key,x0:x-width/2,x1:x+width/2,z0:z-.15,z1:z+.15}); }
 { const zc=(ZR.door.z0+ZR.door.z1)/2, w=ZR.door.z1-ZR.door.z0;

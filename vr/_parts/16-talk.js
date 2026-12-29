@@ -226,8 +226,14 @@ ZL_ANIM.push(dt=>{ dt=dt||.016; const w=performance.now()/1000, k=Math.min(1,dt*
     if(WC.lastSeat!==ME.seat){ const was=WC.lastSeat; WC.lastSeat=ME.seat; if(was>=0&&SEATS[was]&&SEATS[was].kind==='wc') toast(NT('act.flush')); }
     // the urinal's stall: standing still at it shuts the door; turning to go opens it again
     const still=(!ME.path||!ME.path.length)&&!['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].some(c=>keys.has(c));
+    // a door that keeps itself shut (D.at: the middle of its opening, half its width, the stall behind it): it opens for whoever goes in
+    // or out, not for people walking past; a click opens it for a few seconds
+    const goesIn=D=>{ const A=D.at, dz=A.z-ME.z, dx=A.x-ME.x, P=ME.path||[];
+      if(dz<0) return ME.z<A.z+A.in&&ME.x>A.x0&&ME.x<A.x1;                                                        // inside, on my feet
+      if(P.length) return dz<1.5&&P.some(p=>p.z>A.z&&p.z<A.z+A.in&&p.x>A.x0&&p.x<A.x1);                           // on my way in
+      return Math.abs(dx)<A.w&&(dz<.4||dz<1.1&&Math.cos(ME.yaw)<-.7); };                                          // before it, facing it
     for(const D of WC.doors){ if(D.uri){ const inS=Math.abs(ME.x-D.uri)<.5&&ME.z>22.55&&ME.z<23.6; D.still=inS&&still?(D.still||0)+dt:0; }
-      const busy=sitting(D.si)||(D.still||0)>.6; if(D.ind){ D.busy=busy; } const nr=!D.near||Math.hypot(ME.x-D.near[0],ME.z-D.near[1])<D.near[2]||!!D.staff&&Object.values(NPC).some(n=>n.g&&n.g.visible&&!n.away&&Math.hypot(n.x-D.near[0],n.z-D.near[1])<D.near[2]); const want=(D.open&&!busy&&nr)?-D.side*(D.ang||1.3):0; D.pv.rotation.y+=(want-D.pv.rotation.y)*k; if(D.ind){ const red=D.busy||!D.open; D.ind.color.setHex(red?0xb8322f:0x2f8a4a); D.ind.emissive.setHex(red?0x8a1a14:0x1a6a30); } }
+      const busy=sitting(D.si)||(D.still||0)>.6; if(D.ind){ D.busy=busy; } const nr=D.at?goesIn(D)||performance.now()<(D.until||0):!D.near||Math.hypot(ME.x-D.near[0],ME.z-D.near[1])<D.near[2]||!!D.staff&&Object.values(NPC).some(n=>n.g&&n.g.visible&&!n.away&&Math.hypot(n.x-D.near[0],n.z-D.near[1])<D.near[2]); const want=(D.open&&!busy&&nr)?-D.side*(D.ang||1.3):0; D.pv.rotation.y+=(want-D.pv.rotation.y)*k; if(D.ind){ const red=D.busy||!D.open; D.ind.color.setHex(red?0xb8322f:0x2f8a4a); D.ind.emissive.setHex(red?0x8a1a14:0x1a6a30); } }
     for(const S3 of WC.slides){ const want=S3.z0+.88*S3.open; S3.g.position.z+=(want-S3.g.position.z)*k; }
     // the mirror reflects only while you stand near it: the scene drawn again from the far side of the glass
     for(const Mi of WC.mirrors) if(VIEW.mode==='walk'&&Mi.room(ME)){ Mi.t=(Mi.t||0)+dt; if(Mi.t>.05){ Mi.t=0;
@@ -246,7 +252,7 @@ window.__kitchenAct=u=>{ if(u.type==='kgas'){ const G=KGAS[u.i||0]; G.on=!G.on; 
   if(u.type==='kfire'){ KFIRE.on=!KFIRE.on; toast(NT('act.fire',KFIRE.on?0:1)); return true; }
   if(u.type==='knood'){ KNOOD.on=!KNOOD.on; toast(NT('act.noodle',KNOOD.on?0:1)); return true; }
   if(u.type==='kbasin'){ KBASIN.on=!KBASIN.on; toast(NT('act.basin',KBASIN.on?0:1)); return true; }
-  if(u.type==='wcdoor'){ const D=WC.doors[u.i]; D.open=!D.open; toast(NT('act.door',D.open?0:1)); return true; }
+  if(u.type==='wcdoor'){ const D=WC.doors[u.i]; if(D.at){ if(D.busy) return true; const on=performance.now()<(D.until||0); D.until=on?0:performance.now()+6000; if(!on) toast(NT('act.door',0)); return true; } D.open=!D.open; toast(NT('act.door',D.open?0:1)); return true; }
   if(u.type==='wcslide'){ const S3=WC.slides[u.i]; S3.open=S3.open<.99?1:0; toast(NT('act.slide',S3.open?0:1)); return true; }
   if(u.type==='wcseat'){ const S2=WC.seats[u.i]; S2.open=!S2.open; toast(NT('act.seat',S2.open?0:1)); return true; }
   if(u.type==='bathshower'){ BATH.shower.on=!BATH.shower.on; toast(NT('act.shower',BATH.shower.on?0:1)); return true; }

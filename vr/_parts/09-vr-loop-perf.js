@@ -112,7 +112,7 @@ function step(dt){
       // times on another computer's clock: from when the news arrived
       const since=(key,at)=>{ if(at>0&&o[key]!==at){ o[key]=at; o[key+'L']=Math.abs(nowEpoch-at)<12000?nowMs:-1e9; } return at>0?(nowMs-o[key+'L'])/1000:99; };
       const sp=p.sp&&typeof p.sp==='object'?p.sp:null, sip=since('sipK',sp?num(sp.a):0), bi=Array.isArray(p.bi)?p.bi:null, bt=since('biK',bi?num(bi[2]):0), em=Array.isArray(p.em)?p.em:null, st0=s>=0&&!tw&&!(o.fallenTimer>0)?SEATS[s]:null; let emT=em?since('emK',num(em[1])):0; if(emT>1e4) emT=Math.max(0,nowEpoch-num(em[1]))/1000;
-      const D=doing({vx:o.wx,vz:o.wz,yaw:g.rotation.y,seat:st0?s:-1,jy:o.jyNow,fly:num(p.fy)>0,crouch:p.cr===1,posture:cleanLook(p.av).p,face:EXPR.includes(p.fc)?p.fc:'',emote:em&&(EMOTES.includes(em[0])||em[0]==='give'||em[0]==='bai')&&emT<120?[em[0],emT]:null,
+      const D=doing({vx:o.wx,vz:o.wz,yaw:g.rotation.y,seat:st0?s:-1,jy:o.jyNow,fly:num(p.fy)>0,crouch:p.cr===1||!!tw?.low,posture:cleanLook(p.av).p,face:EXPR.includes(p.fc)?p.fc:'',emote:em&&(EMOTES.includes(em[0])||em[0]==='give'||em[0]==='bai')&&emT<120?[em[0],emT]:null,
         smoke:num(p.sm)>0?[(nowEpoch-num(p.sm))/1000,SMOKE_TYPES.includes(p.sk)?p.sk:'cig']:null,dk:tw?-1:num(p.dk,-1),sn:tw?-1:num(p.sn,-1),bt:tw?-1:num(p.bt,-1),...HAND.coffeeOf(sp&&/^cf/.test(str(sp.k,20))?sp:null,sip),dkAt:o.av.cup.getWorldPosition(new THREE.Vector3()),snAt:o.av.snack.getWorldPosition(new THREE.Vector3()),
         bi:bi?[num(bi[0]),num(bi[1],1),bt,str(bi[3],1),str(bi[4],24),Array.isArray(bi[5])?new THREE.Vector3(num(bi[5][0]),num(bi[5][1]),num(bi[5][2])):null]:null});
       poseLie(o.av,st0);

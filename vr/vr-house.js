@@ -41,6 +41,8 @@ await __step('11a-npc-hands');
 await __step('11c-npc-habits');
 {% include_relative _parts/11b-npc-body.js %}
 await __step('11b-npc-body');
+{% include_relative _parts/11d-npc-wardrobe.js %}
+await __step('11d-npc-wardrobe');
 {% include_relative _parts/11-npc.js %}
 await __step('11-npc');
 {% include_relative _parts/12-kitchen-dining.js %}
@@ -67,6 +69,8 @@ await __step('14b-cinema-play');
 await __step('15-staff-pages');
 {% include_relative _parts/15a-sleep.js %}
 await __step('15a-sleep');
+{% include_relative _parts/15b-npc-dress.js %}
+await __step('15b-npc-dress');
 {% include_relative _parts/16-talk.js %}
 await __step('16-talk');
 {% include_relative _parts/16a-drama.js %}

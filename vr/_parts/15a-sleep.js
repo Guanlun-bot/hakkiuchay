@@ -1,7 +1,7 @@
 // {% raw %}
-/* ================= 睡覺：躺下的姿勢、睡衣、棉被 =================
+/* ================= 睡覺：躺下的姿勢、棉被 =================
    Each of the household sleeps in a way of their own (WAYS): on the back or on one side, the body resting on the mattress and the
-   head in the hollow of the pillow, eyes shut, in night clothes. The quilt (03y-quilt.js) is laid over the body as it
+   head in the hollow of the pillow, eyes shut, in the night clothes put on after the bath (15b-npc-dress.js). The quilt (03y-quilt.js) is laid over the body as it
    really lies: capsules are taken from the joints and the cloth falls on them.
    Seen from close by, they sit down on the bed, lie back and draw the quilt up; on getting up it is thrown back first. That
    is the only time the cloth is worked out live. Otherwise a quilt is settled once, a few milliseconds a frame
@@ -17,16 +17,9 @@ const SLEEP=(()=>{
   const REST=[-.06,.2,.35,.35], BELLY=[-.12,.3,1.2,1.5];
   const WAYS={ yu:back(BELLY,REST,[.03,.06,-.08],[.06,.09,-.14],{hy:.25}), chun:side(1), li:side(-1,{curl:.2}), he:side(1,{curl:.55}), xu:back(BELLY,BELLY,[.03,.05,-.08],[.03,.05,-.08]),
     shui:side(-1,{over:1.7}), huo:back(REST,BELLY,[.05,.1,-.12],[.22,.2,-.5],{hy:-.4}), cai:side(1,{over:1.62,curl:.25}), fu:side(1,{curl:.6}), lai:back(BELLY,REST,[.32,.3,-.75],[.05,.1,-.12],{hy:.35}) };
-  const WEAR={yu:0xcfc4c6,chun:0xb9c4cc,li:0xc9bfae,he:0xb8c6b4,xu:0x8d97a6,shui:0xa9ab98,huo:0xb3a99c,cai:0x8f9aa0,fu:0xc7ccd6,lai:0x9fb0bd};
   const bedAt=id=>BEDS[STAFF.bed[id]], out=(b,x,z,v,y=0)=>v.set(b.x+Math.cos(b.yaw)*x+Math.sin(b.yaw)*z,y,b.z-Math.sin(b.yaw)*x+Math.cos(b.yaw)*z);
 
-  // ---- night clothes: a loose top and trousers, bare feet; made the first time, put on in the bed
   const _e=new THREE.Euler(), _q0=new THREE.Quaternion(), _q1=new THREE.Quaternion(), _qs=new THREE.Quaternion(), UP=new THREE.Vector3(0,1,0), hA=V(), hB=V(), hC=V();
-  function dress(n,on){ if(!!n.pj===on||n.look) return; const P=n.g.userData.parts; if(on&&!P.night){ const d=NPCS.find(x=>x.id===n.id).look, G={F:P.U,R:P.F,arms:P.arms,elbows:P.elbows,legs:P.legs,knees:P.knees,ankles:P.ankles,lapA:null,lapB:null,skin:P.skin};
-      const o={fem:d.fem,mod:1,kid:d.kid,wide:d.wide,thin:d.thin,h:d.h,w:d.w,bust:d.bust?d.bust*.6:0,hijab:d.hijab,crew:1,loose:1,leg:1.14,top:WEAR[n.id],low:new THREE.Color(WEAR[n.id]).multiplyScalar(.9).getHex(),shoe:0};
-      const W=npcWear(o,G); W.shoes.forEach(k=>k.removeFromParent()); P.night=W.out.filter(k=>!W.shoes.includes(k)); for(let i=0;i<2;i++) npcShoe({fem:1,bare:1,shoe:P.skin.color,sole:P.skin.color},i,(g,m,p)=>{ const k=new THREE.Mesh(g,P.skin); p.add(k); P.night.push(k); return g; },()=>0,()=>0,P.ankles[i],P.knees[i]);
-      P.hood=P.extra.filter(k=>d.hijab&&k.parent===P.head); for(const k of P.night) k.userData={type:'npc',id:n.id}; }
-    n.pj=on; for(const k of P.extra) k.visible=!on||P.hood.includes(k); for(const k of P.night||[]) k.visible=on; for(const k of P.under) k.visible=on&&!P.hood.length; }
 
   // ---- lying: where the root of the figure goes, and every joint
   const wayOf=n=>WAYS[n.id]||WAYS.xu, H=n=>n.hh||1;
@@ -42,16 +35,17 @@ const SLEEP=(()=>{
     for(const l of [P.lapA,P.lapB]) if(l) l.rotation.x=1.4*a*(1-c);
     P.head.position.z=S.hz*c; P.head.rotation.set(-.12*a*(1-c)-S.hx*c,S.hy*c,0); if(P.tail) P.tail.rotation.set(.5*c,0,(S.roll?0:1.3)*c);
     const shut=c>.7; for(const y of P.eyes) y.scale.set(shut?1.9:1,shut?.13:.7,.5); n.blinkAt=w+2;
-    if(n._m){ const m=n._m; for(let i=0;i<2;i++){ m.l[i]=P.legs[i].rotation.x; m.a[i]=P.arms[i].rotation.x; m.e[i]=P.elbows[i].rotation.x; m.z[i]=P.arms[i].rotation.z; m.av[i]=m.ev[i]=0; } } }
+    if(n._m){ const m=n._m; for(let i=0;i<2;i++){ m.l[i]=P.legs[i].rotation.x; m.a[i]=P.arms[i].rotation.x; m.e[i]=P.elbows[i].rotation.x; m.z[i]=P.arms[i].rotation.z; m.av[i]=m.ev[i]=0; } }
+    skirtSet(P,P.legs.map(o=>o.rotation.x),P.knees.map(o=>o.rotation.x)); }   // the hem of a 浴衣 goes with the legs
   const near=(n,r=10)=>n.g.visible&&window.__entered&&Math.hypot(ME.x-n.x,ME.z-n.z)<r;
   // called by npcMove (11) while n.lie, with the figure still where it stood in the last frame
   const hips=(n,v,q)=>{ n.g.updateMatrixWorld(true); const k=n.g.userData.parts.F.position.y; q.copy(n.g.quaternion); return v.set(0,.88*H(n)+k,0).applyQuaternion(q).add(n.g.position); };
   function lie(n,P,dt,w){ const b=bedAt(n.id); if(!b||n.away) return; if(n._fold) endFold(n,false);
-    if(!n._bed){ const st=n._stood, live=near(n)&&st&&Math.hypot(st.p.x-n.x,st.p.z-n.z)<3.2; n._bed={b,e:live?0:1,p:live?st.p.clone():V(),q:live?st.q.clone():new THREE.Quaternion(),live}; dress(n,true); }
+    if(!n._bed){ const st=n._stood, live=near(n)&&st&&Math.hypot(st.p.x-n.x,st.p.z-n.z)<3.2; n._bed={b,e:live?0:1,p:live?st.p.clone():V(),q:live?st.q.clone():new THREE.Quaternion(),live}; }
     const B=n._bed; B.up=false; if(B.e<1) B.e=Math.min(1,B.e+dt/2.6); hA.copy(B.p); _q0.copy(B.q); put(n,P,b,B.e,w); }
   // …and when they have got up: the quilt goes back first, then they sit up and stand
   function rise(n,P,dt,w){ if(n._fold) return foldTick(n,P,dt,w); const B=n._bed; if(!B.up){ B.up=true; B.wait=near(n)?1.05:0; if(!B.wait||Math.hypot(n.x-B.b.x,n.z-B.b.z)>3.4) B.e=0; }
-    const q=beds[STAFF.bed[n.id]]; if(B.wait>0){ B.wait-=dt; if(B.wait<=0&&B.b.ground>0&&B.e>=1&&!n.tl&&q.todo&&q.st==='open'){ put(n,P,B.b,1,w); n._bed=null; startFold(n,q,'lie'); return; } } else B.e-=dt/2.1; if(B.e<=0){ n._bed=null; P.head.position.z=0; for(const y of P.eyes) y.scale.set(1,.7,.5); for(let i=0;i<2;i++){ P.legs[i].rotation.y=P.arms[i].rotation.y=0; } n.g.rotation.set(0,n.vy??n.yaw,0); n._pjOff=performance.now()+4000; if(q.todo&&q.st==='open'&&!q.pull&&!n.tl&&!n.lie&&near(n)) startFold(n,q,'up'); return; }
+    const q=beds[STAFF.bed[n.id]]; if(B.wait>0){ B.wait-=dt; if(B.wait<=0&&B.b.ground>0&&B.e>=1&&!n.tl&&q.todo&&q.st==='open'){ put(n,P,B.b,1,w); n._bed=null; startFold(n,q,'lie'); return; } } else B.e-=dt/2.1; if(B.e<=0){ n._bed=null; P.head.position.z=0; for(const y of P.eyes) y.scale.set(1,.7,.5); for(let i=0;i<2;i++){ P.legs[i].rotation.y=P.arms[i].rotation.y=0; } n.g.rotation.set(0,n.vy??n.yaw,0); if(q.todo&&q.st==='open'&&!q.pull&&!n.tl&&!n.lie&&near(n)) startFold(n,q,'up'); return; }
     n.g.rotation.order='YXZ'; hA.copy(n.g.position); hA.y+=.88*H(n); _q0.setFromAxisAngle(UP,n.vy??n.yaw); put(n,P,B.b,B.e,w); }
 
   // ---- the quilts
@@ -97,9 +91,10 @@ const SLEEP=(()=>{
   const blend=(n,P,A,k,arc)=>{ if(!A||k>=1) return; const g=n.g, H1=hC.set(0,.88*H(n),0).applyQuaternion(g.quaternion).add(g.position); H1.lerpVectors(A.h,H1.clone(),k); H1.y+=arc*Math.sin(k*Math.PI); g.quaternion.copy(_qa.copy(A.q).slerp(g.quaternion,k)); g.position.copy(H1).sub(hA.set(0,.88*H(n),0).applyQuaternion(g.quaternion)); JN(P).forEach((o,i)=>o.quaternion.copy(_qa.copy(A.j[i]).slerp(o.quaternion,k))); };
   // on their knees beside the bed at (F.x,F.z), turned to the work (F.tx,F.tz), F.low bent over it
   function kneel(n,P,F){ const g=n.g, h=H(n), b=F.q.b, a=1.02; g.rotation.set(0,b.yaw+Math.atan2(-(F.tx-F.x),-(F.tz-F.z)),0,'YXZ'); g.quaternion.setFromEuler(g.rotation); out(b,F.x,F.z,g.position,b.ground+(.055+.42*Math.cos(a)-.88)*h); P.F.position.set(0,0,0); P.waist.rotation.set(-F.low,0,0); P.head.rotation.set(.12-F.low*.15,0,0);
-    for(let i=0;i<2;i++){ const s=i?1:-1; P.legs[i].rotation.set(a,-s*.12,0); P.knees[i].rotation.x=-(Q+a)+.06; P.ankles[i].rotation.x=-1.1; } }
-  // in their day clothes still: no shoes on the tatami
-  const unshod=(P,on)=>{ if(!P.bare){ if(!on) return; P.bare=[]; for(let i=0;i<2;i++) npcShoe({fem:1,bare:1,shoe:P.skin.color,sole:P.skin.color},i,(g,m,p)=>{ const k=new THREE.Mesh(g,P.skin); k.raycast=()=>{}; p.add(k); P.bare.push(k); return g; },()=>0,()=>0,P.ankles[i],P.knees[i]); } for(const k of P.bare) k.visible=on; if(on) for(const k of P.shoes) k.visible=false; };
+    for(let i=0;i<2;i++){ const s=i?1:-1; P.legs[i].rotation.set(a,-s*.12,0); P.knees[i].rotation.x=-(Q+a)+.06; P.ankles[i].rotation.x=-1.1; }
+    skirtSet(P,P.legs.map(o=>o.rotation.x),P.knees.map(o=>o.rotation.x)); }
+  // no shoes on the tatami
+  const unshod=(P,on)=>{ for(const k of P.on.feet) k.visible=on; for(const k of P.shoes) k.visible=!on; };
   const awake=P=>{ for(const y of P.eyes) y.scale.set(1,.7,.5); };
   function startFold(n,q,from){ const b=q.b, P=n.g.userData.parts, pl=b.ground>0; make(q); q.S.free(); q.pull=null; q.live=0; for(let i=JOB.length;i--;) if(JOB[i].q===q){ JOB.splice(i,1); open(q); q.mesh.fit(); } q.st='fold'; q.todo=false; b.sq.visible=true; q.mesh.visible=true;
     const z0=b.lim[2]+.05, [k0,k1,k2]=b.fq.children, home=b.fq.children.map(k=>[k.position.clone(),k.rotation.y]); b.fq.visible=true; b.fq.children.forEach(k=>k.visible=false);
@@ -127,12 +122,12 @@ const SLEEP=(()=>{
     else L.push(step(.9,{at:to(.1,.55,.45),hold:both(k1,.2,.09),on(){ q.mesh.visible=false; b.sq.visible=false; b.fq.children.forEach(k=>k.visible=true); },run(){}}));
     F.L=L; if(L[0].at) F.from=to(F.tx,F.tz,F.low); return F; }
   function endFold(n,done=true){ const F=n._fold; if(!F) return; const {q,b}=F; n._fold=null; F.home.forEach(([p,r],i)=>{ const k=b.fq.children[i]; k.position.copy(p); k.rotation.y=r; k.visible=true; }); b.sq.children.forEach(k=>k.visible=true); if(F.M2){ F.M2.removeFromParent(); F.M2.geometry.dispose(); }
-    unshod(n.g.userData.parts,false); if(done) set(q,'pile'); else { q.st='pile'; set(q,'open'); } const P=n.g.userData.parts; P.head.position.z=0; for(let i=0;i<2;i++) P.legs[i].rotation.y=P.arms[i].rotation.y=0; awake(P); n._pjOff=performance.now()+4000; }
+    unshod(n.g.userData.parts,false); if(done) set(q,'pile'); else { q.st='pile'; set(q,'open'); } const P=n.g.userData.parts; P.head.position.z=0; for(let i=0;i<2;i++) P.legs[i].rotation.y=P.arms[i].rotation.y=0; awake(P); }
   function foldTick(n,P,dt,w){ const F=n._fold, b=F.b; if(n.lie||n.away||n.tl||!near(n,15)||Math.hypot(n.x-F.x0,n.z-F.z0)>1.2) return endFold(n,!n.lie);
     let s=F.L[F.i]; if(F.t===0){ if(s.on) s.on(); if(s.at) F.from={tx:F.tx,tz:F.tz,low:F.low,x:F.x,z:F.z}; } F.t+=Math.min(dt,.05); const k=Math.min(1,F.t/s.T), e=sm(k);
     if(s.at) for(const c in s.at) F[c]=F.from[c]+(s.at[c]-F.from[c])*sm(k*1.6); s.run(e,k); F.hold=s.hold&&k<.96?s.hold():null; awake(P);
     if(F.pl){ const stood=x=>{ hA.set(n.x,(floorY(n.x,n.z)||0)+.88*H(n),n.z); _q0.setFromAxisAngle(UP,n.vy??n.yaw); put(n,P,b,x,w); awake(P); };
-      if(s.pose==='up') stood(.45*e); else if(s.pose==='sit'){ stood(.45); blend(n,P,F.A,e,s.arc); } else if(s.pose==='stand') unshod(P,false),stood(.45*(1-e)); else { if(!n.pj&&!(s.pose&&k<.3)) unshod(P,true); kneel(n,P,F); if(s.pose) blend(n,P,F.A,e,s.arc); } }
+      if(s.pose==='up') stood(.45*e); else if(s.pose==='sit'){ stood(.45); blend(n,P,F.A,e,s.arc); } else if(s.pose==='stand') unshod(P,false),stood(.45*(1-e)); else { if(!(s.pose&&k<.3)) unshod(P,true); kneel(n,P,F); if(s.pose) blend(n,P,F.A,e,s.arc); } }
     else { out(b,F.tx,F.tz,hC); let a=Math.atan2(-(hC.x-n.x),-(hC.z-n.z))-n.yaw; a=Math.atan2(Math.sin(a),Math.cos(a)); n.yaw+=a*Math.min(1,dt*4); }
     F.p=F.pl&&F.hold?reach(F,P):null; if(k>=1){ F.A=shot(n,P); F.t=0; if(++F.i>=F.L.length) endFold(n); } }
   // where the hands go, asked for by handsOf (11a): each to the nearer of the two places held
@@ -143,8 +138,7 @@ const SLEEP=(()=>{
   let T=0; function tick(dt){ if(!window.__entered) return; const ms=Math.max(4,Math.min(60,(dt||0)*220)); dt=Math.min(dt||.016,.05); const w=performance.now()/1000; T+=dt;
     if(T>.25){ T=0; const m=taipeiNow().min; for(const q of beds){ const n=q.n=byBed(q.bi); if(!n) continue; if(n._fold) continue; const here=n.g.visible&&!n.away, late=n.kid?kidAsleep(m):asleepAt(m), at=Math.hypot(n.x-q.b.x,n.z-q.b.z)<2.6;
         if(n.lie&&here){ q.todo=true; set(q,'on'); } else if(n._bed||late&&here&&at&&!n.tl) set(q,'open');
-        else if(q.todo&&here&&Math.hypot(ME.x-q.b.x,ME.z-q.b.z)<14&&(n.tl||at)){ set(q,'open'); if(!n.tl&&!n.pose&&!n.atBed&&!q.pull&&!JOB.some(j=>j.q===q)&&Math.hypot(n.x-bedAp(q.b).x,n.z-bedAp(q.b).z)<.7) startFold(n,q,'up'); } else { q.todo=false; set(q,'pile'); }
-        if(n.pj&&!n.lie&&!n._bed&&!n._fold&&w*1000>(n._pjOff||0)&&!(n.atBed&&late)) dress(n,false); } }
+        else if(q.todo&&here&&Math.hypot(ME.x-q.b.x,ME.z-q.b.z)<14&&(n.tl||at)){ set(q,'open'); if(!n.tl&&!n.pose&&!n.atBed&&!q.pull&&!JOB.some(j=>j.q===q)&&Math.hypot(n.x-bedAp(q.b).x,n.z-bedAp(q.b).z)<.7) startFold(n,q,'up'); } else { q.todo=false; set(q,'pile'); } } }
     for(const id in STAFF.bed){ const n=NPC[id]; if(n&&!n._bed&&!n._fold&&!n.lie){ const s=n._stood||(n._stood={p:V(),q:new THREE.Quaternion()}); if(Math.hypot(n.x-bedAt(id).x,n.z-bedAt(id).z)<4) hips(n,s.p,s.q); } }
     for(const q of beds){ if(q.st==='pile'||q.st==='fold'||!q.mesh) continue; if(q.live>0){ q.live-=dt; const B=q.n&&q.n._bed, moving=B&&B.e<1; if(q.pull) lead(q,dt);
         // while they climb in or out the quilt lies still; it is moved once they are down, and thrown off before they sit up
@@ -152,5 +146,5 @@ const SLEEP=(()=>{
       const u=q.mesh.material.userData.u.value; if(q.st==='on'&&q.n){ const h=H(q.n); u.set((wayOf(q.n).dx||0),q.b.L/2-.245-.36*h,q.b.top+.06,.0075*(1+Math.sin(w*1.5+(q.n.ioff||0)*3))); } else u.w=0; }
     jobs(ms); }   // a quarter of a frame, however long a frame is here
   ZL_ANIM.push(tick);
-  const O={holds,foldHands,startFold,endFold,lie,rise,beds,WAYS,JOB,dress,set,jobs,tick,lain}; window.__sleep=O; return O; })();
+  const O={holds,foldHands,startFold,endFold,lie,rise,beds,WAYS,JOB,set,jobs,tick,lain}; window.__sleep=O; return O; })();
 // {% endraw %}

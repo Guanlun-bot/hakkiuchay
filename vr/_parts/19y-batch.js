@@ -109,7 +109,7 @@ const BATCH=(()=>{
 
   // meshes that stay in the scene graph and may move, hide or change
   function node(o){ let i=nodeAt.get(o); if(i!==undefined) return i; const p=o.parent, pi=p&&p!==scene?node(p):-1; i=nodes.length; nodes.push({o,par:p,pi,on:true}); nodeAt.set(o,i); return i; }
-  function live(list){ const by=new Map(), corner=new Map(), bb=new THREE.Box3();
+  function live(list){ const was=ents.length, by=new Map(), corner=new Map(), bb=new THREE.Box3();
     for(const o of list){ if(!fit(o)||!o.layers.mask||o.matrixWorld.determinant()<=0) continue; const many=Array.isArray(o.material), sides=many?o.geometry.groups.map(q=>({m:o.material[q.materialIndex],from:q.start,n:q.count})).filter(q=>q.m):[{m:o.material}];
       if(!sides.length||sides.some(q=>{ const l=lookOf(q.m); return !l||(l.tex&&!o.geometry.attributes.uv); })) continue;
       let top=o; while(top.parent&&top.parent!==scene) top=top.parent; if(top.parent!==scene) continue;
@@ -121,7 +121,7 @@ const BATCH=(()=>{
         parts.push({g,mat:r.i,uv:lookOf(m).uv,row:e.row,from,n}); }
       const geo=weld(parts,l.tex); geo.boundingSphere=b.sphere; geo.boundingBox=b.box=new THREE.Box3();
       b.mesh=mesh(geo,wear(l.key,fm,l.uv),{cast:f.castShadow,recv:f.receiveShadow,ro:f.renderOrder,mask:f.layers.mask}); if(l.sort){ sortable(b.mesh,parts,b.ents.map(e=>e.at)); b.sort=sorted[sorted.length-1]; } batches.push(b); }
-    for(const e of ents) e.o.layers.mask=HID;
+    for(let i=was;i<ents.length;i++) ents[i].o.layers.mask=HID;   // only the new ones: whoever has left a batch is drawn on its own
     fill(); }
   function fill(){ P=grow(P,PW,mats.length*4); M=grow(M,MW,rows*3); U.uBP.value=P; U.uBM.value=M; const d=M.image.data; d[0]=d[5]=d[10]=1; for(const r of mats){ if(r.still){ const k=r.row*12; d[k]=d[k+5]=d[k+10]=1; } putMat(r); } P.needsUpdate=true; M.needsUpdate=true; }
   function leave(e){ if(e.out) return; e.out=true; if(e.o.layers.mask===HID) e.o.layers.mask=e.mask; const d=M.image.data, k=e.row*12; for(let i=0;i<12;i++) d[k+i]=0; M.needsUpdate=true; e.b.dirty=true; e.on=false; if(e.kin) for(const k of e.kin) leave(k); }

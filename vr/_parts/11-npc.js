@@ -46,7 +46,7 @@ const NPC_TXT={
   'cls.laser':['雷射筆','停止投影'],'cls.loading':['讀取中…',''],'cls.err':['這個檔案讀不出來。','舊式 .ppt 無法讀取，請另存成 PDF 或 PPTX。'],'cls.urlerr':['這個網址不讓別的網站讀取，請先下載再開啟。',''],
   'cls.projhint':['投影的畫面大家都看得到；只有開檔的人能翻頁（← → 也可以）。PPTX 只顯示文字與圖片。勾雷射筆後，在上面的畫面移動滑鼠。',''],'yt.url':["YouTube 網址","播放"],'yt.play':["播放","暫停"],'yt.skip':["倒退 10 秒","快轉 10 秒"],'yt.vol':["音量",""],'yt.stop':["收起影片",""],'yt.bad':["這不是 YouTube 的影片網址。",""],'yt.noembed':["這支影片的上傳者不允許在別的網站播放。","影片讀不出來。"],'yt.muted':["瀏覽器擋住了聲音，點一下畫面就有聲音。",""],'yt.start':["布幕上開始放 YouTube 影片了。",""],'yt.hint':["YouTube 影片在場每個人都能播放、暫停、快轉，大家看到同一段；音量各自調。",""],
   'who.yu':["林淑貞", "貞姨"],'who.xu':["許建宏", "許總管"],'who.chun':["林佳穎", "小穎"],'who.shui':["鍾振來", "來哥"],'who.huo':["蕭志鴻", "鴻師"],'who.cai':["邵子翔", "阿翔"],
-  'yu.first':["第一次來？往裡面走，前廊穿灰西裝那位是許總管。門檻高，腳抬一下。", "找誰？……來喝茶的，好。先到前廊找許總管，門檻小心。"],
+  'yu.first':["第一次來？往裡面走，前廊高高瘦瘦、頭髮旁分那位是許總管。門檻高，腳抬一下。", "找誰？……來喝茶的，好。先到前廊找許總管，門檻小心。"],
   'yu.again':["又來了。進去吧。", "是你。門埕剛掃好，走這邊。"],
   'yu.sweep':["等一下，我把這堆葉子掃到旁邊。", "早上風大，掃兩遍還有。"],
   'yu.rain':["下雨了，石頭滑，走慢點。", "先在簷下站一下。這塊石頭濕了。"],
@@ -193,7 +193,6 @@ function npcFigure(o){ const g=new THREE.Group(), R=new THREE.Group(), waistP=ne
   // an apron, which hang from the hips and go with the thighs
   const joint=(p,x,y,z=0)=>{ const k=new THREE.Group(); k.position.set(x,y,z); p.add(k); return k; }, extra=[], towelM=new THREE.MeshStandardMaterial({color:0xf3efe6,roughness:.95});
   const legs=[], knees=[], ankles=[]; for(const sx of [-1,1]){ const p=joint(R,sx*.08,.88), k=joint(p,0,-.44); legs.push(p); knees.push(k); ankles.push(joint(k,0,-.4)); }
-  const lapA=o.long||o.bib||o.apron?joint(R,0,.88):null, lapB=o.long?joint(R,0,.88):null; if(lapA) lapA.k=o.long?-.1:o.bib?-.14:-.24;   // k: how much closer it lies on the lap of someone seated
   // head, neck, hair
   C(.041,.05,.09,skin,0,1.432,.004,F,16); const head=new THREE.Group(); head.position.set(0,1.56,0); F.add(head); S(.102,skin,0,0,0,head);
   if(o.round) head.children[0].scale.set(1.06,.97,1);
@@ -225,23 +224,28 @@ function npcFigure(o){ const g=new THREE.Group(), R=new THREE.Group(), waistP=ne
   else if(o.hat==='straw'){ const k=npcStraw(0x4a3526); head.add(k); extra.push(k); }
   else if(o.hat){ extra.push(C(.24,.24,.012,m(0xc8b27a),0,.11,0,head,20)); extra.push(C(.11,.115,.08,m(0xc8b27a),0,.15,0,head,16)); }
   const htow=B(.15,.035,.11,towelM,0,.115,.0,head); htow.visible=false;
-  // a headscarf (kept on at work, put away with the clothes for the bath): a hood open at the face and a drape over the neck
-  if(o.hijab){ const hm=new THREE.MeshStandardMaterial({color:o.hijab,roughness:.9,side:THREE.DoubleSide}); const hood=new THREE.Mesh(new THREE.SphereGeometry(.122,18,12,0,Math.PI*2,0,2.1),hm); hood.rotation.x=Math.PI/2; hood.position.set(0,.01,.01); head.add(hood); extra.push(hood); }   // the part over the shoulders: 11b
   // a single long plait down the back
   if(o.braid){ const br=C(.024,.016,.5,hair,0,-.34,.16,head,8); br.rotation.x=.18; }
   // a ponytail tied at the back of the head
   if(o.tail){ S(.034,hair,0,.035,.125,head); tail=new THREE.Group(); tail.position.set(0,.035,.14); head.add(tail); const tl=C(.034,.014,.3,hair,0,-.145,.012,tail,12); tl.rotation.x=-.1; for(const sx of [-1,1]){ const lk=C(.013,.005,.14,hair,sx*.094,-.05,-.03,head,7); lk.rotation.z=sx*-.06; } }
-  if(o.earbud) S(.013,m(0xf2f2f0),.102,-.005,-.012,head);
+  if(o.earbud) extra.push(S(.013,m(0xf2f2f0),.102,-.005,-.012,head));
   // shoulder and elbow pivots: upper arm .25, forearm and hand below the elbow (it bends forward: a positive rotation.x);
   // what is held in the hand hangs on the hand (hands[i])
   const arms=[], elbows=[], hands=[]; for(const sx of [-1,1]){ const p=joint(F,sx*NPC_SH(o),1.36), e=joint(p,0,-.25), hd=npcHand(hands.length,skin,o.fem?.92:1.02); e.add(hd); hands.push(hd); arms.push(p); elbows.push(e); }
-  const G={F,R,arms,elbows,legs,knees,ankles,lapA,lapB,skin}, W=npcWear(o,G); extra.push(...W.out);
+  const G={F,R,arms,elbows,legs,knees,ankles,head,skin};
+  // one set of clothes on this body; several can be ready, one is worn (npcPutOn)
+  const wear=w=>{ const q={...o,...w}, long=q.long||q.vlong, lapA=long||q.bib||q.apron?joint(R,0,.88):null, lapB=long?joint(R,0,.88):null; if(lapA) lapA.k=long?-.1:q.bib?-.14:-.24;   // k: how much closer it lies on the lap of someone seated
+    const W=npcWear(q,{...G,lapA,lapB}); W.lapA=lapA; W.lapB=lapB; W.o=q; W.feet=q.feet?npcFeet(q,G):[]; return W; }, W=wear();
   const Wd=o.w||1; R.scale.set((o.thin?.92:o.wide?1.08:1)*Wd,H,(o.thin?.92:1)*Wd);
-  g.userData.parts={front:W.front,bust:W.bust,shoes:W.shoes,F:R,U:F,waist:waistP,lapA,lapB,eyes,brows,lips,mouthO,tail,legs,knees,ankles,arms,elbows,hands,head,extra,under,htow,bare:null,sewBare:()=>npcBare(o,G),skin}; return g; }
+  g.userData.parts={front:W.front,bust:W.bust,shoes:W.shoes,skirt:W.skirts,on:W,sets:{day:W},wear,F:R,U:F,waist:waistP,lapA:W.lapA,lapB:W.lapB,eyes,brows,lips,mouthO,tail,legs,knees,ankles,arms,elbows,hands,head,extra,under,htow,bare:null,sewBare:()=>npcBare(o,G),skin}; return g; }
+// which of the sets ready on this body is seen: the one worn, unless they are in the bath; hats and the like are for the day
+function npcShow(n){ const P=n.g.userData.parts, bare=!!n.look; for(const k in P.sets) { for(const e of P.sets[k].out) e.visible=!bare&&P.sets[k]===P.on; for(const e of P.sets[k].feet) e.visible=!bare&&!!n._abed&&P.sets[k]===P.on; } for(const e of P.extra) e.visible=!bare&&!n._abed&&P.on!==P.sets.night; for(const e of P.under) e.visible=bare; }
+// into another of the sets (15b-npc-dress.js says when)
+function npcPutOn(n,k){ const P=n.g.userData.parts, W=P.sets[k]; if(!W||P.on===W) return; P.on=W; P.front=W.front; P.bust=W.bust; P.shoes=W.shoes; P.skirt=W.skirts; P.skKey=null; P.lapA=W.lapA; P.lapB=W.lapB; npcShow(n); }
 // the bath look: the clothes are put away and a towel goes on over the plain body; 'soak' puts another, small one on the head
-function npcBathLook(n,mode){ const P=n.g.userData.parts; if(n.look===mode) return; n.look=mode; const bare=!!mode;
+function npcBathLook(n,mode){ const P=n.g.userData.parts; if((n.look||null)===(mode||null)) return; n.look=mode; const bare=!!mode;
   if(bare&&!P.bare){ P.bare=P.sewBare(); for(const e of P.bare) e.userData={type:'npc',id:n.id}; }
-  for(const e of P.bare||[]) e.visible=bare; for(const e of P.extra) e.visible=!bare; for(const e of P.under) e.visible=bare; P.htow.visible=mode==='soak'; if(n.toolG) n.toolG.visible=!bare&&!n.seated; if(n.shears) n.shears.visible=!bare&&!n.seated; }
+  for(const e of P.bare||[]) e.visible=bare; npcShow(n); P.htow.visible=mode==='soak'; if(n.toolG) n.toolG.visible=!bare&&!n.seated; if(n.shears) n.shears.visible=!bare&&!n.seated; }
 // tools held in the hands (on the arm pivots) and on the shoulder
 
 // tools held in the hands (on the arm pivots) and on the shoulder
@@ -270,12 +274,12 @@ const NPCS=[
   // seats, beds and back-office keys stay as they were: yu 守門, xu 管家, chun 茶房, shui 庭園, huo 廚房, cai 挑水劈柴, li 洗衣, he 打掃, fu／lai 書僮
   {id:'yu', look:{fem:1,mod:1,top:0xe6e0d6,low:0x3b3a42,hair:0x9b9791,short0:1,puffer:0x5b4657,leg:1.18,shoe:0x6d6872,sole:0xf0eeea,h:.95}, home:NP.gate, tool:'broom'},
   {id:'xu', look:{mod:1,top:0x3d434d,low:0x2b2f38,hair:0x1b1917,crop:0x2b2826,part:1,blazer:0xf3f3f1,watch:0x1a1c20,shoe:0xeeeeec,sole:0xffffff,thin:1,h:1.05}, home:NP.porch[0], tool:'book'},
-  {id:'chun', look:{fem:1,bust:.052,mod:1,top:0x26282c,low:0x5b7391,hair:0x3a2a20,tail:1,crew:1,bib:0x2f4a3e,rolled:1,leg:1.25,shoe:0xe9e6df,sole:0xffffff,h:.99}, home:NP.prep, tool:'tray'},
+  {id:'chun', look:{fem:1,bust:.061,curve:1,mod:1,top:0x26282c,low:0x5b7391,hair:0x3a2a20,tail:1,crew:1,bib:0x2f4a3e,rolled:1,leg:1.25,shoe:0xe9e6df,sole:0xffffff,h:.99}, home:NP.prep, tool:'tray'},
   {id:'shui', look:{mod:1,top:0x6f7f5c,low:0x5a5140,hair:0x191614,crop:0x2a2522,dark:1,hat:'straw',crew:1,short:1,sunsleeve:0x3a4048,belt:0x3b2c1e,boot:1,shoe:0x2c3a33,h:1.02}, home:NP.garden, tool:'can'},
   {id:'huo', look:{mod:1,top:0xf4f2ec,low:0x33363b,hair:0x1f1c1a,crop:0x35302d,hat:'skull',hatc:0x23262c,apron:0x2b3d5c,chef:1,short:1,wide:1,shoe:0x1d1e21,h:1.02}, home:NP.stove, tool:null},
   {id:'cai', look:{mod:1,top:0x23262c,low:0x5a5f58,hair:0x4a3222,crop:0x2a1f19,dark:1,wide:1,sleeveless:1,loose:1,hat:'ball',hatc:0x8c3b30,waistcloth:0xe6e0d2,earbud:1,cuff:1,shoe:0xe4e2dc,sole:0xc9553f,h:1.07}, home:NP.woodpile, tool:'pole'},
   {id:'li', look:{fem:1,bust:.052,mod:1,long:1,top:0x4a6270,low:0x35333a,hair:0x1d1a17,hijab:0xb58f86,leg:1.2,shoe:0xd9d5cf,sole:0xffffff,h:.97}, home:{x:44.2,z:6.4}, tool:null},
-  {id:'he', look:{fem:1,bust:.052,mod:1,top:0xa9c2a0,low:0x6d87a6,hair:0x16130f,tail:1,crew:1,loose:1,short:1,strap:0xe9e0cf,leg:1.28,shoe:0xf0efeb,sole:0xffffff,thin:1,h:.98}, home:{x:36.2,z:5.3}, tool:'broom'},
+  {id:'he', look:{fem:1,bust:.058,curve:.9,mod:1,top:0xa9c2a0,low:0x6d87a6,hair:0x16130f,tail:1,crew:1,loose:1,short:1,strap:0xe9e0cf,leg:1.28,shoe:0xf0efeb,sole:0xffffff,thin:1,h:.98}, home:{x:36.2,z:5.3}, tool:'broom'},
   {id:'fu', look:{mod:1,top:0xd08a3e,low:0x39434f,hair:0x1a1714,crop:0x26211d,hood:1,glasses:1,watch:0x3f7fb5,cuff:1,shoe:0x3f5f86,sole:0xffffff,thin:1,h:.8,w:.86,kid:1}, home:{x:3,z:1}, tool:'duster'},
   {id:'lai', look:{mod:1,top:0x2f5d8a,low:0x24364f,hair:0x14110f,crop:0x2b231f,dark:1,track:0xf0efe9,side:0xf0efe9,shoe:0xe8e8e6,sole:0x2b2d31,h:.86,w:.98,kid:1}, home:{x:0,z:2.8}, tool:'broom'},
   // from outside the house (ext): 吳玉蘭, the Chinese-medicine doctor, on the afternoons of working days (16e-doctor.js)
@@ -288,7 +292,7 @@ const NPCS=[
   {id:'nge', ext:1, troupe:'erxian', look:{fem:1,bust:.052,mod:1,tang:1,top:0x3a4b63,low:0x24262c,hair:0x1b1816,tail:1,leg:1.2,shoe:0x2b2422,h:.98}, home:{x:108,z:3.8}, tool:null},
 ];
 const NPC={};
-for(const d of NPCS){ const g=npcFigure(d.look); scene.add(g); NPC_DYN.push(g);
+for(const d of NPCS){ const g=npcFigure(WARD[d.id]?{...d.look,...NPC_PLAIN,...WARD[d.id][wardDay(Date.now(),300).wd],feet:1}:d.look); if(WARD[d.id]) g.userData.parts.on.key=wardDay(Date.now(),300).d; scene.add(g); NPC_DYN.push(g);
   const n={...d,look:null,g,x:d.home.x,z:d.home.z,yaw:0,path:[],speed:1.05,act:'idle',t:0,walkPh:Math.random()*6,talk:0,said:{},near:false,task:null,wait:0,sSi:-1};
   g.traverse(o=>{ if(o.isMesh) o.userData={type:'npc',id:d.id}; });
   // a generous invisible body to click on
@@ -562,6 +566,8 @@ function npcFoot(p,a,go,gt){ let f,up,tip; const S=.58; if(p<S){ const u=p/S, e=
 // from the pose asked for to the body: everything eases there; the legs of someone on their feet are worked out from where
 // the feet are (thigh .44, shin .40, ankle .045 off the floor), so stooping bends the knees and the soles stay on the floor
 const NT1=.44, NT2=.4, NTA=.046;
+// a skirt, a gown: the cloth follows the legs (skirtSet, 11b-npc-body.js); far away only four times a second
+function npcSkirt(n,P,dt,l,k){ if(!P.skirt.length||n.look) return; if(Math.hypot(ME.x-n.x,ME.z-n.z)>16&&(n._sk=(n._sk||0)+dt)<.25) return; n._sk=0; skirtSet(P,l,k,n.pose); }
 function npcMove(n,P,dt,go,w){ const g=n.g, H=n.hh||1, K=P.knees, E=P.elbows, m=n._m||(n._m={fy:0,l:[0,0],a:[0,0],z:[0,0],e:[.12,.12],av:[0,0],ev:[0,0],hx:0,hy:0,lean:0,turn:0,sx:0,gy:g.position.y,st:1}), ez=r=>1-Math.exp(-dt*r);
   const fy=P.F.position.y, seat=P.legs[0].rotation.x>.5||n._kneel||!!n.pose||n.lie, stand=!seat;
   const arm=n._quick?30:n.pose||!go?8.5:20; n._quick=false;
@@ -587,6 +593,7 @@ function npcMove(n,P,dt,go,w){ const g=n.g, H=n.hh||1, K=P.knees, E=P.elbows, m=
       K[i].rotation.x+=(kn-K[i].rotation.x)*ez(9); P.ankles[i].rotation.x+=((n._kneel?-.7:Math.max(-.5,Math.min(.5,-(hip+K[i].rotation.x))))-P.ankles[i].rotation.x)*ez(9); } }
   if(n.pose==='zazen'||n.zz) window.__zazenLegs(n,P,dt,w);
   P.F.position.y=m.fy; // what hangs in front goes with the thigh further forward, what hangs behind with the one further back
+  npcSkirt(n,P,dt,m.l,[K[0].rotation.x,K[1].rotation.x]);
   const lap=(a,k)=>a+k*Math.max(0,a-.5); if(P.lapA) P.lapA.rotation.x=Math.max(0,Math.min(1.7,lap(Math.max(m.l[0],m.l[1])-.1*go,P.lapA.k))); if(P.lapB) P.lapB.rotation.x=Math.max(-.6,Math.min(1.7,lap(Math.min(m.l[0],m.l[1])+.1*go,.15)));
   // the trunk: a lean, a turn against the hips with each step, a breath
   const br=Math.sin(n.walkPh)*.008*(1-go); m.lean+=((n._ul??n._lean??0)-m.lean)*ez(n._ul!=null?3.5:7); m.turn+=((n._turn||0)-m.turn)*ez(7);

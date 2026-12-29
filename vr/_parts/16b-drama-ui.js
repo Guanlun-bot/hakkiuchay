@@ -58,7 +58,7 @@ const keyRow=(ks,k)=>nSplit(k).map((t,i)=>ks[i]?`<span><kbd>${ks[i]}</kbd>${esc(
 const youName=()=>NT('boss.title');
 // ================= the talk
 let CONV=null;   // {id, me: you just spoke, idle: when the last words were over, act: the actions are open}
-window.__dTalking=()=>!!CONV||dBook.style.display==='flex';
+window.__dTalking=()=>!!CONV||!!(window.__storyOn&&window.__storyOn())||dBook.style.display==='flex';
 function convStart(id,face){ if(CONV&&CONV.id===id) return; CONV={id,t0:performance.now(),idle:0,x:ME.x,z:ME.z}; dBar.dataset.s=''; dBar.innerHTML=`<div class="l"></div><div class="k"></div>`; document.body.classList.add('dtalk'); if(face) talkFace(NPC[id]); }
 // you spoke to them: your eyes go to them, and they stand a little left of the middle, clear of the answers; moving the mouse takes over at once
 function talkFace(n){ if(!n||VIEW.mode!=='walk') return; const dx=n.x-ME.x, dz=n.z-ME.z, d=Math.hypot(dx,dz); if(d<.3) return; const half=Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov/2))*camera.aspect);
@@ -128,7 +128,7 @@ let bookDraw=function(){ const K=Object.keys(DR.notes).sort((a,b)=>DR.notes[b].t
 // the old ledger on the top shelf of the 帳房, once you have heard of it
 window.__dLedger=()=>{ if(!DR.done[1]) return; const b=document.createElement('p'); b.innerHTML=`<button type="button" id="dOld">${esc(NT('old.btn'))}</button>`; $('#pbody').append(b); b.querySelector('button').onclick=()=>{ const h=String(NT('old.rows')).split('\n').map(x=>x.trim()?`<p style="margin:.2em 0;line-height:2;border-bottom:1px solid var(--rule)">${esc(x)}</p>`:`<p class="meta" style="margin:1.1em 0;line-height:2">${esc(NT('old.gap'))}</p>`).join(''); openPanel(NT('old.title'),h); noteAdd('gap',''); const x=NPC.xu; if(x&&mDist(x)<7&&!x.lie) npcSay('xu',NT('old.after')); setMood('xu','worry'); }; };
 // ================= keys (before the others: only while you face someone, talk, listen or read the book)
-addEventListener('keydown',e=>{ if(!window.__entered||e.repeat||e.ctrlKey||e.metaKey||e.altKey||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return; const k=e.key.toLowerCase(), eat=()=>{ e.preventDefault(); e.stopImmediatePropagation(); };
+addEventListener('keydown',e=>{ if(window.__storyOn&&window.__storyOn()) return; if(!window.__entered||e.repeat||e.ctrlKey||e.metaKey||e.altKey||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return; const k=e.key.toLowerCase(), eat=()=>{ e.preventDefault(); e.stopImmediatePropagation(); };
   if(dBook.style.display==='flex'){ if(k==='j'||k==='escape'){ eat(); bookOpen(false); } else if(/^[0-9efrq]$/.test(k)) eat(); return; }
   if(panel.classList.contains('open')) return;
   if(k==='j'){ eat(); bookOpen(true); return; }

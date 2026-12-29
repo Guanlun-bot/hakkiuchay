@@ -89,6 +89,8 @@ await __step('16f-drama-hearth');
 await __step('16g-drama-hall');
 {% include_relative _parts/16h-drama-night.js %}
 await __step('16h-drama-night');
+{% include_relative _parts/16i-house-story.js %}
+await __step('16i-house-story');
 {% include_relative _parts/17-steward.js %}
 await __step('17-steward');
 {% include_relative _parts/17a-menu.js %}

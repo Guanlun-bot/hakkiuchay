@@ -2,7 +2,7 @@
 /* ---------------- loop ---------------- */
 const clock=new THREE.Clock(); const fwd=new THREE.Vector3(); let presT=0;
 function step(dt){
-  const prevX=ME.x, prevZ=ME.z;
+  const prevX=ME.x, prevZ=ME.z; ME.at=performance.now();
   tickTea(dt);
   // keyboard
   let mx=0,mz=0; if(keys.has('w')||keys.has('arrowup')) mz-=1; if(keys.has('s')||keys.has('arrowdown')) mz+=1; if(keys.has('a')) mx-=1; if(keys.has('d')) mx+=1;
@@ -73,10 +73,11 @@ function step(dt){
     }
   }
   // others (velocity prediction + smooth interpolation + what they do + punch knockback)
-  const nowMs=performance.now(), nowEpoch=Date.now(), rAlpha=1-Math.exp(-16*dt), yAlpha=1-Math.exp(-18*dt);
+  const nowMs=performance.now(), nowEpoch=Date.now(), rAlpha=1-Math.exp(-30*dt), yAlpha=1-Math.exp(-18*dt);
   let swung=0;
   for(const [,o] of others){ const p=o.p; const s=num(p.s,-1); let x=num(p.x), z=num(p.z), r=num(p.r), y=(p.cy!=null&&isFinite(p.cy))?+p.cy:num(p.fy)>0?num(p.fy)-1.6:floorY(x,z);   /* cy: down in the 暗河 */
     if(s>=0&&SEATS[s]){ const P=seatPlace(SEATS[s]); x=P.x; z=P.z; r=P.yaw; y=P.y; }
+    else if(o.trk&&o.trk.q.length){ const q=trkAt(o.trk,dt,nowMs); x=q.x; z=q.z; r=q.r; y=p.cy!=null&&isFinite(p.cy)?+p.cy:q.y>0?q.y-1.6:floorY(x,z); }
     else { const lead=Math.min(0.18,Math.max(0,(nowMs-(o.lastNet||nowMs))/1000)); x+=num(p.vx)*lead; z+=num(p.vz)*lead; }
     // remote punch hit notification
     if(p.ht&&typeof p.ht==='object'&&num(p.ht.at)>0&&o.htAt!==p.ht.at){
@@ -98,7 +99,7 @@ function step(dt){
       if(walkable(g.position.x,nz)) g.position.z=nz;
     } else {
       const dSq=(x-g.position.x)**2+(z-g.position.z)**2;
-      if(dSq>36){ g.position.x=x; g.position.z=z; } else { g.position.x+=(x-g.position.x)*rAlpha; g.position.z+=(z-g.position.z)*rAlpha; }
+      if(dSq>36){ g.position.x=x; g.position.z=z; } else { const k=o.trk?rAlpha:1-Math.exp(-16*dt); g.position.x+=(x-g.position.x)*k; g.position.z+=(z-g.position.z)*k; }
     }
     if(o.fallenTimer>0){ o.fallenTimer=Math.max(0,o.fallenTimer-dt); g.rotation.x=-Math.PI/2; g.position.y=0.2; }
     else {

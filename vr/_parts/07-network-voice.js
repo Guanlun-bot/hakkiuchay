@@ -52,8 +52,8 @@ function tryPunchCharacter(){
   myHit={to:hit.k,kx:+kx.toFixed(2),kz:+kz.toFixed(2),at:Date.now()};
   pushPresence(true);
 }
-function presenceObj(){ return {n:myName.slice(0,12),c:myColor,x:+ME.x.toFixed(2),z:+ME.z.toFixed(2),r:+ME.yaw.toFixed(2),vx:+(ME.vx||0).toFixed(2),vz:+(ME.vz||0).toFixed(2),s:ME.seat,m:focusMode,e:focusEnd,rd:ME.reading>=0?ME.reading:-1,dk:myDrink,bn:myDrink>=0&&myDrink<DRINKS_BASE?myBean:-1,dr:myDoors,rec:myRec,gf:myGF,ir:myIR,md:myMD,sp:mySip,av:myLook,sm:mySmoke,sk:mySmokeType,em:myEmote,fc:myFace,sn:mySnack,cm:myChat,ac:myAct,cr:ME.crouch?1:0,lt:myLight,ht:myHit,bt:(window.__cineBt??-1),fx:myFx,bi:FOOD.bi,gv:FOOD.gv,ba:window.__barAct||null,fy:ME.fly?+ME.fy.toFixed(1):0,cy:(typeof CAVE!=='undefined'&&CAVE.on)?+floorY(ME.x,ME.z).toFixed(2):null,pid:(typeof MY_PID==='string'?MY_PID:''),vr:MY_VER}; }
-function pushPresence(force){ if(!room) return; const o=presenceObj(); const k=JSON.stringify(o); if(!force&&k===lastSent) return; lastSent=k; room.presence(o).catch(()=>{}); }
+function presenceObj(){ return {n:myName.slice(0,12),c:myColor,x:+ME.x.toFixed(3),z:+ME.z.toFixed(3),r:+ME.yaw.toFixed(3),vx:+(ME.vx||0).toFixed(2),vz:+(ME.vz||0).toFixed(2),s:ME.seat,m:focusMode,e:focusEnd,rd:ME.reading>=0?ME.reading:-1,dk:myDrink,bn:myDrink>=0&&myDrink<DRINKS_BASE?myBean:-1,dr:myDoors,rec:myRec,gf:myGF,ir:myIR,md:myMD,sp:mySip,av:myLook,sm:mySmoke,sk:mySmokeType,em:myEmote,fc:myFace,sn:mySnack,cm:myChat,ac:myAct,cr:ME.crouch?1:0,lt:myLight,ht:myHit,bt:(window.__cineBt??-1),fx:myFx,bi:FOOD.bi,gv:FOOD.gv,ba:window.__barAct||null,fy:ME.fly?+ME.fy.toFixed(1):0,cy:(typeof CAVE!=='undefined'&&CAVE.on)?+floorY(ME.x,ME.z).toFixed(2):null,pid:(typeof MY_PID==='string'?MY_PID:''),vr:MY_VER,...(window.__hhP?.()||{}),mt:Math.round((ME.at||performance.now())*10)/10}; }
+function pushPresence(force){ if(!room) return; const o=presenceObj(); const k=JSON.stringify({...o,mt:0}); if(!force&&k===lastSent) return; lastSent=k; room.presence(o).catch(()=>{}); }
 function str(v,n){ return typeof v==='string'?v.replace(/[\u0000-\u001f]/g,'').slice(0,n):''; }
 function num(v,d=0){ return typeof v==='number'&&isFinite(v)?v:d; }
 function statusOf(p){ const s=num(p.s,-1); const m=str(p.m,8), e=num(p.e);
@@ -410,22 +410,23 @@ async function cfRoom(){
   window.__toggleVoiceMic=toggleVoiceMic;
 
   function emit(){ if(!peersFn) return; const list=[];
-    for(const [k,v] of peers) list.push({peer:k,kind:'viewer',sameTab:false,presence:v.p});
+    for(const [k,v] of peers) list.push({peer:k,kind:'viewer',sameTab:false,presence:v.p,trk:v.trk});
     peersFn({peers:list}); renderVoiceHud(); }
 
   function emitSoon(){ if(emitT) return; emitT=setTimeout(()=>{ emitT=null; emit(); },60); }
   let emitT=null, ws=null, wsOpen=false, retry=0, retryT=null, lastKey='', lastSp=false, lastSendAt=0, offlineT=null;
   const base=String(window.VR_CONFIG.ws).replace(/\/+$/,'');
   let lastRx=Date.now();
+  const track=(v,p)=>trkPut(v.trk||(v.trk=trkNew()),num(p.mt),{x:num(p.x),z:num(p.z),r:num(p.r),y:num(p.fy),vx:num(p.vx),vz:num(p.vz)});
   function onMsg(e){ lastRx=Date.now(); let m; try{ m=JSON.parse(e.data); }catch{ return; } if(!m||m.t==='pong') return;
-    if(m.t==='all'){ clockFix(m.now); lastRx=beatAt=Date.now(); lastSendAt=0; peers.clear(); for(const q of (m.peers||[])) if(q&&q.id&&q.id!==me) peers.set(q.id,{p:q.p||{},micActive:!!q.mic,speaking:!!q.sp,fast:Date.now()}); emitSoon(); }
-    else if(m.t==='u'&&m.id&&m.id!==me){ if(!peers.has(m.id)&&!m.p) return;   /* nobody can be shown before it is known where they are */ const v=peers.get(m.id)||{p:{}}; if(m.p&&typeof m.p==='object') v.p=m.p; v.micActive=!!m.mic; v.speaking=!!m.sp; v.fast=Date.now(); peers.set(m.id,v);
+    if(m.t==='all'){ clockFix(m.now); lastRx=beatAt=Date.now(); lastSendAt=0; peers.clear(); for(const q of (m.peers||[])) if(q&&q.id&&q.id!==me){ const v={p:q.p||{},micActive:!!q.mic,speaking:!!q.sp,fast:Date.now()}; if(q.p) track(v,q.p); peers.set(q.id,v); } emitSoon(); }
+    else if(m.t==='u'&&m.id&&m.id!==me){ if(!peers.has(m.id)&&!m.p) return;   /* nobody can be shown before it is known where they are */ const v=peers.get(m.id)||{p:{}}; if(m.p&&typeof m.p==='object'){ v.p=m.p; track(v,m.p); } v.micActive=!!m.mic; v.speaking=!!m.sp; v.fast=Date.now(); peers.set(m.id,v);
       if(Array.isArray(m.v)&&m.v.length) playRemoteVoiceChunks(m.v.map(c=>({sr:c.sr,b64:c.b64,from:m.id}))); emitSoon(); }
     else if(m.t==='bye'&&m.id){ peers.delete(m.id); localVoiceState.ringBuffers.delete(m.id); line?.drop(m.id); emitSoon(); }
-    else if(m.t==='b'&&m.id&&m.id!==me&&m.d){ try{ window.__clsRecv?.(m.d,m.id); window.__ftpRecv?.(m.d,m.id); window.__cineRecv?.(m.d,m.id); window.__blindRecv?.(m.d,m.id); window.__houseRecv?.(m.d,m.id); window.__phoneRecv?.(m.d,m.id); window.__tpRecv?.(m.d,m.id); }catch(err){ console.warn(err); } } }
+    else if(m.t==='b'&&m.id&&m.id!==me&&m.d){ try{ window.__clsRecv?.(m.d,m.id); window.__ftpRecv?.(m.d,m.id); window.__cineRecv?.(m.d,m.id); window.__blindRecv?.(m.d,m.id); window.__houseRecv?.(m.d,m.id); window.__phoneRecv?.(m.d,m.id); window.__tpRecv?.(m.d,m.id); window.__npcRecv?.(m.d,m.id); }catch(err){ console.warn(err); } } }
   // ten times a second: what changed, plus any voice; when nothing changes, a heartbeat every 2.5 s
   function tick(){ if(!wsOpen||!cur||closed) return; const now=Date.now(), voice=outgoingVoiceChunks.splice(0,8);
-    const st={...cur,vc:micEnabled}, k=JSON.stringify(st), changed=k!==lastKey;
+    const st={...presenceObj(),vc:micEnabled}, k=JSON.stringify({...st,mt:0}), changed=k!==lastKey;
     const sp=localSpeaking&&!micMuted; if(!changed&&!voice.length&&sp===lastSp&&now-lastSendAt<2500) return; lastSp=sp;
     const msg={t:'u',mic:micEnabled,sp}; if(changed||now-lastSendAt>=2500) msg.p=st; if(voice.length) msg.v=voice;
     try{ ws.send(JSON.stringify(msg)); lastKey=k; lastSendAt=now; }catch{ NET.errs++; } }
@@ -444,7 +445,7 @@ async function cfRoom(){
     // still offline after a while: stop showing the others where they were
     if(!offlineT) offlineT=setTimeout(()=>{ offlineT=null; if(!wsOpen){ peers.clear(); localVoiceState.ringBuffers.clear(); emit(); } },15000); }
   if(!(await connect(true))){ closed=true; throw new Error('vr server unavailable'); }
-  NET.peers=peers; voiceUI();
+  NET.peers=peers; NET.cf=true; voiceUI();
   // shared things in a room (the schoolroom's blackboard and projection): relayed to the others as they are
   NET.bcast=(d,to)=>{ if(!wsOpen||!ws||closed) return false; const s=JSON.stringify(to?{t:'b',d,to}:{t:'b',d}); if(s.length>900000) return false; try{ ws.send(s); return true; }catch{ return false; } };
   // the voice has a line of its own, and that line's clock drives the tick: it goes on while the page is in the background (07a)
@@ -462,7 +463,7 @@ async function cfRoom(){
 
   function disconnect(){
     if(closed) return; closed=true;
-    NET.bcast=null; if(mpTimer){ clearInterval(mpTimer); mpTimer=null; } clearTimeout(retryT); clearTimeout(offlineT); clearTimeout(emitT);
+    NET.bcast=null; NET.cf=false; if(mpTimer){ clearInterval(mpTimer); mpTimer=null; } clearTimeout(retryT); clearTimeout(offlineT); clearTimeout(emitT);
     disableVoiceMic(); line?.close(); line=null; localVoiceState.ringBuffers.clear();
     if(voiceHud) voiceHud.innerHTML='';
     window.__toggleVoiceMic=null;
@@ -667,7 +668,7 @@ async function connectRoomOnce(){
   if(!room&&window.VR_CONFIG?.url&&window.VR_CONFIG?.key){ try{ room=await supabaseRoom(); window.__roomKind='Supabase'; window.__toggleVoiceMic=()=>document.getElementById('voice-toggle')?.click(); }catch{ room=null; NET.errs++; if(!NET.st) NET.st='連線失敗'; } }
   if(!room){ try{ room=await localRoom(); }catch{ room=null; NET.errs++; NET.st=window.VR_CONFIG?.url?'連線失敗，稍後重試':'需透過 server.py 啟動'; } }
   if(!room) { renderPeople(); retryRoom(4000); return; }
-  room.onPeers(ch=>{ const seen=new Set(); for(const p of ch.peers){ if(p.sameTab||p.kind!=='viewer') continue; seen.add(p.peer); let o=others.get(p.peer); if(!o){ o={av:makeAvatar(0x888888),p:{}}; others.set(p.peer,o); o.p=p.presence||{}; sayWho(o,p.peer); } o.p=p.presence||{}; o.lastNet=performance.now(); }
+  room.onPeers(ch=>{ const seen=new Set(); for(const p of ch.peers){ if(p.sameTab||p.kind!=='viewer') continue; seen.add(p.peer); let o=others.get(p.peer); if(!o){ o={av:makeAvatar(0x888888),p:{}}; others.set(p.peer,o); o.p=p.presence||{}; sayWho(o,p.peer); } o.p=p.presence||{}; o.k=p.peer; o.trk=p.trk||null; o.lastNet=performance.now(); }
     for(const [k,o] of others) if(!seen.has(k)){ scene.remove(o.av.g); others.delete(k); } renderPeople(); }, ()=>{ room=null; renderPeople(); if(playMode!=='solo') retryRoom(1500); });
   lastSent=''; pushPresence(); renderPeople(); sayRoom(); }
 

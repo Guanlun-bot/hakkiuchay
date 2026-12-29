@@ -226,6 +226,8 @@ function build(look,color,{arms=false}={}){ color=Col(color).lerp(Col(0xa39a8d),
       const ge=new THREE.BufferGeometry(); ge.setAttribute('position',new THREE.Float32BufferAttribute(rest,3)); ge.setIndex(idx); ge.computeVertexNormals(); const k=new THREE.Mesh(ge,m); k.castShadow=true; soft(k,{hem:o.dress?.92:hem<.7?.92:Math.min(.92,hem+.02)});
       const wr=p=>{ const w=new THREE.Group(); w.visible=false; p.add(w); P.wrap.push(w); return w; }; for(let i=0;i<2;i++){ const a=wr(P.leg[i]); leg(new THREE.CylinderGeometry(.092,.076,.42,18),m,0,-.21,0,a); leg(new THREE.SphereGeometry(.076,16,12),m,0,-.42,0,a); if(Y1<.25) leg(new THREE.CylinderGeometry(.076,.066,.3,18),m,0,-.15,0,wr(P.kn[i])); }
       add(new THREE.SphereGeometry(1,24,14),m,0,.875,-.1,wr(H)).scale.set(.24*(1+(bk-1)*.8),.075,.2); }
+    // kneeling down to bow, the hips are bent and the trunk no longer covers them
+    { const w=P.rump=new THREE.Group(); w.visible=false; H.add(w); add(new THREE.SphereGeometry(1,24,16),o.dress||hem<.7?top:lo.skirt||!o.skirt?low:top,0,.885,.012,w).scale.set(hip+eo*.5-.004,.125,.135); }
     face(P,L.x||'calm');
     // the soft patch of shade under someone standing
     const b=new THREE.Mesh(new THREE.PlaneGeometry(.66,.66),blobMat()); b.rotation.x=-Math.PI/2; b.position.y=.012; b.raycast=()=>{}; g.add(b); P.blob=b; }
@@ -282,7 +284,7 @@ const frame=(d,z)=>{ const y=d.clone().negate().normalize(), x=y.clone().cross(z
 function reach(P,i,t,hint,q){ if(!i){ t=mv(t); hint=mv(hint); q=mq(q); } const a=P.arm[i], e=P.el[i], d=t.clone().sub(a.position), D=clamp(d.length(),.09,L1+L2-.004); d.normalize(); const c=(L1*L1+D*D-L2*L2)/(2*L1*D), h=hint.clone().addScaledVector(d,-hint.dot(d)).normalize(), el=d.clone().multiplyScalar(L1*c).addScaledVector(h,L1*Math.sqrt(Math.max(0,1-c*c))), fore=d.multiplyScalar(D).sub(el), back=h.negate(), q1=frame(el,back), q2=frame(fore,back);
   a.quaternion.copy(q1); e.quaternion.copy(q1).invert().multiply(q2); P.hand[i].quaternion.copy(q2).invert().multiply(q); }
 const LIP=V(0,1.506,-.1), HINT=V(.75,-.75,.25);
-const Q={bag:quat(V(-.86,.05,-.42),V(0,1,0)), drink:quat(V(-.6,.12,-.8),V(0,1,0)), flat:quat(V(-.45,.05,-.9),V(.9,.05,-.45)), mouth:quat(V(-.72,.62,-.12),V(.55,.8,.05)), hold:quat(V(-.12,-.72,-.62),V(-.1,.6,-.75)), cup:quat(V(-.25,.05,-1),V(0,1,0)), sip:quat(V(-.35,.55,-.75),V(-.1,.62,.78)), sipCup:quat(V(-.5,.18,-.8),V(-.05,.93,.3)), lap:quat(V(-.1,-.2,-1),V(-1,0,0)), behind:quat(V(-.8,-.5,0),V(-.5,.8,0)), clasp:quat(V(-.75,-.6,-.1),V(-.6,.75,0)), chin:quat(V(-.55,.8,-.1),V(.2,.25,.95)), pat:quat(V(-.08,-.42,-.9),V(-1,.1,-.1)), palm:quat(V(-.15,.5,-.85),V(0,.85,.5)), fist:quat(V(-.35,.35,-.9),V(-.2,.9,.4)), pick:quat(V(-.5,-.75,-.4),V(-.6,.1,-.8)), tray:quat(V(-.5,-.15,-.85),V(.35,.9,-.2))};
+const Q={pray:quat(V(0,.94,-.34),V(0,.34,.94)), bag:quat(V(-.86,.05,-.42),V(0,1,0)), drink:quat(V(-.6,.12,-.8),V(0,1,0)), flat:quat(V(-.45,.05,-.9),V(.9,.05,-.45)), mouth:quat(V(-.72,.62,-.12),V(.55,.8,.05)), hold:quat(V(-.12,-.72,-.62),V(-.1,.6,-.75)), cup:quat(V(-.25,.05,-1),V(0,1,0)), sip:quat(V(-.35,.55,-.75),V(-.1,.62,.78)), sipCup:quat(V(-.5,.18,-.8),V(-.05,.93,.3)), lap:quat(V(-.1,-.2,-1),V(-1,0,0)), behind:quat(V(-.8,-.5,0),V(-.5,.8,0)), clasp:quat(V(-.75,-.6,-.1),V(-.6,.75,0)), chin:quat(V(-.55,.8,-.1),V(.2,.25,.95)), pat:quat(V(-.08,-.42,-.9),V(-1,.1,-.1)), palm:quat(V(-.15,.5,-.85),V(0,.85,.5)), fist:quat(V(-.35,.35,-.9),V(-.2,.9,.4)), pick:quat(V(-.5,-.75,-.4),V(-.6,.1,-.8)), tray:quat(V(-.5,-.15,-.85),V(.35,.9,-.2))};
 // a hand holding a cigarette: `down` where the fingers point, `out` where its burning end points
 const qOut=(down,out)=>quat(down,out.clone().cross(down));
 const QS={mouth:qOut(V(-.7,.66,-.16),V(.12,-.1,-1)), low:qOut(V(-.06,-1,-.2),V(.9,-.1,-.4)), up:qOut(V(-.5,.8,-.3),V(.4,.3,-.85)), table:qOut(V(-.6,.12,-.8),V(.6,.42,-.55)), knee:qOut(V(-.25,-.42,-.87),V(.75,-.25,-.5)), flick:qOut(V(-.35,-.55,-.75),V(.55,-.65,-.4)), tray:qOut(V(-.72,-.2,-.62),V(-.1,-.72,-.6)), stub:quat(V(-.3,-.92,-.25),V(-.45,.05,-.9)), match:quat(V(-.62,.5,-.4),V(.3,.8,.4)), tin:quat(V(-.6,-.05,-.75),V(-.6,.1,.6)), arm:quat(V(-1,-.02,-.1),V(-.1,.75,-.65))};
@@ -340,9 +342,13 @@ function footGround(ft,G,ph,a,S,stride,ang,go,lx){ const c=Math.cos(ang), s=Math
     if(p>=S&&go>.05){ const u=(p-S)/(1-S), off=sole(q.f-(stride*(1-S)*u+(q.f+a))*go), land=sole(q.f+(stride*(1-S)*(1-u)+(a-q.f))*go), way=land>off?ss(u,0,.3):ss(u,.65,1); g=Math.max(g,at(q.f+.22),lerp(off,land,way)); }
     q.up+=g; low=Math.min(low,g); }
   return low; }
+/* 拜佛 on a 拜墊: from kneeling upright with the palms together, three times down and up again. t: seconds since it began; d 0–1 how far down
+   (1: sitting on the heels, the forehead and both hands on the mat), palm 0–1 the hands turned face up beside the head */
+const BAI_LEAD=1, BAI_ONE=6.4, BAI_T=BAI_LEAD+3*BAI_ONE;
+function baiAt(t){ const u=t-BAI_LEAD; if(!(u>0)||t>=BAI_T) return {d:0,palm:0}; const q=u%BAI_ONE; return {d:ss(q,0,2)*(1-ss(q,3.7,5.6)),palm:ss(q,2.1,2.6)*(1-ss(q,3.2,3.7))}; }
 const _e=new THREE.Euler(), sv=V(), T1=.42, T2=.4, ANK=.057, SOLE_Y=.058;
 
-/* st: {vf, vs} speed forward and to the right; air (height off the floor), fly, crouch; seat {floor, low (cross-legged), long (legs out along it; its upward slope), desk {y, z} the table's top and edge, under (its underside), splay (knees apart)}; posture; emote [id, seconds];
+/* st: {vf, vs} speed forward and to the right; air (height off the floor), fly, crouch; seat {floor, kneel (on the knees, its zero being the top of the mat under them), low (cross-legged), long (legs out along it; its upward slope), desk {y, z} the table's top and edge, under (its underside), splay (knees apart)}; posture; emote [id, seconds];
    punch 0–1; smoke {t, type} ; held [{kind, bite, sip, dur, left 0–1, src: where it is taken from (in the figure's frame), top, r, mid, tip: a cup's rim above the grip, its radius, its foot below the grip, the straw's end} …] (bite/sip: seconds since it began); tools [left, right]: what each hand is on at a table, a list of {p: where, q: the hand's turn, both in the figure's frame, at: that place in the (right) hand, c: how far the fingers close, k 0–1, low: the elbow hangs}, a later one taking over from the one before (vr/_parts/04b-tea-brew.js); umb 0–1 an umbrella up; fp first person */
 function tick(P,st,dt){ const S=P.s, ez=r=>1-Math.exp(-dt*r), F=P.F, fp=!!st.fp; S.t+=dt; const t=S.t;
   const sp=st.seat||st.fly?0:Math.hypot(st.vf||0,st.vs||0); S.v+=(sp-S.v)*ez(12); const go=S.go=ss(S.v,.08,.6), run=S.run=ss(S.v,2.7,4);
@@ -350,7 +356,8 @@ function tick(P,st,dt){ const S=P.s, ez=r=>1-Math.exp(-dt*r), F=P.F, fp=!!st.fp;
   let dir=1, ang=0; if(sp>.15){ const vf=st.vf||0, vs=st.vs||0; if(vf<-.3*sp){ dir=-1; ang=Math.atan2(vs,-vf); } else ang=-Math.atan2(vs,Math.max(0,vf)); ang=clamp(ang,-1.15,1.15); } S.ang+=(ang-S.ang)*ez(8);
   const stance=lerp(.58,.36,run), a0=Math.min(lerp(.36,.42,run),(.12+.13*S.v))*(P.o.narrow||P.o.skirt<.2?.78:1), stride=2*a0/stance; S.ph=(S.ph+dir*sp*dt/Math.max(.3,stride)+1)%1; const ph=S.ph, s1=Math.sin(ph*TAU), c1=Math.cos(ph*TAU);
   S.crouch+=((st.crouch&&!st.seat?1:0)-S.crouch)*ez(8); S.sit+=((st.seat?1:0)-S.sit)*ez(9); const cr=S.crouch, sit=S.sit>.5&&st.seat, air=clamp((st.air||0)/.4,0,1);
-  if(!fp){
+  const kneel=!!(st.seat&&st.seat.kneel), bai=kneel&&st.emote&&st.emote[0]==='bai'?baiAt(st.emote[1]):{d:0,palm:0};
+  if(!fp){ if(P.knelt&&!(sit&&kneel)){ P.knelt=P.rump.visible=false; P.g.position.set(0,0,0); }
     F.position.set(0,0,0); let lean=0, turn=0, roll=0, nod=0, look=0;
     if(!sit){ const ft=[foot(ph,a0,stance,lerp(.075,.2,run)),foot((ph+.5)%1,a0,stance,lerp(.075,.2,run))]; for(const q of ft){ q.f*=go; q.up*=go; q.tip*=go; }
       if(st.sill&&!(air>0)&&!st.fly&&cr<.5){ let e=0; st.sill.forEach((L,j)=>{ const d=overSill(ft,L,ph,a0,stance,stride,S.ang,dir,go); if(!j) e=d; else if(L.over) e=0; }); S.ph=(S.ph+e*(1-Math.exp(-dt*5))+1)%1; }
@@ -361,6 +368,11 @@ function tick(P,st,dt){ const S=P.s, ez=r=>1-Math.exp(-dt*r), F=P.F, fp=!!st.fp;
       P.H.rotation.y=S.ang; P.H.position.set(sway,P.lift,0); P.H.scale.y=P.tall;
       for(let i=0;i<2;i++){ const q=ft[i]; if(air>0){ q.up+=air*(i?.16:.07); q.f+=air*(i?.1:-.06); } if(st.fly){ q.f=-.12-.05*i; q.up=.03+.05*i+.015*Math.sin(t*1.3+i); q.tip=-.6; }
         const dn=Math.max(.12,hy-ANK-q.up), D=clamp(Math.hypot(q.f,dn),.16,T1+T2-.0005), kn=Math.acos(clamp((D*D-T1*T1-T2*T2)/(2*T1*T2),-1,1)), h=Math.atan2(q.f,dn)+Math.asin(clamp(T2*Math.sin(kn)/D,-1,1)); P.leg[i].position.y=hy; P.leg[i].rotation.set(h,0,0); P.kn[i].rotation.set(-kn,0,0); P.an[i].rotation.x=kn-h+q.tip; } }
+    else if(st.seat.kneel){ // the knees stay where they are; the hips go back onto the heels as the trunk goes down
+      const d=bai.d, a=lerp(.03,1.14,d), kneeY=.062, drop=kneeY-st.seat.floor; P.H.scale.y=1; P.lowSit=false; P.lap=0; S.hy=.88; S.ang=0; P.H.rotation.y=0; P.H.position.set(0,0,0);
+      P.g.position.set(0,kneeY+T1*Math.cos(a)-.88,T1*Math.sin(a)); P.knelt=true; P.rump.visible=d>.12;
+      for(let i=0;i<2;i++){ const s=i?1:-1; P.leg[i].position.y=.88; P.leg[i].rotation.set(a,-s*.1,0,'YXZ'); P.kn[i].rotation.set(-Math.PI/2-a,0,0); P.an[i].rotation.x=-Math.acos(clamp(drop/.17,0,1)); }   // the toes down to the floor behind the mat
+      lean=lerp(.03,1.8,d); nod=lerp(-.1,-.5,d); }
     else { const low=st.seat.low, fl=st.seat.floor+(low||st.seat.long?0:P.lift); P.H.scale.y=1; P.lowSit=low; P.lowFl=fl; P.lap=0; S.hy=.88; P.H.rotation.y=0; P.H.position.set(0,0,0); S.ang=0;
       for(let i=0;i<2;i++){ const s=i?1:-1; P.leg[i].position.y=.88; if(low){ // cross-legged: the knees out to the sides, the shins folded in, one before the other
           { const dy=clamp((fl+.072-.88)/T1,-.7,.15), c=Math.sqrt(1-dy*dy); a1.set(s*.746*c,dy,-.666*c); } a2.set(s*.078,.88,0).addScaledVector(a1,T1); const dn=V(0,-1,.12), q1=frame(a1,dn); out.set(-s*.05,fl+.075+(i?.03:0),i?-.31:-.2).sub(a2).normalize(); const q2=frame(out,dn); P.leg[i].quaternion.copy(q1); P.kn[i].quaternion.copy(q1).invert().multiply(q2); P.an[i].rotation.x=-.5; }
@@ -381,7 +393,10 @@ function tick(P,st,dt){ const S=P.s, ez=r=>1-Math.exp(-dt*r), F=P.F, fp=!!st.fp;
   for(let i=0;i<2;i++){ const s=i?1:-1, sw=(i?-1:1)*c1*dir; P.arm[i].quaternion.setFromEuler(_e.set(sw*lerp(.42,.75,run)*go+.04+.12*cr,0,s*(P.hang[i][0]+(.05+P.hang[i][2])*run+(st.fly?.4:0)+air*.35))); P.el[i].quaternion.setFromEuler(_e.set(.16+.18*go+1.05*run+.5*cr+air*.3-sw*.12*go,0,-s*P.hang[i][1]*(1-run*.6))); P.hand[i].quaternion.identity(); curl(P.hand[i],.3+.35*run); }
   let table=st.seat&&st.seat.desk; const far=table?Math.sqrt(Math.max(0,.225-(1.276-table.y)**2)):0; if(far<table?.z+.03) table=null;   // out of reach: hands in the lap
   const rise=table?Math.max(0,table.y-1.07):0;   // how much higher than an ordinary table
-  if(sit&&!fp) for(let i=0;i<2;i++){ if(table) reach(P,i,V(.13,table.y+.05,-Math.min(table.z+.1,far)),V(.95,-.1,.3),Q.lap); else reach(P,i,st.seat.low?V(.17,.99,-.2):V(.1,Math.max(.985,.992-.2*(P.lap||0)),-.2),V(.8,-.6,.35),Q.lap); curl(P.hand[i],.2); }
+  if(sit&&!fp&&kneel){ // 合掌 before the chest; then the hands part and go down on the mat beside the head, palms down, turned up and down again
+    const k=ss(bai.d,.12,.85), inv=F.quaternion.clone().invert(), G=P.g.position, on=V(.2,.03-G.y,-.36-G.z).sub(sv.set(0,.9,0)).applyQuaternion(inv).add(sv), th=Math.PI*bai.palm, qd=quat(V(-.12,0,-1).applyQuaternion(inv),V(-Math.cos(th),Math.sin(th),0).applyQuaternion(inv));
+    for(let i=0;i<2;i++){ reach(P,i,V(.013,1.17,-.225).lerp(on,k).add(V(.06*Math.sin(Math.PI*k),0,-.1*Math.sin(Math.PI*k))),V(.8,-.6,.15),Q.pray.clone().slerp(qd,k)); curl(P.hand[i],.04+.1*bai.palm); } }
+  else if(sit&&!fp) for(let i=0;i<2;i++){ if(table) reach(P,i,V(.13,table.y+.05,-Math.min(table.z+.1,far)),V(.95,-.1,.3),Q.lap); else reach(P,i,st.seat.low?V(.17,.99,-.2):V(.1,Math.max(.985,.992-.2*(P.lap||0)),-.2),V(.8,-.6,.35),Q.lap); curl(P.hand[i],.2); }
   else if(!fp&&idle>.6&&!cr&&!st.fly&&!air&&!st.emote){
     const both=P.carry?1:0;   // one hand keeps its book or fan
     if(post==='behind') for(let i=both;i<2;i++){ reach(P,i,V(.05,.925+i*.05,.18+.03*i),V(.7,-.3,.6),Q.behind); curl(P.hand[i],.45); }
@@ -468,6 +483,8 @@ function tick(P,st,dt){ const S=P.s, ez=r=>1-Math.exp(-dt*r), F=P.F, fp=!!st.fp;
   if(st.punch>0){ const k=Math.sin((1-st.punch)*Math.PI); reach(P,1,V(.2,1.2,-.16).lerp(fp?V(.05,1.42,-.5):V(.05,1.33,-.5),k),HINT,Q.fist); curl(P.hand[1],1); }
   // an umbrella over the shoulder, in the hand that is free (P.brolly: which one, 1 the right; vr/_parts/18r-rain.js puts it there)
   if(st.umb>0&&!fp){ const i=busy[0]&&!busy[1]?1:0; P.brolly=i; if(!busy[i]){ busy[i]=true; if(hide===i) hide=-1; reach(P,i,V(.15,1.12,-.27),V(.7,-1,.1),Q.cup); curl(P.hand[i],.85,.8); } }
+  // my own hands on the 拜墊: palms together below the eyes, down out of sight with the bow
+  if(fp&&kneel&&!busy[0]&&!busy[1]){ busy[0]=busy[1]=true; hide=-1; const k=ss(bai.d,.05,.6); for(let i=0;i<2;i++){ reach(P,i,V(.011+.16*k,1.29-.25*k,-.36),V(.8,-.7,.1),Q.pray); curl(P.hand[i],.04); } }
   if(P.carry){ P.carry.visible=!busy[0]&&!sit&&!(st.emote&&!fp); if(P.carry.visible&&!sit) curl(P.hand[0],P.look.a==='book'?.35:.75); }
   // everything eases to where it should be
   const k=S.init?ez(st.punch>0?40:17):1; S.init=1; [...P.arm,...P.el,...P.hand].forEach((o,i)=>{ P.cur[i].slerp(o.quaternion,Math.max(k,work[i%2])); o.quaternion.copy(P.cur[i]); });
@@ -508,7 +525,7 @@ const lm=[new THREE.Matrix4(),new THREE.Matrix4()], km=[new THREE.Matrix4(),new 
    from the leg that is further back), s with the hips alone. Seen from afar, and sitting on a chair, it goes by t; near by, s only keeps its cut. */
 function drape(P,st,dt){ const seat=P.s.sit>.5; for(let i=0;i<2;i++){ P.leg[i].updateMatrix(); P.kn[i].updateMatrix(); lm[i].copy(P.leg[i].matrix); km[i].copy(lm[i]).multiply(P.kn[i].matrix); }
   // cross-legged, the cloth is wrapped about the legs instead
-  const wrap=seat&&P.lowSit; for(const c of P.soft) if(!c.at){ c.k.visible=!wrap; if(c.k.userData.edge) c.k.userData.edge.visible=!wrap; if(wrap) c.on=false; } for(const w of P.wrap) w.visible=wrap;
+  const wrap=seat&&P.lowSit; for(const c of P.soft) if(!c.at){ c.k.visible=!wrap; if(c.k.userData.edge) c.k.userData.edge.visible=!wrap; if(wrap) c.on=false; } P.wrap.forEach((w,i)=>w.visible=wrap||!!P.knelt&&i<P.wrap.length-1);   /* kneeling: the skirt, and the cloth close about the thighs under it */
   const hy=P.leg[0].position.y-.88, sh=seat?1:.55, sn=Math.sin(P.F.rotation.x), cs=Math.cos(P.F.rotation.x);   /* under a jacket it stays put, and the waist leans with the back */
   P.F.updateMatrix(); for(const c of P.soft){ const {rest,hem,t,s}=c, N=rest.length/3; if(c.at){ const a=P.arm[c.arm], e=P.el[c.arm]; a.updateMatrix(); e.updateMatrix(); em.copy(P.F.matrix).multiply(a.matrix).multiply(e.matrix); const m=em.elements;
       a1.set(-m[4],-m[5],-m[6]).normalize(); a2.set(m[8]*.4,m[9]*.4-1,m[10]*.4); a2.addScaledVector(a1,-a2.dot(a1)).normalize(); out.crossVectors(a1,a2);   // down the forearm; out from it towards the ground; to the side
@@ -559,4 +576,4 @@ function food(kind,col,inside,label){ const g=new THREE.Group(); g.userData.kind
   return g; }
 // put a thing (or null) in hand i; its turn is the hand's own, mirrored on the left
 function hold(P,i,obj,kind,smoke){ const C=smoke?SMOKE[kind]:ITEM[kind], s=i?1:-1; P.hand[i].add(obj); obj.position.set(C.at.x*s,C.at.y,C.at.z); if(smoke) obj.rotation.set(C.rx,0,0); }
-return {build,tick,food,hold,dispose,drape,overSill,footUp,footGround,shod,sock,smokeAt,SMOKE_T,STUB,GRIP,GRAB,HAIRS,WEAR,FACES,SMOKE,ITEM}; };
+return {baiAt,BAI_T,build,tick,food,hold,dispose,drape,overSill,footUp,footGround,shod,sock,smokeAt,SMOKE_T,STUB,GRIP,GRAB,HAIRS,WEAR,FACES,SMOKE,ITEM}; };

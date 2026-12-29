@@ -461,9 +461,10 @@ function seatLabel(i){ const s=SEATS[i]; if(s.name) return s.name; return s.kind
    every seat for the top of the cushion, the floor in front of it and the table over the knees, so a chair of any height is
    sat on and not in, with the feet on the floor and the hands on the table. A seat it finds nothing under keeps its kind's `sink`. */
 const HIP=.808;   // the figure's underside when seated, from its own zero (figure.js)
-function seatPlace(s){ const k=SEAT_KIND[s.kind]||{}, F=s.fit, low=F?F.low:(k.sink??-.42)<=-.6, f=k.fz??(low?.06:.12), y=F?F.top-HIP+(k.up||0):(k.sink??-.42)+(k.lift??(low?.02:.03)); return {x:s.x-Math.sin(s.yaw)*f, z:s.z-Math.cos(s.yaw)*f, y, yaw:s.yaw, low, sink:y}; }
+function seatPlace(s){ const k=SEAT_KIND[s.kind]||{}, F=s.fit, low=F?F.low:(k.sink??-.42)<=-.6, f=k.fz??(low?.06:.12), y=F?(k.kneel?F.top:F.top-HIP+(k.up||0)):(k.sink??-.42)+(k.lift??(low?.02:.03)); return {x:s.x-Math.sin(s.yaw)*f, z:s.z-Math.cos(s.yaw)*f, y, yaw:s.yaw, low, sink:y}; }
 // for figure.js, in the figure's own heights: the floor under the feet, the table's top and underside and how far off it begins, the legs' way
-function seatShape(s){ const p=seatPlace(s), F=s.fit; return {floor:(F?F.floor:0)-p.y, low:p.low, long:F?F.long:0, desk:F&&F.table?{y:F.table-p.y,z:F.edge}:null, under:F&&F.under?F.under-p.y:null, splay:(SEAT_KIND[s.kind]||{}).stool?.45:.09}; }
+function seatShape(s){ const p=seatPlace(s), F=s.fit; if((SEAT_KIND[s.kind]||{}).kneel) return {kneel:1,floor:(floorY(s.x,s.z)||0)-p.y,low:false,long:0,desk:null,under:null};
+  return {floor:(F?F.floor:0)-p.y, low:p.low, long:F?F.long:0, desk:F&&F.table?{y:F.table-p.y,z:F.edge}:null, under:F&&F.under?F.under-p.y:null, splay:(SEAT_KIND[s.kind]||{}).stool?.45:.09}; }
 function fitSeats(skip){ const R=.75, cell=new Map(), J=[];
   for(const s of SEATS){ const k=SEAT_KIND[s.kind]; if(!k||k.lie) continue; s.fit=null; const P=seatPlace(s), j={s,P,k,fx:-Math.sin(s.yaw),fz:-Math.cos(s.yaw),tri:[]}; J.push(j);
     for(let a=Math.floor(P.x-R);a<=Math.floor(P.x+R);a++) for(let b=Math.floor(P.z-R);b<=Math.floor(P.z+R);b++){ const q=a+','+b; if(!cell.has(q)) cell.set(q,[]); cell.get(q).push(j); } }

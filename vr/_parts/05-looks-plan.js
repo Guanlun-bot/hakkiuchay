@@ -34,13 +34,13 @@ function makeAvatar(color,look){ const g=new THREE.Group();
 function setAvatarLook(av,color,look){ dressFigure(av,color,look); }
 // the ashtray within reach of a seat, in the figure's own frame (TRAYS: 03; laid out in 19b)
 function trayNear(S){ if(S.trayN!==TRAYS.length){ S.trayN=TRAYS.length; S.tray=null; const p=seatPlace(S), c=Math.cos(p.yaw), s=Math.sin(p.yaw); let best=.72; for(const q of TRAYS){ const dx=q.x-p.x, dz=q.z-p.z, x=dx*c-dz*s, z=dx*s+dz*c, d=Math.hypot(x-.2,z); if(z<-.12&&d<best){ best=d; S.tray=new THREE.Vector3(x,q.y-p.y,z); } } } return S.tray; }
-const EMOTE_T={bow:2.7,clap:3,give:1.4};   // the others last until the person moves
+const EMOTE_T={bow:2.7,clap:3,give:1.4,bai:FIG.BAI_T};   // the others last until the person moves
 /* what someone is doing, for poseFigure: d = {x,z speed, yaw, seat (index), jy, fly, crouch, face (an expression put on for now), emote [id, sec], smoke [sec, type], dk, sn, bt, sip (sec), dl (0–1 what is in the cup), dkAt, snAt (where the cup, the snack stand on the table, or null), bi [left, before, sec, what, code, from where]} */
 function doing(d){ const st={air:d.jy||0,fly:!!d.fly,crouch:!!d.crouch,posture:d.posture,face:d.face||''}, s=Math.sin(d.yaw), c=Math.cos(d.yaw); st.vf=-(d.vx*s+d.vz*c); st.vs=d.vx*c-d.vz*s;
   const S=d.seat>=0?SEATS[d.seat]:null, spot=S&&SEAT_SPOT[S.kind];
   if(S&&SEAT_KIND[S.kind].lie) return {st:{vf:0,vs:0,noBlob:true},want:[],spot:null};   // in bed: straight, nothing in the hands; poseLie lays the figure down
   if(S) st.seat=seatShape(S);
-  if(d.emote&&!(d.emote[1]>EMOTE_T[d.emote[0]])&&!(S&&d.emote[0]!=='give'&&d.emote[0]!=='clap')) st.emote=d.emote;
+  if(d.emote&&!(d.emote[1]>EMOTE_T[d.emote[0]])&&!(S&&d.emote[0]!=='give'&&d.emote[0]!=='clap'&&!(d.emote[0]==='bai'&&st.seat.kneel))) st.emote=d.emote;
   if(d.smoke&&d.smoke[0]>=0&&d.smoke[0]<SMOKE_T) { st.smoke={t:d.smoke[0],type:d.smoke[1]}; st.tray=S?trayNear(S):null; }
   const want=[], b=d.bi, age=b?b[2]:99, left=b?(age<1.35?b[1]:b[0]):1, what=b&&b[3], rest=!!spot&&spot[0]>0;
   if(d.bt>=0&&window.__cineDrink) want.push({key:'bt:'+d.bt,sip:what==='b'?age:99,dur:2.4,left:what==='b'?left:1});
@@ -130,8 +130,8 @@ const _smC=new THREE.Color(0xffb458);
 const FPV={g:new THREE.Group(),P:null,things:new Map(),smoke:null,look:''}; FPV.g.position.set(0,-1.57,0); FPV.g.visible=false; camera.add(FPV.g); FPV.smoke=smokeRig(FPV.g);
 function myDoing(){ const now=Date.now(), b=FOOD.bi; return doing({vx:ME.vx||0,vz:ME.vz||0,yaw:ME.yaw,seat:ME.seat,jy:ME.jy,fly:ME.fly,crouch:ME.crouch,posture:myLook.p,face:myFace,emote:myEmote?[myEmote[0],(now-myEmote[1])/1000]:null,smoke:mySmoke?[(now-mySmoke)/1000,mySmokeType]:null,
   dk:myDrink,dkAt:myCup.position,sn:mySnack,snAt:mySnackMesh.position,bt:window.__cineBt??-1,...HAND.coffeeOf(mySip&&mySip.k==='cf'+myCoffeeAt?mySip:null,mySip?(now-mySip.a)/1000:99),bi:b?[b[0],b[1],(now-b[2])/1000,b[3],b[4],b[5]?new THREE.Vector3(...b[5]):null]:null}); }
-function tickFPV(dt){ const on=VIEW.mode==='walk'&&!VIEW.thirdPerson; let D=null; if(on){ D=myDoing(); D.st.fp=true; D.st.punch=punchAnimTimer>0?punchAnimTimer/.22:0; if(D.st.emote&&D.st.emote[0]!=='give') D.st.emote=null; const w=window.__petHand?.(FPV.g); if(w) D.st.pet=w; window.__birdHand?.(FPV.g,D.st); D.st.tools=teaTools(FPV.g,ME.seat,true); }
-  const show=!!D&&(D.want.length>0||!!D.st.smoke||D.st.punch>0||!!D.st.pet||!!D.st.perch||!!D.st.tools&&D.st.tools.some(l=>l.length)); FPV.g.visible=show; if(!show) return; dressFigure(FPV,myColor,myLook,{arms:true}); holdSmoke(FPV,D.st.smoke); poseFigure(FPV,D.st,D.want,dt); FPV.P.arm.forEach((a,i)=>{ a.visible=!!FPV.P.busy[i]||(i===1&&D.st.punch>0); }); }
+function tickFPV(dt){ const on=VIEW.mode==='walk'&&!VIEW.thirdPerson; let D=null; if(on){ D=myDoing(); D.st.fp=true; D.st.punch=punchAnimTimer>0?punchAnimTimer/.22:0; if(D.st.emote&&D.st.emote[0]!=='give'&&D.st.emote[0]!=='bai') D.st.emote=null; const w=window.__petHand?.(FPV.g); if(w) D.st.pet=w; window.__birdHand?.(FPV.g,D.st); D.st.tools=teaTools(FPV.g,ME.seat,true); }
+  const show=!!D&&(D.want.length>0||!!D.st.seat?.kneel||!!D.st.smoke||D.st.punch>0||!!D.st.pet||!!D.st.perch||!!D.st.tools&&D.st.tools.some(l=>l.length)); FPV.g.visible=show; if(!show) return; dressFigure(FPV,myColor,myLook,{arms:true}); holdSmoke(FPV,D.st.smoke); poseFigure(FPV,D.st,D.want,dt); FPV.P.arm.forEach((a,i)=>{ a.visible=!!FPV.P.busy[i]||(i===1&&D.st.punch>0); }); }
 // what is smoked sits between the fingers of the right hand
 function holdSmoke(av,s){ const S=av.smoke, k=s?s.type:''; av.P.cigL=S.len; if(S.in===k||!k) return; S.in=k; FIG.hold(av.P,1,S.R,k,true); S.home=S.R.position.clone(); av.P.hand[0].add(S.match,S.tin); S.match.position.set(.012,-.128,-.03); S.tin.position.set(.035,-.075,-.012); S.tin.rotation.z=-Math.PI/2; }
 // C: with nothing lit, the row to choose from (capUI, 08-chat-map-gestures.js); while smoking, put it out

@@ -82,9 +82,14 @@ const FOWL=(()=>{
   const bed=b=>{ b.home=2; [b.x,b.y,b.z]=b.in&&!homeTime()?FEEDAT:b.bed; b.sit=b.in&&!homeTime()?0:1; b.yaw=b.in&&!homeTime()?0:PI+(hsh(b.i)-.5)*.6; b.st='bed'; b.tn=0; };
   // the ramp and the way through the door, there and back
   const along=(b,L,dt)=>{ if(!b.pt) b.pt=L.slice(); let left=(b.home===1?.42:.5)*dt; while(left>0&&b.pt.length){ const [x,y,z]=b.pt[0], dx=x-b.x, dz=z-b.z, dy=y-b.y, d=Math.hypot(dx,dy,dz); if(d<.01){ b.pt.shift(); continue; } const s=Math.min(left,d); b.x+=dx/d*s; b.y+=dy/d*s; b.z+=dz/d*s; if(Math.hypot(dx,dz)>.02) b.yaw+=wrap(Math.atan2(-dz,dx)-b.yaw)*Math.min(1,dt*7); left-=s; } return !b.pt.length; };
-  let last=0;
+  let last=0; const LAST={peck:8,walk:9,look:3,crow:2.6,rest:20}, WAIT=()=>[...WAY].reverse();
   function hen(b,dt,inn){ const x0=b.x, z0=b.z; let pk=0, tn=0, sit=0;
-    if(b.home===2){ const stay=inn||b.in&&!homeTime(); b.pt=null; if(b.in&&!b.sit&&!inn&&nowS()%23<15) pk=.42+.4*Math.max(0,Math.sin(performance.now()/160+b.i)); if(!stay&&isOpen()&&(b.wait=(b.wait??R()*70)-dt)<0){ b.wait=null; b.home=3; } else { sit=b.sit; tn=sit&&b.mom==null?2.3*(b.i%2?1:-1):0; if(b.in&&(b.sit>0)!==inn) bed(b); } }
+    if(CRE.led){ // where they are comes from whoever runs them (07c-creatures.js); how they hold themselves is worked out here
+      const q=FLK.pos(b.i,dt); if(q){ b.x=q.x; b.z=q.z; b.y=q.y; b.yaw=q.r; } b.t-=dt;
+      if(b.home===2){ sit=b.sitT||0; b.sit=sit; if(b.in&&!sit&&!inn&&nowS()%23<15) pk=.42+.4*Math.max(0,Math.sin(performance.now()/160+b.i)); tn=sit&&b.mom==null?2.3*(b.i%2?1:-1):0; }
+      else if(b.home) {} else if(inn){ if(b.st!=='walk'&&b.am<.05) pk=Math.max(0,Math.sin(performance.now()/260+b.i))>.5?1:0; }
+      else if(b.st==='peck'){ const c=(Math.max(0,b.t)*1.25+b.i*.37)%1.6; pk=c<1.05?.78+.22*Math.sin(c*19):.1; } else if(b.st==='look') tn=b.tw*(Math.floor(b.t*1.3)%2?1:-.6); else if(b.st==='crow') pk=b.t>0?-.34*ss(0,.4,2.6-b.t)*ss(0,.5,b.t):0; else if(b.st==='rest'){ sit=1; tn=b.tw; } }
+    else if(b.home===2){ const stay=inn||b.in&&!homeTime(); b.pt=null; if(b.in&&!b.sit&&!inn&&nowS()%23<15) pk=.42+.4*Math.max(0,Math.sin(performance.now()/160+b.i)); if(!stay&&isOpen()&&(b.wait=(b.wait??R()*70)-dt)<0){ b.wait=null; b.home=3; } else { sit=b.sit; tn=sit&&b.mom==null?2.3*(b.i%2?1:-1):0; if(b.in&&(b.sit>0)!==inn) bed(b); } }
     else if(b.home===3){ if(along(b,[...WAY].reverse(),dt)){ b.home=0; b.y=0; b.pt=null; next(b); } }
     else if(b.home===1){ if(along(b,[...WAY,[(51.3+b.bed[0])/2,.985,b.bed[2]],b.bed],dt)) bed(b); }
     else if(inn){ // down the slope to the ramp, one after another
@@ -107,9 +112,12 @@ const FOWL=(()=>{
     if(onP.up===undefined) onP.up=1; if(onP.up&&down){ onP.up=0; onP.jump=0; onP.gx={x:48.35,z:21.9}; return; } if(!onP.up&&!down){ onP.up=1; onP.jump=0; onP.gx={x:onG.x,z:onG.z}; return; }
     onP.sc=onP.up?1:0; onG.sc=onP.up?0:1; if(onP.up){ const n=Math.floor(t/2.7), day=isOpen(); onP.sit+=((day?0:.9)-(onP.sit||0))*Math.min(1,dt*2); onP.tn+=((day?(hsh(n,3)-.5)*1.9:2.3)-onP.tn)*Math.min(1,dt*6); onP.pk+=((day&&hsh(n,5)>.86?-.3:0)-onP.pk)*Math.min(1,dt*5); } else { onG.home=0; hen(onG,dt,false); } }
   let near=[], shut=true;
+  const FLK=CRE.flock('hens',hens.slice(0,19),{ idle:()=>!HF.ok||performance.now()-seenAt>1000, state:b=>({s:b.st,h:b.home||0,w:Math.round((b.tw||0)*100)/100,k:b.home===2&&b.sit>.5?1:0}),
+    hear:(b,s)=>{ if(b.st!==s.s||s.s==='peck') b.t=LAST[s.s]||3; b.st=LAST[s.s]||s.s==='bed'?s.s:'look'; b.home=num(s.h); b.tw=num(s.w); b.sitT=s.k?1:0; b.flee=0; },
+    take:()=>{ if(performance.now()-seenAt>1000) return; while(!scan(ok.length)); for(const b of hens){ if(b.i===19) continue; b.pt=null; b.wait=null; b.go=null; b.flee=0; if(b.home===1||b.home===3){ const L=b.home===3?WAIT():[...WAY,[(51.3+b.bed[0])/2,.985,b.bed[2]],b.bed]; let k=0, d=9; L.forEach(([x,y,z],i)=>{ const e=Math.hypot(x-b.x,y-b.y,z-b.z); if(e<d){ d=e; k=i; } }); b.pt=L.slice(k); } else if(b.home!==2) next(b); } } });
   // -------- blobs: one for every bird on the ground
   const blob=flat(29,soft), SZ={chick:.17,seb:.34}; hens.forEach(b=>{ b.bl=/chick/.test(b.k)?.16:/seb/.test(b.k)?.38:.56; });
-  function court(dt){ const d=Math.hypot(ME.x-50,ME.z-10), on=d<48||HF.m.visible&&d<90; if(HF.m.visible!==on) HF.m.visible=on; if(!on||!HF.ok) return; const t=performance.now(); if(t-seenAt>4000) settle(); seenAt=t; scan(24); near.length=0; for(const id in NPC){ const n=NPC[id]; if(n.g.visible&&n.x>46.5&&n.x<55.5) near.push(n); }
+  function court(dt){ const d=Math.hypot(ME.x-50,ME.z-10), on=d<48||HF.m.visible&&d<90; if(HF.m.visible!==on) HF.m.visible=on; if(!on&&!CRE.by(50,10,60)||!HF.ok) return; const t=performance.now(); if(t-seenAt>4000&&!CRE.led) settle(); seenAt=t; if(!CRE.led) scan(24); near.length=0; for(const p of CRE.folk()) if(!p.me&&!p.fly&&p.x>46.5&&p.x<55.5) near.push(p); for(const id in NPC){ const n=NPC[id]; if(n.g.visible&&n.x>46.5&&n.x<55.5) near.push(n); }
     dt=Math.min(dt,.1); const inn=homeTime(); for(const b of hens) if(b.i<18) hen(b,dt,inn); onaga(dt); for(const b of hens){ put(HF,b.i,b); boxAt(b); } HF.bound(hens,onG.sc?2.3:1.1); }
 
   /* ============================================================ 鵝 ============================================================ */

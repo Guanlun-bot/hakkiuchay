@@ -12,7 +12,7 @@ const DR=(()=>{ let s=null; if(!DR_TEST) try{ s=JSON.parse(localStorage.getItem(
   return Object.assign({done:{},miss:{},tries:{},next:{},notes:{},trust:{},know:{},mood:{},seen:{},tell:[],acts:{},day:{},dayAt:0,rift:{},msgs:[],pick:{},say:{}},s||{}); })();
 let drT=0; function drSave(){ if(DR_TEST||drT) return; drT=setTimeout(()=>{ drT=0; try{ localStorage.setItem(DR_LS,JSON.stringify(DR)); }catch{} },400); }
 const H1=3600e3, trust=(id,k=0)=>{ if(k){ DR.trust[id]=Math.max(-3,Math.min(12,(DR.trust[id]||0)+k)); drSave(); } return DR.trust[id]||0; };
-const moodOf=id=>{ const m=DR.mood[id]; return m&&m.u>Date.now()?m.k:'calm'; };
+const moodOf=id=>{ if(typeof NPC!=='undefined'&&NPC[id]?.rem) return NPC[id].rmd||'calm'; const m=DR.mood[id]; return m&&m.u>Date.now()?m.k:'calm'; };
 function setMood(id,k,h=20){ DR.mood[id]={k,u:Date.now()+h*H1}; drSave(); }
 // ---- what you have heard or seen: it can be asked about in a talk (16b). Two things that belong together bring up a question of their own (NOTE_LINK)
 function noteAdd(k,who){ if(DR.notes[k]||!NT('n.'+k)) return false; DR.notes[k]={t:Date.now(),w:who||''}; noteJoin(); drSave(); return true; }
@@ -74,7 +74,7 @@ const GEST={
 // who a gesture is meant for: named, or whoever they are looking at from close by
 const YARD_ACTS=new Set(['pump','spread','setdown','rinse','pound','fold','mill']);   // both hands full (18p-yard.js)
 function gest(n,k,ms=2200,away=1,to){ if(YARD_ACTS.has(n.act)) return; n.dp={k,t0:performance.now(),ms,away,to:to||null}; }
-function gestMate(n,d){ let q=d.to||(typeof n.lookAt==='string'?n.lookAt:null); if(q==='me') return ME; let b=q&&NPC[q]; if(!b){ let r=1.15; for(const k in NPC){ const e=NPC[k], c=Math.hypot(e.x-n.x,e.z-n.z); if(e!==n&&c<r&&!e.lie){ r=c; b=e; } } } return b&&Math.hypot(b.x-n.x,b.z-n.z)<1.35?b:null; }
+function gestMate(n,d){ let q=d.to||(typeof n.lookAt==='string'?n.lookAt:null); if(q==='me') return ME; if(q==='@') return n.rme||null; let b=q&&NPC[q]; if(!b){ let r=1.15; for(const k in NPC){ const e=NPC[k], c=Math.hypot(e.x-n.x,e.z-n.z); if(e!==n&&c<r&&!e.lie){ r=c; b=e; } } } return b&&Math.hypot(b.x-n.x,b.z-n.z)<1.35?b:null; }
 const _gv=[0,1,2].map(()=>new THREE.Vector3());
 const lookPt=n=>n.lookAt?(n.lookAt==='me'?ME:typeof n.lookAt==='string'?NPC[n.lookAt]:n.lookAt):null;
 window.__dramaPose=(n,o,w,go,posed)=>{ const now=performance.now(), dt=Math.min(.1,(now-(n._ft||now))/1000); n._ft=now; npcFaceTick(n,w,dt);
@@ -104,7 +104,7 @@ const DOBJ=(()=>{ const O={}, M=(c,r=.7)=>new THREE.MeshStandardMaterial({color:
   return O; })();
 const _hv=new THREE.Vector3(), _hw=new THREE.Vector3();
 const _hp=new THREE.Vector3();
-function handPos(id,v){ if(id==='me'){ return v.set(ME.x-Math.sin(ME.yaw)*.45+Math.cos(ME.yaw)*.18,1.15,ME.z-Math.cos(ME.yaw)*.45-Math.sin(ME.yaw)*.18); } const n=NPC[id], h=HOLD_TWO[n.held]; if(!h) return palmPos(n,v); palmPos(n,v,0); return v.add(palmPos(n,_hp,1)).multiplyScalar(.5).setY(v.y+h); }
+function handPos(id,v){ if(id[0]==='@'){ const o=others.get(id.slice(1)), g=o&&o.av.g; if(!g) return v.set(0,-9,0); const y=g.rotation.y; return v.set(g.position.x-Math.sin(y)*.45+Math.cos(y)*.18,g.position.y+1.15,g.position.z-Math.cos(y)*.45-Math.sin(y)*.18); } if(id==='me'){ return v.set(ME.x-Math.sin(ME.yaw)*.45+Math.cos(ME.yaw)*.18,1.15,ME.z-Math.cos(ME.yaw)*.45-Math.sin(ME.yaw)*.18); } const n=NPC[id], h=HOLD_TWO[n.held]; if(!h) return palmPos(n,v); palmPos(n,v,0); return v.add(palmPos(n,_hp,1)).multiplyScalar(.5).setY(v.y+h); }
 const objPos=(at,v)=>typeof at==='string'?handPos(at,v):v.set(at.x,at.y,at.z);
 function objTo(k,at,ms=0){ const o=DOBJ[k]; if(typeof o.at==='string'&&NPC[o.at]) NPC[o.at].held=null; if(at==null){ o.at=null; o.g.visible=false; return; } o.mv=ms&&o.at?{from:o.at,t0:performance.now(),ms}:null; o.at=at; o.g.visible=true; if(typeof at==='string'&&NPC[at]) NPC[at].held=k; }
 function objTick(){ const now=performance.now(); for(const k in DOBJ){ const o=DOBJ[k]; if(!o.at) continue; objPos(o.at,_hv); if(o.mv){ const t=(now-o.mv.t0)/o.mv.ms; if(t>=1) o.mv=null; else { objPos(o.mv.from,_hw); const e=t*t*(3-2*t); _hv.lerpVectors(_hw,_hv,e); _hv.y+=Math.sin(e*Math.PI)*.04; } } o.g.position.copy(_hv); if(typeof o.at==='string'&&NPC[o.at]) o.g.rotation.y=NPC[o.at].vy||0; if(o.until&&now>o.until){ o.until=0; objTo(k,null); } } }

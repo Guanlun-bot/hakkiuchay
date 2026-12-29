@@ -45,7 +45,7 @@ function hTake(d){ const prevG=HOUSE.gather&&HOUSE.gather.t0, prevS=HOUSE.show&&
 function hAct(ch){ const f={...HOUSE.f}; for(const k in ch) f[k]=[(f[k]?f[k][0]:0)+1,MY_PID]; const st=Object.assign(hPack(),ch,{v:HOUSE.v+1,id:MY_PID,f}); HOUSE.f=f; hTake(st); hSend(st); }
 // news from another: whatever was changed more often there (or as often, by the later id) is taken, the rest stays as it is here
 function hMerge(d){ const st=hPack(), f={...HOUSE.f}; let n=0; for(const k in d.f){ const a=d.f[k], b=f[k]||[0,'']; if(!Array.isArray(a)||!(k in st)||/^(o|v|id|f)$/.test(k)) continue; const c=[a[0]|0,String(a[1]||'')]; if(c[0]>b[0]||(c[0]===b[0]&&c[1]>b[1])){ st[k]=d[k]; f[k]=c; n++; } } if(!n) return; HOUSE.f=f; st.v=Math.max(HOUSE.v,d.v|0); st.id=d.id; hTake(st); }
-const hRank=()=>{ const ids=[...((NET.peers&&NET.peers.keys&&NET.peers.keys())||[])].concat(MY_PID).sort(); return Math.max(0,ids.indexOf(MY_PID)); };
+const hRank=()=>{ const r=window.__hhRank?.(); if(r!=null) return r; const ids=[...((NET.peers&&NET.peers.keys&&NET.peers.keys())||[])].concat(MY_PID).sort(); return Math.max(0,ids.indexOf(MY_PID)); };
 { const snapFor=new Map();
   window.__houseHello=()=>hSend({o:'hi'});
   window.__houseRecv=(d,from)=>{ if(!d||d.k!=='house') return;

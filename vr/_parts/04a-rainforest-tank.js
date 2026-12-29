@@ -275,15 +275,18 @@
   /* ---------- life ---------- */
   let clock=0; const hush=()=>{ const s=(clock%170); return .28+.72*sm(0,14,s)*sm(75,45,s); };   // the mister: a good minute on, then it thins out
   const M4=new THREE.Vector3(); V.getWorldPosition(M4); LV.value=0;
-  ZL_ANIM.push(dt=>{ const near=(VIEW.mode==='plan')||(ME.z>12&&hypot(ME.x-M4.x,ME.z-M4.z)<13); if(V.visible!==near) V.visible=near; if(!near) return;
-    clock+=dt; TM.value=clock%3600; LV.value+=(VIV.level-LV.value)*min(1,dt*5); MIST.value=hush();
+  ZL_ANIM.push(dt=>{ const near=(VIEW.mode==='plan')||(ME.z>12&&hypot(ME.x-M4.x,ME.z-M4.z)<13); if(V.visible!==near) V.visible=near; const led=CRE.led; if(!near&&(led||!CRE.by(M4.x,M4.z,13))) return;
+    clock=Date.now()/1000%3400; TM.value=clock%3600; LV.value+=(VIV.level-LV.value)*min(1,dt*5); MIST.value=hush();
     { const P=drops.o.geometry.attributes.position; drops.a.forEach((d,i)=>{ d.t+=dt; d.v[1]-=2.6*dt; for(let k=0;k<3;k++) d.p[k]+=d.v[k]*dt; if(d.p[1]<WATER&&d.t>.05){ if(Math.random()<dt*7){ const a=Math.random()*6.3, v=.03+Math.random()*.10; d.t=0; d.p=[.63+(Math.random()-.5)*.09,WATER+.002,LANDZ]; d.v=[cos(a)*v,.18+Math.random()*.26,sin(a)*v*.6]; } else d.p[1]=-1; } P.setXYZ(i,d.p[0],d.p[1],min(d.p[2],GZ-.006)); }); P.needsUpdate=true; drops.o.material.opacity=.2+.6*LV.value; }
     for(const F of frogs){ F.ph+=dt; const calm=F.t>=1; F.b.scale.set(1+(calm?.035*max(0,sin(F.ph*9))*(sin(F.ph*.7)>0?1:.25):0),1,1);
       if(!calm){ F.t=min(1,F.t+dt/F.dur); const k=F.t, a=F.from, b=F.to.p; F.f.position.set(mix(a[0],b[0],k),mix(a[1],b[1],k)+sin(k*PI)*F.arc,mix(a[2],b[2],k)); if(k>=1){ F.leap.visible=false; F.sit.visible=true; stand(F.f,F.to,F.yaw); } }
       else if(F.turn){ const s=Math.sign(F.turn)*min(abs(F.turn),dt*3.2); F.yaw+=s; F.turn-=s; if(abs(F.turn)<.001){ F.turn=0; } stand(F.f,F.to,F.yaw); if(!F.turn&&F.next!=null){ const to=PERCH[F.next], a=F.to.p, d=hypot(to.p[0]-a[0],to.p[1]-a[1],to.p[2]-a[2]); F.from=a; F.to=to; F.at=F.next; F.next=null; F.t=0; F.dur=.22+d*.55; F.arc=.03+d*.16; F.sit.visible=false; F.leap.visible=true; } }
-      else if((F.wait-=dt)<=0){ F.wait=4+Math.random()*13; if(Math.random()<.45){ F.turn=(Math.random()-.5)*1.8; continue; }   // often it only looks about
-        const c=PERCH.map((P,i)=>i).filter(i=>i!==F.at&&!frogs.some(o=>o.at===i||o.next===i||hypot(o.to.p[0]-PERCH[i].p[0],o.to.p[2]-PERCH[i].p[2])<.05)&&(q=>q>.04&&q<.36)(hypot(PERCH[i].p[0]-F.to.p[0],PERCH[i].p[1]-F.to.p[1],PERCH[i].p[2]-F.to.p[2]))); if(!c.length) continue; F.next=c[floor(Math.random()*c.length)]; const q=PERCH[F.next].p; let y=atan2(q[0]-F.to.p[0],q[2]-F.to.p[2])-F.yaw; y=atan2(sin(y),cos(y)); F.turn=y||.01; } }
+      else if(!led&&(F.wait-=dt)<=0){ F.wait=4+Math.random()*13; F.n=(F.n||0)+1; if(Math.random()<.45){ F.turn=(Math.random()-.5)*1.8; F.said=[F.at,F.yaw,F.turn,-1]; continue; }   // often it only looks about
+        const c=PERCH.map((P,i)=>i).filter(i=>i!==F.at&&!frogs.some(o=>o.at===i||o.next===i||hypot(o.to.p[0]-PERCH[i].p[0],o.to.p[2]-PERCH[i].p[2])<.05)&&(q=>q>.04&&q<.36)(hypot(PERCH[i].p[0]-F.to.p[0],PERCH[i].p[1]-F.to.p[1],PERCH[i].p[2]-F.to.p[2]))); if(!c.length) continue; F.next=c[floor(Math.random()*c.length)]; const q=PERCH[F.next].p; let y=atan2(q[0]-F.to.p[0],q[2]-F.to.p[2])-F.yaw; y=atan2(sin(y),cos(y)); F.turn=y||.01; F.said=[F.at,F.yaw,F.turn,F.next]; } }
     for(const F of TREEF){ F.ph+=dt; F.b.scale.set(1+.03*max(0,sin(F.ph*5)),1,1); } });
   VIV.tank=V;
+  // 箭毒蛙跳到哪裡，同房的人看到的都一樣（07c-creatures.js；這一段比它早載入，所以由它來登記）：said 是上一次動之前在哪、朝哪，和這次轉多少、跳去哪
+  { const r3=v=>Math.round(v*1000)/1000; VIV.share={ get:full=>{ const o=[]; frogs.forEach((F,i)=>{ if(full||F.sn!==F.n){ F.sn=F.n; o.push([i,F.n||0,...(F.said||[F.at,F.yaw,0,-1]).map(r3)]); } }); return o.length?o:undefined; }, reset:()=>{ for(const F of frogs) F.rn=F.sn=null; }, take:()=>{ for(const F of frogs) F.wait=2+Math.random()*9; },
+    put:L=>{ if(Array.isArray(L)) for(const e of L){ const F=frogs[e&&e[0]]; if(!F||!e.slice(1).every(isFinite)||F.rn===e[1]||!PERCH[e[2]]) continue; const fresh=F.rn==null; F.rn=F.n=e[1]; F.leap.visible=false; F.sit.visible=true; F.t=1; F.at=e[2]; F.to=PERCH[F.at]; F.yaw=e[3]; F.turn=e[4]; F.next=PERCH[e[5]]?e[5]:null; if(!F.turn&&F.next!=null) F.turn=.01; F.said=e.slice(2); F.f.position.set(...F.to.p); stand(F.f,F.to,F.yaw); } } }; }
 }
 // {% endraw %}

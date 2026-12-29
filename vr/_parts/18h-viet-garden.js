@@ -431,14 +431,17 @@ await (async function(){
     const FEED={until:0,pellets:[]}; const pelM=M(0x9a6a3a,.8);
     const MOOD={beg:0,begX:0,begZ:0,scare:0,calm:0};
     window.__koiAct=(u,hit)=>{ const p=hit&&hit.point;
-      if(u&&u.fish!=null){ const k=VRT['vgkoi'+(u.fish+1)]; const f=fish[u.fish]; f.pause=1.5; toast(k?(k.title+'：'+k.body):'錦鯉',5000); return; }
+      if(u&&u.fish!=null){ const k=VRT['vgkoi'+(u.fish+1)]; CRE.say('koi',{i:u.fish}); toast(k?(k.title+'：'+k.body):'錦鯉',5000); return; }
       if(!p) return; if(Math.hypot(ME.x-p.x,ME.z-p.z)>4){ toast((VRT.vgfeedfar&&VRT.vgfeedfar.body)||'走近池邊才撒得到。'); return; }
-      window.__koiFeed(p.x,p.z);
+      CRE.say('koi',{f:[Math.round(p.x*100)/100,Math.round(p.z*100)/100]});
       toast((VRT.vgfeed&&VRT.vgfeed.body)||'撒了一把飼料，錦鯉都游過來了。',3000); };
     // a handful on the water: from the guest, or from 來哥 and 阿恩 (18q-chores.js)
     window.__koiFeed=(x0,z0)=>{ const [fx,fz]=clampW(x0,z0); FEED.until=performance.now()+30000; if(FEED.pellets.length>40) return;
       for(let i=0;i<12;i++){ const [x,z]=clampW(fx+(rnd()-.5)*.4,fz+(rnd()-.5)*.4); const m=new THREE.Mesh(new THREE.SphereGeometry(.009,5,3),pelM); m.position.set(x,P.wy+.004,z); scene.add(m); FEED.pellets.push({m,vx:0,vz:0}); ripple(x,z,.04,.35,.8); } };
     ACTION_TYPES.add('koi');
+    // 同房的人看到一樣的魚（07c-creatures.js）：管動物的那台電腦送出每尾在哪、有沒有在擺尾、是不是在水面，別人照著畫；撒飼料、點魚大家都看得到
+    const KOIS=CRE.flock('koi',fish,{ idle:()=>performance.now()-swamAt>1000, read:f=>[f.x,f.z,f.h,f.y], state:f=>({g:f.go?1:0,u:f.surf?1:0}), hear:(f,s)=>{ f.go=s.g?1:0; f.surf=!!s.u; f.push=1; }, take:()=>{ for(const f of fish){ f.tx=f.x; f.tz=f.z; f.beat=0; f.rest=rnd(); } },
+      on:d=>{ if(Array.isArray(d.f)) window.__koiFeed(num(d.f[0]),num(d.f[1])); else if(fish[d.i]) fish[d.i].pause=1.5; } }); let swamAt=-1e9;
 
     // the waterfall is silent (the owner's choice, 2026-12-23)
     addEventListener('pointerdown',()=>{ try{ actx&&actx.resume(); }catch{} },true);
@@ -451,9 +454,9 @@ await (async function(){
     const nightK=()=>SKY_DAY<.35?1:SKY_DAY<.6?(.6-SKY_DAY)/.25:0;
 
     const poolDist=(x,z)=>Math.hypot(Math.max(P.x0-x,0,x-P.x1),Math.max(P.z0-z,0,z-P.z1));
-    let fallRip=0, lastMe={x:ME.x,z:ME.z};
+    let fallRip=0;
     ZL_ANIM.push(dt=>{ dt=Math.min(dt,.1); const now=performance.now(), k=now/1000;
-      const near=poolDist(ME.x,ME.z); if(near>9) return;
+      const led=CRE.led, folk=CRE.folk(), mine=poolDist(ME.x,ME.z); let who=folk[0], near=mine; if(!led) for(const p of folk){ const d=poolDist(p.x,p.z); if(d<near&&!p.fly){ near=d; who=p; } } if(near>9) return; swamAt=now;
       // the waterfall
       for(const f of falls){ f.tx.offset.y=(k*f.sp)%1; if(f.spin) f.spin.rotation.z=k*.6; }
       for(let i=0;i<SPN;i++){ sprayL[i]-=dt; if(sprayL[i]<=0||sprayP[i*3+1]<P.wy){ respawn(i); continue; } sprayV[i*3+1]-=2.6*dt; sprayP[i*3]+=sprayV[i*3]*dt; sprayP[i*3+1]+=sprayV[i*3+1]*dt; sprayP[i*3+2]+=sprayV[i*3+2]*dt; }
@@ -462,15 +465,19 @@ await (async function(){
       for(const r of RIP){ if(!r.m.visible) continue; r.age+=dt; const q=r.age/r.life; if(q>=1){ r.m.visible=false; continue; } const s=r.size*(.3+q*2.2); r.m.scale.set(s,s,s); r.m.material.opacity=r.a*(1-q)*(1-q); }
       water.material.normalMap.offset.set(k*.012,k*.008);
       // what the person at the pool is doing
-      const sp=Math.hypot(ME.x-lastMe.x,ME.z-lastMe.z)/Math.max(dt,.001); lastMe={x:ME.x,z:ME.z};
-      if(near<2.2&&((sp>3.2&&sp<9)||ME.jy>0)&&now>MOOD.scare){ MOOD.scare=now+3800; MOOD.calm=now+9000; for(const f of fish){ const dx=f.x-ME.x, dz=f.z-ME.z, d=Math.hypot(dx,dz)||1; [f.tx,f.tz]=clampW(f.x+dx/d*1.6,f.z+dz/d*1.6); f.pause=0; } }
+      const sp=who.v, fright=led?null:folk.find(p=>poolDist(p.x,p.z)<2.2&&(p.v>3.2&&p.v<9||p.jy>0));
+      if(fright&&now>MOOD.scare){ MOOD.scare=now+3800; MOOD.calm=now+9000; for(const f of fish){ const dx=f.x-fright.x, dz=f.z-fright.z, d=Math.hypot(dx,dz)||1; [f.tx,f.tz]=clampW(f.x+dx/d*1.6,f.z+dz/d*1.6); f.pause=0; } }
       const scared=now<MOOD.scare, feeding=FEED.pellets.length>0&&now<FEED.until;
       if(!feeding&&FEED.pellets.length&&now>=FEED.until){ for(const q of FEED.pellets) scene.remove(q.m); FEED.pellets=[]; }
       const begging=!scared&&!feeding&&now>MOOD.calm&&near<1.1&&sp<1.6;
-      if(begging){ if(!MOOD.beg) MOOD.beg=now; [MOOD.begX,MOOD.begZ]=clampW(ME.x,ME.z); } else MOOD.beg=0;
+      if(begging){ if(!MOOD.beg) MOOD.beg=now; [MOOD.begX,MOOD.begZ]=clampW(who.x,who.z); } else MOOD.beg=0;
       for(const q of FEED.pellets){ q.vx+=(rnd()-.5)*.02*dt; q.vz+=(rnd()-.5)*.02*dt; const [x,z]=clampW(q.m.position.x+q.vx,q.m.position.z+q.vz); q.m.position.x=x; q.m.position.z=z; }
       fish.forEach((f,i)=>{ let surf=false;
-        if(scared){ f.cy=.1; }
+        if(led){ const x=f.x, z=f.z, y=f.y, h=f.h, q=KOIS.pos(i,dt); if(q){ f.x=q.x; f.z=q.z; f.y=q.y; f.h=q.r; } surf=!!f.surf; const v=Math.hypot(f.x-x,f.z-z)/Math.max(dt,.001), w=Math.atan2(Math.sin(f.h-h),Math.cos(f.h-h))/Math.max(dt,.001);
+          f.sp+=((v>3?0:v)-f.sp)*Math.min(1,dt*5); f.w+=(Math.max(-4.6,Math.min(4.6,w))-f.w)*Math.min(1,dt*6); const want=f.sp>.6?.17:(f.go?(feeding?.105:.062):.014)+Math.min(.03,Math.abs(f.w)*.02); f.amp+=(want-f.amp)*Math.min(1,dt*(want>f.amp?3.4:1.5)); f.ph=(f.ph+dt*(1.7+f.amp*62+f.sp*5))%(Math.PI*4);
+          const tp=surf?.36:Math.max(-.3,Math.min(.3,(f.y-y)/Math.max(dt,.001)*1.6)); f.pitch+=(tp-f.pitch)*Math.min(1,dt*2);
+          for(const q of FEED.pellets) if(Math.hypot(q.m.position.x-f.x,q.m.position.z-f.z)<.09){ scene.remove(q.m); FEED.pellets.splice(FEED.pellets.indexOf(q),1); ripple(q.m.position.x,q.m.position.z,.07,.55,1.2); break; } }
+        else { if(scared){ f.cy=.1; }
         else if(feeding){ let best=null, bd=9; for(const q of FEED.pellets){ const d=Math.hypot(q.m.position.x-f.x,q.m.position.z-f.z); if(d<bd){ bd=d; best=q; } }
           if(best){ f.tx=best.m.position.x; f.tz=best.m.position.z; surf=bd<.35; if(bd<.07){ scene.remove(best.m); FEED.pellets.splice(FEED.pellets.indexOf(best),1); ripple(best.m.position.x,best.m.position.z,.07,.55,1.2); f.eat=.5; } } }
         else if(begging&&!f.lazy&&now-MOOD.beg>f.join*1000){ const off=(i-3)*.13; [f.tx,f.tz]=clampW(MOOD.begX+(Math.abs(MOOD.begX-IN.x0)<.05||Math.abs(MOOD.begX-IN.x1)<.05?0:off),MOOD.begZ+(Math.abs(MOOD.begZ-IN.z0)<.05||Math.abs(MOOD.begZ-IN.z1)<.05?0:off)); surf=Math.hypot(f.tx-f.x,f.tz-f.z)<.3; }
@@ -494,7 +501,7 @@ await (async function(){
         f.ph=(f.ph+dt*(1.7+f.amp*62+f.sp*5))%(Math.PI*4);
         let nx=f.x+Math.cos(f.h)*f.sp*dt, nz=f.z+Math.sin(f.h)*f.sp*dt; [nx,nz]=outIsland(nx,nz,.1); const mv=Math.hypot(nx-f.x,nz-f.z); if(mv<f.sp*dt*.6) f.sp*=1-Math.min(1,dt*3); f.x=nx; f.z=nz;
         // 深淺：慢慢浮沉，往上游時頭先抬起來
-        const oy=f.y; f.y+=(f.cy+(surf?0:.012*Math.sin(k*.35+i*1.9))-f.y)*Math.min(1,dt*(scared?3:.9)); const tp=surf?.36:Math.max(-.3,Math.min(.3,(f.y-oy)/Math.max(dt,.001)*1.6)); f.pitch+=(tp-f.pitch)*Math.min(1,dt*2);
+        const oy=f.y; f.y+=(f.cy+(surf?0:.012*Math.sin(k*.35+i*1.9))-f.y)*Math.min(1,dt*(scared?3:.9)); const tp=surf?.36:Math.max(-.3,Math.min(.3,(f.y-oy)/Math.max(dt,.001)*1.6)); f.pitch+=(tp-f.pitch)*Math.min(1,dt*2); f.go=go; f.surf=surf; }
         f.roll+=(Math.max(-.22,Math.min(.22,f.w*.12))-f.roll)*Math.min(1,dt*3);
         f.g.position.set(f.x,f.y,f.z); f.g.rotation.set(f.roll,-f.h+Math.PI,-f.pitch);
         // 快游時胸鰭貼著身體，慢下來張開、輕輕划水
@@ -552,7 +559,7 @@ await (async function(){
         const ck=day<.3&&mo>=5&&mo<=10?1:0, ph=k*1.7%1, pulse=ph<.2||(ph>.28&&ph<.45)?1:0; AMB.cricket.gain.setTargetAtTime(ck*pulse*.035,T,.01);
         AMB.wind.gain.setTargetAtTime(Math.min(1,Math.max(0,(WIND.speed-2)/8))**1.4*.35*(.7+.3*Math.sin(k*.4)),T,.3);
         if(day>.6&&gk>0&&(AMB.next-=dt)<=0){ AMB.next=5+rnd()*12; song(); } }
-      if(gk<=0) return;
+      const led=CRE.led, folk=CRE.folk(); if(gk<=0&&(led||!folk.some(p=>gardenK(p.x,p.z)>0))) return; const close=(q,r,v=0)=>folk.some(p=>p.v>=v&&Math.hypot(p.x-q.x,p.z-q.z)<r);
       // sway
       for(const s of SWAY){ const w=Math.min(9,windAt(k,s.ph)), a=s.amp*(.25+w/6); s.g.rotation.x=s.rx+Math.sin(k*1.3+s.ph)*a*.6; s.g.rotation.z=s.rz+Math.sin(k*1.7+s.ph*1.3)*a; }
       // floating leaves: drift, turn slowly, keep off the island, get pushed by the falling water
@@ -561,24 +568,29 @@ await (async function(){
         const dw=Math.hypot(f.x-WF.x,f.z-WF.hitZ); if(dw<.5){ f.vx+=(f.x-WF.x)/dw*.02*dt; f.vz+=(f.z-WF.hitZ)/dw*.02*dt; }
         f.vx*=.995; f.vz*=.995; [f.x,f.z]=clampW(f.x+f.vx,f.z+f.vz); f.r+=dt*.05; f.m.position.set(f.x,P.wy+.003,f.z); f.m.rotation.z=f.r; }
       // the dragonfly
-      if(DF.state==='away'){ if(day>.6&&mo>=5&&mo<=9&&rnd()<dt/20){ DF.state='fly'; DF.from.set(IN.x1+.4,P.wy+.9,IN.z0-.3); DF.p.copy(DF.from); DF.to.copy(DF_PERCH[Math.floor(rnd()*DF_PERCH.length)]); DF.t=0; DF.g.visible=true; } }
+      if(DF.state==='away'){ if(!led&&day>.6&&mo>=5&&mo<=9&&rnd()<dt/20){ DF.state='fly'; DF.from.set(IN.x1+.4,P.wy+.9,IN.z0-.3); DF.p.copy(DF.from); DF.to.copy(DF_PERCH[Math.floor(rnd()*DF_PERCH.length)]); DF.t=0; DF.g.visible=true; DF.n++; } }
       else { DF.t+=dt; if(DF.state==='fly'){ const d=DF.from.distanceTo(DF.to), u=Math.min(1,DF.t/(d/.9+.4)), e=u*u*(3-2*u); DF.p.lerpVectors(DF.from,DF.to,e); DF.p.y+=Math.sin(u*Math.PI)*.15+Math.sin(k*9)*.01*(1-u);
           DF.g.rotation.y=Math.atan2(-(DF.to.z-DF.from.z),DF.to.x-DF.from.x)+Math.PI; if(u>=1){ DF.state='perch'; DF.t=0; DF.stay=3+rnd()*7; } }
-        else if(DF.state==='perch'){ if(DF.t>DF.stay||Math.hypot(ME.x-DF.p.x,ME.z-DF.p.z)<.6){ DF.from.copy(DF.p); DF.t=0; if(day<.6||rnd()<.12){ DF.state='leave'; DF.to.set(IN.x1+1.5,P.wy+2.2,IN.z0-1); } else { DF.state='fly'; DF.to.copy(DF_PERCH[Math.floor(rnd()*DF_PERCH.length)]); } } }
+        else if(DF.state==='perch'){ if(!led&&(DF.t>DF.stay||close(DF.p,.6))){ DF.from.copy(DF.p); DF.t=0; DF.n++; if(day<.6||rnd()<.12){ DF.state='leave'; DF.to.set(IN.x1+1.5,P.wy+2.2,IN.z0-1); } else { DF.state='fly'; DF.to.copy(DF_PERCH[Math.floor(rnd()*DF_PERCH.length)]); } } }
         else { const u=Math.min(1,DF.t/2.2); DF.p.lerpVectors(DF.from,DF.to,u); if(u>=1){ DF.state='away'; DF.g.visible=false; } }
         DF.g.position.copy(DF.p); const fl=DF.state==='perch'?0:Math.sin(k*90)*.6; for(const w of DF.wings) w.rotation.x=w.userData.s*(DF.state==='perch'?.05:.2+fl*.5); }
       // the bulbul
-      const B=BIRD, meD=Math.hypot(ME.x-B.at.x,ME.z-B.at.z), meSp=Math.hypot(ME.vx||0,ME.vz||0);
-      if(B.state==='away'){ if(day>.55&&(B.next-=dt)<=0){ B.next=60+rnd()*120; B.from.copy(ROOFS[Math.floor(rnd()*ROOFS.length)]); B.to.copy(rimSpot()); if(Math.hypot(ME.x-B.to.x,ME.z-B.to.z)>1.8){ B.state='in'; B.t=0; B.g.visible=true; } } }
+      const B=BIRD;
+      if(B.state==='away'){ if(!led&&day>.55&&(B.next-=dt)<=0){ B.next=60+rnd()*120; B.from.copy(ROOFS[Math.floor(rnd()*ROOFS.length)]); B.to.copy(rimSpot()); if(!close(B.to,1.8)){ B.state='in'; B.t=0; B.g.visible=true; B.n++; } } }
       else { B.t+=dt; let flap=false;
         if(B.state==='in'||B.state==='out'){ const d=B.from.distanceTo(B.to), u=Math.min(1,B.t/(d/2.4)); const e=B.state==='in'?1-(1-u)*(1-u):u*u; B.at.lerpVectors(B.from,B.to,e); B.at.y+=Math.sin(u*Math.PI)*.4; flap=true;
           B.yaw=Math.atan2(-(B.to.z-B.from.z),B.to.x-B.from.x)+Math.PI; if(u>=1){ if(B.state==='in'){ B.state='perch'; B.t=0; B.stay=6+rnd()*8; B.drink=0; B.yaw=B.at.x>18?0:Math.PI/2; } else { B.state='away'; B.g.visible=false; } } }
         else { // on the rim: hop now and then, bend down to the water, look round; leave when someone comes close or runs by
-          if(B.t>B.stay||meD<1.3||(meD<3&&meSp>3)){ B.state='out'; B.t=0; B.from.copy(B.at); B.to.copy(ROOFS[Math.floor(rnd()*ROOFS.length)]); }
+          if(!led&&(B.t>B.stay||close(B.at,1.3)||close(B.at,3,3))){ B.state='out'; B.t=0; B.n++; B.from.copy(B.at); B.to.copy(ROOFS[Math.floor(rnd()*ROOFS.length)]); }
           else { const c=B.t%3; B.head.rotation.z=c<.9?-.9*Math.sin(c/.9*Math.PI):Math.sin(k*2)*.15; B.head.rotation.y=c>1.5?Math.sin(k*1.3)*.6:0; if(c<.05&&B.t>.5) ripple(B.at.x+(B.at.x>18?-.25:0),B.at.z+(B.at.x>18?0:.25),.03,.3,.8);
-            if(rnd()<dt*.25){ B.yaw=(B.at.x>18?0:Math.PI/2)+(rnd()-.5)*1.2; } } }
+            if(!led&&rnd()<dt*.25){ B.yaw=(B.at.x>18?0:Math.PI/2)+(rnd()-.5)*1.2; } } }
         B.g.position.copy(B.at); B.g.rotation.y=B.yaw; const wf=flap?Math.sin(k*28)*.9:0; for(const w of B.wings) w.rotation.x=w.userData.s*(flap?.3+wf:.05); }
     });
+    // 蜻蜓和白頭翁也是大家看到同一隻：每換一次動作（n）就送出從哪到哪，飛的路各自照著畫
+    { DF.n=BIRD.n=0; const r2=v=>Math.round(v*100)/100, V=q=>[r2(q.x),r2(q.y),r2(q.z)], OF=[[DF,'p','g',['away','fly','perch','leave']],[BIRD,'at','g',['away','in','perch','out']]];
+      CRE.add('yard',{ get:full=>{ const v=OF.map(([Q])=>[Q.n,Q.state,V(Q.from),V(Q.to),Q===BIRD&&Q.state==='perch'?r2(Q.yaw):0]), j=JSON.stringify(v); if(!full&&j===DF.j) return undefined; DF.j=j; return v; },
+        put:v=>{ if(Array.isArray(v)) OF.forEach(([Q,at,g,S],i)=>{ const e=v[i]; if(!Array.isArray(e)||!S.includes(e[1])) return; if(e[4]&&Q.state==='perch') Q.yaw=num(e[4]); if(e[0]===Q.rn&&(e[1]!=='away'||Q.state==='away')) return; const same=e[0]===Q.rn; Q.rn=e[0]; if(same&&Q.state!=='perch') return; Q.n=num(e[0]); Q.state=e[1]; Q.t=0; [Q.from,Q.to].forEach((q,k)=>{ const p=e[2+k]; if(Array.isArray(p)) q.set(num(p[0]),num(p[1]),num(p[2])); }); Q.g.visible=e[1]!=='away'; Q[at].copy(e[1]==='perch'?Q.to:Q.from); Q.stay=1e9; }); },
+        reset:()=>{ DF.j=null; DF.rn=BIRD.rn=null; }, take:()=>{ for(const [Q] of OF) if(Q.state==='perch'||Q.stay>1e8) Q.stay=Q.t+3+rnd()*7; BIRD.next=30+rnd()*60; } }); }
     // sitting on the shore stones: two places on the front, one on the east, facing the water
     if(!SEAT_KIND.poolrim) SEAT_KIND.poolrim={eye:1.08,pitch:-.25,front:false,sink:-.43,fz:-.02,up:.02,label:'小坐',hello:(VRT.vgsit&&VRT.vgsit.body)||'在池邊坐下，看錦鯉。',status:()=>(VRT.vgsit&&VRT.vgsit.title)||'在池邊看錦鯉'};
     for(const x of [15.35,16.45]){ const si=addSeat(x,P.z0+R/2,Math.PI,'poolrim','池邊'); SEATS[si].ap={x,z:P.z0-.5}; }

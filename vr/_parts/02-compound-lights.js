@@ -149,14 +149,16 @@ moon.scale.set(9,9,1); moon.position.set(courtAxis+60,52,courtAxis-30); scene.ad
 var PLAN_FOG=false;   /* no haze over the plan view */
 var WX={rain:0,cloud:0,thunder:false,label:'',temp:null,target:0,targetCloud:0};
 // wind in m/s (Taipei, from the weather service; a gentle default until the first reading) and the direction it blows toward
+var CRE_READY=()=>false;   // the sharing of weather and animals (07c) is there
 var NTX=null;   // the back-office text lookup, once the people's block has read it
 var WIND={speed:2,gust:4,dir:.6,live:false,ls:2,lg:4,force:null}, SKY_DAY=1, SKY_ALT=1;   // SKY_DAY 白天多亮，SKY_ALT 太陽多高（正午 1、日出日落 0、夜裡負的）
 // the visitor can set the weather and wind by hand (kept in this browser); null = follow Taipei
 var WX_FORCE=null; try{ const v=JSON.parse(localStorage.getItem('hk-wx')||'null'); if(v){ WX_FORCE=v.wx||null; WIND.force=v.wind||null; } }catch{}
 const WIND_PRESET={calm:[0,.3],breeze:[2.5,5],strong:[9,15]};
 function applyWind(){ const p=WIND.force&&WIND_PRESET[WIND.force]; WIND.speed=p?p[0]:WIND.ls; WIND.gust=p?p[1]:WIND.lg; }
+// (t is this page's own clock; WIND.off, set in 04, turns it into the time everybody shares, so a gust comes to all at once)
 // gusty wind force at a point and time: a steady part, slow surges and quick flutter, up to the gust speed
-function windAt(t,ph=0){ const s=WIND.speed, g=Math.max(s,WIND.gust), surge=.5+.5*Math.sin(t*.37+ph)*Math.sin(t*.13+ph*1.7), flick=Math.sin(t*2.3+ph*3)*.5+Math.sin(t*3.7+ph)*.3;
+function windAt(t,ph=0){ t+=WIND.off||0; const s=WIND.speed, g=Math.max(s,WIND.gust), surge=.5+.5*Math.sin(t*.37+ph)*Math.sin(t*.13+ph*1.7), flick=Math.sin(t*2.3+ph*3)*.5+Math.sin(t*3.7+ph)*.3;
   const v=s+(g-s)*surge*surge+flick*Math.min(1.5,g*.08); return Math.max(0,v); }
 // the 菩提樹: two damped springs (the trunk from the root, the crown from the fork), each pushed by the wind's pressure (∝ v²)
 const TREE_SPR={a:{x:0,z:0,vx:0,vz:0,k:22,c:2.2,f:.00055},b:{x:0,z:0,vx:0,vz:0,k:9,c:1.1,f:.0016}};

@@ -213,7 +213,7 @@ function phoneNpc(id){ const k=NPC[id]; if(!k) return; const nm=npcName(id); toa
     npcSay(id,HF('phone.pick',{名:nm})); const B=L8('phone.btn'); if(k.ext){ npcChoices(id,[[B[1]||'',()=>{ npcSay(id,HF('phone.bye')); }]]); return; }
     npcChoices(id,[[B[0]||'',()=>{ const busy=!!(k.task||k.errand||k.lead||k.gather||k.follow), wait=busy?Math.min(90000,Math.max(8000,(k.busyUntil||0)-Date.now())):1200;
         npcSay(id,HF(busy?'phone.busy':'phone.come'));
-        setTimeout(()=>{ if(k.lie) return; if(k.follow&&(id==='fu'||id==='lai')) callKid(id); doErrand(k,[{to:()=>({x:20.9,z:ZHANG.z0-.75}),face:()=>({x:19.6,z:22.8}),dur:45000,on:m=>{ npcSay(m.id,HF('phone.here')); }}]); },wait); }],
+        setTimeout(()=>{ if(k.lie) return; window.__hhAct?.(); if(k.follow&&(id==='fu'||id==='lai')) callKid(id); doErrand(k,[{to:()=>({x:20.9,z:ZHANG.z0-.75}),face:()=>({x:19.6,z:22.8}),dur:45000,on:m=>{ npcSay(m.id,HF('phone.here')); }}]); },wait); }],
       [B[1]||'',()=>{ npcSay(id,HF('phone.bye')); }]]); },2000); }
 function phoneGuest(p){ if(!p) return; const nm=str(p.n,12)||'訪客', M=L8('phone.msg');
   const body=openPanel(HT2('phone.title'),`<p>${esc(HF('phone.wait',{名:nm},0))}</p><p><input id="phMsg" maxlength="40" style="width:100%" placeholder="${esc(M[0]||'')}"></p><p><button id="phGo">${esc(M[1]||'')}</button></p>`);

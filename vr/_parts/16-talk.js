@@ -44,8 +44,8 @@ function talkMenu(id){ const n=NPC[id], back=[NT('ui.back'),()=>talkMenu(id)], s
   chat.push([NT('ui.boss'),()=>sayK(id,'b.'+id)]);
   if(id==='li') chat.push(['家鄉在哪裡？',()=>say2('li','li.home')]); if(id==='he') chat.push([NT('he.chatL'),()=>say2('he','he.chat')]); if(id==='fu') chat.push([NT('fu.bookL'),()=>say2('fu','fu.book')]); if(id==='lai') chat.push([NT('lai.askL'),()=>say2('lai','lai.ask')]);
   const ask=[[NT('ui.busy'),()=>sayK(id,'k.'+id)],[NT('ui.menu'),()=>sayMenu(id)]];
-  if(id==='xu') ask.unshift([NT('ui.find'),findMenu],[NT('ui.today'),()=>say(c===5?'xu.today':'xu.todayWait')],[NT('ui.book'),npcBookList]);
-  if(id==='chun'){ ask.unshift([NT('ui.tea'),()=>say(myMD&&Date.now()-(myMD.at||0)>8000?'chun.served':'chun.ask')],[NT('ui.cake'),()=>say(c===5?'chun.cake':'chun.steaming')]); if(n.act==='write') ask.push([NT('ui.write'),()=>say('chun.writing')]); }
+  if(id==='xu') ask.unshift([NT('ui.find'),findMenu],[NT('ui.today'),()=>say(cakeHere()?'xu.today':'xu.todayWait')],[NT('ui.book'),npcBookList]);
+  if(id==='chun'){ ask.unshift([NT('ui.tea'),()=>say(myMD&&Date.now()-(myMD.at||0)>8000?'chun.served':'chun.ask')],[NT('ui.cake'),()=>say(cakeHere()?'chun.cake':'chun.steaming')]); if(n.act==='write') ask.push([NT('ui.write'),()=>say('chun.writing')]); }
   if(id==='shui') ask.unshift([NT('ui.hanxiao'),()=>say(hanxiaoBloom()?'shui.bloom':'shui.bud')],[NT('ui.prune'),()=>say('shui.prune')]);
   if(id==='li') ask.push(['有衣服要洗',()=>say2('li','li.wash')]); if(id==='lai') ask.push([NT('lai.whatL'),()=>say2('lai','lai.what')]);
   const care=[[NT('ui.praise'),()=>sayK(id,'praise.'+id)],[NT('ui.rest'),()=>sayK(id,'rest.'+id)]];

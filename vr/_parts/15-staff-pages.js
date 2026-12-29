@@ -297,10 +297,11 @@ window.__kidPlan=(n,m)=>{ if(kidAsleep(m)){ if(n.task!=='sleep'){ leaveSpot(n); 
 // ---- calling the pages
 const FOLLOW={last:{x:0,z:0,t:Date.now()}};
 function callKid(id){ const n=NPC[id]; if(!n) return;
+  if(n.job) jobOff(n);   // 17b-page-work.js
   if(n.follow){ n.follow=false; n.errand=false; n.teaRun=false; n.busyUntil=0; n.path=[]; n.act='idle'; if(n.sSi>=0) npcStand(n,SEATS[n.sSi].ap); n.task=null; say2(id,id+'.bye'); return; }
   const woke=!!n.lie; leaveSpot(n); n.next=null; n.then=null; n.errand=false; n.task=null; n.follow=true; n.busyUntil=Infinity; n.carry=null; FOLLOW.last={x:ME.x,z:ME.z,t:Date.now()};
   npcSay(id,String(NT(id+'.call',woke?1:0)||NT(id+'.call',0)).replace('{稱呼}',titleFill().稱呼)); }
-function teaRun(){ const n=NPC.lai; if(!n.follow) return; n.teaRun=true; say2('lai','lai.teaGo'); n.path=[]; npcGo(n,{x:10.4,z:-2.2},k=>{ npcFace(k,{x:10.4,z:-4.5}); k.act='load'; k.busyUntil=Infinity; setTimeout(()=>{ k.carry=null; k.teaBack=true; k.path=[]; },4000); }); }
+function teaRun(){ const n=NPC.lai; if(!n.follow) return; n.teaRun=true; n.teaBack=false; say2('lai','lai.teaGo'); n.path=[]; npcGo(n,{x:10.4,z:-2.2},k=>{ npcFace(k,{x:10.4,z:-4.5}); k.act='load'; k.busyUntil=Infinity; setTimeout(()=>{ if(!k.teaRun) return; k.carry=null; k.teaBack=true; k.path=[]; },4000); }); }
 // where the followers stand: a step behind, one each side; outside the bath or the toilets; at the pictures, on the front sofa
 const inBath=()=>ME.x>41.85&&ME.x<46.6&&ME.z>15.6&&ME.z<23.6, inWC2=()=>ME.x>7.7&&ME.x<11.9&&ME.z>15.2&&ME.z<CATR.wall, inWC=()=>ME.x>36.62&&ME.x<41.78&&ME.z>20.9&&ME.z<23.6||inWC2();
 ZL_ANIM.push(dt=>{ if(!window.__entered) return; const now=Date.now(); const ks=['fu','lai'].map(id=>NPC[id]).filter(n=>n.follow);
@@ -311,6 +312,7 @@ ZL_ANIM.push(dt=>{ if(!window.__entered) return; const now=Date.now(); const ks=
   const away=ME.x>53.4||now-FOLLOW.last.t>30*60000; if(away){ for(const n of ks){ n.follow=true; callKid(n.id); } return; }
   const fx=-Math.sin(ME.yaw), fz=-Math.cos(ME.yaw), rx=-fz, rz=fx, sk=ME.seat>=0?SEATS[ME.seat]:null, cine=sk&&(sk.kind==='cine'||sk.kind==='cine2');
   ks.forEach((n,i)=>{ const side=n.id==='fu'?-1:1;
+    if(n.job) return;   // at something you asked of him (17b-page-work.js)
     if(n.teaRun){ if(n.teaBack&&!n.path.length&&Math.hypot(n.x-ME.x,n.z-ME.z)>1.3){ npcGo(n,{x:ME.x+rx*side*.7,z:ME.z+rz*side*.7},k=>{ k.teaRun=false; k.teaBack=false; k.busyUntil=Infinity; npcFace(k,ME); say2('lai','lai.tea'); }); } else if(n.teaBack&&Math.hypot(n.x-ME.x,n.z-ME.z)<=1.3){ n.teaRun=false; n.teaBack=false; say2('lai','lai.tea'); } return; }
     if(cine){ if(n.sSi<0){ const si=seatsOf('cine').find(j=>j!==ME.seat&&!occupied(j)); if(si!=null) seatAt(n,si,'bedsit',Infinity); } return; }
     if(n.sSi>=0&&!cine){ npcStand(n,SEATS[n.sSi].ap); }

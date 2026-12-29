@@ -263,7 +263,36 @@ const stonePaving = ctex(512,512,(g,w,h)=>{
   }
   speck(g,w,h,2300,['#655b50','#e4d9c3'],.23);
 });
-const court = new THREE.Mesh(new THREE.PlaneGeometry(19.5,10.8),std(stonePaving,11,7));
+/* 石磚地：一張 2.4 公尺見方的圖裡有 32 塊不同的石磚（各長 60、寬 30 公分）。花崗石的麻點、手鑿的坑、磨圓的邊角，每塊高低斜度差一點點，縫裡是泥沙和青苔。
+   地面照常做成一片平面、材質用 stoneFloorM；進門前 laySlabs() 依世界座標換成一塊塊石磚，每塊隨機挑一種、隨機轉向，所以看不出重複，相鄰的幾片也對得上縫 */
+let SLAB_N=null;
+const SLAB=ctex(...(QUALITY.mode==='light'?[1024,1024]:[2048,2048]),(g,w,h)=>{
+  const R=rnd(53), N=256, grain=()=>{ const a=new Float32Array(N*N); for(let i=0;i<a.length;i++) a[i]=R(); return a; }, A=grain(), B=grain();
+  const nz=(a,x,y)=>{ const x0=Math.floor(x), y0=Math.floor(y), fx=x-x0, fy=y-y0, i=x0&255, k=(x0+1)&255, r=(y0&255)*N, q=((y0+1)&255)*N; return (a[r+i]*(1-fx)+a[r+k]*fx)*(1-fy)+(a[q+i]*(1-fx)+a[q+k]*fx)*fy; };
+  const tone=['#a39a8c','#9a9184','#aba294','#91897d','#a0968a','#a69d90','#968e82'].map(c=>{ const n=parseInt(c.slice(1),16); return [n>>16,n>>8&255,n&255]; });
+  const S=Array.from({length:32},(_,i)=>({l:.88+R()*.24,c:tone[i%7],tx:(R()-.5)*.09,ty:(R()-.5)*.09,px:R()*200,py:R()*200,w:-1+R()*3,m:R()}));
+  const img=g.createImageData(w,h), D=img.data, Z=new Float32Array(w*h), T=new Uint8Array(w*h), mm=2400/w, sm=v=>v<=0?0:v>=1?1:v*v*(3-2*v);
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++){ const X=(x+.5)*mm, Y=(y+.5)*mm, cx=Math.floor(X/600), cy=Math.floor(Y/300), k=cy*4+cx, b=S[k], lx=X-cx*600, ly=Y-cy*300, i=y*w+x, u=lx+b.px*13, v=ly+b.py*13;
+    const n60=nz(A,u/60,v/60), n14=nz(B,u/14,v/14), n5=nz(A,u/5+31,v/5), n2=A[((y*7+(x>>8))&255)*N+(x*3+y&255)], n150=nz(B,u/150,v/150);
+    const qx=Math.max(0,Math.abs(lx-300)-282), qy=Math.max(0,Math.abs(ly-150)-132), e=(qx&&qy?18-Math.hypot(qx,qy):18-Math.max(qx,qy)+Math.max(0,Math.min(282-Math.abs(lx-300),132-Math.abs(ly-150))))-5.5+b.w*-.6-(n14-.5)*4-(n60-.5)*7;   // 到石磚邊的距離（公釐），角是圓的
+    const s=sm(e/3+.5), round=sm(e/16), speck=n2>.93?1.2:n2<.1?.7:n2<.3?.9:1, dim=sm((n14*.65+n5*.35-.3)/.4);
+    const q=b.l*(.83+.12*n150+.1*n60)*(.9+.1*dim+.07*(n5-.5))*speck*(.8+.2*sm(e/26+n60*.35)), moss=sm((n60*.5+b.m*.6-.52)/.3), j=.62+.42*n5, o=i*4;
+    D[o]=b.c[0]*q*s+(112-22*moss)*j*(1-s); D[o+1]=b.c[1]*q*s+(101-7*moss)*j*(1-s); D[o+2]=b.c[2]*q*s+(84-26*moss)*j*(1-s); D[o+3]=255;
+    Z[i]=round*2.2+s*(.8*dim+.35*n5+.5*n150)+.2*n5; T[i]=k; }
+  g.putImageData(img,0,0);
+  SLAB_N=ctex(w,h,(g2)=>{ const im=g2.createImageData(w,h), E=im.data, f=1.17/mm; for(let y=0;y<h;y++){ const up=(y+h-1)%h*w, dn=(y+1)%h*w, ro=y*w; for(let x=0;x<w;x++){ const b=S[T[ro+x]], nx=(Z[ro+(x+w-1)%w]-Z[ro+(x+1)%w])*.8*f+b.tx, ny=(Z[dn+x]-Z[up+x])*.8*f+b.ty, l=1/Math.sqrt(nx*nx+ny*ny+1), o=(ro+x)*4; E[o]=(nx*l*.5+.5)*255; E[o+1]=(ny*l*.5+.5)*255; E[o+2]=(l*.5+.5)*255; E[o+3]=255; } } g2.putImageData(im,0,0); },{color:false});
+});
+const stoneFloorM=new THREE.MeshStandardMaterial({map:SLAB,normalMap:SLAB_N,normalScale:new THREE.Vector2(.9,.9),roughness:.9});
+function laySlabs(){ const C=.3, L=[], b=new THREE.Box3(), p=new THREE.Vector3(); scene.updateMatrixWorld(true);
+  scene.traverse(o=>{ if(o.isMesh&&o.material.map&&o.material.map.source===SLAB.source){ b.setFromObject(o); L.push({o,x0:b.min.x,x1:b.max.x,z0:b.min.z,z1:b.max.z,y:b.max.y}); } });
+  const pick=(r,c)=>{ let h=Math.imul(r+991,374761393)+Math.imul(c+577,668265263)|0; h=Math.imul(h^h>>>13,1274126177); return (h^h>>>16)>>>0; }, cuts=(a,z)=>{ const v=[a]; for(let i=Math.floor(a/C)+1;i*C<z-1e-4;i++) if(i*C>a+1e-4) v.push(i*C); v.push(z); return v; };
+  for(const m of L){ let y=m.y; if(m.o.userData.sill&&L.some(q=>q!==m&&!q.o.userData.sill&&m.x0>q.x0-.4&&m.x1<q.x1+.4&&m.z0>q.z0-.4&&m.z1<q.z1+.4)) y=-.005;   // 門口那片貼到埕面上，縫接得起來
+    const P=[], U=[], N=[], I=[], X=cuts(m.x0,m.x1), Z=cuts(m.z0,m.z1), inv=m.o.matrixWorld.clone().invert(), nor=new THREE.Vector3(0,1,0).transformDirection(inv);
+    for(let i=0;i+1<X.length;i++) for(let j=0;j+1<Z.length;j++){ const r=Math.floor((X[i]+X[i+1])/2/C), c=Math.floor((Z[j]+Z[j+1])/2/C)+(r&1), k=pick(r,c>>1), a=k%32, fu=k>>8&1, fv=k>>9&1, n=P.length/3;
+      for(const [x,z] of [[X[i],Z[j]],[X[i],Z[j+1]],[X[i+1],Z[j+1]],[X[i+1],Z[j]]]){ p.set(x,y,z).applyMatrix4(inv); P.push(p.x,p.y,p.z); N.push(nor.x,nor.y,nor.z); let u=((c&1)+z/C-(c-(r&1)))/2, v=x/C-r; if(fu) u=1-u; if(fv) v=1-v; U.push((a%4+u)/4,1-((a>>2)+v)/8); }
+      I.push(n,n+1,n+2,n,n+2,n+3); }
+    const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2)); g.setIndex(I); m.o.geometry=g; } }
+const court = new THREE.Mesh(new THREE.PlaneGeometry(19.5,10.8),stoneFloorM);
 court.rotation.x=-Math.PI/2;
 court.position.set(0,-.01,9.82);
 court.userData={type:'floor'};
@@ -440,10 +469,10 @@ facadePanel(-1,1,2.86,3.26,entryWall,mBrick(1.56,.4));
 for(const x of [-1.08,1.08]) frameBar(.19,2.89,.37,x,1.445,entryWall,mainHall);
 frameBar(2.35,.17,.38,0,2.91,entryWall,mainHall);
 box(2.05,.3,.26,M.woodDark,0,.15,entryWall,mainHall);
-const porch=new THREE.Mesh(new THREE.PlaneGeometry(6.32,1.12),std(stonePaving,3,1));
+const porch=new THREE.Mesh(new THREE.PlaneGeometry(6.32,1.12),stoneFloorM);
 porch.rotation.x=-Math.PI/2;
 porch.position.set(0,.018,4.54);
-porch.userData={type:'floor'};
+porch.userData={type:'floor',sill:true};
 mainHall.add(porch); pickables.push(porch);
 // Close the wall heads with an opaque ceiling fitted inside the eaves.
 // Open roof (徹上明造): purlins follow the tile curve, tie beams and struts carry them.
@@ -528,7 +557,7 @@ function facadeAt(g,sg){ const z=sg*entryWall, gone=[];
   frameBar(2.35,.17,.38,0,2.91,z,g); box(2.05,.3,.26,M.woodDark,0,.15,z,g);
   const pl=new THREE.Group(); pl.position.set(0,3.34,sg*4.36); if(sg<0) pl.rotation.y=Math.PI; g.add(pl);
   box(1.5,.52,.05,M.woodDark,0,0,0,pl); box(1.36,.38,.02,new THREE.MeshStandardMaterial({color:0x2a201a,roughness:.6}),0,0,.03,pl);
-  const porch=new THREE.Mesh(new THREE.PlaneGeometry(6.32,1.12),std(stonePaving,3,1)); porch.rotation.x=-Math.PI/2; porch.position.set(0,.018,sg*4.54); porch.userData={type:'floor'}; g.add(porch); pickables.push(porch);
+  const porch=new THREE.Mesh(new THREE.PlaneGeometry(6.32,1.12),stoneFloorM); porch.rotation.x=-Math.PI/2; porch.position.set(0,.018,sg*4.54); porch.userData={type:'floor',sill:true}; g.add(porch); pickables.push(porch);
   return pl; }
 const nanPlaque=facadeAt(axialHalls[1].hall,-1);   // its blank board becomes 南廳 in 18l-nanting.js; 南廳, toward the 第二進
 const gatePlaque=facadeAt(gateHall,-1);   // its blank board becomes 本來居 in buildPlaques(); 過廳 (once the 門廳), toward the 第一進
@@ -626,6 +655,6 @@ const lawnTexture=ctex(512,512,(g,w,h)=>{
 { const L=FIRST, W=L.x1-L.x0, D=L.z1-L.z0;
   const lawn=new THREE.Mesh(new THREE.PlaneGeometry(W+.6,D+.4),std(lawnTexture,W/2.2,D/2.2)); lawn.rotation.x=-Math.PI/2; lawn.position.set((L.x0+L.x1)/2,-.012,courtAxis); lawn.userData={type:'floor'}; scene.add(lawn); pickables.push(lawn); FIRST.lawn=lawn;
   FIRST.built=true; }
-{ const W=FRONT.x1-FRONT.x0, D=FIRST.z1-FIRST.z0;   // 第一進的埕鋪條石，和大門邊那一片接成一整塊
-  const lawn=new THREE.Mesh(new THREE.PlaneGeometry(W+.3,D+.4),std(stonePaving,W/2.4,D/2.4,{color:0xc9c2b6})); lawn.rotation.x=-Math.PI/2; lawn.position.set((FRONT.x0+FRONT.x1)/2+.15,-.012,courtAxis); lawn.userData={type:'floor'}; scene.add(lawn); pickables.push(lawn); FRONT.lawn=lawn; }
+{ const W=FRONT.x1-FRONT.x0, D=FIRST.z1-FIRST.z0;   // 第一進的埕鋪石磚，和大門邊那一片接成一整塊
+  const lawn=new THREE.Mesh(new THREE.PlaneGeometry(W+.3,D+.4),stoneFloorM); lawn.rotation.x=-Math.PI/2; lawn.position.set((FRONT.x0+FRONT.x1)/2+.15,-.012,courtAxis); lawn.userData={type:'floor'}; scene.add(lawn); pickables.push(lawn); FRONT.lawn=lawn; }
 // {% endraw %}

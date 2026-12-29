@@ -649,8 +649,8 @@ function tickNPC1(dt){ const now=performance.now(), nowMs=Date.now();
     else if(n.act==='walk'&&n.path.length){ walked=true; npcWalk(n,dt,now,nowMs,dist); }
     else if(n.act!=='walk'&&!n.lead&&nowMs>(n.busyUntil||0)){ const f=n.next; n.next=null; if(f) f(); else npcPlan(n); }
     if(!walked) n.v=0;
-    // at the table the body stays turned to the table, whoever is spoken to; only the head turns (below)
-    { const S=n.seated?SEATS[n.mealSi??DINE_SEAT[n.id]]:n.pose==='dsit'&&n.sSi>=0&&SEATS[n.sSi].kind==='dine'?SEATS[n.sSi]:null; if(S) n.yaw=S.yaw; }
+    // whoever sits (at the table, on a chair, on the edge of a bed) stays turned the way the seat faces, whoever is spoken to; only the head turns (below)
+    { const S=n.seated?SEATS[n.mealSi??DINE_SEAT[n.id]]:n.pose&&n.sSi>=0?SEATS[n.sSi]:null; if(S) n.yaw=S.yaw; else if(n.atBed&&(n.pose==='bedsit'||n.pose==='mend')) n.yaw=bedYaw(bedOf(n)); }
     // animate: walking legs and arms, work motions, a breath when still
     // stand on the floor that is there (the 知了間 tatami, the classroom dais, a step, the ground outside the walls) while
     // walking or standing; seated and lying poses keep their own heights

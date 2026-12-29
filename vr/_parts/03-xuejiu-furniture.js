@@ -445,7 +445,7 @@ const SEAT_KIND={
   taishi:{eye:1.18,pitch:-.08,front:true, sink:-.38,label:'小坐',hello:'在太師椅坐下。',status:()=>'在明間坐著'},
   luohan:{eye:1.12,pitch:-.1, front:true, sink:-.42,label:'小憩',hello:'在羅漢床上坐下。牆上的月琴和殼仔弦可以點來調弦。',status:()=>'在羅漢床上'},
   modern:{eye:1.15,pitch:-.3, front:false,sink:-.42,label:'品茗',hello:'在當代茶席坐下。點提梁壺或紫砂壺，點爐泡一壺茶。',status:()=>'在當代茶席'+teaStatus('modern')},
-  bath:  {bend:1,eye:.9,  pitch:-.05,front:true, sink:-.62,fz:.14,label:'泡湯',hello:'泡進檜木浴缸。',status:()=>'在浴室'},
+  bath:  {bend:1,eye:.98, pitch:-.05,front:true, sink:-.62,fz:.14,label:'泡湯',hello:'泡進檜木浴缸。',status:()=>'在浴室'},
   wstool:{eye:.9,  pitch:-.15,front:true, sink:-.62,fz:-.05,stool:1,label:'洗身',hello:'坐下洗身。',status:()=>'在浴室'},
   sauna: {eye:1.14,pitch:-.05,front:true, sink:-.40,label:'烤箱',hello:'在烤箱坐下。',status:()=>'在浴室'},
   sauna2:{eye:1.59,pitch:-.12,front:true, sink:.05,label:'烤箱',hello:'在烤箱上層坐下。',status:()=>'在浴室'},
@@ -496,7 +496,7 @@ function poseLie(av,st){ const g=av.g, on=!!(st&&SEAT_KIND[st.kind].lie); if(on)
 // after poseFigure: at rest, one hand on the belly, the other by the side, the feet fallen a little outwards
 const _lieE=new THREE.Euler(); function restLie(av){ if(!av.lying) return; const P=av.P, set=(o,x,y,z)=>o.quaternion.setFromEuler(_lieE.set(x,y,z,'XZY')); for(let i=0;i<2;i++){ const s=i?1:-1; set(P.arm[i],i?-.1:-.05,s*(i?1.15:.3),s*(i?.3:.16)); set(P.el[i],i?1.45:.25,0,0); set(P.hand[i],0,0,0); set(P.leg[i],.03,s*.3,s*.06); set(P.kn[i],-.06,0,0); set(P.an[i],-.55,0,0); } }
 function seatApproach(s){ if(s.ap) return s.ap; const k=SEAT_KIND[s.kind], d=k.front?-.62:.7; return {x:s.x+Math.sin(s.yaw)*d, z:s.z+Math.cos(s.yaw)*d}; }
-// a pickable that stands for several seats (the tub's water and stone step = its four places): keep the seat I'm in,
+// a pickable that stands for several seats (the tub's water and benches = its four places): keep the seat I'm in,
 // otherwise the free one nearest the click; null when all are taken (other players, staff in the bath)
 function groupSeat(u,pt){ if(!u.group) return u.si; if(u.group.includes(ME.seat)) return ME.seat;
   const free=u.group.filter(si=>!occupied(si)); if(!free.length) return null; if(!pt) return free[0];

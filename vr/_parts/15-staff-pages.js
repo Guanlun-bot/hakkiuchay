@@ -104,7 +104,7 @@ function staffPose(n,P,dt,w){ const g=n.g; g.rotation.order='YXZ';
   const legs=a=>{ P.legs[0].rotation.x=P.legs[1].rotation.x=a; }, el=(l,r)=>{ n._pe=[l,r]; };
   switch(n.pose){
     case 'wash': P.F.position.y=-.6; legs(1.2); P.arms[0].rotation.x=.6+Math.sin(w*3)*.25; P.arms[1].rotation.x=.7-Math.sin(w*3)*.25; el(1.1,1.0); P.head.rotation.x=.25; break;
-    case 'soak': P.F.position.y=-.47; legs(1.84); P.arms[0].rotation.x=P.arms[1].rotation.x=.25; el(.3,.3); P.head.rotation.x=-.12; break;
+    case 'soak': P.F.position.y=.19-.808*(n.hh||1); legs(2.15); P.arms[0].rotation.x=P.arms[1].rotation.x=.25; el(.3,.3); P.head.rotation.x=-.12; break;
     case 'ssit': { const s=SEATS[n.sSi], hi=s&&s.kind==='sauna2'; P.F.position.y=hi?.08:-.37; legs(1.5); P.arms[0].rotation.x=P.arms[1].rotation.x=.3; el(.8,.8); P.head.rotation.x=.18; break; }
     case 'bedsit': case 'dsit': P.F.position.y=-.33; legs(1.5); P.arms[0].rotation.x=P.arms[1].rotation.x=.3; el(.75,.75); P.head.rotation.x=.15; break;
     case 'tea': { P.F.position.y=-.33; legs(1.5); const ph=w*.45+(n.ioff||0), up=Math.sin(ph)>.75; P.arms[0].rotation.x=.4; P.arms[1].rotation.x=up?.55:.35; el(1.1,up?2.05:1.15); P.head.rotation.x=up?-.05:.12; break; }

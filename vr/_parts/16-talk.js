@@ -260,9 +260,7 @@ window.__kitchenAct=u=>{ if(u.type==='kgas'){ const G=KGAS[u.i||0]; G.on=!G.on; 
 // the calendar page for today in Taipei: 民國 year and 干支, the lunar month and day, the big date, the weekday
 function calPage(){ const C=DINE.cal; if(!C) return; const T=taipeiNow(); if(C.day===T.day) return; C.day=T.day;
   const [Y,Mo,D]=T.day.split('-').map(Number), g=C.c.getContext('2d'), W=300, H=420, _sc=C.c.width/300; g.setTransform(_sc,0,0,_sc,0,0); const wk='日一二三四五六'[T.dow%7], mon=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'][Mo-1];
-  let lm='', ld='', yn=''; try{ const P=new Intl.DateTimeFormat('zh-TW-u-ca-chinese',{timeZone:'Asia/Taipei',year:'numeric',month:'long',day:'numeric'}).formatToParts(new Date(Date.now()+MEAL_SHIFT*60000));
-    for(const p of P){ if(p.type==='month') lm=p.value; if(p.type==='day') ld=p.value; if(p.type==='yearName') yn=p.value; } }catch(e){}
-  const cn='〇一二三四五六七八九十', dn=+ld; const lday=!dn?'':dn<=10?'初'+(dn===10?'十':cn[dn]):dn<20?'十'+cn[dn-10]:dn===20?'二十':dn<30?'廿'+cn[dn-20]:'三十';
+  const L=lunarOf(dayNum(T.day)), yn=ganzhi(L.y), lm=lunarMonth(L), lday=lunarDay(L.d);
   g.fillStyle='#fbf9f3'; g.fillRect(0,0,W,H); const blue='#1d4f9c', redc='#c0352c';
   g.fillStyle='#333'; g.font='600 15px "Noto Serif TC",serif'; g.textAlign='left'; g.textBaseline='top'; g.fillText((Y-1911)+'年',14,14); g.font='13px "Noto Serif TC",serif'; if(yn) g.fillText(yn+'年',14,34);
   g.textAlign='right'; g.fillStyle=blue; g.font='700 18px serif'; g.fillText(String(Y),W-14,14); g.strokeStyle=blue; g.lineWidth=2; g.strokeRect(W-58,38,44,32); g.font='700 20px serif'; g.textAlign='center'; g.fillText(Mo+'月',W-36,44); g.font='600 12px serif'; g.fillText(mon,W-36,74);

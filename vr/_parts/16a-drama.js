@@ -2,7 +2,7 @@
 /* ================= 宅裡的戲：誰知道什麼、傳話、心情、表情、雙人動作、排演 =================
    The household's old business, first knot (1996, 「缺的那一頁」). Words: the back office (npc: d.<場>.<句>, ask.<事>.<人>,
    seen.<場>, n.<事>, cue.<人>.<樣子>, do.<動作>.<人>, tell/told/heard). This part is what happens; what you see on the
-   screen (the talk, the actions, listening in, 心事簿) is 16b-drama-ui.js.
+   screen (the talk, the actions, listening in) is 16b-drama-ui.js.
    DR    what this browser remembers: scenes played, what you have on your mind, who has heard what, moods, trust
    SCN   the scenes: who, where, at what hours, and a generator that plays it (each yield waits: ms, or until a test is true)
    DUO   small things two people do together when nobody is acting
@@ -14,10 +14,10 @@ let drT=0; function drSave(){ if(DR_TEST||drT) return; drT=setTimeout(()=>{ drT=
 const H1=3600e3, trust=(id,k=0)=>{ if(k){ DR.trust[id]=Math.max(-3,Math.min(12,(DR.trust[id]||0)+k)); drSave(); } return DR.trust[id]||0; };
 const moodOf=id=>{ const m=DR.mood[id]; return m&&m.u>Date.now()?m.k:'calm'; };
 function setMood(id,k,h=20){ DR.mood[id]={k,u:Date.now()+h*H1}; drSave(); }
-// ---- what is on your mind: a line heard or seen, where and from whom
-function noteAdd(k,who){ if(DR.notes[k]||!NT('n.'+k)) return false; const z=typeof npcZone==='function'&&npcZone(ME); DR.notes[k]={t:Date.now(),w:who||'',z:z?NT('zone.'+z,0):''}; drSave(); if(window.__dNote) window.__dNote(k); return true; }
+// ---- what you have heard or seen: it can be asked about in a talk (16b). Two things that belong together bring up a question of their own (NOTE_LINK)
+function noteAdd(k,who){ if(DR.notes[k]||!NT('n.'+k)) return false; DR.notes[k]={t:Date.now(),w:who||''}; noteJoin(); drSave(); return true; }
 const NOTE_LINK=[['flat','out','q1'],['flat','gap','q1'],['flat','page','q1'],['out','first','q2'],['first','car','q2'],['out','car','q2'],['tape','voice','q3'],['voice','recite','q3'],['first','been','q4'],['out','been','q4'],['car','been','q4'],['gap','tape','q5'],['page','tape','q5'],['gap','recite','q5'],['page','recite','q5']];
-const noteLink=(a,b)=>{ const L=NOTE_LINK.find(l=>(l[0]===a&&l[1]===b)||(l[0]===b&&l[1]===a)); return L?L[2]:null; };
+function noteJoin(){ for(const [a,b,q] of NOTE_LINK) if(DR.notes[a]&&DR.notes[b]&&!DR.notes[q]) DR.notes[q]={t:Date.now(),w:''}; }
 // answers with a choice after them, and the tone of each choice (t 說實話, h 瞞著, a 反問, s 不說話)
 const TONES={'seen.1':'tha','seen.2':'tha','seen.3':'tha','seen.4':'tha','ask.page.xu':'ats','ask.gap.xu':'tha','ask.page.chun':'ats','ask.gap.chun':'ahs','ask.page.yu':'ats','ask.gap.yu':'as','ask.out.xu':'ths','ask.first.shui':'at','ask.tape.cai':'ath','ask.voice.cai':'tas','ask.voice.he':'tha','ask.tape.fu':'tha','ask.recite.fu':'ts','ask.recite.xu':'ath','ask.car.shui':'tsa','ask.car.fu':'ah','ask.been.xu':'at','ask.q4.fu':'ths'};
 // what an answer (or your own reply to it) lets you know, and how well someone must know you before they say it
@@ -183,13 +183,13 @@ function sceneBreak(){ const S=ST; if(!S||S.ph!=='play'||S.C.daily||S.C.open) re
   S.g=(function*(){ for(const j of ['x1','x2']){ const m=XWHO[S.k][j]; yield* line(j,m,{f:'smile',g:'hands'}); NPC[m].lookAt='me'; } })(); S.wait=null; S.after=()=>{ if(late) sceneDone(S); else { DR.next[S.k]=Date.now()+(DR_TEST?0:40*60e3); for(const c of S.C.cast) if(moodOf(c)==='calm') setMood(c,'avoid',1); drSave(); sceneFree(); if(DR_TEST) drPause=performance.now()+20e3; } }; }
 const XWHO={glass:{x1:'cai',x2:'chun'},cat:{x1:'xu',x2:'chun'},look:{x1:'cai',x2:'he'},1:{x1:'xu',x2:'chun'},2:{x1:'cai',x2:'fu'},3:{x1:'xu',x2:'huo'},4:{x1:'yu',x2:'xu'}};
 let drNext=0, drPause=0, drBump=0;
-function stageTick(dt){ const now=performance.now(), S=ST;
+function stageTick(dt){ if(window.__storyOn?.()) return; const now=performance.now(), S=ST;
   if(!S){ if(now<drNext) return; drNext=now+(DR_TEST?1000:4000); if(now<drPause||DU||(window.__dTalking&&window.__dTalking())) return; const s=SEATS[ME.seat]; if(s&&String(s.kind).startsWith('cine')||!(ME.x>-20&&ME.x<62)) return;
     if(DR_TEST&&!stageTick.t){ stageTick.t=1; if(typeof DR_TEST==='string') for(const i of [1,2,3,4]) DR.done[i]=1; for(let i=1;i<DR_TEST;i++) DR.done[i]=1; if(DR_TEST>1) for(const k of ['page','gap','flat','out','first']) noteAdd(k,'chun'); if(DR_TEST>2) for(const k of ['tape','voice']) noteAdd(k,'he'); if(DR_TEST>3) noteAdd('recite','xu'); }
     const k=pickScene(); if(k) sceneStart(k); return; }
-  if(S.C.cast.some(castLost)){ if(S.C.chat){ sceneFree(); return; } DR.next[S.k]=Date.now()+(DR_TEST?0:20*60e3); drSave(); sceneFree(); return; }
+  if(S.C.cast.some(castLost)){ if(S.C.chat) return window.__chatDone(S,true); DR.next[S.k]=Date.now()+(DR_TEST?0:20*60e3); drSave(); sceneFree(); return; }
   if(S.ph==='set'){ const all=S.C.cast.every(id=>S.ready[id]()); for(const id of S.C.cast) if(S.ready[id]()&&S.C.set[id][2]) NPC[id].act=S.C.set[id][2];
-    if(!all){ if(now-S.t0>(S.C.chat?25e3:120e3)){ if(!S.C.chat) DR.next[S.k]=Date.now()+15*60e3; sceneFree(); } return; }
+    if(!all){ if(now-S.t0>(S.C.chat?25e3:120e3)){ if(S.C.chat) return window.__chatDone(S,true); DR.next[S.k]=Date.now()+15*60e3; sceneFree(); } return; }
     if(!S.called){ S.called=true; S.t1=now; if(mDist(S.C.at)>S.C.clear) note(NT('d.call.'+S.k),7000); }
     if(mDist(S.C.at)<S.C.faint+2){ S.ph='play'; let c=1; while(NT('d.'+S.k+'.'+String(c).padStart(2,'0'))) c++; S.total=c-1; S.g=S.C.run(); S.after=()=>sceneDone(S); }
     else if(S.C.daily&&now-S.t1>4*60e3) sceneDone(S,true); else if(now-S.t1>8*60e3){ DR.tries[S.k]=(DR.tries[S.k]||0)+1; if(S.C.must){ S.void=true; sceneDone(S); } else if(DR.tries[S.k]>=2) sceneDone(S,true); else { DR.next[S.k]=Date.now()+H1; drSave(); sceneFree(); } } return; }
@@ -223,6 +223,6 @@ function duoTick(){ const now=performance.now(); if(DU){ const D=DU; if(D.sv.som
   let K=DUO_OF[a+'_'+b]; if(moodOf(b)==='worry'){ const q=K.filter(k=>DUO_SOFT.has(k)); if(q.length) K=q; } K=K.length>1?K.filter(k=>k!==duoTick.last):K; const k=duoTick.last=K[Math.floor(Math.random()*K.length)]; duoStart(a,b,k); }
 // the pair lines (16-talk.js) come with a gesture, and the two look at each other
 window.__dPair=(A,B)=>{ const t=performance.now()+6500; A.talkTo=B; A.talkToT=t; B.talkTo=A; B.talkToT=t; if(A.pose||B.pose||A.seated||B.seated) return; const d=Math.hypot(A.x-B.x,A.z-B.z); gest(A,d<.9?'pat':'nod',1700,1,B.id); setTimeout(()=>gest(B,Math.random()<.5?'laugh':'nod',1700),3300); };
-window.__dBusy=n=>!!(ST&&ST.ph!=='set'&&mDist(ST.C.at)<ST.C.faint+2);
+window.__dBusy=n=>!!(ST&&!ST.C.chat&&ST.ph!=='set'&&mDist(ST.C.at)<ST.C.faint+2);
 window.__dramaTick=dt=>{ if(!NPC.lai||!SEATS.length) return; stageTick(dt); duoTick(); if(window.__dDaily) window.__dDaily(dt); objTick(); if(window.__dUi) window.__dUi(dt); };
 // {% endraw %}

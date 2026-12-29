@@ -71,6 +71,8 @@ await __step('15-staff-pages');
 await __step('15a-sleep');
 {% include_relative _parts/15b-npc-dress.js %}
 await __step('15b-npc-dress');
+{% include_relative _parts/15c-almanac.js %}
+await __step('15c-almanac');
 {% include_relative _parts/16-talk.js %}
 await __step('16-talk');
 {% include_relative _parts/16a-drama.js %}
@@ -95,6 +97,12 @@ await __step('16i-house-story');
 await __step('17-steward');
 {% include_relative _parts/17a-menu.js %}
 await __step('17a-menu');
+{% include_relative _parts/17b-news.js %}
+await __step('17b-news');
+{% include_relative _parts/17b-page-work.js %}
+await __step('17b-page-work');
+{% include_relative _parts/17c-house-group.js %}
+await __step('17c-house-group');
 {% include_relative _parts/18-snacks-gramophone.js %}
 await __step('18-snacks-gramophone');
 {% include_relative _parts/18a-guoting-hall.js %}
@@ -171,6 +179,8 @@ await __step('20b-light-plan');
 await __step('20c-occlude');
 {% include_relative _parts/20d-sharp.js %}
 await __step('20d-sharp');
+{% include_relative _parts/20e-house-plan.js %}
+await __step('20e-house-plan');
 {% include_relative _parts/21-tmap-fly.js %}
 await __step('21-tmap-fly');
 {% include_relative _parts/22-boot.js %}

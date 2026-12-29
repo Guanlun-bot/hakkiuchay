@@ -61,10 +61,9 @@ const planClip=new THREE.Plane(new THREE.Vector3(0,-1,0),2.35), planLens=new THR
 function drawView(){ if(VIEW.mode!=='plan'){ renderer.render(scene,camera); return; } camera.updateMatrixWorld(); camera.matrixWorldInverse.copy(camera.matrixWorld).invert(); planLens.copy(camera.projectionMatrix);
   if(rig.position.y+camera.position.y>2.5) MIRROR.slant(camera,planClip); try{ renderer.render(scene,camera); }finally{ camera.projectionMatrix.copy(planLens); } }
 const planFill=new THREE.AmbientLight(0xfff1dc,0); scene.add(planFill);
-function setView(mode){ closePanel(); if(mode!=='plan'&&PLAN_FOG){ PLAN_FOG=false; updateSky(); }
-  if(mode==='plan'){ if(document.pointerLockElement===canvas) document.exitPointerLock(); if(ME.seat>=0) standUp(); ME.path=[]; VIEW.mode='plan'; VIEW.theta=Math.PI/2; VIEW.phi=.001; VIEW.r=62; VIEW.target.set(19.6,0,courtAxis); PLAN_FOG=true; updateSky(); planFill.intensity=1.1; $('#planbar').classList.remove('hide');
-    toast('俯視平面：拖曳旋轉・滾輪縮放・按 W A S D 回到行走',8000); }
-  else { VIEW.mode='walk'; planFill.intensity=0; $('#planbar').classList.add('hide'); }
+function setView(mode){ closePanel(); if(mode!=='plan'&&PLAN_FOG){ PLAN_FOG=false; updateSky(); } if(mode!=='plan') window.__hplan?.close();
+  if(mode==='plan'){ if(document.pointerLockElement===canvas) document.exitPointerLock(); if(ME.seat>=0) standUp(); ME.path=[]; VIEW.mode='plan'; PLAN_FOG=true; updateSky(); planFill.intensity=1.1; window.__hplan.open(); }   // the rooms, the lens and the words over it: 20e-house-plan.js
+  else { VIEW.mode='walk'; planFill.intensity=0; }
   if(mode==='entry'){ if(ME.seat>=0) standUp(); ME.path=[]; { let x=51.3, z=courtAxis; for(let k=0;k<30;k++){ const xx=50.5+Math.random()*1.6, zz=courtAxis+(Math.random()-.5)*6; if(walkable(xx,zz)){ x=xx; z=zz; break; } } ME.x=x; ME.z=z; } ME.yaw=Math.PI/2; ME.pitch=-.02; ME.targetYaw=null; pushPresence();
     toast((VRT.entry&&String(VRT.entry.body||'').trim())||'學鳩齋門前。走過第一進的埕，穿過過廳是第二進，再往北穿過南廳就是第三進：東廂學鳩齋、西廂知了間，正面是龍江衍派正廳。按「宅院平面」看大家在哪。',9000); } }
 function applyCamera(){
@@ -86,8 +85,8 @@ function applyCamera(){
     camera.position.set(0,ME.eye+bob-(L?L[1]:0),L?-L[0]:0); camera.rotation.set(ME.pitch,0,0);
   }
 }
-function planDrag(dx,dy){ const k=.0042; VIEW.theta-=dx*k; VIEW.phi=Math.max(.001,Math.min(1.3,VIEW.phi+dy*k)); }
-function planZoom(f){ VIEW.r=Math.max(4,Math.min(44,VIEW.r*f)); }
+function planDrag(dx,dy){ window.__hplan.turn(); const k=.0042; VIEW.theta-=dx*k; VIEW.phi=Math.max(.001,Math.min(window.__hplan.PHI,VIEW.phi+dy*k)); }
+function planZoom(f){ window.__hplan.zoom(f); }
 
 
 applyLighting();
@@ -377,7 +376,7 @@ function goTo(x,z,{faceTo=null,after=null}={}){ if(ME.seat>=0) standUp(); if(!wa
   MY_WAY=true; try{ ME.path=route({x:ME.x,z:ME.z},{x,z}); } finally{ MY_WAY=false; } ME.faceTo=faceTo; ME.afterArrive=after; }
 function sit(si){ const s=SEATS[si]; if(s.off) return; if(occupied(si)&&!(window.__npcYield&&window.__npcYield(si))){ toast('這個位子有人坐了'); return; }
   const approach=seatApproach(s);
-  goTo(approach.x,approach.z,{after:()=>{ ME.seat=si; const P=seatPlace(s); ME.x=P.x; ME.z=P.z; ME.yaw=s.yaw; ME.pitch=SEAT_KIND[s.kind].pitch; setTimerButtons(s.kind); $('#timer').classList.remove('hide'); updateTimerUI(); pushPresence();
+  goTo(approach.x,approach.z,{after:()=>{ ME.seat=si; const P=seatPlace(s); ME.x=P.x; ME.z=P.z; ME.yaw=s.yaw; ME.pitch=SEAT_KIND[s.kind].pitch; const tm=SEAT_KIND[s.kind].timer; if(tm){ setTimerButtons(tm); updateTimerUI(); } $('#timer').classList.toggle('hide',!tm); pushPresence();
     toast(SEAT_KIND[s.kind].hello); }}); }
 
 /* ---------------- input ---------------- */
@@ -436,9 +435,9 @@ function updateAimHint(){
   aimAction.hidden=!label;
   if(label&&aimAction.textContent!=='按 E '+label) aimAction.textContent='按 E '+label;
 }
-function hover(e){ const h=pickAt(e.clientX,e.clientY); const t=h&&h.object.userData.type; window.__catHover?.(h&&h.object.userData); canvas.style.cursor=(t&&t!=='block')?'pointer':'grab'; }
+function hover(e){ if(VIEW.mode==='plan'&&window.__hplan.hover(e.clientX,e.clientY)) return; const h=pickAt(e.clientX,e.clientY); const t=h&&h.object.userData.type; window.__catHover?.(h&&h.object.userData); canvas.style.cursor=(t&&t!=='block')?'pointer':'grab'; }
 const marker=new THREE.Mesh(new THREE.RingGeometry(0.16,0.22,32),new THREE.MeshBasicMaterial({color:0xfff0c8,transparent:true,opacity:0,depthWrite:false})); marker.rotation.x=-Math.PI/2; scene.add(marker);
-function click(cx,cy){ const h=pickAt(cx,cy); if(!h) return;
+function click(cx,cy){ if(VIEW.mode==='plan'&&window.__hplan.click(cx,cy)) return; const h=pickAt(cx,cy); if(!h) return;
   act(h); }
 canvas.addEventListener('wheel',e=>{
   if(VIEW.mode==='plan'){ e.preventDefault(); planZoom(Math.exp(e.deltaY*.0012)); return; }
@@ -533,7 +532,7 @@ function act(h){ const u=h.object.userData; if(!ACTION_TYPES.has(u.type)&&VRT[u.
   case 'clock': { const [h,m]=taipeiClock.format(new Date()).split(':'); showText('布穀鳥鐘',`<p style="line-height:2">現在臺北時間 ${h}:${m}。整點時布穀鳥會出來報時。</p>`); break; }
   case 'lamp': { const l=LAMPS[u.li]; if(window.__lampTap) window.__lampTap(l); break; }
   case 'roomsw': if(window.__roomSw) window.__roomSw(u); break;
-  case 'zendo': showText('禪堂','<p style="line-height:2">後大廳是禪堂。坐上蒲團，按「靜坐 30 分」開始一炷香，結束時會響磬。</p><p class="meta">在齋的人會看到你在靜坐。</p>'); break;
+  case 'zendo': showText('禪堂','<p style="line-height:2">後大廳是禪堂。坐上蒲團靜坐。</p>'); break;
 } }
 
 /* ---------------- highlight marker ---------------- */
@@ -579,7 +578,7 @@ function showCab(ci){ const c=CAB[ci]; const body=openPanel(c.name,`<ul class="l
 function showPosts(){ const body=openPanel('學鳩齋文章',CAB.map(c=>`<div class="sec" style="border-color:${c.col}">${c.name}</div><ul class="list">${postItems(c.cat)}</ul>`).join('')+`<p class="meta" style="margin-top:14px">櫃子在書齋東牆。文章來自學鳩齋網站，網站更新後重新產生這一頁就會同步。</p>`);
   body.onclick=e=>{ const li=e.target.closest('li[data-p]'); if(li) openReader(+li.dataset.p); }; }
 function showSeats(){ const rows=SEATS.map((s,i)=>{ if(s.off) return ''; const who=occupant(i); return `<li data-s="${i}"><div class="bt">${esc(seatLabel(i))}</div><div class="ba">${who?esc(who)+' 坐著':'空位'}</div></li>`; }).join('');
-  const body=openPanel('找位子',`<p class="meta">坐下後可以開始 25 分鐘專注計時，在齋裡的人會看到彼此在專注還是休息。</p><ul class="list">${rows}</ul>`); body.querySelector('.list').onclick=e=>{ const li=e.target.closest('li[data-s]'); if(li){ sit(+li.dataset.s); } }; }
+  const body=openPanel('找位子',`<p class="meta">學鳩齋的書桌和閱讀角可以開始 25 分鐘專注計時，在齋裡的人會看到彼此在專注還是休息。</p><ul class="list">${rows}</ul>`); body.querySelector('.list').onclick=e=>{ const li=e.target.closest('li[data-s]'); if(li){ sit(+li.dataset.s); } }; }
 function showName(){ if(window.__openGate){ window.__openGate(); return; } const body=openPanel('改名',`<input class="srch" maxlength="12" value="${esc(myName)}"><button class="btn pri">好</button>`); const inp=body.querySelector('input'); body.querySelector('button').onclick=()=>{ myName=(inp.value.trim()||'訪客').slice(0,12); LS.set('hk-name',myName); pushPresence(); renderPeople(); closePanel(); }; };
 
 /* ---------------- reader (markdown) ---------------- */
@@ -616,8 +615,8 @@ function updateTimerUI(){ const lab=$('#tlab'), clk=$('#tclk'); const s=SEATS[ME
   if(focusMode){ lab.textContent=MODE_LABEL[focusMode]||''; clk.textContent=mmss(focusEnd-Date.now()); $('#timer').style.borderTopColor=(focusMode==='focus'||focusMode==='zen')?'var(--c-talks)':'var(--c-life)'; }
   else { const k=s?SEAT_KIND[s.kind]:null; lab.textContent=k?k.label:'自習'; clk.textContent=mmss((k&&k.timer?k.timer[0][1]:25)*60000); $('#timer').style.borderTopColor='var(--rule)'; } }
 const MODE_LABEL={focus:'專注中',break:'休息中',zen:'靜坐中',walk:'經行中'};
-let timerModes=[['focus',25,'專注 25 分'],['break',5,'休息 5 分']];
-function setTimerButtons(kind){ timerModes=(SEAT_KIND[kind]&&SEAT_KIND[kind].timer)||[['focus',25,'專注 25 分'],['break',5,'休息 5 分']]; $('#tfocus').textContent=timerModes[0][2]; $('#tbreak').textContent=timerModes[1][2]; }
+let timerModes=READ_TIMER;
+function setTimerButtons(t){ timerModes=t; $('#tfocus').textContent=timerModes[0][2]; $('#tbreak').textContent=timerModes[1][2]; }
 $('#tfocus').onclick=()=>{ try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); actx.resume(); }catch{} setFocus(timerModes[0][0],timerModes[0][1]); if(timerModes[0][0]==='zen') bell(); };
 $('#tbreak').onclick=()=>setFocus(timerModes[1][0],timerModes[1][1]);
 $('#tup').onclick=()=>standUp();

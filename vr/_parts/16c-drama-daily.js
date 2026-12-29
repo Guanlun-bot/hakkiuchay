@@ -1,11 +1,13 @@
 // {% raw %}
 /* ================= 宅裡的日常：小場面、「只看見前面那一個」、吵架與和好、手機群組、一起做事 =================
-   Built on 16a (the stage, gestures, things handed over) and 16b (the talk, 心事簿).
+   Built on 16a (the stage, gestures, things handed over) and 16b (the talk).
    DAILY   small scenes of three or four people, each at most once a day; at the turn of it one of them asks 頭家, and the
            end follows the answer (a, b) — or goes its own way (c) when nobody answers. Words: d.<場>.<句>, .q .qa .qb, a1 b1 c1 …
    KNOT    glass → cat → look: 阿玲, 阿翔, 小穎, 許總管 (once each, a day apart, after chapter two)
    RIFT    two who have fallen out: they look away, change seats at table, until 頭家 speaks to one of them or time passes
-   phone   the household's group on the right of 心事簿. Words: msg.<星期 0–6>.<時分>.<人>, ev.<事>.<順序>.<人>
+   phone   what is written in the household's group (the page that shows it is 17c-house-group.js).
+          Words: msg.<星期 0–6>.<時分>.<人>, ev.<事>.<順序>.<人>; a second field is a photograph (a file in vr/group/, or an address).
+          msg.….<人>.1 or .2: only every other week
    work    五 small steps of somebody's work done together (F, then E). Words: wk.<人>, wk.<人>.1–3 */
 // ================= fifteen more things two people do
 Object.assign(GEST,{
@@ -69,25 +71,14 @@ window.__dSeat=id=>{ if(NPC[id].ext) return DINE_SEAT[id]; const S={}; for(const
       npcChoices(id,[[NT('rift.go').replace('{名}',npcName(o)),()=>{ npcSay('me',NT('rift.go').replace('{名}',npcName(o)).replace(/^「|」$/g,'')); npcSay(id,NT('rift.yes.'+id)); R.go=Date.now(); trust(id,1); drSave(); }],[NT('rift.no'),()=>npcSay(id,NT('ask.lo.'+id))]]); }]); } }; }
 // ================= the household's group on the phone
 const phIds=()=>new Set(NPCS.filter(d=>!d.ext).map(d=>d.id));
-const PH_DAY=(()=>{ const L=[], I=phIds(); for(const k in NPC_TXT){ const m=/^msg\.([0-6])\.(\d\d)(\d\d)\.(\w+)$/.exec(k); if(m&&I.has(m[4])) L.push({k,d:+m[1],min:+m[2]*60+ +m[3],id:m[4]}); } return L.sort((a,b)=>a.min-b.min); })();
-function phoneEvent(ev){ const t=Date.now(), I=phIds(); let i=0, any=false; for(const k in NPC_TXT){ const p=k.split('.'); if(p[0]!=='ev'||p[1]!==ev||!I.has(p[3])||!NT(k)) continue; any=true; DR.msgs.push({t:t+(+p[2])*35e3+i++*4e3,k,id:p[3]}); } if(any){ DR.msgs=DR.msgs.slice(-40); drSave(); } }
-let phT=0, phSeen=Date.now();
-function phoneTick(){ const now=performance.now(); if(now<phT) return; phT=now+3000; const t=Date.now(); if(DR.msgs.some(m=>m.t>phSeen&&m.t<=t)&&!ST&&!window.__dTalking()){ phSeen=t; note(NT('ph.buzz'),3200); } }
-function phoneList(){ const t=Date.now(), T=taipeiNow(), L=[]; for(const m of PH_DAY) if(m.d===T.dow&&m.min<=T.min) L.push({t:t-(T.min-m.min)*60e3,id:m.id,x:NT(m.k)}); for(const m of DR.msgs) if(m.t<=t&&t-m.t<30*H1) L.push({t:m.t,id:m.id,x:NT(m.k)}); return L.sort((a,b)=>a.t-b.t).slice(-16); }
-// a message that begins with 「收回：」 can be read for a minute, and then it is gone
-function phoneHtml(){ phSeen=Date.now(); const L=phoneList(); return `<div class="ph"><h4>${esc(NT('ph.title'))}</h4><div class="s">${L.map(m=>{ const r=/^收回[：:]/.test(m.x), x=m.x.replace(/^收回[：:]/,''), gone=r&&Date.now()-m.t>60e3; return `<div class="m"><small>${esc(npcName(m.id))}<i>${new Date(m.t).toLocaleTimeString('zh-TW',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',hour12:false})}</i></small><p${gone?' class="b"':''}>${esc(gone?NT('ph.back'):x)}</p></div>`; }).join('')||`<p class="b">${esc(NT('ph.none'))}</p>`}</div></div>`; }
-{ const css=document.createElement('style'); css.textContent=`#dbook{gap:34px}
-#dbook .ph{width:260px;height:min(560px,82vh);background:var(--hud-bg);border:8px solid #1d1b19;border-radius:26px;padding:16px 14px;display:flex;flex-direction:column;flex:none;box-sizing:border-box;box-shadow:var(--hud-sh)}
-#dbook .ph h4{margin:0 0 10px;font-size:16px;font-weight:600;letter-spacing:.04em}
-#dbook .ph .s{overflow:auto;flex:1}
-#dbook .ph .m{margin:0 0 12px}
-#dbook .ph small{font-size:12px;display:flex;justify-content:space-between}
-#dbook .ph small i{font-style:normal;opacity:.75}
-#dbook .ph p{margin:3px 0 0;padding:7px 11px;font-size:15px;line-height:1.6;color:var(--hud-ink);border:1px solid var(--hud-rule);border-radius:3px;width:fit-content;max-width:100%;box-sizing:border-box}
-#dbook .ph p.b{color:var(--hud-soft);border-style:dashed}
-@media(max-width:1120px){#dbook{gap:14px}#dbook .ph{width:220px}}`; document.head.append(css);
-  const d0=bookDraw; bookDraw=()=>{ d0(); dBook.insertAdjacentHTML('beforeend',phoneHtml()); const s=dBook.querySelector('.ph .s'); s.scrollTop=s.scrollHeight; }; }
-// ================= doing a piece of work together: each E is one step; something goes from your hands to theirs
+const PH_DAY=(()=>{ const L=[], I=phIds(); for(const k in NPC_TXT){ const m=/^msg\.([0-6])\.(\d\d)(\d\d)\.(\w+?)(?:\.([12]))?$/.exec(k); if(m&&I.has(m[4])) L.push({k,d:+m[1],min:+m[2]*60+ +m[3],id:m[4],w:m[5]?+m[5]:0}); } return L.sort((a,b)=>a.min-b.min); })();
+function phoneEvent(ev){ const t=Date.now(), I=phIds(); let i=0, any=false; for(const k in NPC_TXT){ const p=k.split('.'); if(p[0]!=='ev'||p[1]!==ev||!I.has(p[3])||!NT(k)) continue; any=true; DR.msgs.push({t:t+(+p[2])*35e3+i++*4e3,k,id:p[3]}); } if(any){ DR.msgs=DR.msgs.slice(-60); drSave(); } }
+// the last seven days, oldest first: what is said every week on this day and hour, and what came of the scenes
+const PH_DAYS=7, phWeek=day=>Math.floor((Date.parse(day)/864e5+3)/7)%2+1;   // weeks begin on Monday
+function phoneList(){ const t=Date.now(), T=taipeiNow(), L=[]; for(let o=0;o<PH_DAYS;o++){ const d=((T.dow-o)%7+7)%7, w=phWeek(dayKey(t-o*864e5)); for(const m of PH_DAY) if(m.d===d&&(o||m.min<=T.min)&&(!m.w||m.w===w)) L.push({t:t-(T.min-m.min)*60e3-o*864e5,id:m.id,x:NT(m.k),p:NT(m.k,1)}); }
+  for(const m of DR.msgs) if(m.t<=t&&t-m.t<PH_DAYS*864e5&&NT(m.k)) L.push({t:m.t,id:m.id,x:NT(m.k),p:NT(m.k,1)}); return L.sort((a,b)=>a.t-b.t); }
+// a new one: a word at the edge of the screen, never in the middle of a scene or a talk
+let phT=0, phSeen=Date.now(); function phoneTick(){ const now=performance.now(); if(now<phT) return; phT=now+3000; if(ST||window.__dTalking()||window.__groupOn?.()) return; const m=phoneList().filter(m=>m.t>phSeen).pop(); if(!m) return; phSeen=Date.now(); NOTEQ.push([NT('ph.buzz',m.p?1:0).replace('{名}',npcName(m.id)),3200]); }   // not note(): 近況 keeps what happened in the house, not every buzz
 const WORK={yu:['basket','heavy'],xu:['ledger','teach'],chun:['tea','give'],shui:['plant','heavy'],huo:['leaf','count'],cai:['wood','heavy'],li:['towel','count'],he:['towel','mop'],fu:['book','teach'],lai:['book','study']};
 const workCan=n=>WORK[n.id]&&NT('wk.'+n.id)&&!DR.acts['join'+n.id]&&n.act!=='walk'&&!n.pose&&!n.seated;
 function workStart(id){ if(!CONV) return; CONV.work={n:0,t:0}; const k=dBar.querySelector('.k'); if(k) k.innerHTML=keyRow(['E','Esc'],'wk.bar'); npcSay(id,NT('wk.'+id+'.0')); }

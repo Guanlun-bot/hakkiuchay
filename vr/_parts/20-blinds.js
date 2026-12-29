@@ -105,6 +105,8 @@ function buildBlinds(){ try{
     else if(d.o==='all'){ if(d.for&&snapFor.has(d.for)){ clearTimeout(snapFor.get(d.for)); snapFor.delete(d.for); } if(d.for&&d.for!==MY_PID) return; for(const [i,on,v,id,at] of d.list||[]) put(i|0,on,v|0,id,at); } };
 }
 
+// a mirrored piece (scale −1: the left end of the altar, one foot of each pair) baked to world space comes out inside out: turn its triangles round again
+function turnOut(g){ if(!g.index) g.setIndex([...Array(g.attributes.position.count).keys()]); const a=g.index.array; for(let i=0;i+2<a.length;i+=3){ const k=a[i+1]; a[i+1]=a[i+2]; a[i+2]=k; } }
 async function optimizeScene(){
   try{
   applyLighting();   // lights added after 06-gate-controls-ui.js (過廳, 正廳, the rooms' main lights…) take their brightness here
@@ -125,7 +127,7 @@ async function optimizeScene(){
     if(u&&['shelf','lamp'].includes(u.type)) return;
     if(m.vertexColors) return;   // its colours are in its vertices, which the merging below drops: the gilt 釋迦佛 turned black when it arrived before this ran
     const g=o.geometry; if(!g.attributes.position||!g.attributes.normal) return;
-    const gg=g.clone().applyMatrix4(o.matrixWorld); for(const name of Object.keys(gg.attributes)) if(!['position','normal','uv'].includes(name)) gg.deleteAttribute(name);
+    const gg=g.clone().applyMatrix4(o.matrixWorld); if(o.matrixWorld.determinant()<0) turnOut(gg); for(const name of Object.keys(gg.attributes)) if(!['position','normal','uv'].includes(name)) gg.deleteAttribute(name);
     victims.push(o); solidAdd(gg,m); markLow(gg,m); still.push({g:gg,m});
     if(u&&!pickId.has(u)) pickId.set(u,pickId.size+1);
     /* plain opaque things go to the batches (19y), whatever they are for; what can be clicked keeps an undrawn copy to click on */

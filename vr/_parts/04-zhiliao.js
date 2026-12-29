@@ -937,6 +937,7 @@ await __step('zl2');
 }
 
 // ---- a bronze lion mask on the door wall, spouting into a tall pottery urn (front corner of the tea room)
+const LADLE={};   // the urn's ladle, for whoever fetches the tea water (04b-tea-brew.js)
 { const wallX=-ZR.wallX-ZR.wallT/2, ux=wallX-.27, uz=16.72, H=.78, pick={type:'fountain'};
   const urnM=new THREE.MeshStandardMaterial({color:0x5a3e2c,roughness:.6}), glaze=new THREE.MeshStandardMaterial({color:0x2e3a34,roughness:.25});
   const urn=lathe([[0,0],[.12,0],[.18,.12],[.21,.36],[.2,.56],[.15,.7],[.13,.76],[.145,.78]],urnM,32); urn.position.set(ux,0,uz); urn.userData=pick; scene.add(urn); pickables.push(urn);
@@ -966,7 +967,7 @@ await __step('zl2');
   const stream=new THREE.Mesh(new THREE.TubeGeometry(curve,24,.007,8,false),new THREE.MeshStandardMaterial({map:sCan,color:0xdff2ee,transparent:true,opacity:.6,roughness:.05,depthWrite:false})); scene.add(stream); ZL_DYN.push(stream);
   // a bamboo ladle resting across the rim
   { const lad=new THREE.MeshStandardMaterial({color:0xc8b078,roughness:.75,side:THREE.DoubleSide}), node=new THREE.MeshStandardMaterial({color:0xa58c58,roughness:.8});
-    const lg=new THREE.Group(); lg.position.set(ux,H+.007,uz); lg.rotation.y=Math.PI-.5; scene.add(lg);   /* bamboo ladle (竹水杓): the cup over the water, the handle across the far rim */
+    const lg=new THREE.Group(); lg.position.set(ux,H+.007,uz); lg.rotation.y=Math.PI+.48; scene.add(lg); ZL_DYN.push(lg); Object.assign(LADLE,{g:lg,x:ux,y:H,z:uz,yaw:lg.rotation.y});   /* bamboo ladle (竹水杓): the cup over the water, the handle out over the rim to the right hand of whoever stands there */
     const hl=cylinder(.0055,.0065,.36,lad,.14,0,0,lg); hl.rotation.z=Math.PI/2;
     const cupG=lathe([[0,-.05],[.031,-.05],[.031,0],[.028,0],[.028,-.046],[0,-.046]],lad,20); cupG.position.set(-.07,.008,0); lg.add(cupG);
     for(const yy of [-.05,0]){ const rn=new THREE.Mesh(new THREE.TorusGeometry(.031,.002,6,20),node); rn.rotation.x=Math.PI/2; rn.position.set(-.07,yy+.008,0); lg.add(rn); }

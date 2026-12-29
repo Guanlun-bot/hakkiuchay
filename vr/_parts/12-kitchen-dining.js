@@ -148,7 +148,7 @@ function menuOf(dow,k){ const w=menuWeek(dow); return k==='n'?NT('menu.w'+w+'.n'
 // a Vietnamese meal: 阿玲 cooks along with 鴻師 (15-staff-pages.js)
 const isViet=menu=>/香茅|越式|越南|順化|廣南|河粉|米線|粿條|春捲|粉捲|椰汁/.test(menu||'');
 function nextMeal(){ const T=taipeiNow(); for(const M of MEALS) if(M.at+M.eat>T.min) return M; return MEALS[0]; }
-const hhmm=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(Math.round(m%60)).padStart(2,'0');
+const hhmm=m=>{ m=Math.round(m); return String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0'); };
 
 const SOFT_TEX=textCanvas(64,64,(g,w,h)=>{ const r=g.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2); r.addColorStop(0,'rgba(255,255,255,1)'); r.addColorStop(.45,'rgba(255,255,255,.55)'); r.addColorStop(1,'rgba(255,255,255,0)'); g.clearRect(0,0,w,h); g.fillStyle=r; g.fillRect(0,0,w,h); });
 const FLAME_TEX=textCanvas(64,128,(g,w,h)=>{ g.clearRect(0,0,w,h); const r=g.createRadialGradient(w/2,h*.78,2,w/2,h*.7,h*.62); r.addColorStop(0,'rgba(255,248,200,1)'); r.addColorStop(.25,'rgba(255,200,80,.95)'); r.addColorStop(.55,'rgba(255,110,30,.7)'); r.addColorStop(1,'rgba(200,40,10,0)');

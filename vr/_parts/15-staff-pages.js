@@ -154,7 +154,8 @@ ZL_ANIM.push(dt=>{ if(!window.__entered) return; dt=dt||.016; const w=performanc
   const quietA=asleepAt(m), quietK=kidAsleep(m);   // the bedside lamps go out with all the others, at lights-out
   for(const L of BEDSIDE.lamps){ const n=sleeper(L.bi), on=!!(n&&n.atBed&&!n.follow)&&!(n&&n.kid?quietK:quietA)&&!(n&&n.task==='nap'); L.k+=((on?1:0)-L.k)*Math.min(1,dt*3); L.shM.emissiveIntensity=L.k*1.4; L.gl.material.opacity=L.k*.42; L.pool.material.opacity=L.k*.5; }
   staffT+=dt; const tick=staffT>.5; if(tick) staffT=0;
-  for(const C of BEDSIDE.clocks){ if(tick){ const hm=m%720; C.hh.rotation.z=-(hm/720)*Math.PI*2; C.mh.rotation.z=-((m%60)/60)*Math.PI*2; }
+  // the dial is on the clock's -z side, so clockwise is a positive turn
+  for(const C of BEDSIDE.clocks){ if(tick){ const hm=m%720; C.hh.rotation.z=hm/720*Math.PI*2; C.mh.rotation.z=(m%60)/60*Math.PI*2; }
     const used=C.beds.some(bi=>sleeper(bi)), el=minsSince(m,C.kids?KIDS.wake:DAY.wake)*60;
     if(used&&el<5&&C.rang!==T.day){ C.rang=T.day; C.ring=5; ringBell(C.x,C.z); if(Math.hypot(ME.x-C.x,ME.z-C.z)<6) note(NT('alarm.ring'),3000); }
     if(C.ring>0){ C.ring-=dt; C.ham.rotation.z=Math.sin(w*80)*.5; C.body.position.x=Math.sin(w*95)*.003; C.body.rotation.z=Math.sin(w*60)*.04; } else if(C.ham.rotation.z){ C.ham.rotation.z=0; C.body.position.x=0; C.body.rotation.z=0; } } });

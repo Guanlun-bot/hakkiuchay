@@ -29,7 +29,7 @@ function gateOne(g,S){ const i=g.indexOf(':'), w=i<0?g:g.slice(0,i), a=i<0?'':g.
 function gateOf(S){ let ok=true; for(const g of S.gate){ const r=gateOne(g,S); if(r==='gone') return 'gone'; if(!r) ok=false; } return ok; }
 // ================= what each of them has to tell now
 const CHAPTERS={}, ASKED=[], CHATS=[];
-for(const s of STORIES){ const k=s.key.split('.')[0]; if(k==='ch') (CHAPTERS[s.who[0]]=CHAPTERS[s.who[0]]||[]).push(s); else if(['nt','m','sc','ft'].includes(k)) ASKED.push(s); else CHATS.push(s); }
+for(const s of STORIES){ const k=s.key.split('.')[0]; if(k==='ch') (CHAPTERS[s.who[0]]=CHAPTERS[s.who[0]]||[]).push(s); else if(['nt','m','sc','ft'].includes(k)) ASKED.push(s); else if(s.who.length>1&&s.who.every(id=>NPC[id])) CHATS.push(s); }
 const hsToday=t=>!!t&&!HS_TEST&&dayKey(t)===dayKey(Date.now());
 // a chapter a day from each; the long lines go on the day after the part before; a feast comes round every year
 function chapterOf(id){ const L=CHAPTERS[id]||[]; if(L.some(s=>hsToday(HS.done[s.key]))) return null; for(const s of L){ if(HS.done[s.key]) continue; const g=gateOf(s); if(g==='gone') continue; return g?s:null; } return null; }
@@ -127,7 +127,7 @@ function chatTick(){ const now=performance.now(); if(now<hsChat) return; hsChat=
   const C={daily:1,chat:s.key,cast:s.who,at:P.at,clear:6.5,faint:12,set:P.set,run:()=>chatRun(s),end(){}}; ST={k:'chat',C,ph:'set',t0:now,log:[],heard:0,n:0,wait:null,ready:{},called:true,t1:now}; for(const id of C.cast){ castTake(NPC[id]); const [p,f]=C.set[id]; ST.ready[id]=walkTo(id,p,f,1.15); } }
 // a talk is over (16a calls this in place of its own ending)
 window.__chatDone=(S,unseen)=>{ const k=S.C.chat; if(!unseen&&S.heard){ HS.heard[k]=Date.now(); HS.done[k]=HS.done[k]||Date.now(); hsSave(); } hsChat=performance.now()+hsRest*(.7+Math.random()*.6); sceneFree(); };
-{ const d0=window.__dDaily; window.__dDaily=dt=>{ d0(dt); storyTick(); if(!window.__entered||TELLING) return; const now=performance.now(); if(now>hsT){ hsT=now+2500; hsHint(); } chatTick(); }; }
+{ const d0=window.__dDaily; window.__dDaily=dt=>{ d0(dt); storyTick(); if(!window.__entered||TELLING) return; const now=performance.now(); if(now>hsT){ hsT=now+2500; hsHint(); } try{ chatTick(); }catch(e){ console.error(e); hsChat=now+60e3; if(ST&&ST.C.chat) sceneFree(); } }; }   // one bad story must not stop the house
 // the short old lines between two (16-talk.js) are kept for those who have nothing longer to say just now
 if(HS_TEST) window.__hs={HS,DR,STORIES,storyOpen,storiesOf,gateOf,storyParse,chatTick,get ST(){ return ST; }};
 // {% endraw %}

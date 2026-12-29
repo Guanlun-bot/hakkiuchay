@@ -20140,7 +20140,7 @@ stories:
   - key: "fl.4"
     when: "小穎，只有兩個人的時候"
     title: "有人走近時"
-    who: "chun"
+    who: "chun xu"
     gate: "adult"
     body: |-
       小穎：你今天很好看。
@@ -20179,7 +20179,7 @@ stories:
   - key: "fl.8"
     when: "來哥，只有兩個人的時候"
     title: "有人走近時"
-    who: "shui"
+    who: "shui li"
     gate: "adult"
     body: |-
       來哥：手給我。

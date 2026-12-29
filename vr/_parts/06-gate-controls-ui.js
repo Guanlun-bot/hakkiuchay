@@ -368,8 +368,8 @@ function route(a,b){ const L0=window.__landOut, C0=CATR.lane, LO=L0&&(p=>L0(p)&&
     if(!path&&MY_WAY){ MY_WAY=false; path=gridPath(from,to); MY_WAY=true; }
     if(path) out.push(...path); else out.push(to); }
   return out.slice(1); }
-function standUp(){ if(ME.seat<0) return; const s=SEATS[ME.seat]; ME.seat=-1; const back=seatApproach(s);
-  ME.x=back.x; ME.z=back.z; if(!walkable(ME.x,ME.z)){ // the nearest open floor round the seat, never through a wall
+function standUp(){ if(ME.seat<0) return; const s=SEATS[ME.seat]; ME.seat=-1; const tw=ME.tw; ME.tw=null; const back=seatApproach(s);
+  if(!tw){ ME.x=back.x; ME.z=back.z; }   /* on the way to the urn for the tea: up already */ if(!walkable(ME.x,ME.z)){ // the nearest open floor round the seat, never through a wall
     let best=null; for(let r=.2;r<2&&!best;r+=.15) for(let a=0;a<6.28;a+=.3){ const xx=back.x+Math.cos(a)*r, zz=back.z+Math.sin(a)*r; if(walkable(xx,zz)){ best={x:xx,z:zz}; break; } }
     if(best){ ME.x=best.x; ME.z=best.z; } } $('#timer').classList.add('hide'); setFocus('',0); pushPresence(); }
 function goTo(x,z,{faceTo=null,after=null}={}){ if(ME.seat>=0) standUp(); if(!walkable(x,z)){ // nudge toward nearest walkable

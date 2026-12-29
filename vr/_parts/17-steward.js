@@ -1,6 +1,6 @@
 // {% raw %}
 /* ================= 許總管：選單的管家那幾頁、帶路、全宅導覽、集合點名、宅務、作息、待客、電影院、提醒 =================
-   The pages of the menu (Tab, 17a-menu.js) that are his: 門窗, 人手, 吃喝, 帶路, 安排, 影音, 近況. Everyone in the house can do
+   The pages of the menu (Tab, 17a-menu.js) that are his: 門窗, 人手, 吃喝, 帶路, 安排, 影音 (近況 is in 17b-news.js). Everyone in the house can do
    the same things, whatever name they came in with. The places he can take you to are in PLACES (names and one-line
    introductions in the back office: pl.<id>); the two 大房 and the servants' rooms are not on the tour. The roll call, a film put on for a set
    time, today's changed meal and a later or earlier night are shared by everyone in the house (relay {k:'house'}); the
@@ -181,19 +181,7 @@ PANES.home=pane=>{ const T=taipeiNow(), C=calInfo(), wd='日一二三四五六'[
   const a=sec(0); to(a,'light',HF('h.v.light',{間:window.__litRooms()},0)); to(a,'doors',s?HF('h.v.doors',{關:s},0):HT2('h.v.doors',1)); to(a,'sky',WX.label);
   const b=sec(1); to(b,'staff',HOUSE.gather?HT2('h.v.gather'):''); to(b,'food',`${MEALN[M.k]} ${hhmm(M.at)}`); to(b,'lead',NPC.xu.lead?HT2('h.v.lead'):''); to(b,'fun',showLine());
   const c=sec(2); away(c,'heart','J',()=>bookOpen(true)); away(c,'map','N',()=>window.__tmap.show()); to(c,'books'); to(c,'plan',left?HF('h.m.readLeft',{分:left},0):remNext()); to(c,'me',myName);
-  const d=sec(3); to(d,'news'); to(d,'here',$('#pc').textContent); to(d,'set'); };
-
-/* ---- 近況 ---- */
-PANES.news=pane=>{ const T=taipeiNow(), Lb=L8('h.r.labels'), on=online(), seen=(VIS.day===T.day?VIS.names:[]).filter(n=>!on.includes(n)), g=grp(pane);
-  row(g,Lb[5],(on.length?esc(on.join('、'))+'<span class="meta">　'+esc(HT2('h.r.online'))+'</span>':seen.length?'':esc(HT2('h.r.none')))+(seen.length?`<span class="meta">${on.length?'<br>':''}${esc(HT2('h.r.earlier'))}${esc(seen.join('、'))}</span>`:''));
-  row(g,Lb[4],houseStatus().map(esc).join('<br>'));
-  const up=[]; for(let k=1;k<=7&&!up.length;k++){ const x=festOf(k); if(x.length) up.push(HF('h.fest.soon',{天:k,節:x.join('、')},0)); } if(up.length) row(g,HT2('h.r.fest'),esc(up[0]));
-  nav(g,Lb[6],'','lesson'); nav(g,Lb[7],'','acct');
-  if(EVENTS.length){ const e=grp(pane,HT('hud.just')); for(const v of EVENTS) row(e,hhmm(tpMin(v.t)),esc(v.s)); }
-  const L=newPosts().slice(0,3); if(L.length){ const p=grp(pane,HT2('h.posts')); for(const o of L) nav(p,o.p.title,'',()=>{ closePanel(); openReader(o.i); }).classList.add('long'); } };
-PNAME.lesson=()=>L8('h.r.labels')[6]; PNAME.acct=()=>L8('h.r.labels')[7];
-PANES.lesson=pane=>{ const g=grp(pane), T=taipeiNow(); row(g,npcName('fu'),esc(HT2('lesson.'+T.dow,0))); row(g,npcName('lai'),esc(HT2('lesson.'+T.dow,1))); };
-PANES.acct=pane=>{ para(pane,acctHtml()); };
+  const d=sec(3); to(d,'news',jqOf(dayNum(T.day)).n); to(d,'here',$('#pc').textContent); to(d,'set'); };
 
 /* ---- 帶路 ---- */
 // a name is enough here: he says what the place is when you get there (and it shows when the mouse rests on it)
@@ -347,16 +335,18 @@ PANES.note=pane=>{ para(pane,`<textarea id="bnote" rows="12">${esc(REM.note||'')
 /* ---- 影音 ---- */
 PANES.fun=pane=>{ nav(grp(pane),bName('cine'),showLine(),'cine'); const L=window.__music?window.__music.buttons():[]; if(L.length){ const g=grp(pane,HT2('h.v.music')); for(const [l,f] of L) nav(g,l,'',f); } };
 /* ---- 日曆與節慶、新文章、獎賞 (報告 and 叫人) ---- */
-function calInfo(off=0){ const dt=new Date(Date.now()+MEAL_SHIFT*60000+off), [Y,Mo,Dd]=dt.toLocaleString('sv',{timeZone:'Asia/Taipei'}).split(' ')[0].split('-').map(Number); let lm=0, ld=0, leap=false, yn='';
-  try{ for(const p of new Intl.DateTimeFormat('en-u-ca-chinese',{timeZone:'Asia/Taipei',year:'numeric',month:'numeric',day:'numeric'}).formatToParts(dt)){ if(p.type==='month'){ leap=/bis|閏/i.test(p.value); lm=parseInt(p.value,10)||0; } if(p.type==='day') ld=parseInt(p.value,10)||0; }
-    for(const p of new Intl.DateTimeFormat('zh-TW-u-ca-chinese',{timeZone:'Asia/Taipei',year:'numeric',month:'long',day:'numeric'}).formatToParts(dt)) if(p.type==='yearName') yn=p.value; }catch{}
-  const cn='〇一二三四五六七八九十', mN=['','正','二','三','四','五','六','七','八','九','十','冬','臘'][lm]||'', dN=!ld?'':ld<=10?'初'+(ld===10?'十':cn[ld]):ld<20?'十'+cn[ld-10]:ld===20?'二十':ld<30?'廿'+cn[ld-20]:'三十';
-  return {Y,Mo,Dd,lm,ld,leap,yn,roc:Y-1911,lunar:(leap?'閏':'')+mN+'月'+dN}; }
-// today's festival, from the back office lists (fest.solar: "MM-DD 名稱", fest.lunar: "M-D 名稱"); 除夕 is the day before 正月初一
-function festOf(dayOffset=0){ const C=calInfo(dayOffset*86400000), out=[];
-  for(const l of HT2('fest.solar').split(/\n+/)){ const m=/^(\d{1,2})[-\/](\d{1,2})\s+(.+)$/.exec(l.trim()); if(m&&+m[1]===C.Mo&&+m[2]===C.Dd) out.push(m[3]); }
+function calInfo(days=0){ const n=dayNum(taipeiNow().day)+days, [Y,Mo,Dd]=dayStr(n).split('-').map(Number), l=lunarOf(n);
+  return {n,Y,Mo,Dd,lm:l.m,ld:l.d,leap:l.leap,yn:ganzhi(l.y),roc:Y-1911,lunar:lunarMonth(l)+lunarDay(l.d)}; }
+// a day's festivals, from the back office lists. fest.lunar: "M-D 名稱"; 除夕 is the day before 正月初一. fest.solar: "MM-DD 名稱",
+// "YYYY-MM-DD 名稱" (one year only), "5-第2日 名稱" (the second Sunday of May), or a term of the year, "清明 名稱"
+function festOf(dayOffset=0){ const C=calInfo(dayOffset), out=[], q=jqOf(C.n);
+  for(const l of HT2('fest.solar').split(/\n+/)){ const m=/^(\S+)\s+(.+)$/.exec(l.trim()); if(!m) continue; let k;
+    if(k=/^(?:(\d{4})[-\/])?(\d{1,2})[-\/](\d{1,2})$/.exec(m[1])) k=(!k[1]||+k[1]===C.Y)&&+k[2]===C.Mo&&+k[3]===C.Dd;
+    else if(k=/^(\d{1,2})[-\/]第(\d)([日一二三四五六])$/.exec(m[1])) k=+k[1]===C.Mo&&Math.ceil(C.Dd/7)===+k[2]&&'日一二三四五六'[(C.n+4)%7]===k[3];
+    else k=q.n===m[1]&&q.at===C.n;
+    if(k) out.push(m[2]); }
   if(!C.leap) for(const l of HT2('fest.lunar').split(/\n+/)){ const m=/^(\d{1,2})[-\/](\d{1,2})\s+(.+)$/.exec(l.trim()); if(m&&+m[1]===C.lm&&+m[2]===C.ld) out.push(m[3]); }
-  { const c2=calInfo((dayOffset+1)*86400000); if(c2.lm===1&&c2.ld===1&&!c2.leap) out.push(HT2('fest.eve')); }
+  { const c2=calInfo(dayOffset+1); if(c2.lm===1&&c2.ld===1&&!c2.leap) out.push(HT2('fest.eve')); }
   return out; }
 function calLine(){ const C=calInfo(); return HF('h.cal',{民國:C.roc,農曆:C.lunar,干支:C.yn},0); }
 // the newest pieces on the site

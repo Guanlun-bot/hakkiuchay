@@ -52,9 +52,7 @@ const LDRY={door:{x0:27.92,x1:28.92,h:2.4,z:23.75}, yard:{x0:25.2,x1:33.8,z0:26.
 const GATE_LAMP_MATERIAL=new THREE.MeshStandardMaterial({color:0xfff6e6,emissive:0xffd18a,emissiveIntensity:.08,roughness:.24,metalness:0});
 const GATE_LAMP_BASE=new THREE.MeshStandardMaterial({color:0x252724,metalness:.68,roughness:.38});
 { const x0=FIRST.fx0, x1=FIRST.fx1, z0=-4.3, z1=2*courtAxis+4.3, W=x1-x0, D=z1-z0, H=1.15, gw=1.3;
-  const pave=new THREE.Mesh(new THREE.PlaneGeometry(W,D),std(stonePaving,W/2.4,D/2.4,{color:0xc9c2b6})); pave.rotation.x=-Math.PI/2; pave.position.set((x0+x1)/2,-.008,courtAxis); pave.userData={type:'floor'}; scene.add(pave); pickables.push(pave); FIRST.pave=pave;
-  // 前埕兩片條石照同一個原點鋪，縫對縫，看起來是一整塊
-  for(const [m,ax,az] of [[pave,x0,z1],[FRONT.lawn,(FRONT.x0+FRONT.x1)/2+.15-FRONT.lawn.geometry.parameters.width/2,courtAxis+FRONT.lawn.geometry.parameters.height/2]]) { const t=m.material.map, G=m.geometry.parameters; t.repeat.set(G.width/2.4,G.height/2.4); t.offset.set(ax/2.4%1,-az/2.4%1); }
+  const pave=new THREE.Mesh(new THREE.PlaneGeometry(W,D),stoneFloorM); pave.rotation.x=-Math.PI/2; pave.position.set((x0+x1)/2,-.008,courtAxis); pave.userData={type:'floor'}; scene.add(pave); pickables.push(pave); FIRST.pave=pave;
   const cap=new THREE.MeshStandardMaterial({color:0x8a5a44,roughness:.85});
   const run=(ax,at,a,b)=>{ const len=b-a, m=(a+b)/2; if(ax==='x'){ box(.3,H,len,mBrick(len*.78,H*1.05),at,H/2,m,scene,BLOCK); box(.4,.08,len,stone,at,H+.04,m); box(.26,.1,len,cap,at,H+.13,m); }
     else { box(len,H,.3,mBrick(len*.78,H*1.05),m,H/2,at,scene,BLOCK); box(len,.08,.4,stone,m,H+.04,at); box(len,.1,.26,cap,m,H+.13,at); } };

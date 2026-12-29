@@ -308,7 +308,7 @@ const IRC={x:TXu(2.5), z:TZu(6.5)};   // the middle of the 次の間
 { const R=JR.rise, T=TATAMI;
   // 土間: stone floor, the 沓脱石 and a wooden 式台 at the doorway
   const dW=JR.dama.x1-JR.dama.x0, dD=ZP.back-ZP.front;
-  const doma=new THREE.Mesh(new THREE.PlaneGeometry(dW,dD),std(stonePaving,dW/1.2,dD/1.2,{color:0x8e877c})); doma.rotation.x=-Math.PI/2; doma.position.set((JR.dama.x0+JR.dama.x1)/2,.009,ZP.front+dD/2); doma.userData={type:'floor'}; scene.add(doma); pickables.push(doma);
+  const doma=new THREE.Mesh(new THREE.PlaneGeometry(dW,dD),Object.assign(stoneFloorM.clone(),{color:new THREE.Color(0xd2ccc2)})); doma.rotation.x=-Math.PI/2; doma.position.set((JR.dama.x0+JR.dama.x1)/2,.009,ZP.front+dD/2); doma.userData={type:'floor'}; scene.add(doma); pickables.push(doma);
   const D=ZR.door; box(.2,.18,D.z1-D.z0,hinoki,JR.dama.x1-.1,.09,(D.z0+D.z1)/2);
   box(.42,.12,.62,new THREE.MeshStandardMaterial({color:0x7d776d,roughness:.95}),JR.dama.x1-.42,.06,(D.z0+D.z1)/2);
   for(const dz of [-.1,.1]){ const z=(D.z0+D.z1)/2+dz; box(.24,.015,.09,new THREE.MeshStandardMaterial({color:0xc9b48a,roughness:.9}),JR.dama.x1-.45,.127,z); }   // a pair of zōri on the stone

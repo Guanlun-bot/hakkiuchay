@@ -84,7 +84,7 @@ function heldFood(){ const n=Date.now();
       setTimeout(()=>{ if(first||shape==='popcorn') FOOD.fx(k,nm); else toast(NT(drink?'food.sipd':'food.bited').replace('{名}',nm),1600); try{ noiseBurst(.06,drink?700:1800,4,.04); }catch{} },drink?1100:1300);
       if(FOOD.bites<=0){ const was=mySnack; setTimeout(()=>{ if(mySnack!==was||FOOD.bites>0) return; setSnack(-1); FOOD.biteK=''; toast(NT('food.done').replace('{名}',nm),2200); },2400); } },put:()=>setSnack(-1)}; }
   if(ME.seat>=0&&SEATS[ME.seat]&&SEATS[ME.seat].kind==='dine'){ const S=typeof mealState==='function'?mealState():null; if(S&&S.phase==='eat'){ const key='m'+S.id; if(FOOD.biteK!==key){ FOOD.biteK=key; FOOD.bites=8; }
-      return {name:NT('meal.'+S.k),verb:NT('food.bite'),eat:()=>{ if(FOOD.bites<=0){ toast(NT('food.fullup'),2000); return; } if(!FOOD.ready()) return; FOOD.bites--; { const [code,at]=HAND.mealPick(ME.seat,7-FOOD.bites); FOOD.mark(FOOD.bites,8,'m',code,at); } try{ noiseBurst(.05,1500,4,.04); }catch{} if(FOOD.bites===0) FOOD.fx(['full'],''); else if(FOOD.bites===7) FOOD.fx(['warm'],''); else toast(NT('food.bited').replace('{名}',NT('meal.'+S.k)),1500); }}; } }
+      return {name:NT('meal.'+S.k),verb:NT('food.bite'),full:FOOD.bites<=0,eat:()=>{ if(FOOD.bites<=0){ toast(NT('food.fullup'),2000); return; } if(!FOOD.ready()) return; FOOD.bites--; { const [code,at]=HAND.mealPick(ME.seat,7-FOOD.bites); FOOD.mark(FOOD.bites,8,'m',code,at); } try{ noiseBurst(.05,1500,4,.04); }catch{} if(FOOD.bites===0) FOOD.fx(['full'],''); else if(FOOD.bites===7) FOOD.fx(['warm'],''); else toast(NT('food.bited').replace('{名}',NT('meal.'+S.k)),1500); }}; } }
   return null; }
 // handing what you hold to someone standing by, whose hands are free: sent as presence `gv` [to whom, what, when]
 function giveTo(){ if(mySnack<0) return null; let best=null, bd=1.9; for(const [,o] of others){ const p=o.p||{}, d=Math.hypot(o.av.g.position.x-ME.x,o.av.g.position.z-ME.z); if(d<bd&&p.pid&&num(p.sn,-1)<0){ bd=d; best=o; } } return best; }
@@ -93,14 +93,14 @@ function giveSnack(){ const o=giveTo(); if(!o||!FOOD.ready()) return; const i=my
 setInterval(()=>{ if(!window.__entered) return; for(const [,o] of others){ const g=o.p&&Array.isArray(o.p.gv)?o.p.gv:null; if(!g||o.gvAt===g[2]) continue; o.gvAt=g[2]; const i=num(g[1],-1); if(g[0]!==MY_PID||!SNACKS[i]||Math.abs(Date.now()-num(g[2]))>10000||mySnack>=0) continue;
   FOOD.biteK=''; setSnack(i); toast(NT('food.got').replace('{人}',str(o.p.n,12)||'訪客').replace('{名}',SNACKS[i][0]),4000); } },250);
 // the panel: bottom centre, only while there is something to eat
-{ const css=document.createElement('style'); css.textContent='#foodbar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:21;display:none;gap:8px;align-items:center;background:var(--hud-bg,rgba(247,246,241,.9));color:var(--hud-ink,#3f3a39);border:1px solid var(--hud-rule,#d3cec3);border-radius:999px;padding:5px 8px 5px 14px;font:14px "Noto Serif TC",serif;box-shadow:var(--hud-sh,0 2px 8px rgba(0,0,0,.15))}#foodbar.on{display:flex}#foodbar button{font:13px "Noto Serif TC",serif;border:1px solid var(--hud-rule,#d3cec3);background:transparent;color:inherit;border-radius:999px;padding:3px 12px;cursor:pointer}#foodbar kbd,#drink kbd{font:11px "Noto Serif TC",serif;border:1px solid var(--hud-rule,#d3cec3);border-radius:3px;padding:0 4px;margin-right:5px;opacity:.8}'; document.head.appendChild(css);
-  const bar=document.createElement('div'); bar.id='foodbar'; bar.innerHTML='<span class="n"></span><button class="e"><kbd>Q</kbd><span></span></button><button class="g"><kbd>T</kbd><span></span></button><button class="p"><kbd>U</kbd><span></span></button>'; document.body.appendChild(bar);
-  let cur=null, to=null; const put=()=>{ cur=heldFood(); if(cur&&cur.put){ cur.put(); FOOD.biteK=''; } }, B=c=>bar.querySelector(c), say=(c,t)=>{ const e=B(c+' span'); if(e.textContent!==t) e.textContent=t; };
+{ const css=document.createElement('style'); css.textContent='#foodbar{display:none;gap:8px;align-items:center}#foodbar.on{display:flex}'; document.head.appendChild(css);
+  const bar=document.createElement('div'); bar.id='foodbar'; bar.innerHTML='<span class="n"></span><button class="e"><kbd>Q</kbd><span></span></button><button class="g"><kbd>T</kbd><span></span></button><button class="p"><kbd>U</kbd><span></span></button>'; $('#handbar').appendChild(bar);
+  let cur=null, to=null; const put=()=>{ cur=heldFood(); if(cur&&cur.put){ cur.put(); FOOD.biteK=''; } else if(myDrink>=0) setDrink(-1); }, B=c=>bar.querySelector(c), say=(c,t)=>{ const e=B(c+' span'); if(e.textContent!==t) e.textContent=t; };
   B('.e').onclick=()=>{ cur=heldFood(); cur&&cur.eat(); }; B('.p').onclick=put; B('.g').onclick=giveSnack;
   setInterval(()=>{ if(!window.__entered){ bar.classList.remove('on'); return; } cur=heldFood(); bar.classList.toggle('on',!!cur); if(cur){ to=cur.give?giveTo():null; B('.n').textContent=cur.name; say('.e',cur.verb); say('.p',NT('food.put')); B('.p').style.display=cur.put?'':'none'; B('.g').style.display=to?'':'none'; if(to) say('.g',NT('food.give').replace('{人}',str(to.p.n,12)||'訪客')); } },250);
   // Q eats what is in the hand, or else drinks from the cup
   addEventListener('keydown',e=>{ if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey||e.repeat||!window.__entered) return; const k=e.key.toLowerCase();
-    if(k==='q'){ cur=heldFood(); if(cur){ e.preventDefault(); cur.eat(); } else if(cupOf(ME.seat,true)||myDrink>=0) takeSip(); }
+    if(k==='q'){ cur=heldFood(); const c=myCupNow(); if(cur&&!(cur.full&&c&&sipsLeft(c)>0)){ e.preventDefault(); cur.eat(); } else if(c) takeSip(); }
     else if(k==='u') put(); else if(k==='t'&&to) giveSnack(); }); }
 
 /* ---------- shared tea sessions ---------- */
@@ -158,7 +158,7 @@ function refTone(m){ try{ actx=actx||new (window.AudioContext||window.webkitAudi
 function showInstrument(k){ const I=INST[k], T=TUNE[k];
   const row=(i)=>{ const m=T[i], n=noteOf(m), off=Math.max(-50,Math.min(50,n.cents)); const ok=Math.abs(n.cents)<=3;
     return `<div class="card" style="margin:10px 0"><div class="bt">${I.strings[i]}　<b>${n.name}</b>　<span class="ba">${n.cents>0?'+':''}${n.cents} 音分${ok?'・準了':''}</span></div>
-      <div style="position:relative;height:10px;background:#e6dfcf;margin:8px 0;border-radius:5px"><div style="position:absolute;left:50%;top:-3px;width:2px;height:16px;background:#3f3a39"></div><div style="position:absolute;left:calc(${50+off}% - 5px);top:0;width:10px;height:10px;border-radius:5px;background:${ok?'#3d6b4f':'#a8343a'}"></div></div>
+      <div style="position:relative;height:10px;background:var(--rule);margin:8px 0;border-radius:5px"><div style="position:absolute;left:50%;top:-3px;width:2px;height:16px;background:var(--ink)"></div><div style="position:absolute;left:calc(${50+off}% - 5px);top:0;width:10px;height:10px;border-radius:5px;background:${ok?'var(--c-talks)':'var(--seal)'}"></div></div>
       <button class="btn pri" data-play="${i}">${I.pluck?'撥一下':'拉一弓'}</button><button class="btn" data-ref="${i}">標準音 ${n.name}</button><br>
       <button class="btn" data-d="${i}|-1">鬆半音</button><button class="btn" data-d="${i}|-.05">鬆一點</button><button class="btn" data-d="${i}|.05">緊一點</button><button class="btn" data-d="${i}|1">緊半音</button></div>`; };
   const body=openPanel(I.name,`<p class="meta">轉軸調弦：先撥弦，再聽標準音，把弦轉到「準了」。弦上的音高會記在這台電腦裡。${I.pluck?'':'殼仔弦是拉弦樂器，按一下拉一弓。'}</p>${row(0)}${row(1)}<p class="meta">兩弦相差：${Math.round((T[1]-T[0])*100)} 音分（五度是 700）。</p><button class="btn" id="tdef">回到預設 ${noteOf(I.def[0]).name}・${noteOf(I.def[1]).name}</button>`);
@@ -1132,11 +1132,13 @@ function cupOf(si,mine){ if(si<0) return null; if(!SEATS[si]) return null;
   const T=teaSetOfSeat(si); if(T){ const {s,el,on}=teaNow(T); if(!on||el<teaServe(T,s)) return null; const g=T.cup(T.seats.indexOf(si)); return g?{g,liq:g.userData.tea,type:T.field==='gf'?'tea':T.field,key:T.field+s.at,name:TEAS[s.t][0]}:null; }
   if(mine&&myDrink>=0&&myCup.visible) return {g:myCup,type:'coffee',key:'cf'+myCoffeeAt,name:DRINKS[myDrink][0]};
   return null; }
+// my cup: the one before my seat, or the drink I carry (standing, or on a seat with no table for it): it can be drunk anywhere
+function myCupNow(){ return cupOf(ME.seat,true)||(myDrink>=0&&DRINKS[myDrink]?{g:myCup,type:'coffee',key:'cf'+myCoffeeAt,name:DRINKS[myDrink][0]}:null); }
 function sipsLeft(c){ return mySip&&mySip.k===c.key?mySip.l:3; }
-function takeSip(){ let c=cupOf(ME.seat,true); if(!c&&myDrink>=0&&DRINKS[myDrink]) c={g:myCup,type:'coffee',key:'cf'+myCoffeeAt,name:DRINKS[myDrink][0]}; if(!c){ toast(ME.seat<0?'先坐下或點杯咖啡。':'面前還沒有茶。'); return; }
+function takeSip(){ const c=myCupNow(); if(!c){ toast(ME.seat<0?'先坐下或點杯咖啡。':'面前還沒有茶。'); return; }
   const left=sipsLeft(c); if(left<=0){ if(tickSips.more){ wakeSound(); startTea(tickSips.more,true); } else toast('杯子已經空了。'); return; } if(mySip&&mySip.k===c.key&&(Date.now()-mySip.a)/1000<sipTime(c)) return;
   mySip={k:c.key,l:left-1,a:Date.now(),s:ME.seat}; pushPresence(true);
-  const txt=SIP_TEXT[c.type==='coffee'?'coffee':'tea'][3-left]; setTimeout(()=>toast(txt(c.name),4500),900); if(left===3) setTimeout(()=>FOOD.fx(c.type==='coffee'?['energy']:['energy','warm'],c.name),2400);
+  const txt=SIP_TEXT[c.type==='coffee'?'coffee':'tea'][3-left]; setTimeout(()=>toast(left===1&&c.g===myCup&&!myCup.visible?'最後一口：杯子空了。':txt(c.name),4500),900); if(left===3) setTimeout(()=>FOOD.fx(c.type==='coffee'?['energy']:['energy','warm'],c.name),2400);
   try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); actx.resume(); }catch{} const tea=c.type!=='coffee'; noiseBurst(.45,650,.9,.03,tea?SIP.tip+.15:1.1); noiseBurst(.04,3400,9,.06,tea?SIP.down-.03:SIP_T-.08); }
 const _sv=new THREE.Vector3(), _sq=new THREE.Quaternion(), _sa=new THREE.Vector3(), sEase=x=>{ x=Math.max(0,Math.min(1,x)); return x*x*(3-2*x); };
 const sipUp=t=>t<SIP.end?sEase((t-SIP.take)/(SIP.up-SIP.take)):1-sEase((t-SIP.end)/(SIP.down-SIP.end));   // 0 on the table, 1 at the lips
@@ -1163,11 +1165,11 @@ function sipCups(){ const done=new Set(), c=cupOf(ME.seat,true), put=(c,si,sp,fp
   for(const [,o] of others){ const p=o.p||{}; if(typeof p.s!=='number'||p.s<0) continue; const oc=cupOf(p.s,false); if(oc&&!done.has(oc.g)) put(oc,p.s,p.sp,false); }
   for(const g of CUP_OUT) if(!done.has(g)) cupHome(g); }   // left in the middle of a sip
 let sipHtml='';
-function tickSips(){ window.__teaCups?.(); const c=cupOf(ME.seat,true);
+function tickSips(){ window.__teaCups?.(); const c=myCupNow();
   // the bar at the bottom left
-  const bar=$('#drink'), show=!!c||myDrink>=0; if(bar.classList.contains('hide')===show) bar.classList.toggle('hide',!show);
-  const left=c?sipsLeft(c):-1, label=c?(c.type==='coffee'?'☕ ':'🍵 ')+c.name+'　'+(left>0?'●'.repeat(left)+'○'.repeat(3-left):'已喝完'):myDrink>=0?'☕ '+DRINKS[myDrink][0]+'（坐下再喝）':'';
-  if(tickSips.l!==label){ tickSips.l=label; $('#dname').textContent=label; }
+  const bar=$('#drink'), show=!!c; if(bar.classList.contains('hide')===show) bar.classList.toggle('hide',!show);
+  const left=c?sipsLeft(c):-1, label=c?(c.type==='coffee'?'☕ ':'🍵 ')+c.name+'　'+(left>0?'●'.repeat(left)+'○'.repeat(3-left):'已喝完'):'';
+  const nm=$('#dname'); if(nm.textContent!==label) nm.textContent=label;   // setDrink() writes here too
   // an empty cup: the next pot from the same leaves, as long as they have one in them
   const set=c&&left<=0?teaSetOfSeat(ME.seat):null, pot=set&&teaNow(set).s, more=!!pot&&pot.n<TEA_BREWS, word=more?teaWord('tea.again.go',{...pot,n:pot.n+1}):''; tickSips.more=more?set:null;
   const sb=$('#dsip'), sv=!!c&&left>0||more; if(sb&&sb.dataset.w!==word){ sipHtml=sipHtml||sb.innerHTML; sb.dataset.w=word; sb.innerHTML=sipHtml; if(word) sb.lastChild.textContent=word; } if(sb&&sb.classList.contains('hide')===sv) sb.classList.toggle('hide',!sv);

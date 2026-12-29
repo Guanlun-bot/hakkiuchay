@@ -6,31 +6,35 @@
    All words are in the back office (npc: ui., tk., hr., nb., do., cue., ask.…). */
 { const css=document.createElement('style'); css.textContent=`
 #npcbox,#dact button,#dbar,#dbook{font-family:"Noto Serif TC","Songti TC","PMingLiU",serif;color:var(--hud-ink)}
-#npcbox{position:fixed;left:calc(50% + 40px);bottom:190px;width:min(430px,44vw);max-height:56vh;overflow:auto;background:var(--hud-bg);box-shadow:var(--hud-sh);z-index:31}
-#npcbox button{display:flex;align-items:baseline;gap:10px;width:100%;text-align:left;font:16px/1.6 "Noto Serif TC","Songti TC",serif;padding:8px 16px;background:transparent;color:var(--hud-ink);border:0;border-bottom:1px solid var(--hud-rule);cursor:pointer}
-#npcbox button:last-child{border-bottom:0}
-#npcbox.songs{left:auto;right:18px;bottom:72px;width:max-content;max-width:240px}   /* a list to choose from while looking at the stage: small, in the corner */
-#npcbox.songs button{font-size:14px;line-height:1.5;gap:8px;padding:3px 14px 3px 10px;border-bottom:0}
-#npcbox.songs.pno{max-width:min(560px,60vw);max-height:78vh}   /* 小穎's pieces: the composer, then the title */
+@keyframes inkin{from{opacity:0}}
+/* the words along the foot, on ink that fades out upwards; what you may answer at the right */
+#dbar{position:fixed;left:0;right:0;bottom:0;visibility:hidden;opacity:0;transition:opacity .3s,visibility .3s;pointer-events:none;z-index:30;text-shadow:var(--ink-sh);padding:110px max(5vw,20px) calc(18px*var(--ui));background:linear-gradient(to top,rgba(var(--ink-c),.96) 0,rgba(var(--ink-c),.9) 45%,rgba(var(--ink-c),.52) 72%,rgba(var(--ink-c),0))}
+#dbar.on{visibility:visible;opacity:1}
+#dbar .l{font-size:calc(21px*var(--ui));line-height:1.65;min-height:1.65em;max-width:min(1100px,100%)}
+#dbar .l b{margin-right:16px}
+#dbar .l.old{opacity:.6;font-size:calc(17px*var(--ui))}
+#dbar .l s{text-decoration:none;opacity:.38}
+#dbar .k{margin-top:8px;min-height:1.5em;font-size:calc(14px*var(--ui));color:var(--hud-soft);display:flex;gap:24px;flex-wrap:wrap}
+#npcbox kbd,#dbar kbd,#dact kbd{font:calc(14px*var(--ui)) "Noto Serif TC",serif;color:var(--ink-edge);margin-right:7px}
+#npcbox{position:fixed;right:0;bottom:calc(118px*var(--ui));width:min(calc(440px*var(--ui)),46vw);max-height:56vh;overflow:auto;scrollbar-width:thin;scrollbar-color:#6b6055 transparent;z-index:31;animation:inkin .35s;text-shadow:var(--ink-sh);padding:40px max(2vw,16px) 40px 60px;background:linear-gradient(to left,rgba(var(--ink-c),.88),rgba(var(--ink-c),.76) 66%,rgba(var(--ink-c),0));-webkit-mask-image:linear-gradient(transparent,#000 38px,#000 calc(100% - 38px),transparent);mask-image:linear-gradient(transparent,#000 38px,#000 calc(100% - 38px),transparent)}
+#npcbox button{display:flex;align-items:baseline;gap:10px;width:100%;text-align:left;font:calc(17px*var(--ui))/1.6 "Noto Serif TC","Songti TC",serif;padding:7px 12px 7px 14px;background:transparent;color:var(--hud-ink);border:0;border-left:2px solid transparent;text-shadow:inherit;cursor:pointer;transition:border-color .15s,color .15s}
+#npcbox button:hover,#npcbox button:focus-visible{border-left-color:#c9484e;color:#fff;background:linear-gradient(90deg,rgba(201,72,78,.2),rgba(201,72,78,0));outline:0}
+#npcbox i{font-style:normal;font-size:calc(14px*var(--ui));margin-left:auto;white-space:nowrap;opacity:.75}
+#npcbox.songs{bottom:40px;width:max-content;max-width:calc(260px*var(--ui))}   /* a list to choose from while looking at the stage: small, in the corner */
+#npcbox.songs button{font-size:calc(14px*var(--ui));line-height:1.5;gap:8px;padding:3px 14px 3px 10px}
+#npcbox.songs.pno{max-width:min(calc(560px*var(--ui)),60vw);max-height:78vh}   /* 小穎's pieces: the composer, then the title */
 #npcbox em{font-style:normal;flex:none;width:12.5em;opacity:.75}
 #npcbox.songs.pno kbd{flex:none;box-sizing:border-box;width:26px;padding-left:0;padding-right:0;text-align:center}
-#npcbox button:hover,#npcbox button:focus-visible{background:var(--hud-on);color:var(--hud-on-ink);outline:0}
-#npcbox i{font-style:normal;font-size:13px;margin-left:auto;white-space:nowrap;opacity:.7}
-#npcbox kbd,#dbar kbd,#dact kbd{font:12px "Noto Serif TC",serif;border:1px solid var(--hud-rule);border-radius:3px;padding:0 6px;color:inherit;background:transparent}
-#dbar{position:fixed;left:0;right:0;bottom:0;display:none;background:var(--hud-bg);border-top:3px solid var(--seal);box-shadow:var(--hud-sh);padding:14px max(5vw,20px) 12px;z-index:30}
-#dbar .l{font-size:20px;line-height:1.65;min-height:1.65em}
-#dbar .l b{margin-right:14px}
-#dbar .l.old{opacity:.6;font-size:17px}
-#dbar .l s{text-decoration:none;opacity:.38}
-#dbar .k{margin-top:8px;font-size:14px;color:var(--hud-soft);display:flex;gap:22px;flex-wrap:wrap}
-#dbar .k kbd{margin-right:7px;color:var(--hud-ink)}
-.dcue{position:fixed;display:none;z-index:30;pointer-events:none;color:#fff;background:rgba(24,18,14,.56);border-left:3px solid var(--seal);padding:4px 13px 6px 10px;font:15px/1.55 "Noto Serif TC","Songti TC",serif;max-width:300px}
-.dcue b{font-size:18px;letter-spacing:.06em;display:block}
-#dact{position:fixed;left:50%;bottom:32%;transform:translateX(-50%);width:min(720px,92vw);display:none;z-index:31;pointer-events:none;grid-template-columns:auto auto;justify-content:space-between;gap:10px 250px}
-#dact button{pointer-events:auto;justify-self:start;background:var(--hud-bg);border:0;box-shadow:var(--hud-sh);font-size:16px;padding:8px 14px;cursor:pointer;white-space:nowrap}
+.dcue{position:fixed;display:none;z-index:29;pointer-events:none;color:#fff;background:linear-gradient(90deg,rgba(var(--ink-c),.66),rgba(var(--ink-c),.5) 70%,rgba(var(--ink-c),0));text-shadow:var(--ink-sh);padding:4px 34px 5px 12px;font:calc(15px*var(--ui))/1.55 "Noto Serif TC","Songti TC",serif;max-width:calc(300px*var(--ui));animation:inkin .35s}
+.dcue b{font-size:calc(18px*var(--ui));letter-spacing:.06em;display:block}
+#dact{position:fixed;left:40%;bottom:32%;transform:translateX(-50%);width:min(720px,92vw);display:none;z-index:31;pointer-events:none;grid-template-columns:auto auto;justify-content:space-between;gap:10px 250px;animation:inkin .35s}
+#dact button{pointer-events:auto;justify-self:start;background:linear-gradient(90deg,rgba(var(--ink-c),0),rgba(var(--ink-c),.82) 16%,rgba(var(--ink-c),.82) 84%,rgba(var(--ink-c),0));border:0;text-shadow:var(--ink-sh);font-size:calc(17px*var(--ui));padding:8px 34px;cursor:pointer;white-space:nowrap}
 #dact button:nth-child(even){justify-self:end}
-#dact button:hover{background:var(--hud-on);color:var(--hud-on-ink)}
-#dact kbd{margin-right:8px}
+#dact button:hover,#dact button:focus-visible{color:#fff;outline:0;text-decoration:underline;text-decoration-color:#c9484e;text-underline-offset:5px}
+#npcsub,#npchint{position:fixed;left:50%;transform:translateX(-50%);display:none;pointer-events:none;color:var(--hud-ink);text-shadow:var(--ink-sh);background:linear-gradient(90deg,rgba(var(--ink-c),0),rgba(var(--ink-c),.8) 12%,rgba(var(--ink-c),.8) 88%,rgba(var(--ink-c),0))}
+#npcsub{bottom:calc(66px*var(--ui));width:max-content;max-width:min(calc(700px*var(--ui)),86vw);padding:8px 56px;font:calc(17px*var(--ui))/1.65 "Noto Serif TC",serif;z-index:30;animation:inkin .3s}
+#npcsub b{margin-right:.7em}
+#npchint{bottom:22px;padding:4px 44px;font:calc(15px*var(--ui))/1.6 "Noto Serif TC",serif;z-index:29;white-space:pre}
 #dbook{position:fixed;inset:0;display:none;z-index:40;background:rgba(20,16,12,.5);align-items:center;justify-content:center}
 #dbook .p{width:min(900px,94vw);height:min(600px,86vh);background:var(--hud-bg);box-shadow:var(--hud-sh);display:grid;grid-template-columns:1fr 1fr;position:relative}
 #dbook .g{padding:26px 28px;overflow:auto}
@@ -45,32 +49,34 @@
 #dbook .w button{font:15px "Noto Serif TC","Songti TC",serif;padding:6px 13px;border:1px solid var(--hud-rule);background:transparent;color:var(--hud-ink);cursor:pointer}
 #dbook .w button:hover{background:var(--hud-on);color:var(--hud-on-ink)}
 #dbook .x{position:absolute;right:10px;top:6px;border:0;background:none;color:var(--hud-soft);font-size:22px;cursor:pointer}
-#dbook p{font-size:14px;line-height:1.8;color:var(--hud-soft);margin:8px 0}
-body.dbar #hint{bottom:150px}
-body.dbar #drink{bottom:150px}
-body.dbar #foodbar{bottom:128px}`; document.head.appendChild(css);
-  npcSub.style.cssText='position:fixed;left:50%;bottom:92px;transform:translateX(-50%);max-width:min(640px,86vw);padding:8px 16px;background:var(--hud-bg);color:var(--hud-ink);box-shadow:var(--hud-sh);border-left:3px solid var(--seal);font:16px/1.65 "Noto Serif TC",serif;display:none;z-index:30;pointer-events:none;text-align:left';
-  npcHint.style.cssText='position:fixed;left:50%;bottom:58px;transform:translateX(-50%);padding:3px 12px;background:var(--hud-bg);color:var(--hud-ink);box-shadow:var(--hud-sh);font:14px "Noto Serif TC",serif;display:none;z-index:29;pointer-events:none;white-space:pre'; }
+#dbook p{font-size:14px;line-height:1.8;color:var(--hud-soft);margin:8px 0}`; document.head.append(css);
+  npcSub.removeAttribute('style'); npcHint.removeAttribute('style'); npcHint.id='npchint'; for(const e of [npcSub,npcHint,npcBox]) e.classList.add('inked'); }
 const dEl=(id,cls)=>{ const e=document.createElement('div'); if(id) e.id=id; if(cls) e.className=cls; document.body.append(e); return e; };
-const dBar=dEl('dbar'), dCue=dEl('','dcue'), dHear=dEl('','dcue'), dAct=dEl('dact'), dBook=dEl('dbook');
+const dBar=dEl('dbar'), dCue=dEl('','dcue'), dHear=dEl('','dcue'), dAct=dEl('dact'), dBook=dEl('dbook'); for(const e of [dBar,dCue,dHear,dAct]) e.classList.add('inked');
 const nSplit=k=>String(NT(k)).split('|');
 const keyRow=(ks,k)=>nSplit(k).map((t,i)=>ks[i]?`<span><kbd>${ks[i]}</kbd>${esc(t)}</span>`:'').join('');
 const youName=()=>NT('boss.title');
 // ================= the talk
 let CONV=null;   // {id, me: you just spoke, idle: when the last words were over, act: the actions are open}
 window.__dTalking=()=>!!CONV||dBook.style.display==='flex';
-function convStart(id){ if(CONV&&CONV.id===id) return; CONV={id,t0:performance.now(),idle:0,x:ME.x,z:ME.z}; dBar.dataset.s=''; dBar.innerHTML=`<div class="l"></div><div class="k">${keyRow(['Q','F','J','Esc'],'tk.bar')}</div>`; }
-function convEnd(){ if(!CONV) return; CONV=null; closeChoices(); const n=performance.now(); subUntil=Math.min(subUntil,n+400); }
+function convStart(id,face){ if(CONV&&CONV.id===id) return; CONV={id,t0:performance.now(),idle:0,x:ME.x,z:ME.z}; dBar.dataset.s=''; dBar.innerHTML=`<div class="l"></div><div class="k"></div>`; document.body.classList.add('dtalk'); if(face) talkFace(NPC[id]); }
+// you spoke to them: your eyes go to them, and they stand a little left of the middle, clear of the answers; moving the mouse takes over at once
+function talkFace(n){ if(!n||VIEW.mode!=='walk') return; const dx=n.x-ME.x, dz=n.z-ME.z, d=Math.hypot(dx,dz); if(d<.3) return; const half=Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov/2))*camera.aspect);
+  ME.targetYaw=Math.atan2(-dx,-dz)-Math.atan(.2*Math.tan(half)); ME.targetPitch=Math.max(-.5,Math.min(.4,Math.atan2(n.g.position.y+(n.seated||n.sSi>=0||n.pose?1.0:1.4)*(n.hh||1)-ME.eye,Math.max(.8,d)))); }
+// only the keys that do something now: Q once there is something in 心事簿 to ask about, E while they are still speaking
+function talkKeys(){ const w=nSplit('tk.bar'), k=dBar.querySelector('.k'), h=[...(CONV.idle||!CONV.said?[]:[['E',NT('tk.next')]]),...(Object.keys(DR.notes).length?[['Q',w[0]]]:[]),['F',w[1]],['J',w[2]],['Esc',w[3]]].map(([a,b])=>`<span><kbd>${a}</kbd>${esc(b)}</span>`).join(''); if(k&&dBar.keys!==h||k&&!k.firstChild) k.innerHTML=dBar.keys=h; }
+window.__dWith=()=>CONV&&CONV.id;
+function convEnd(){ if(!CONV) return; CONV=null; document.body.classList.remove('dtalk'); closeChoices(); const n=performance.now(); subUntil=Math.min(subUntil,n+400); }
 window.__dOpen=id=>{ const n=NPC[id]; if(n&&mDist(n)<4.5&&!n.ext&&!n.scene) convStart(id); };
 window.__dLine=(id,text)=>{ if(ST&&ST.ph!=='set'&&NPC[id]&&!NPC[id].scene&&mDist(ST.C.at)<ST.C.faint+2&&!(CONV&&CONV.id===id)) return true;   // a scene is on: small talk around it is not shown
-  if(!CONV||(id!==CONV.id&&id!=='me')) return false; const l=dBar.querySelector('.l'); if(l) l.innerHTML=`<b>${esc(id==='me'?youName():npcName(id))}</b>${esc(text)}`; CONV.idle=0; return true; };
+  if(!CONV||(id!==CONV.id&&id!=='me')) return false; const l=dBar.querySelector('.l'); if(l) l.innerHTML=`<b>${esc(id==='me'?youName():npcName(id))}</b>${esc(text)}`; CONV.idle=0; CONV.said=true; return true; };
 // what you choose is answered at once: words still waiting to be said are dropped
 window.__dPick=()=>{ if(CONV){ subQ.length=0; subUntil=0; } };
 window.__dQuiet=()=>{ if(CONV&&!CONV.idle) CONV.idle=performance.now(); };
 const npcOnTheWay=n=>n.errand||n.lead||n.lie||(n.act==='walk'&&n.path.length>0&&performance.now()>n.talk);
 // E on somebody: in a scene it is walking in on them; in a talk it hurries the line along
 window.__dTalk=id=>{ const n=NPC[id]; if(CONV&&CONV.id===id&&CONV.work){ workStep(); return true; } if(ST&&n.scene&&ST.C.cast.includes(id)){ if(ST.ph==='play') sceneBreak(); return true; }
-  if(DU&&n.scene) duoEnd(); if(CONV&&CONV.id===id){ subUntil=0; return true; } if(!n.ext&&!n.lie&&!n.look) convStart(id); return false; };
+  if(DU&&n.scene) duoEnd(); if(CONV&&CONV.id===id){ subUntil=0; return true; } if(!n.ext&&!n.lie&&!n.look) convStart(id,true); return false; };
 // the first words: what they saw of you, if they saw you listening; word that has reached them
 window.__dGreet=id=>{ if(DR.say[id]){ const t=NT('say.'+DR.say[id]+'.'+id); delete DR.say[id]; drSave(); if(t){ npcSay(id,t); return true; } } for(const k in SCN) if(SCN[k].wit===id&&DR.seen[k]===1&&DR.done[k]){ DR.seen[k]=2; drSave(); askSay('seen.'+k,id,null); return true; } return false; };
 // more to talk about, above the everyday things
@@ -118,7 +124,7 @@ let bookDraw=function(){ const K=Object.keys(DR.notes).sort((a,b)=>DR.notes[b].t
   dBook.innerHTML=`<div class="p" role="dialog" aria-label="${esc(NT('nb.title'))}"><button type="button" class="x" aria-label="Esc">×</button><div class="g"><h3>${esc(NT('nb.title'))}</h3>${K.length?K.map(card).join(''):`<p>${esc(NT('nb.empty'))}</p>`}</div><div class="g">${r}</div></div>`;
   dBook.querySelector('.x').onclick=()=>bookOpen(false); dBook.onclick=e=>{ if(e.target===dBook) bookOpen(false); };
   dBook.querySelectorAll('[data-n]').forEach(e=>e.onclick=()=>{ const k=e.dataset.n; if(nbSel.includes(k)) nbSel=nbSel.filter(x=>x!==k); else nbSel=[...nbSel,k].slice(-2); const s=dBook.querySelector('.g').scrollTop; bookDraw(); dBook.querySelector('.g').scrollTop=s; });
-  dBook.querySelectorAll('[data-w]').forEach(e=>e.onclick=()=>{ const id=e.dataset.w, w=NPC[id].g.visible&&whereIs(id); dBook.hold={id,k:about}; const t=String(NT('nb.go',w?0:1)).replace('{名}',npcName(id)).replace('{處}',w?w.工作區:''); if(w&&mDist(NPC[id])<3){ bookOpen(false); convStart(id); npcFace(NPC[id],ME); askNote(id,about); return; } dBook.querySelector('.go').textContent=t; }); }
+  dBook.querySelectorAll('[data-w]').forEach(e=>e.onclick=()=>{ const id=e.dataset.w, w=NPC[id].g.visible&&whereIs(id); dBook.hold={id,k:about}; const t=String(NT('nb.go',w?0:1)).replace('{名}',npcName(id)).replace('{處}',w?w.工作區:''); if(w&&mDist(NPC[id])<3){ bookOpen(false); convStart(id,true); npcFace(NPC[id],ME); askNote(id,about); return; } dBook.querySelector('.go').textContent=t; }); }
 // the old ledger on the top shelf of the 帳房, once you have heard of it
 window.__dLedger=()=>{ if(!DR.done[1]) return; const b=document.createElement('p'); b.innerHTML=`<button type="button" id="dOld">${esc(NT('old.btn'))}</button>`; $('#pbody').append(b); b.querySelector('button').onclick=()=>{ const h=String(NT('old.rows')).split('\n').map(x=>x.trim()?`<p style="margin:.2em 0;line-height:2;border-bottom:1px solid var(--rule)">${esc(x)}</p>`:`<p class="meta" style="margin:1.1em 0;line-height:2">${esc(NT('old.gap'))}</p>`).join(''); openPanel(NT('old.title'),h); noteAdd('gap',''); const x=NPC.xu; if(x&&mDist(x)<7&&!x.lie) npcSay('xu',NT('old.after')); setMood('xu','worry'); }; };
 // ================= keys (before the others: only while you face someone, talk, listen or read the book)
@@ -139,9 +145,9 @@ let dSceneTxt='', saidT=0;
 window.__dUi=dt=>{ const now=performance.now(); let bar=false;
   // talking
   if(CONV){ const n=NPC[CONV.id], busy=panel.classList.contains('open'); if(!n||n.lie||n.look||n.scene||mDist(n)>4.2||busy||!n.g.visible) convEnd();
-    else { bar=true; n.talk=Math.max(n.talk,now+600); const acts=!!CONV.act&&npcBox._list===CONV.act; dAct.style.display=acts?'grid':'none'; if(CONV.act&&!acts) CONV.act=null;
+    else { bar=true; talkKeys(); n.talk=Math.max(n.talk,now+600); const acts=!!CONV.act&&npcBox._list===CONV.act; dAct.style.display=acts?'grid':'none'; if(CONV.act&&!acts) CONV.act=null;
       if(CONV.still){ const S=CONV.still; if(Math.hypot(ME.x-S.x,ME.z-S.z)>.5) CONV.still=null; else if(now-S.t>5000){ CONV.still=null; S.rep(); } }
-      const t=npcName(CONV.id)+'|'+NT('cue.'+CONV.id+'.'+moodOf(CONV.id)); if(dCue.dataset.t!==t){ dCue.dataset.t=t; const [a,b]=t.split('|'); dCue.innerHTML=`<b>${esc(a)}</b>${esc(b)}`; } cueAt(dCue,n);
+      const t=NT('cue.'+CONV.id+'.'+moodOf(CONV.id)); if(dCue.dataset.t!==t){ dCue.dataset.t=t; dCue.textContent=t; } if(t) cueAt(dCue,n); else dCue.style.display='none';
       // the words are over and nothing is on offer: what else would you like to say? unless they have somewhere to go
       if(CONV.idle&&!npcBox._list&&!CONV.still&&!CONV.work&&now-CONV.idle>250){ if(npcOnTheWay(n)) convEnd(); else if(now-CONV.t0>400) talkMenu(CONV.id); }
       if(CONV&&CONV.wait&&npcBox._list&&CONV.idle&&now-CONV.idle>25000){ CONV.wait=null; closeChoices(); npcSay(CONV.id,NT('ask.lo.'+CONV.id)); } if(CONV&&!npcBox._list) CONV.wait=null; } }
@@ -151,9 +157,9 @@ window.__dUi=dt=>{ const now=performance.now(); let bar=false;
     const h=S.log.map(l=>{ const c=l.c, body=dimText(l.t,c); return c<.06?`<div class="l"><s>⋯⋯⋯</s></div>`:`<div class="l${l===L?'':' old'}"><b>${esc(l.name)}</b>${body}</div>`; }).join('')+`<div class="k">${S.C.daily||S.C.open?keyRow(['','','','J'],'hr.bar'):keyRow(['W','Z','E','J'],'hr.bar')}</div>`; if(dSceneTxt!==h){ dSceneTxt=h; dBar.innerHTML=h; }
     const near=L.c>.8, saw=S.sawAt&&now-S.sawAt<3500, t=saw?NT('hr.seen').replace('{名}',npcName(S.C.wit)):NT('hr.title',near?0:1)+'|'+NT('hr.note',near?0:1); if(dHear.dataset.t!==t){ dHear.dataset.t=t; const [a,b]=t.split('|'); dHear.innerHTML=b?`<b>${esc(a)}</b>${esc(b)}`:esc(a); }
     if((S.C.daily||S.C.open)&&near) dHear.style.display='none'; else if(saw) cueAt(dHear,NPC[S.C.wit]); else {   // the everyday scenes are nobody's secret
-      dHear.style.left='190px'; dHear.style.top='16px'; dHear.style.display='block'; } }
+      dHear.style.left='150px'; dHear.style.top='16px'; dHear.style.display='block'; } }
   else { dSceneTxt=''; dHear.style.display='none'; }
-  const v=bar?'block':'none'; if(dBar.style.display!==v){ dBar.style.display=v; document.body.classList.toggle('dbar',bar); } if(hear) npcSub.style.display='none'; if(bar) npcHint.style.display='none'; };
+  if(dBar.classList.contains('on')!==bar){ dBar.classList.toggle('on',bar); document.body.classList.toggle('dbar',bar); } if(hear) npcSub.style.display='none'; if(bar) npcHint.style.display='none'; };
 // a question chosen in 心事簿 comes first when you find the one to ask
 { const g0=window.__dGreet; window.__dGreet=id=>{ const h=dBook.hold; if(h&&h.id===id&&DR.notes[h.k]){ dBook.hold=null; askNote(id,h.k); return true; } return g0(id); }; }
 // {% endraw %}

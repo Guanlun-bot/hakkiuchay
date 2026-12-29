@@ -190,7 +190,7 @@ function stageTick(dt){ const now=performance.now(), S=ST;
   if(S.C.cast.some(castLost)){ DR.next[S.k]=Date.now()+(DR_TEST?0:20*60e3); drSave(); sceneFree(); return; }
   if(S.ph==='set'){ const all=S.C.cast.every(id=>S.ready[id]()); for(const id of S.C.cast) if(S.ready[id]()&&S.C.set[id][2]) NPC[id].act=S.C.set[id][2];
     if(!all){ if(now-S.t0>120e3){ DR.next[S.k]=Date.now()+15*60e3; sceneFree(); } return; }
-    if(!S.called){ S.called=true; S.t1=now; if(mDist(S.C.at)>S.C.clear) toast(NT('d.call.'+S.k),7000); }
+    if(!S.called){ S.called=true; S.t1=now; if(mDist(S.C.at)>S.C.clear) note(NT('d.call.'+S.k),7000); }
     if(mDist(S.C.at)<S.C.faint+2){ S.ph='play'; let c=1; while(NT('d.'+S.k+'.'+String(c).padStart(2,'0'))) c++; S.total=c-1; S.g=S.C.run(); S.after=()=>sceneDone(S); }
     else if(S.C.daily&&now-S.t1>4*60e3) sceneDone(S,true); else if(now-S.t1>8*60e3){ DR.tries[S.k]=(DR.tries[S.k]||0)+1; if(S.C.must){ S.void=true; sceneDone(S); } else if(DR.tries[S.k]>=2) sceneDone(S,true); else { DR.next[S.k]=Date.now()+H1; drSave(); sceneFree(); } } return; }
   // how clearly the line comes over from here; a line heard whole stays with you

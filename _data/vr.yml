@@ -3088,7 +3088,7 @@ npc:
     a: "{稱呼}，茶。小心燙。"
     b: ""
   - key: kid.callL
-    when: "呼喚按鈕（甲：叫來；乙：遣回；{名} 會換成名字）"
+    when: "選單：叫阿睿、阿恩的按鈕（甲：叫來；乙：請回去；{名} 會換成名字）"
     a: "喚{名}"
     b: "讓{名}回去"
   - key: kid.wait
@@ -4934,6 +4934,50 @@ npc:
   - key: h.pg.ltdef
     when: "選單：頁面名稱"
     a: "燈光預設值"
+    b: ""
+  - key: h.pg.heart
+    when: "選單：頁面名稱"
+    a: "心事簿"
+    b: ""
+  - key: h.pg.map
+    when: "選單：頁面名稱"
+    a: "全鄉地圖"
+    b: ""
+  - key: h.sec
+    when: "選單第一頁：四組的標題（用逗號分開）"
+    a: "宅院,家裡的人,我的,其他"
+    b: ""
+  - key: h.q.light
+    when: "選單第一頁的常用按鈕：所在房間的燈（乙：人在屋外時）"
+    a: "這間的燈"
+    b: "在屋外"
+  - key: h.q.lit
+    when: "同上，燈的現況（甲：亮；乙：關）"
+    a: "亮著"
+    b: "關著"
+  - key: h.q.tea
+    when: "選單第一頁的常用按鈕：奉茶（乙：下面的小字）"
+    a: "奉茶"
+    b: "請小穎"
+  - key: h.q.back
+    when: "選單第一頁的常用按鈕：阿睿、阿恩跟著你時（{名} 會換成名字）"
+    a: "{名}回去"
+    b: ""
+  - key: h.call.s
+    when: "人手：名字右邊的按鈕（甲：叫來；乙：請書僮回去）"
+    a: "叫來"
+    b: "請回去"
+  - key: h.call.ing
+    when: "人手：按了叫來以後"
+    a: "去叫了"
+    b: ""
+  - key: h.next
+    when: "人手：接下來的工作（{時}、{事} 會自動換掉）"
+    a: "接著 {時} {事}"
+    b: ""
+  - key: h.next2
+    when: "人手：一個人的頁面，下一件工作的標題"
+    a: "接下來"
     b: ""
   - key: h.v.light
     when: "選單第一頁：燈光後面的現況"
@@ -7030,6 +7074,10 @@ npc:
   - key: tk.news
     when: "說話選單：錯過宅裡的事時才出現"
     a: "「最近宅裡怎麼了？」"
+    b: ""
+  - key: tk.next
+    when: "說話時下方的操作：E，跳到下一句"
+    a: "下一句"
     b: ""
   - key: tk.none
     when: "心事簿還沒有可以問的事時的提示"
@@ -14842,6 +14890,16 @@ look:
     label: "最佳"
   - key: "hud.qLight"
     label: "省力"
+  - key: "hud.size"
+    label: "字體大小"
+  - key: "hud.size0"
+    label: "小"
+  - key: "hud.size1"
+    label: "中"
+  - key: "hud.size2"
+    label: "大"
+  - key: "hud.just"
+    label: "剛才的事"
   - key: "hud.qNext"
     label: "畫面已經換好，燈光下次進門時才會跟著變"
   - key: "hud.audio"
@@ -14915,7 +14973,7 @@ look:
   - key: "help.title"
     label: "操作說明"
   - key: "help.keys"
-    label: "Tab 選單｜WASD 移動｜Shift 奔跑｜空白鍵 跳躍｜Z 蹲下｜E 互動・入座・說話｜F 對人做一個動作（身邊沒人時喚阿睿）｜J 心事簿｜V 第三人稱｜右鍵＋滾輪 放大｜左鍵 互動・揮拳｜M 麥克風｜C 抽菸｜Q 吃一口・喝一口｜T 把手上的東西遞給旁邊的人｜U 放下手上的東西｜G 動作・表情（再按一次 G 換到表情）｜N 全鄉地圖（點地方可傳送）｜空白鍵連按兩下 飛行（空白鍵上升、Z 下降）｜H 操作說明｜Enter 聊天｜Esc 釋放滑鼠"
+    label: "Tab 選單｜WASD 移動｜Shift 奔跑｜空白鍵 跳躍｜Z 蹲下｜E 互動・入座・說話｜F 對人做一個動作｜J 心事簿｜V 第三人稱｜右鍵＋滾輪 放大｜左鍵 互動・揮拳｜M 麥克風｜C 抽菸｜Q 吃一口・喝一口｜T 把手上的東西遞給旁邊的人｜U 放下手上的東西｜G 動作・表情（再按一次 G 換到表情）｜N 全鄉地圖（點地方可傳送）｜空白鍵連按兩下 飛行（空白鍵上升、Z 下降）｜H 操作說明｜Enter 聊天｜Esc 釋放滑鼠"
   - key: "map.title"
     label: "宅院平面・點一下就過去"
   - key: "map.close"

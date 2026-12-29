@@ -8,7 +8,7 @@ const HUD_TXT={'chat.all':'全齋','chat.jin':'同進','chat.ph':'說點什麼�
   'smoke.cig':'紙菸','smoke.pipe':'菸斗','smoke.cigar':'雪茄','smoke.longpipe':'旱菸桿','smoke.outTray':'菸捻熄在菸灰缸裡。','smoke.outTin':'菸捻熄，收進隨身的菸灰盒。','smoke.outPipe':'菸斗熄了。','emote.btn':'動作・表情 (G)','emote.bow':'作揖','emote.behind':'負手','emote.think':'沉思','emote.clap':'撫掌','map.title':'宅院平面・點一下就過去','map.close':'關閉','map.tea':'茶席','map.books':'書櫃','hud.join':'進來了','hud.leave':'離開了'};
 const HT=k=>(window.HK_LOOK&&window.HK_LOOK.labels[k])||HUD_TXT[k]||'';
 const chatUI=(()=>{ const css=document.createElement('style'); css.textContent=`
-#chatwrap{position:fixed;left:14px;bottom:calc(var(--blh,120px) + 22px);width:min(380px,calc(100vw - 28px));z-index:7;background:var(--hud-bg);color:var(--hud-ink);border-radius:4px;box-shadow:var(--hud-sh);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);font:14px/1.6 "Noto Serif TC",serif;transition:opacity .2s,transform .2s;opacity:0;transform:translateY(8px);pointer-events:none}
+#chatwrap{zoom:var(--ui);position:fixed;left:14px;bottom:calc(var(--blh,120px) + 22px);width:min(380px,calc(100vw - 28px));z-index:7;background:var(--hud-bg);color:var(--hud-ink);border-radius:4px;box-shadow:var(--hud-sh);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);font:14px/1.6 "Noto Serif TC",serif;transition:opacity .2s,transform .2s;opacity:0;transform:translateY(8px);pointer-events:none}
 #chatwrap.typing{opacity:1;transform:none;pointer-events:auto}
 #chatwrap .ch{display:flex;gap:4px;padding:6px 8px 4px;border-bottom:1px solid var(--hud-rule);font-size:12px}
 #chatwrap .ch button{background:transparent;border:1px solid var(--hud-rule);color:var(--hud-soft);border-radius:4px;padding:1px 8px;font:12px "Noto Serif TC",serif;cursor:pointer}
@@ -39,6 +39,8 @@ const chatUI=(()=>{ const css=document.createElement('style'); css.textContent=`
 function jinOf(p){ return p.x<9.8?3:p.x<29.4?2:p.x<46.84?1:0; }
 function placeName(p){ if(Math.abs(p.x)<7.64&&p.z<4.3) return HT('place.xjz'); if(Math.abs(p.x)<7.64&&p.z>15.3) return HT('place.zlj');
   return HT(p.x<-5.5?'place.zt':p.x<5.5?'place.j3':p.x<14.1?'place.nt':p.x<25.1?'place.j2':p.x<33.7?'place.gt':p.x<46.84?'place.j1':'place.qt'); }
+// the room you are standing in, by its own name; in a courtyard or a passage, the part of the house
+function placeHere(){ let id=null; try{ id=planRoom(ME.x,ME.z); }catch{} return id?roomName(id):placeName(ME); }
 function filterChat(){ const mine=jinOf(ME); for(const d of chatUI.log.children) d.style.display=chatUI.st.chan==='jin'&&d.dataset.j!==undefined&&d.dataset.j!==''&&+d.dataset.j!==mine?'none':''; }
 let myChat=null, myAct=null;
 function openChat(){ if(document.pointerLockElement===canvas) document.exitPointerLock(); chatUI.wrap.classList.add('typing'); chatUI.wake(); keys.clear(); chatUI.inp.focus(); }
@@ -60,7 +62,7 @@ function showBubble(o,text){ if(o.bub){ o.av.g.remove(o.bub); o.bub.material.map
 const helpUI=(()=>{ const css=document.createElement('style'); css.textContent=`
 #helpbox{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.25)}
 #helpbox.on{display:flex}
-#helpbox .w{background:var(--hud-bg);color:var(--hud-ink);border-radius:4px;box-shadow:var(--hud-sh);padding:16px 20px;max-width:min(560px,92vw);font:14px/1.9 "Noto Serif TC",serif;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+#helpbox .w{zoom:var(--ui);background:var(--hud-bg);color:var(--hud-ink);border-radius:4px;box-shadow:var(--hud-sh);padding:16px 20px;max-width:min(560px,92vw);font:14px/1.9 "Noto Serif TC",serif;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 #helpbox h3{margin:0 0 8px;font-size:16px;letter-spacing:.1em;border-left:3px solid var(--seal);padding-left:8px}
 #helpbox dl{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;margin:0}
 #helpbox dt{white-space:nowrap}#helpbox dt kbd{font:12.5px "Noto Serif TC",serif;border:1px solid var(--hud-rule);border-bottom-width:2px;border-radius:3px;padding:0 6px}
@@ -85,11 +87,11 @@ HPLAN.labels=[['place.xjz',0,0],['place.zlj',0,19.6],['place.zt',-9.8,9.8],['pla
 // the small map: the house's own plan view (roofs cut away, as in 宅院平面) seen from straight above, a rectangle that
 // follows you, 正廳 up; drawn into a texture a few times a second and copied to a little canvas with the people on top.
 // Click it for the whole compound, click there to go.
-const mapUI=(()=>{ const tr=$('#hud-tr'), W=140, H=296, DPR=2; tr.innerHTML=`<canvas width="${W*DPR}" height="${H*DPR}" style="width:${W}px;height:${H}px;display:block"></canvas>`; const c=tr.querySelector('canvas'), g=c.getContext('2d');
+const mapUI=(()=>{ const tr=$('#hud-tr'), W=112, H=237, DPR=2.5; tr.innerHTML=`<canvas width="${W*DPR}" height="${H*DPR}" style="width:${W}px;height:${H}px;display:block"></canvas><div class="mr"></div>`; const c=tr.querySelector('canvas'), g=c.getContext('2d');
   if(LS.get('hk-map')==='off') tr.classList.add('mmoff');
   /* the small map is the plan view itself (宅院平面: walls cut at 2.35 m, the even plan light, no haze), seen whole from
      straight above, upright like the plan view: the 正廳 (south) at the top, the gate (north) at the bottom */
-  const cam=new THREE.PerspectiveCamera(30,W/H,1,200), C={x:19.6,z:9.8}, SPAN_X=72, SPAN_Z=34;
+  const mr=tr.querySelector('.mr'), cam=new THREE.PerspectiveCamera(30,W/H,1,200), C={x:19.6,z:9.8}, SPAN_X=72, SPAN_Z=34;
   const r=Math.max(SPAN_X, SPAN_Z/(W/H))/2/Math.tan(THREE.MathUtils.degToRad(cam.fov/2))+2.35;
   cam.up.set(-1,0,0); cam.position.set(C.x,r,C.z); cam.lookAt(C.x,0,C.z); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
   const v2=new THREE.Vector2(); let base=null;   // the building, drawn once in a while; people go on top every frame it is shown
@@ -117,7 +119,7 @@ const mapUI=(()=>{ const tr=$('#hud-tr'), W=140, H=296, DPR=2; tr.innerHTML=`<ca
     if(!best){ toast('那裡走不進去'); return; } ME.x=best.x; ME.z=best.z; ME.path=[]; ME.targetYaw=null; if(VIEW.mode!=='walk') setView('walk'); pushPresence(true); }
   let t=9, mt=0;
   function tick(dt){ if(!window.__entered) return; const away=typeof TWP!=='undefined'&&TWP.fieldOut(ME.x,ME.z)>60, hide=tr.classList.contains('mmoff')||VIEW.mode==='plan'||away; tr.style.visibility=VIEW.mode==='plan'||away?'hidden':''; if(hide) return;   /* far out in the township the house's plan means nothing: N shows the whole map */
-    t+=dt; mt+=dt; if(!base){ t=0; shootAll(); } else if(strip<0){ if(t>60){ t=0; strip=0; wait=0; } } else if(++wait>=5){ wait=0; shoot(strip); if(++strip===STRIPS) strip=-1; } if(base&&mt>.1){ mt=0; marks(); } }
+    t+=dt; mt+=dt; if(!base){ t=0; shootAll(); } else if(strip<0){ if(t>60){ t=0; strip=0; wait=0; } } else if(++wait>=5){ wait=0; shoot(strip); if(++strip===STRIPS) strip=-1; } if(base&&mt>.1){ mt=0; marks(); const n=placeHere(); if(mr.textContent!==n) mr.textContent=n; } }
   function toggle(){ tr.classList.toggle('mmoff'); LS.set('hk-map',tr.classList.contains('mmoff')?'off':'on'); }
   return {tick,toggle,teleport,ready(){ if(!base) shootAll(); }}; })();
 ZL_ANIM.push(dt=>mapUI.tick(dt||.016));
@@ -130,13 +132,13 @@ addEventListener('keydown',e=>{ if(e.target.tagName==='INPUT'||e.target.tagName=
 var myEmote=null, myFace='';   // [id, start ms]; the expression put on for now
 const EMOTES=['bow','behind','think','clap'], EXPR=window.HK_LOOK.ids('x');
 const capUI=(()=>{ const css=document.createElement('style'); css.textContent=`
-#smokepick,#emotebox{position:fixed;left:50%;bottom:112px;transform:translateX(-50%);z-index:30}
+#smokepick,#emotebox{position:fixed;left:50%;bottom:132px;transform:translateX(-50%);z-index:30}
 #emotebox{display:flex;flex-direction:column;gap:6px;width:max-content;max-width:96vw}
 .caps{display:none;gap:6px;justify-content:center;flex-wrap:wrap}
 .caps.on{display:flex}
 .caps button i{font-style:normal;margin-right:1em}
 .caps.off button i{display:none}
-.caps button{background:var(--hud-bg);border:1px solid var(--hud-rule);color:var(--hud-ink);font:13px "Noto Serif TC",serif;padding:5px 12px;border-radius:999px;box-shadow:var(--hud-sh);cursor:pointer}
+.caps button{background:var(--hud-bg);border:1px solid var(--hud-rule);color:var(--hud-ink);font:calc(14px*var(--ui)) "Noto Serif TC",serif;padding:5px 12px;border-radius:999px;box-shadow:var(--hud-sh);cursor:pointer}
 .caps button.on{background:var(--hud-on);color:var(--hud-on-ink);border-color:var(--hud-on)}`; document.head.appendChild(css);
   const mk=(id,list,key,pick)=>{ const d=document.createElement('div'); d.className='caps'; d.id=id; d.innerHTML=list.map((k,i)=>`<button data-k="${k}"><i>${i+1}</i>${esc(HT(key+'.'+k))}</button>`).join(''); document.body.appendChild(d); d.onclick=e=>{ const b=e.target.closest('button'); if(b) pick(b.dataset.k); }; return d; };
   const sm=mk('smokepick',SMOKE_TYPES,'smoke',k=>{ closeSmoke(); lightUp(k); });
@@ -209,6 +211,14 @@ function tickFPS(){ const now=performance.now(), was=FPS.last||now, Q=QUALITY; F
     else if(v>56&&FPS.k<FPS.top){ FPS.tried=null; if(++FPS.good>=4) set(FPS.k+.1); } else FPS.good=0; } }
 
 /* ---------------- toast ---------------- */
-let toastT=0; function toast(s,ms=5200){ const h=$('#hint'); h.textContent=s; h.style.opacity=1; clearTimeout(toastT); toastT=setTimeout(()=>h.style.opacity=0,ms); }
+// Top right, under the menu button, three at the most. toast(): the answer to something you just did, shown at once (the oldest one makes
+// room). note(): something that happened in the house; it waits for a free place and until you have finished talking, and stays in EVENTS for 近況.
+var toast, note; const EVENTS=[], NOTEQ=[];
+{ const box=$('#evs'), live=[];
+  const drop=o=>{ const i=live.indexOf(o); if(i<0) return; live.splice(i,1); clearTimeout(o.t); o.el.classList.remove('on'); setTimeout(()=>o.el.remove(),350); };
+  const show=(s,ms)=>{ let o=live.find(x=>x.s===s); if(!o){ while(live.length>=3) drop(live[0]); const el=document.createElement('div'); el.textContent=s; box.append(el); void el.offsetWidth; el.classList.add('on'); live.push(o={s,el}); } clearTimeout(o.t); o.t=setTimeout(()=>drop(o),ms); };
+  toast=(s,ms=5200)=>{ if(s) show(String(s),ms); };
+  note=(s,ms=6000)=>{ if(!s) return; EVENTS.unshift({t:Date.now(),s:String(s)}); if(EVENTS.length>12) EVENTS.length=12; NOTEQ.push([String(s),ms]); if(NOTEQ.length>6) NOTEQ.shift(); };
+  setInterval(()=>{ if(NOTEQ.length&&live.length<3&&!document.body.classList.contains('dtalk')) show(...NOTEQ.shift()); },250); }
 
 // {% endraw %}

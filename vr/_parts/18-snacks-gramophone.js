@@ -168,7 +168,7 @@ function snackMenu(via){ const cats=['tw','hk','we'];
   body.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{ closePanel(); orderSnack(b.dataset.s,via); }); }
 FOOD_EXTRA.push((pane)=>{ const L=(HOUSE.orders||[]).filter(o=>Date.now()<oTimes(o).gone);
   const d=document.createElement('div'); d.innerHTML=`<h4>${esc(NT('snack.title'))}</h4>`+(L.length?L.map(o=>{ const T=oTimes(o), now=Date.now(); const st=now>=T.served?NT('snack.stDone'):now>=T.cook?NT('snack.st',1):NT('snack.st',0); return `<p>${esc(snName(o.sk))}<span class="meta">　${esc(st)}　${esc(o.by||'')}</span></p>`; }).join(''):'')+`<div class="bl"><button type="button" id="bsn">${esc(NT('snack.order'))}</button></div>`;
-  d.querySelector('#bsn').onclick=()=>snackMenu('xu'); pane.append(d); });
+  d.querySelector('#bsn').onclick=subPage(()=>snackMenu('xu')); pane.append(d); });
 
 /* ---- a meal for guests ---- */
 window.__guestMealOn=()=>{ const G=HOUSE.gmeal; if(!G) return false; const now=Date.now(); return now>=G.at-60000&&now<G.at+75*60000; };

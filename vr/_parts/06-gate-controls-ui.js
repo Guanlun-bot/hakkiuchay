@@ -201,7 +201,7 @@ function tickExtras(dt){
   // brewing and steam
   if(brewing){ const k=(performance.now()-brewing.t0)/brewing.dur;
     for(const s of steam){ s.t=(s.t+dt*.9)%1; s.sp.visible=k<.75; s.sp.position.copy(steamOrigin).add(new THREE.Vector3(Math.sin(s.t*9+s.sp.id)*.03,s.t*.35,0)); s.sp.material.opacity=.6*(1-s.t); s.sp.scale.setScalar(.06+s.t*.16); }
-    if(k>=1){ const i=brewing.i; brewing=null; for(const s of steam) s.sp.visible=false; setDrink(i); bell(); toast(ME.seat>=0?`${DRINKS[i][0]}送到你的座位了。`:`${DRINKS[i][0]}好了，先拿在手上；坐下時會放到你面前。`); } }
+    if(k>=1){ const i=brewing.i; brewing=null; for(const s of steam) s.sp.visible=false; setDrink(i); bell(); note(ME.seat>=0?`${DRINKS[i][0]}送到你的座位了。`:`${DRINKS[i][0]}好了，先拿在手上；坐下時會放到你面前。`); } }
   // my cup on the table in front of me
   const st=ME.seat>=0?SEATS[ME.seat]:null; const spot=st&&SEAT_SPOT[st.kind];
   myCup.visible=myDrink>=0&&!!spot; if(myCup.visible){ myCup.position.set(st.x-Math.sin(st.yaw)*spot[0]+Math.cos(st.yaw)*.18,spot[1]-.045,st.z-Math.cos(st.yaw)*spot[0]-Math.sin(st.yaw)*.18); const D=HAND.coffeeOf(mySip&&mySip.k==='cf'+myCoffeeAt?mySip:null,mySip?(Date.now()-mySip.a)/1000:99); HAND.setCup(myCup,myDrink,D.dl,D.sip); }
@@ -546,7 +546,7 @@ function walkToBook(i){ const w=bookWorld(i); if(!w) return; highlight(i); const
 /* ---------------- panels ---------------- */
 const panel=$('#panel');
 function openPanel(title,html){ if(document.pointerLockElement===canvas) document.exitPointerLock(); $('#ptitle').textContent=title; $('#pbody').innerHTML=html; panel.classList.remove('sub'); panel.classList.add('open'); return $('#pbody'); }
-function closePanel(){ panel.classList.remove('open'); if(panel.contains(document.activeElement)) canvas.focus(); }   // the keys go back to walking
+function closePanel(){ panel.classList.remove('open','sub'); if(panel.contains(document.activeElement)) canvas.focus(); }   // the keys go back to walking
 $('#pclose').onclick=closePanel;
 function showText(t,html){ openPanel(t,html); }
 function bookLine(i){ const b=BOOKS[i]; return `<li data-b="${i}"><div class="bt">${esc(b[0])}</div><div class="ba">${esc([b[1],b[2],b[3]].filter(Boolean).join('・'))}</div></li>`; }
@@ -621,6 +621,6 @@ function setTimerButtons(kind){ timerModes=(SEAT_KIND[kind]&&SEAT_KIND[kind].tim
 $('#tfocus').onclick=()=>{ try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); actx.resume(); }catch{} setFocus(timerModes[0][0],timerModes[0][1]); if(timerModes[0][0]==='zen') bell(); };
 $('#tbreak').onclick=()=>setFocus(timerModes[1][0],timerModes[1][1]);
 $('#tup').onclick=()=>standUp();
-setInterval(()=>{ if(focusMode&&Date.now()>=focusEnd){ const was=focusMode; setFocus('',0); bell(); toast(({focus:'專注結束，起來走走，到窗邊倒杯咖啡。',break:'休息結束，回到書桌吧。',zen:'一炷香結束，慢慢起身。',walk:'經行結束，回到蒲團。'})[was]||'時間到。'); } if(ME.seat>=0) updateTimerUI(); renderPeople(); },1000);
+setInterval(()=>{ if(focusMode&&Date.now()>=focusEnd){ const was=focusMode; setFocus('',0); bell(); note(({focus:'專注結束，起來走走，到窗邊倒杯咖啡。',break:'休息結束，回到書桌吧。',zen:'一炷香結束，慢慢起身。',walk:'經行結束，回到蒲團。'})[was]||'時間到。'); } if(ME.seat>=0) updateTimerUI(); renderPeople(); },1000);
 
 // {% endraw %}

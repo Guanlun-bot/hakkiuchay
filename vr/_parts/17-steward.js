@@ -73,9 +73,10 @@ setInterval(()=>{ const n=NPC.xu; if(!n||!n.butler||n.lead) return; const d=Math
 
 /* ---- the panel ---- */
 // One short list to start from; every line shows how things stand and opens a page that does one thing (at most three deep).
+// Ink like the rest of what you see while walking about; its edge is a thin gold line (index.html, #panel). bDir: which way the page slides in.
 // BNAV: the pages opened so far, [page, argument, scroll]; PANES[page](pane, argument) fills one.
 let BNAV=[['home']]; const XU_PG=new Set(['staff','food','lead','plan']);   // pages that give him something to do: he comes over
-{ const st=document.createElement('style'); st.textContent=`#panel:has(#bpane){width:min(460px,100vw)}
+{ const st=document.createElement('style'); st.textContent=`
 #panel:has(#bpane) .ph{border-bottom:0;padding:18px 24px 6px}#panel:has(#bpane) .ph h2{font-size:21px;letter-spacing:.12em}#panel:has(#bpane) .pb{padding:0 24px 36px}
 #pback{display:none;border:0;background:none;font:26px/1 var(--f);color:var(--ink-soft);cursor:pointer;padding:0 10px 4px 0;margin-left:-4px}#panel:has(#bpane[data-deep]) #pback,#panel.sub #pback{display:block}
 .bp{padding-top:12px;font-size:15px;line-height:1.7}.bp>div:first-child>h4:first-child,.bp>h4:first-child{margin-top:0}
@@ -85,20 +86,27 @@ let BNAV=[['home']]; const XU_PG=new Set(['staff','food','lead','plan']);   // p
 .bp button{font:14.5px var(--f);line-height:1.5;color:var(--ink);cursor:pointer}
 .bp .bl{display:grid;grid-template-columns:repeat(var(--n,2),1fr);gap:8px;margin:8px 0}.bp .bl:empty{display:none}.bp .fx .bl{display:flex}.bp .fx .bl button{flex:1 1 auto}
 .bp button.b,.bp .bl button{padding:7px 10px;background:var(--card);border:1px solid var(--rule);border-radius:3px;text-align:center;transition:background .15s,border-color .15s}
-.bp button.b:hover,.bp .bl button:hover{border-color:var(--ink-soft);background:#fffdf8}
+.bp button.b:hover,.bp .bl button:hover{border-color:var(--ink-edge);background:rgba(246,241,230,.13)}
 .bp button.t{padding:2px 0;background:none;border:0;border-bottom:1px solid var(--rule);font-size:14px}.bp button.t:hover{border-color:var(--seal)}
 .bp :is(button,a,summary,input,select,textarea):focus-visible,#pback:focus-visible{outline:2px solid var(--seal);outline-offset:2px}
 .bp .br{display:flex;align-items:baseline;gap:12px;padding:10px 0;border-bottom:1px solid var(--rule)}.bp .br:last-child,.bp .br:has(+.fs){border-bottom:0}
 .bp .br>b{font-weight:600;flex:none;width:5.1em}.bp .br>span{flex:1;min-width:0}.bp .br>i{font-style:normal;display:flex;gap:14px;flex:none}
-.bp .cal{display:flex;gap:20px;align-items:center;margin-bottom:18px}
-.bp .leaf{flex:none;width:118px;text-align:center;background:var(--card);border:1px solid var(--rule);border-radius:3px;overflow:hidden;line-height:1.3}
-.bp .leaf>span{display:block;font-size:14px;letter-spacing:.1em;padding:4px 0;background:var(--day);color:#fffdf8}.bp .leaf>strong{display:block;font-size:58px;line-height:1.15;font-weight:600;color:var(--day);font-variant-numeric:lining-nums}.bp .leaf>em{display:block;font-style:normal;font-size:14px;padding:0 0 8px}
-.bp .cal>div:last-child{flex:1;display:flex;flex-direction:column;justify-content:center}.bp .cal .tm{font-size:25px;line-height:1.3;font-weight:600;font-variant-numeric:tabular-nums}.bp .cal .tm span{font-size:15px;font-weight:400;margin-left:.7em}
+.bp .now{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 14px;margin-bottom:12px}.bp .now b{font-size:27px;line-height:1.3;font-weight:600;font-variant-numeric:tabular-nums}.bp .now span{font-size:14px;color:var(--ink-soft)}.bp .now .red{color:var(--seal)}
+.bp .qk{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.bp .qk button{padding:10px 4px 8px;background:var(--card);border:0;border-radius:6px;font-size:15px;transition:background .2s}.bp .qk button:hover{background:rgba(246,241,230,.15)}.bp .qk button[aria-pressed=true]{box-shadow:inset 0 -2px 0 var(--on)}.bp .qk small{display:block;font-size:12.5px;color:var(--ink-soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bp .qk button:disabled{opacity:.5;cursor:default}
+.bp .sec4{margin-top:17px}.bp .sec4>h4{font-size:14px;font-weight:400;letter-spacing:.14em;color:var(--ink-edge);margin:0 0 2px}.bp .sec4>h4::after{background:linear-gradient(90deg,var(--rule),transparent)}
+.bp .sec4>div{display:grid;grid-template-columns:1fr 1fr;column-gap:26px}.bp .sec4 .nv{border:0}.bp .sec4 .nv>button.go{padding:6px 0;font-size:16px}.bp .sec4 .go::after{display:none}.bp .sec4 .go span.v{font-size:13px}
+.bp .nv .go b{transition:transform .22s cubic-bezier(.2,.8,.3,1),color .2s}.bp .nv .go:hover b{transform:translateX(5px)}
+.bp .pp{gap:12px}.bp .pp .go>span:not(.st){flex:1;min-width:0;line-height:1.45}.bp .pp .go b{display:block}.bp .pp .go small{display:block;font-size:13px;color:var(--ink-soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bp .pp .go::after{display:none}.bp .pp>button.c{flex:none;padding:5px 14px;background:var(--card);border:0;border-radius:6px;font-size:14px;transition:background .2s}.bp .pp>button.c:hover{background:rgba(246,241,230,.16)}.bp .pp>button.c.on{background:var(--on);color:#fff}
+/* 滑動：打開時一行一行跟著滑進來；往裡走從右邊來，往回走從左邊來 */
+@keyframes bpin{from{opacity:0;transform:translateX(var(--from,64px))}}
+.bp.slide,#panel.sub #pbody{animation:bpin .36s cubic-bezier(.16,.84,.3,1)}.bp.back{--from:-64px}
+.bp.first>*{--from:46px;animation:bpin .5s cubic-bezier(.16,.84,.3,1) both;animation-delay:calc(.1s + var(--i,0)*.055s)}
+@media (prefers-reduced-motion:reduce){ .bp.slide,#panel.sub #pbody,.bp.first>*{animation:none} }
 .bp .nv{display:flex;align-items:center;border-bottom:1px solid var(--rule)}.bp .nv:last-child{border-bottom:0}.bp .nv>button.go{flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:12px 0;background:none;border:0;text-align:left;font-size:15.5px}
 .bp .nv .go b{font-weight:500;flex:none}.bp .nv .go span.v{flex:1;min-width:0;text-align:right;color:var(--ink-soft);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bp .nv .go::after{content:"›";color:var(--ink-soft);font-size:20px;line-height:1}.bp .nv.act .go::after{display:none}.bp .nv .go:hover b{color:var(--seal)}
 .bp .grp{margin-top:26px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}.bp h4+.grp,.bp>.grp:first-child{margin-top:0}.bp>.grp:first-child{border-top:0}.bp h4:has(+.grp){margin-bottom:6px}.bp h4:has(+.grp)::after{display:none}.bp .bl:has(>:only-child){grid-template-columns:1fr}.bp .grp+.meta{margin-top:8px}.bp .grp .br{align-items:center}.bp .grp .br:has(.sg,.sw)>b{width:auto}.bp .grp .br>.sg:first-child{flex:1}.bp .sg:first-child button{flex:1 1 auto;padding:5px 8px;white-space:nowrap}.bp .grp .br>b{font-weight:500;font-size:15.5px}
 .bp .sg{display:flex;border:1px solid var(--rule);border-radius:4px;overflow:hidden;margin-left:auto}.bp .sg button{padding:5px 14px;border:0;border-left:1px solid var(--rule);background:var(--card);font-size:14px}.bp .sg button:first-child{border-left:0}.bp .sg button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
-.bp .sw{appearance:none;flex:none;width:42px;height:24px;margin:0 0 0 14px;border-radius:12px;background:var(--rule);position:relative;cursor:pointer;transition:background .15s}.bp .sw::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fffdf8;transition:left .15s}.bp .sw:checked{background:var(--seal)}.bp .sw:checked::after{left:21px}
+.bp .sw{appearance:none;flex:none;width:42px;height:24px;margin:0 0 0 14px;border-radius:12px;background:rgba(240,228,205,.26);position:relative;cursor:pointer;transition:background .2s}.bp .sw::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fffdf8;transition:left .2s}.bp .sw:checked{background:var(--on)}.bp .sw:checked::after{left:21px}
 .bp .nv.long .go b{flex:1;font-weight:400;line-height:1.5}.bp .nv.long .v{display:none}
 .bp .st{position:relative;overflow:hidden;flex:none;width:40px;height:40px;border-radius:50%;background:var(--c);color:#fffdf8;font-size:18px;line-height:39px;text-align:center}.bp .st img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.bp .st.big{width:84px;height:84px;font-size:34px;line-height:82px}.bp .nv:has(.st) .go{padding:8px 0}
 .bp .pl{columns:2;column-gap:12px;font-size:14.5px}.bp .pl>span{display:block;break-inside:avoid;font-variant-numeric:tabular-nums}
@@ -113,13 +121,14 @@ let BNAV=[['home']]; const XU_PG=new Set(['staff','food','lead','plan']);   // p
 function openButler(page){ BNAV=[['home']]; if(page&&PANES[page]) BNAV.push([page]); bOpen=true; xuCome(); closeChoices(); bRender(); }
 { const b=document.createElement('button'); b.type='button'; b.id='pback'; b.textContent='‹'; b.setAttribute('aria-label',NT('ui.back',0)); $('#panel .ph').prepend(b); b.onclick=bBack; }
 const bAt=()=>BNAV[BNAV.length-1];
-function bGo(page,arg){ if(XU_PG.has(page)&&!NPC.xu.butler) xuCome(); bAt()[2]=$('#pbody').scrollTop; BNAV.push([page,arg,0]); bRender(true); }
-function bBack(){ if(!panel.classList.contains('sub')&&BNAV.length>1) BNAV.pop(); bRender(true); }
+function bGo(page,arg){ if(XU_PG.has(page)&&!NPC.xu.butler) xuCome(); bAt()[2]=$('#pbody').scrollTop; BNAV.push([page,arg,0]); bDir='slide'; bRender(true); }
+function bBack(){ if(!panel.classList.contains('sub')&&BNAV.length>1) BNAV.pop(); bDir='slide back'; bRender(true); }
 // a page's name: its own (PNAME), or h.pg.<page>
 const PNAME={home:()=>HT2('h.title')}; const bName=(p,a)=>PNAME[p]?PNAME[p](a):HT2('h.pg.'+p);
-function bRender(moved){ const cur=bAt(), top=moved||!bIsOpen()?cur[2]||0:$('#pbody').scrollTop;
-  const body=openPanel(bName(cur[0],cur[1]),`<div class="bp" id="bpane"${BNAV.length>1?' data-deep':''}></div>`), pane=body.querySelector('#bpane');
-  try{ PANES[cur[0]](pane,cur[1]); }catch(e){ console.warn('butler',e); pane.textContent=String(e.message||e); } body.scrollTop=top; }
+let bDir='';
+function bRender(moved){ const cur=bAt(), dir=moved?bIsOpen()||panel.classList.contains('sub')?bDir:'first':''; bDir=''; const top=moved||!bIsOpen()?cur[2]||0:$('#pbody').scrollTop;
+  const body=openPanel(bName(cur[0],cur[1]),`<div class="bp ${dir}" id="bpane"${BNAV.length>1?' data-deep':''}></div>`), pane=body.querySelector('#bpane');
+  try{ PANES[cur[0]](pane,cur[1]); }catch(e){ console.warn('butler',e); pane.textContent=String(e.message||e); } if(dir==='first') [...pane.children].forEach((c,i)=>c.style.setProperty('--i',Math.min(i,8))); body.scrollTop=top; }
 // the panel is ours while one of these pages is in it
 const bIsOpen=()=>panel.classList.contains('open')&&!!$('#bpane');
 setInterval(()=>{ const o=bIsOpen(); if(bOpen&&!o) bClosedAt=Date.now(); bOpen=o; },500);
@@ -161,13 +170,18 @@ const showLine=()=>{ const S=HOUSE.show, C=window.__cine; if(!S||!C) return ''; 
 const readLeft=()=>REM.read&&REM.read>Date.now()?Math.ceil((REM.read-Date.now())/60000):0;
 const remNext=()=>{ const T=taipeiNow(), x=REM.list.find(r=>r.done!==T.day&&r.at>=hhmm(T.min)); return x?x.at+' '+x.t:''; };
 PANES.home=pane=>{ const T=taipeiNow(), C=calInfo(), wd='日一二三四五六'[T.dow%7]; let w=''; try{ if(WX&&WX.label) w=WX.label+(WX.temp!=null?' '+Math.round(WX.temp)+'°C':''); }catch{}
-  const f=festOf(0), red=T.dow%7===0||f.length;   // a tear-off calendar: Sundays and festivals in red
-  para(pane,`<div class="cal"><div class="leaf" style="--day:${red?'var(--seal)':'#3e5873'}"><span>${C.Mo} 月</span><strong>${C.Dd}</strong><em>星期${wd}</em></div><div><div class="tm">${hhmm(Math.floor(T.min))}<span>${esc(w)}</span></div><p class="meta">${esc(calLine()).replace(/・/g,'<br>')}</p>${f.length?`<p>${esc(HF('h.fest.today',{節:f.join('、')},0))}</p>`:''}</div></div>`);
-  const M=nextMeal(), left=readLeft(), s=doorsShut(), to=(g,p,v)=>nav(g,bName(p),v||'',p);
-  const a=grp(pane); to(a,'light',HF('h.v.light',{間:window.__litRooms()},0)); to(a,'doors',s?HF('h.v.doors',{關:s},0):HT2('h.v.doors',1)); to(a,'sky',WX.label);
-  const b=grp(pane); to(b,'staff',HOUSE.gather?HT2('h.v.gather'):''); to(b,'food',`${MEALN[M.k]} ${hhmm(M.at)}`); to(b,'lead',NPC.xu.lead?HT2('h.v.lead'):'');
-  const c=grp(pane); to(c,'plan',left?HF('h.m.readLeft',{分:left},0):remNext()); to(c,'fun',showLine()); to(c,'news');
-  const d=grp(pane); to(d,'books'); to(d,'here',$('#pc').textContent); to(d,'me',myName); to(d,'set'); };
+  const f=festOf(0), red=T.dow%7===0||f.length;   // Sundays and festivals in red, as on a calendar
+  para(pane,`<b>${hhmm(Math.floor(T.min))}</b><span${red?' class="red"':''}>${C.Mo} 月 ${C.Dd} 日　星期${wd}</span><span>${esc(calLine().split('・').pop())}</span>${w?`<span>${esc(w)}</span>`:''}${f.length?`<span class="red">${esc(HF('h.fest.today',{節:f.join('、')},0))}</span>`:''}`).className='now';
+  // what is asked for most: this room's light, tea, the two boys
+  const here=planRoomAt(), q=para(pane,''), quick=(l,v,fn,on)=>{ const b=document.createElement('button'); b.type='button'; b.innerHTML=`${esc(l)}<small>${esc(v)}</small>`; if(fn) b.onclick=fn; else b.disabled=true; if(on!=null) b.setAttribute('aria-pressed',!!on); q.append(b); return b; }; q.className='qk';
+  quick(HT2('h.q.light'),here?HT2('h.q.lit',planLit(here)?0:1):HT2('h.q.light',1),here&&(()=>{ planSet([here],planLit(here)?0:1); bRender(); }),here?planLit(here):null);
+  quick(HT2('h.q.tea'),HT2('h.q.tea',1),()=>{ teaFetch('chun'); closePanel(); });
+  for(const id of ['fu','lai']){ const n=NPC[id]; quick(n.follow?HT2('h.q.back').replace('{名}',npcName(id)):String(NT('kid.callL')).replace('{名}',npcName(id)),nState(n),()=>{ callKid(id); bRender(); },n.follow).lastChild.dataset.st=id; }
+  const M=nextMeal(), left=readLeft(), s=doorsShut(), names=HT2('h.sec').split(/[,，]/), sec=i=>{ const d=para(pane,`<h4>${esc(names[i]||'')}</h4><div></div>`); d.className='sec4'; return d.lastChild; }, to=(g,p,v)=>nav(g,bName(p),v||'',p), away=(g,p,v,fn)=>nav(g,bName(p),v,()=>{ closePanel(); fn(); });
+  const a=sec(0); to(a,'light',HF('h.v.light',{間:window.__litRooms()},0)); to(a,'doors',s?HF('h.v.doors',{關:s},0):HT2('h.v.doors',1)); to(a,'sky',WX.label);
+  const b=sec(1); to(b,'staff',HOUSE.gather?HT2('h.v.gather'):''); to(b,'food',`${MEALN[M.k]} ${hhmm(M.at)}`); to(b,'lead',NPC.xu.lead?HT2('h.v.lead'):''); to(b,'fun',showLine());
+  const c=sec(2); away(c,'heart','J',()=>bookOpen(true)); away(c,'map','N',()=>window.__tmap.show()); to(c,'books'); to(c,'plan',left?HF('h.m.readLeft',{分:left},0):remNext()); to(c,'me',myName);
+  const d=sec(3); to(d,'news'); to(d,'here',$('#pc').textContent); to(d,'set'); };
 
 /* ---- 近況 ---- */
 PANES.news=pane=>{ const T=taipeiNow(), Lb=L8('h.r.labels'), on=online(), seen=(VIS.day===T.day?VIS.names:[]).filter(n=>!on.includes(n)), g=grp(pane);
@@ -175,6 +189,7 @@ PANES.news=pane=>{ const T=taipeiNow(), Lb=L8('h.r.labels'), on=online(), seen=(
   row(g,Lb[4],houseStatus().map(esc).join('<br>'));
   const up=[]; for(let k=1;k<=7&&!up.length;k++){ const x=festOf(k); if(x.length) up.push(HF('h.fest.soon',{天:k,節:x.join('、')},0)); } if(up.length) row(g,HT2('h.r.fest'),esc(up[0]));
   nav(g,Lb[6],'','lesson'); nav(g,Lb[7],'','acct');
+  if(EVENTS.length){ const e=grp(pane,HT('hud.just')); for(const v of EVENTS) row(e,hhmm(tpMin(v.t)),esc(v.s)); }
   const L=newPosts().slice(0,3); if(L.length){ const p=grp(pane,HT2('h.posts')); for(const o of L) nav(p,o.p.title,'',()=>{ closePanel(); openReader(o.i); }).classList.add('long'); } };
 PNAME.lesson=()=>L8('h.r.labels')[6]; PNAME.acct=()=>L8('h.r.labels')[7];
 PANES.lesson=pane=>{ const g=grp(pane), T=taipeiNow(); row(g,npcName('fu'),esc(HT2('lesson.'+T.dow,0))); row(g,npcName('lai'),esc(HT2('lesson.'+T.dow,1))); };
@@ -201,14 +216,23 @@ PANES.staff=pane=>{ const G=HOUSE.gather;
   blk(pane,'',[[HT2('h.g.btn',G?1:0),()=>{ G?(hAct({gather:null}),bRender()):gatherStart(); }],
     [HT2('h.call.back'),()=>{ for(const x of NPCS){ const k=NPC[x.id]; if(x.id!=='xu'&&k.errand&&!k.lead&&!k.gather){ k.errand=false; k.busyUntil=0; k.prop=null; } if(k.follow&&(x.id==='fu'||x.id==='lai')) callKid(x.id); } npcSay('xu',HF('h.call.done')); bRender(); }]],G?HF('h.g.now',{人:G.by||''},0):'');
   nav(grp(pane),bName('chores'),'','chores');
-  const g=grp(pane); for(const x of NPCS){ if(x.troupe) continue; const d=nav(g,npcName(x.id),nState(NPC[x.id]),'who',x.id); d.querySelector('.v').dataset.st=x.id; d.firstChild.insertAdjacentHTML('afterbegin',stampOf(x.id)); } };
+  // each with what they are at, what comes next, and a button to call them over (the boys stay until they are sent back)
+  const g=grp(pane); for(const x of NPCS){ if(x.troupe) continue; const id=x.id, n=NPC[id], kid=id==='fu'||id==='lai', nx=x.ext||n.follow?null:planNext(id), d=nav(g,npcName(id),'','who',id); d.classList.add('pp');
+    d.firstChild.innerHTML=`${stampOf(id)}<span><b>${esc(npcName(id))}</b><small><span data-st="${id}">${esc(nState(n))}</span>${nx?'　'+esc(HT2('h.next').replace('{時}',nx[0]).replace('{事}',nx[1])):''}</small></span>`;
+    if(id!=='xu'&&!x.ext){ const b=document.createElement('button'), on=kid&&n.follow; b.type='button'; b.className='c'+(on?' on':''); b.textContent=HT2('h.call.s',on?1:0); b.setAttribute('aria-label',b.textContent+' '+npcName(id)); b.onclick=()=>{ on?callKid(id):callOne(id); if(kid) bRender(); else { b.textContent=HT2('h.call.ing'); b.disabled=true; } }; d.append(b); } } };
+// the lines of somebody's day, [from–to, what]; and the one that comes next
+const planOf=id=>String(NT('plan.'+id)||HT2('h.d.usual')).split(/[、\n]+/).map(l=>/^(\d[\d:]*(?:[-–]\d[\d:]*)?)\s*(.+)$/.exec(l.trim())||[0,'',l.trim()]).filter(m=>m[2]);
+const startOf=p=>{ const m=/^(\d+):(\d+)/.exec(p[1]); return m?+m[1]*60+ +m[2]:-1; };
+function planNext(id){ const now=taipeiNow().min; let best=null; for(const p of planOf(id)){ const t=startOf(p); if(t>now&&(!best||t<startOf(best))) best=p; } return best&&[hhmm(startOf(best)),best[2]]; }
 // one of them: call, the day's work, a word of praise
 PNAME.who=id=>npcName(id);
-PANES.who=(pane,id)=>{ const x=NPCS.find(n=>n.id===id), q=RW[id]||{p:0,r:0}, plan=x.ext?[]:String(NT('plan.'+id)||HT2('h.d.usual')).split(/[、\n]+/).map(l=>/^(\d[\d:]*[-–]\d[\d:]*)\s*(.+)$/.exec(l.trim())||[0,'',l.trim()]).filter(m=>m[2]);
+PANES.who=(pane,id)=>{ const x=NPCS.find(n=>n.id===id), q=RW[id]||{p:0,r:0}, plan=x.ext?[]:planOf(id);
   const d=para(pane,`<div style="display:flex;align-items:center;gap:16px;margin-bottom:14px">${stampOf(id).replace('"st"','"st big"')}<span data-st="${id}">${esc(nState(NPC[id]))}</span></div>`);
-  if(id!=='xu'&&!x.ext) blk(pane,'',[[HT2('h.call.btn'),()=>{ callOne(id); bRender(); }]]);
+  const n=NPC[id], kid=id==='fu'||id==='lai';   // the pages stay with you until you send them back; 阿恩 fetches tea while you sit
+  if(id!=='xu'&&!x.ext) blk(pane,'',[kid&&n.follow?[String(NT('kid.callL',1)).replace('{名}',npcName(id)),()=>{ callKid(id); bRender(); }]:[HT2('h.call.btn'),()=>{ callOne(id); bRender(); }],...(id==='lai'&&n.follow&&ME.seat>=0&&!n.teaRun?[[NT('lai.teaL'),()=>{ teaRun(); bRender(); }]]:[])]);
   blk(pane,'',[[HT2('h.rw.p'),()=>{ reward(id,'p'); bRender(); }],[HT2('h.rw.r'),()=>{ reward(id,'r'); bRender(); }]],q.p||q.r?HF('h.rw.count',{表揚:q.p,紅包:q.r},0):'');
-  if(plan.length) para(grp(pane,HT2('h.who.plan')),`<table style="margin:8px 0">${plan.map(p=>p[1]?`<tr><td class="meta">${esc(p[1])}</td><td>${esc(p[2])}</td></tr>`:`<tr><td colspan="2">${esc(p[2])}</td></tr>`).join('')}</table>`); };
+  const line=p=>p[1]?`<tr><td class="meta">${esc(p[1])}</td><td>${esc(p[2])}</td></tr>`:`<tr><td colspan="2">${esc(p[2])}</td></tr>`, nx=plan.length&&planNext(id);
+  if(nx) row(grp(pane),HT2('h.next2'),esc(nx[0]+'　'+nx[1])); if(plan.length) para(pane,`<details><summary>${esc(HT2('h.who.plan'))}</summary><div><table>${plan.map(line).join('')}</table></div></details>`); };
 // where everybody is, kept up to date while you look
 setInterval(()=>{ if(!bOpen) return; document.querySelectorAll('#bpane [data-st]').forEach(e=>{ const n=NPC[e.dataset.st], t=n?nState(n):''; if(e.textContent!==t) e.textContent=t; }); },2000);
 
@@ -222,7 +246,7 @@ function gatherRun(G){ gatherEnd(true); const cx=COURTS[G.c]||39.2, xu=NPC.xu, i
   if(xu.lead) leadEnd(false); leaveSpot(xu); xu.errand=true; xu.gather=true; xu.butler=0; xu.task=null; xu.next=null; xu.carry=null;
   // 二進的草地有樹有石頭：大家排在通兩廂的石板上，許總管站在往南廳的石板上
   npcSay('xu',HF('h.g.call')); const yard=G.c===1, xs=plSpot({x:cx-(yard?1.7:.5),z:courtAxis}); npcGo(xu,xs,k=>{ npcFace(k,{x:cx+2,z:courtAxis}); k.act='idle'; k.busyUntil=Infinity; });
-  present.forEach((id,i)=>{ const n=NPC[id], z=courtAxis+(i-(present.length-1)/2)*.72, s=plSpot({x:cx+(yard?0:1.4),z}); if(n.follow){ n.follow=false; renderKidUI(); }
+  present.forEach((id,i)=>{ const n=NPC[id], z=courtAxis+(i-(present.length-1)/2)*.72, s=plSpot({x:cx+(yard?0:1.4),z}); n.follow=false;
     leaveSpot(n); n.errand=true; n.gather=true; n.task=null; n.next=null; n.carry=null; n.prop=null;
     setTimeout(()=>{ if(!GA||!n.gather) return; npcGo(n,s,k=>{ npcFace(k,{x:cx-3,z:k.z}); k.act='idle'; k.busyUntil=Infinity; GA&&GA.arrived.add(id); }); },300+i*250); }); }
 function gatherEnd(quiet){ if(!GA) return; for(const id in NPC){ const n=NPC[id]; if(n.gather){ n.gather=false; n.errand=false; n.busyUntil=0; n.act='idle'; } } if(!quiet) npcSay('xu',HF('h.g.bye')); GA=null; }
@@ -289,7 +313,7 @@ let SH=null;   // this browser's run of the shared showing
 function showEnd(){ if(!SH) return; for(const id of SH.ids){ const n=NPC[id]; if(n&&n.cineW){ n.cineW=false; if(n.sSi>=0) npcStand(n,SEATS[n.sSi].ap); n.errand=false; n.busyUntil=0; n.act='idle'; } } SH=null; }
 setInterval(()=>{ const S=HOUSE.show, now=Date.now(); if(!S){ if(SH) showEnd(); return; } const C=window.__cine; if(!C) return;
   if(!SH||SH.at!==S.at){ showEnd(); SH={at:S.at,called:false,started:false,ids:[]}; }
-  if(!SH.called&&now>=S.at-5*60000){ SH.called=true; const f=C.FILMS[S.fi]; toast(HF('h.c.soon',{片:f?f.title:''},0),6000); if(near(NPC.xu,12)) npcSay('xu',HF('h.c.soon',{片:f?f.title:''},1));
+  if(!SH.called&&now>=S.at-5*60000){ SH.called=true; const f=C.FILMS[S.fi]; note(HF('h.c.soon',{片:f?f.title:''},0),6000); if(near(NPC.xu,12)) npcSay('xu',HF('h.c.soon',{片:f?f.title:''},1));
     // the household takes the back seats first and leaves one for every guest in the house and one more
     const seats=SEATS.map((s,i)=>(s.kind==='cine'||s.kind==='cine2')?i:-1).filter(i=>i>=0).reverse(); seats.length=Math.max(0,seats.length-((typeof others!=='undefined'?others.size:0)+2));
     for(const d of NPCS){ const n=NPC[d.id]; if(d.ext||n.lie||n.look||n.follow||n.lead||n.tl||n.gather||n.pose==='ssit') continue; const si=seats.find(i=>i!==ME.seat&&!occupied(i)&&!Object.values(NPC).some(m=>m.sSi===i)); if(si==null) break;
@@ -308,7 +332,7 @@ PANES.cine=(pane)=>{ const C=window.__cine, FL=C?C.FILMS:[], S=HOUSE.show;
 /* ---- 提醒、讀書計時、記事 (this browser only) ---- */
 const REM=(()=>{ let o={}; try{ o=JSON.parse(localStorage.getItem('hkRemind')||'{}'); }catch{} o.list=o.list||[]; return o; })();
 const remSave=()=>{ try{ localStorage.setItem('hkRemind',JSON.stringify(REM)); }catch{} };
-function xuTell(text){ toast(npcName('xu')+'：'+text,8000); const n=NPC.xu; if(n&&!n.look&&!n.lead&&!n.gather&&Math.hypot(ME.x-n.x,ME.z-n.z)<60&&!(ME.x>53.4)){ xuCome(); setTimeout(()=>npcSay('xu',text),Math.min(9000,Math.hypot(ME.x-n.x,ME.z-n.z)*700)); } }
+function xuTell(text){ note(npcName('xu')+'：'+text,8000); const n=NPC.xu; if(n&&!n.look&&!n.lead&&!n.gather&&Math.hypot(ME.x-n.x,ME.z-n.z)<60&&!(ME.x>53.4)){ xuCome(); setTimeout(()=>npcSay('xu',text),Math.min(9000,Math.hypot(ME.x-n.x,ME.z-n.z)*700)); } }
 setInterval(()=>{ if(!window.__entered) return; const T=taipeiNow(), now=Date.now(); let ch=false;
   for(const r of REM.list){ if(r.done===T.day) continue; const [h,mi]=r.at.split(':').map(Number), m=h*60+mi; if(T.min>=m&&T.min<m+3){ r.done=T.day; ch=true; xuTell(HF('h.m.say',{事:r.t},0)); } }
   if(REM.read&&now>=REM.read){ const mins=REM.readMin||0; REM.read=0; ch=true; xuTell(HF('h.m.readDone',{分:mins},0)); }

@@ -219,7 +219,7 @@ const NANGUAN={};
      old charcoal portraits (炭精畫), leaning out a little from the top. Stand-ins until the family's own pictures come */
   // the pictures were made outside the game (人體模型 of the true proportions, clothes let fall as cloth, then aged as prints); no likeness of anyone
   const photo=f=>{ const t=new THREE.TextureLoader().load(f); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=8; return t; };
-  { const A=[1,2,3].map(i=>`nt-man-${i}.jpg`), Bw=[1,2,3].map(i=>`nt-woman-${i}.jpg`);
+  { const A=[1,2,3].map(i=>`nt-man-${i}.jpg?v=2`), Bw=[1,2,3].map(i=>`nt-woman-${i}.jpg`);
     [[-1,A],[1,Bw]].forEach(([s,L3])=>L3.forEach((o,i)=>{ const x=6.31+i*.86, g=grp(x,s<0?Z0+.012:Z1-.012,s<0?0:Math.PI,2.2), t=grp(0,.02,0,0,g); t.rotation.x=.11;                       // hung from the top, the foot against the wall
         const w=.5, h=.62, y=h/2; B(w+.07,h+.07,.022,dark,0,y,.0,t); for(const e of [-1,1]){ B(.036,h+.07,.036,kyV,e*(w/2+.018),y,.012,t); B(w+.07,.036,.036,ky,0,y+e*(h/2+.018),.012,t); B(.006,h,.006,brass,e*(w/2-.003),y,.0145,t); B(w,.006,.006,brass,0,y+e*(h/2-.003),.0145,t); }
         const pc=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshStandardMaterial({map:photo(o),roughness:.5})); pc.position.set(0,y,.0125); t.add(pc);
@@ -386,11 +386,11 @@ const NANGUAN={};
     const g=grp(n?X0+.13:X1-.13,z,n?Math.PI/2:-Math.PI/2,3.3); g.rotation.order='YXZ'; g.rotation.x=.12; B(1.94,.64,.045,dark,0,0,0,g); const o=new THREE.Mesh(new THREE.PlaneGeometry(1.84,.589),new THREE.MeshStandardMaterial({map:tx,roughness:.5})); o.position.z=.0235; g.add(o);
     for(const e of [-1,1]){ B(.05,.68,.06,ky,e*.965,0,.004,g); B(1.98,.045,.06,ky,0,e*.32,.004,g); } }
 
-  /* ---- under 世濟其美, between the two windows beside the medicine chest: the family before the new house in 1955 (民國四十四年), with the same faces as the portraits, thirty years younger.
+  /* ---- under 世濟其美, between the two windows beside the medicine chest: the family before the new house in 1955 (民國四十四年), drawn by hand in thin tints (not a likeness render: 齋主 2026-12-29), each of the fifteen with a face of their own.
      Seated: 林氏, 許海順, 許海潮, 劉春妹, 許罔市; standing: 許春生 the herb doctor, 許清輝 and his wife, 許俊雄 at fourteen, 許水木, 許玉蓮; the children 許秀鳳, 許文欽, 許俊彥, 許淑卿 */
   const FP=textCanvas(2400,1360,(q,w,h)=>{ q.fillStyle='#8a7a5e'; q.fillRect(0,0,w,h); });
   { const im=new Image(); im.onload=()=>{ const q=FP.image.getContext('2d'), w=2400, h=1360; q.drawImage(im,0,0,w,h);     // the writing goes on last, in white along the foot, so that it can be changed in the 後台
-      q.fillStyle='rgba(248,242,226,.95)'; q.shadowColor='rgba(40,30,18,.7)'; q.shadowBlur=8; q.textBaseline='middle'; q.font='600 48px '+SERIF; q.textAlign='left'; q.fillText(NT('nt.family',0),80,h-48); q.textAlign='right'; q.fillText(NT('nt.family',1),w-80,h-48); FP.needsUpdate=true; }; im.src='nt-family.jpg'; }
+      q.fillStyle='rgba(248,242,226,.95)'; q.shadowColor='rgba(40,30,18,.7)'; q.shadowBlur=8; q.textBaseline='middle'; q.font='600 48px '+SERIF; q.textAlign='left'; q.fillText(NT('nt.family',0),80,h-48); q.textAlign='right'; q.fillText(NT('nt.family',1),w-80,h-48); FP.needsUpdate=true; }; im.src='nt-family.jpg?v=2'; }
   frame(grp(X0+.012,ZC-2.97,Math.PI/2),1.2,.68,0,1.72,FP);
 
   /* ---- 東牆, by the garden, beside the piano: the long group picture of the 第四屆立法委員 on the day they took office, 許俊雄 among them.

@@ -45,7 +45,7 @@ const NANGUAN={};
   const L=(pts,mt,x,y,z,g=scene,s=26)=>{ const o=lathe(pts,mt,s); o.position.set(x,y,z); g.add(o); return sh(o); };
   const tube=(pts,r,mt,g,seg=16,rs=7)=>{ const o=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p))),seg,r,rs,false),mt); g.add(o); return sh(o); };
   const grp=(x,z,yaw=0,y=0,p=scene)=>{ const g=new THREE.Group(); g.position.set(x,y,z); g.rotation.y=yaw; p.add(g); return g; };
-  const roof=x=>3.39+2.7*Math.pow(1-Math.min(1,Math.abs(x-XC)/5.62),1.26);
+  const roof=x=>3.39+RISES.hall*Math.pow(1-Math.min(1,Math.abs(x-XC)/5.62),1.26);
   const KY=woodPair('#7d4c2d','52,24,8',.4), ky=KY.H, kyV=KY.V;                   // a shade under the 正廳's 櫸木
   const dark=m(0x3a2416,.45), brass=m(0xa98a55,.38,{metalness:.75}), porc=m(0xf1eee6,.2), celadon=m(0x93a89c,.25,{side:THREE.DoubleSide}), blue=m(0x3f5672,.3), linen=m(0x8b7d62,.95), paperM=m(0xe9dfc8,.95);
   const SERIF='"Noto Serif TC","Noto Serif CJK TC",serif', LI='Reisho,ReishoFull,'+SERIF;
@@ -443,7 +443,8 @@ const NANGUAN={};
   scene.traverse(o=>{ if(!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh||o.position.lengthSq()||!o.geometry.attributes.position||o.geometry.attributes.position.count<200) return; const ge=o.geometry; if(!ge.boundingBox) ge.computeBoundingBox(); const b=ge.boundingBox;
     if(!(b.min.x>11&&b.min.x<13.95&&b.max.x>14.3&&b.max.x<27.5&&b.max.z>4.4&&b.min.z<15.2)) return; const p=ge.attributes.position, I=ge.index, n=I?I.count:p.count, out=[]; for(let i=0;i<n;i+=3){ const a=I?I.getX(i):i, c=I?I.getX(i+1):i+1, d=I?I.getX(i+2):i+2, y=(p.getY(a)+p.getY(c)+p.getY(d))/3; if(Math.min(p.getX(a),p.getX(c),p.getX(d))>13.86||y>roof(p.getX(a))+.2) out.push(a,c,d); } if(out.length<n) ge.setIndex(out); });
   // the same for the garden's plants that stand in groups of their own: whatever belongs outside (its middle is past the wall) loses the leaves that come in
-  { const v=new THREE.Vector3(), b=new THREE.Box3(); scene.updateMatrixWorld(true); scene.traverse(o=>{ if(!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh||!o.geometry.attributes.position||o.geometry.attributes.position.count<200) return; let ge=o.geometry; if(!ge.boundingBox) ge.computeBoundingBox(); b.copy(ge.boundingBox).applyMatrix4(o.matrixWorld);
+  { const v=new THREE.Vector3(), b=new THREE.Box3(); scene.updateMatrixWorld(true); const under=o=>{ for(;o;o=o.parent) if(o.name==='roof') return true; return false; };   // 屋頂不是植物，不剪
+    scene.traverse(o=>{ if(!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh||!o.geometry.attributes.position||o.geometry.attributes.position.count<200||under(o)) return; let ge=o.geometry; if(!ge.boundingBox) ge.computeBoundingBox(); b.copy(ge.boundingBox).applyMatrix4(o.matrixWorld);
     if(!(b.min.x<13.8&&b.max.x>14.3&&b.min.x+b.max.x>28&&b.max.x<27.5&&b.max.z>4.4&&b.min.z<15.2&&b.max.y<9)) return; const p=ge.attributes.position, I=ge.index, n=I?I.count:p.count, out=[], X=i=>v.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld);
     for(let i=0;i<n;i+=3){ let mx=9e9, y=0; const t=[0,1,2].map(k=>I?I.getX(i+k):i+k); for(const k of t){ X(k); mx=Math.min(mx,v.x); y+=v.y/3; } if(mx>13.86||y>roof(mx)+.2) out.push(...t); } if(out.length<n){ ge=o.geometry=ge.clone(); ge.setIndex(out); } }); }
 

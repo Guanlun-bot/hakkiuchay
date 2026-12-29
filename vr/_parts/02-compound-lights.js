@@ -17,8 +17,8 @@ function sideRoom(name,x0,x1,z0,z1,walls,rise){ const cx=(x0+x1)/2, cz=(z0+z1)/2
   // walls: [axis, at, from, to, exterior?, window off centre by]; 東大房's side window is moved to its front room (z=1.3, 18j-rooms.js).  exterior walls get a barred window like the other outer walls
   for(const [ax,at,a,b,ext,off=0] of walls){ const len=b-a, mid=(a+b)/2, g=new THREE.Group(); scene.add(g);
     if(ax==='x'){ g.position.set(at,0,mid); g.rotation.y=Math.PI/2; } else g.position.set(mid,0,at);
-    if(ext&&len>3.2){ windowBay(-len/2,len/2,off,Math.min(1.6,len-1.6),0,1.04,2.37,g); box(len,.43,.3,mBrick(len*.78,.45),0,3.475,0,g,BLOCK); }
-    else { box(len,.9,.3,mBrick(len,.9),0,.45,0,g,BLOCK); box(len,2.78,.3,mWhite(len/2,1.7),0,2.29,0,g,BLOCK); }
+    if(ext&&len>3.2){ windowBay(-len/2,len/2,off,Math.min(1.6,len-1.6),0,1.04,2.37,g,mBrick(len*.78,.82)); box(len,.43,.3,mBrick(len*.78,.45),0,3.475,0,g,BLOCK); }
+    else { box(len,.9,.3,mBrick(len,.9),0,.45,0,g,BLOCK); box(len,2.78,.3,mWhite(len/2,1.7),0,2.29,0,g,BLOCK); const o=at<courtAxis?-1:1; brickSkin(len,0,3.68,0,o*.156,o<0?Math.PI:0,g); }
   }
   // roof: ridge along the long side, eaves flush with the walls so nothing pokes into the neighbours
   const rg=new THREE.Group(); rg.position.set(cx,0,cz); if(D>W) rg.rotation.y=Math.PI/2; scene.add(rg);
@@ -37,11 +37,11 @@ const LDRY={door:{x0:27.92,x1:28.92,h:2.4,z:23.75}, yard:{x0:25.2,x1:33.8,z0:26.
     sideRoom(s>0?'東大房':'西大房',-14.1,-7.636,za,zb,[['x',-13.95,za,zb,true,s>0?-1.206:0],['z',outerZ,-14.1,-7.636,true]],RISE*3.23/5.62);
     // 前過水 beside the 過廳: the same as the 過水 beside the 南廳, one bay (19.6 m) further south
     sideRoom(s>0?'前東過水':'前西過水',27.236,31.564,za,zb,s>0?[['z',outerZ,27.236,31.564,true]]:[['z',outerZ,27.236,LDRY.door.x0,false],['z',outerZ,LDRY.door.x1,31.564,false]],RISE*2.164/5.62);
-    if(s<0){ const D=LDRY.door, w=D.x1-D.x0, cx=(D.x0+D.x1)/2; box(w,3.68-D.h,.3,mWhite(w,1),cx,(D.h+3.68)/2,outerZ,scene,BLOCK);   // the west 前過水 is the laundry: its back door
+    if(s<0){ const D=LDRY.door, w=D.x1-D.x0, cx=(D.x0+D.x1)/2; box(w,3.68-D.h,.3,mWhite(w,1),cx,(D.h+3.68)/2,outerZ,scene,BLOCK); brickSkin(w,D.h,3.68,cx,outerZ+.156,0);   // the west 前過水 is the laundry: its back door
       for(const x of [D.x0,D.x1]) box(.1,D.h,.36,M.woodDark,x,D.h/2,outerZ); box(w+.1,.1,.36,M.woodDark,cx,D.h,outerZ); box(w,.06,.34,M.woodDark,cx,.03,outerZ); }
     // 過水間 beside the 南廳
     sideRoom(s>0?'東過水':'西過水',7.636,11.964,za,zb,s>0?[['z',outerZ,7.636,11.964,true]]:[['z',outerZ,7.636,CATR.door.x0,false],['z',outerZ,CATR.door.x1,11.964,false]],RISE*2.164/5.62);
-    if(s<0){ const D=CATR.door, w=D.x1-D.x0, cx=(D.x0+D.x1)/2; box(w,3.68-D.h,.3,mWhite(w,1),cx,(D.h+3.68)/2,outerZ,scene,BLOCK);   // 貓房的後門，做法和洗衣間的一樣
+    if(s<0){ const D=CATR.door, w=D.x1-D.x0, cx=(D.x0+D.x1)/2; box(w,3.68-D.h,.3,mWhite(w,1),cx,(D.h+3.68)/2,outerZ,scene,BLOCK); brickSkin(w,D.h,3.68,cx,outerZ+.156,0);   // 貓房的後門，做法和洗衣間的一樣
       for(const x of [D.x0,D.x1]) box(.1,D.h,.36,M.woodDark,x,D.h/2,outerZ); box(w+.1,.1,.36,M.woodDark,cx,D.h,outerZ); box(w,.06,.34,M.woodDark,cx,.03,outerZ);
       cutDoor(oppositeWing,7.5,(CATR.secret.z0+CATR.secret.z1)/2,CATR.secret.z1-CATR.secret.z0+.1,CATR.secret.h+.05); }   // 和室與貓房之間（暗門在 04-zhiliao.js）
     // close the slits where a long range's end wall stops short of the side hall's end wall
@@ -53,6 +53,8 @@ const GATE_LAMP_MATERIAL=new THREE.MeshStandardMaterial({color:0xfff6e6,emissive
 const GATE_LAMP_BASE=new THREE.MeshStandardMaterial({color:0x252724,metalness:.68,roughness:.38});
 { const x0=FIRST.fx0, x1=FIRST.fx1, z0=-4.3, z1=2*courtAxis+4.3, W=x1-x0, D=z1-z0, H=1.15, gw=1.3;
   const pave=new THREE.Mesh(new THREE.PlaneGeometry(W,D),std(stonePaving,W/2.4,D/2.4,{color:0xc9c2b6})); pave.rotation.x=-Math.PI/2; pave.position.set((x0+x1)/2,-.008,courtAxis); pave.userData={type:'floor'}; scene.add(pave); pickables.push(pave); FIRST.pave=pave;
+  // 前埕兩片條石照同一個原點鋪，縫對縫，看起來是一整塊
+  for(const [m,ax,az] of [[pave,x0,z1],[FRONT.lawn,(FRONT.x0+FRONT.x1)/2+.15-FRONT.lawn.geometry.parameters.width/2,courtAxis+FRONT.lawn.geometry.parameters.height/2]]) { const t=m.material.map, G=m.geometry.parameters; t.repeat.set(G.width/2.4,G.height/2.4); t.offset.set(ax/2.4%1,-az/2.4%1); }
   const cap=new THREE.MeshStandardMaterial({color:0x8a5a44,roughness:.85});
   const run=(ax,at,a,b)=>{ const len=b-a, m=(a+b)/2; if(ax==='x'){ box(.3,H,len,mBrick(len*.78,H*1.05),at,H/2,m,scene,BLOCK); box(.4,.08,len,stone,at,H+.04,m); box(.26,.1,len,cap,at,H+.13,m); }
     else { box(len,H,.3,mBrick(len*.78,H*1.05),m,H/2,at,scene,BLOCK); box(len,.08,.4,stone,m,H+.04,at); box(len,.1,.26,cap,m,H+.13,at); } };

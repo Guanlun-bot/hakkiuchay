@@ -117,9 +117,9 @@ const shade = (hex,f)=>{ const c=new THREE.Color(hex); c.offsetHSL(0,0,f); retur
 
 const T = {};
 T.brick = ctex(512,512,(g,w,h)=>{
-  g.fillStyle='#ded6c9'; g.fillRect(0,0,w,h);
+  g.fillStyle='#cfbfa9'; g.fillRect(0,0,w,h);
   const random=rnd(11);
-  const colors=['#985740','#92503b','#a2644c','#8e4938','#a86a50'];
+  const colors=['#b26a50','#ab6149','#b87358','#a35a44','#bd7a5f'];
   for(let row=0;row<12;row++){
     for(let col=-1;col<4;col++){
       const x=col*128+(row%2)*64,y=row*h/12;
@@ -177,7 +177,7 @@ T.roof = ctex(512,512,(g,w,h)=>{
   for(let row=0;row<8;row++){
     for(let col=0;col<8;col++){
       const x=col*64,y=row*64;
-      const clay=shade('#a66a50',(random()-.5)*.19);
+      const clay=shade('#ab6b50',(random()-.5)*.19);
       const light=g.createLinearGradient(x,0,x+64,0);
       light.addColorStop(0,'#67463a'); light.addColorStop(.17,clay);
       light.addColorStop(.45,shade(clay,.12)); light.addColorStop(.68,clay);
@@ -223,7 +223,7 @@ const floor = new THREE.Mesh(new THREE.PlaneGeometry(16,8), std(T.tile,20,10)); 
 const yard = new THREE.Mesh(new THREE.PlaneGeometry(24,11), std(T.yard,12,5.5)); yard.rotation.x=-Math.PI/2; yard.position.set(0,-0.02,9.8); yard.userData={type:'floor'}; scene.add(yard); pickables.push(yard);
 const BLOCK={type:'block'};
 const stone = new THREE.MeshStandardMaterial({map:T.granite,bumpMap:T.graniteBump,bumpScale:1.2,color:0xa8a6a1,roughness:.85,metalness:0});
-const trim = new THREE.MeshStandardMaterial({color:0xb4ad98,roughness:.88});
+const trim = new THREE.MeshStandardMaterial({color:0xd8cfba,roughness:.88});
 // 門框、窗框（全宅紅磚牆上的大門與方窗）
 // 洗石子：灰褐水泥底露出 4–9 公釐的小石粒（米、灰、赭、墨混雜），石粒凸、水泥凹，另有淡淡的雨痕與陳年的髒；一張圖鋪 0.5 公尺，四邊相接
 function washedStoneDraw(bump){ return (g,w,h)=>{ g.fillStyle=bump?'#5a5a5a':'#8a8171'; g.fillRect(0,0,w,h); const R=rnd(57), n=78, c=w/n;
@@ -245,7 +245,6 @@ function frameUV(geo,axis){   // 貼圖照實際尺寸鋪，不隨框長拉伸�
     U.setXY(i,p[endGrain?rest[0]:across]/A[0]+off,p[endGrain?rest[1]:axis]/A[1]+off*1.7); }
   U.needsUpdate=true; return geo; }
 function frameBar(w,h,d,x,y,z,parent){ const m=box(w,h,d,frameM,x,y,z,parent), s=[w,h,d]; frameUV(m.geometry,s.indexOf(Math.max(...s))); return m; }
-const ridgeClay = new THREE.MeshStandardMaterial({color:0xa06148,roughness:.84});
 const timber = new THREE.MeshStandardMaterial({color:0x583f34,roughness:.8});
 const stonePaving = ctex(512,512,(g,w,h)=>{
   g.fillStyle='#77746e'; g.fillRect(0,0,w,h);
@@ -265,13 +264,46 @@ court.userData={type:'floor'};
 scene.add(court);
 pickables.push(court);
 
-function tiledRoof(parent,width,halfDepth,eave,rise,tip){
+/* 彩繪泥塑：脊堵、水車堵用同一張帶子（瓷青、鈷藍、赭黃、朱紅，底是石灰白），山牆的鵝頭墜另畫一張。只有三座廳有帶子，廂房只有鵝頭墜 */
+const PCOL={jade:'#8ba39a',blue:'#74889a',ochre:'#bfa070',red:'#a9674f',leaf:'#8f9c7c',lime:'#dbd1bd',line:'#a5917a'};
+function flower(g,x,y,r,c){ for(let k=0;k<8;k++){ const a=k*Math.PI/4; g.fillStyle=shade(c,k%2?.05:-.02); g.beginPath(); g.ellipse(x+Math.cos(a)*r*.6,y+Math.sin(a)*r*.6,r*.5,r*.34,a,0,Math.PI*2); g.fill(); } g.fillStyle=PCOL.ochre; g.beginPath(); g.arc(x,y,r*.3,0,Math.PI*2); g.fill(); }
+const panelM=new THREE.MeshStandardMaterial({roughness:.75,map:ctex(1536,128,(g,w,h)=>{ g.fillStyle=PCOL.lime; g.fillRect(0,0,w,h);
+  for(let i=0;i<4;i++){ const x=i*w/4, W=w/4, c=[PCOL.red,PCOL.blue,PCOL.ochre,PCOL.red][i];
+    g.fillStyle=PCOL.jade; g.fillRect(x+6,10,W*.72,h-20); g.fillStyle=PCOL.lime; g.fillRect(x+16,20,W*.72-20,h-40);
+    const cx=x+6+W*.36, cy=h/2; g.strokeStyle=PCOL.leaf; g.lineWidth=5; g.beginPath(); g.moveTo(x+34,cy+12); g.bezierCurveTo(cx-60,cy-34,cx-30,cy+34,cx,cy); g.bezierCurveTo(cx+30,cy-34,cx+60,cy+34,x+W*.72-24,cy-12); g.stroke();
+    g.fillStyle=PCOL.leaf; for(const [dx,dy,a] of [[-84,-12,.6],[-52,16,-.5],[52,-16,-.5],[84,12,.6]]){ g.beginPath(); g.ellipse(cx+dx,cy+dy,17,7,a,0,Math.PI*2); g.fill(); }
+    flower(g,cx,cy,30,c); flower(g,cx-112,cy+6,14,c); flower(g,cx+112,cy-6,14,c);
+    const a=x+W*.75+10, b=x+W-6; g.fillStyle=PCOL.blue; g.fillRect(a,10,b-a,h-20); g.strokeStyle=PCOL.lime; g.lineWidth=5; for(const k of [0,1]) g.strokeRect(a+12+k*12,22+k*12,b-a-24-k*24,h-44-k*24); }
+  g.fillStyle=PCOL.line; g.fillRect(0,0,w,5); g.fillRect(0,h-5,w,5); })});
+// 鵝頭墜：山牆尖下的泥塑，如意雲頭托著一朵花，兩邊卷草
+const pendantM=new THREE.MeshStandardMaterial({roughness:.8,transparent:true,alphaTest:.4,side:THREE.DoubleSide,map:ctex(512,512,(g,w,h)=>{ g.clearRect(0,0,w,h); g.lineCap='round';
+  const S=(c,l,f)=>{ for(const m of [1,-1]){ g.save(); g.translate(w/2,0); g.scale(m,1); g.strokeStyle=c; g.lineWidth=l; g.beginPath(); f(); g.stroke(); g.restore(); } };
+  const vine=()=>{ g.moveTo(0,120); g.bezierCurveTo(90,60,190,120,225,205); g.bezierCurveTo(240,260,170,270,165,220); }, curl=()=>{ g.moveTo(0,380); g.bezierCurveTo(100,400,150,320,110,270); g.bezierCurveTo(80,240,50,280,80,300); }, tail=()=>{ g.moveTo(0,370); g.lineTo(0,480); };
+  for(const f of [vine,curl,tail]){ S('#47677c',40,f); S(PCOL.lime,24,f); S('#6f97a0',14,f); }
+  g.fillStyle='#47677c'; g.beginPath(); g.arc(w/2,220,98,0,Math.PI*2); g.fill(); g.fillStyle=PCOL.lime; g.beginPath(); g.arc(w/2,220,84,0,Math.PI*2); g.fill(); flower(g,w/2,220,66,'#a9563f'); })});
+const ridgeFootM=new THREE.MeshStandardMaterial({color:0x9c5a42,roughness:.86,side:THREE.DoubleSide});
+const limeM=new THREE.MeshStandardMaterial({color:0xd6cdba,roughness:.9,side:THREE.DoubleSide});
+/* 脊的線腳：同一個斷面沿著路徑掃過去。F 是一串 {p 頂面中線, n 往上, b 往旁, h 高, w 半寬}，prof 是斷面 [往旁 -1～1, 往下 0～1]，
+   順著走向是圓滑的、線腳的稜角是利的，兩端封口。三層：腳下一皮紅磚、縮進去的白灰脊身、挑出來的蓋頂，頂面收成一道尖稜 */
+const RIDGE_PROF={foot:[[-1,.80],[-1,1],[1,1],[1,.80]],
+  body:[[-.70,.24],[-.70,.82],[.70,.82],[.70,.24]],
+  cap:[[-.86,.17],[0,-.06],[.86,.17],[1,.17],[1,.23],[.70,.30],[-.70,.30],[-1,.23],[-1,.17]].reverse()};
+function sweepRidge(parent,F,mats,sx=1){ for(const k of ['foot','body','cap']){ const prof=RIDGE_PROF[k], n=prof.length, P=[],U=[],I=[]; let len=0;
+    const at=(f,q)=>[(f.p.x+f.b.x*q[0]*f.w-f.n.x*q[1]*f.h)/sx,f.p.y+f.b.y*q[0]*f.w-f.n.y*q[1]*f.h,f.p.z+f.b.z*q[0]*f.w-f.n.z*q[1]*f.h];
+    const run=F.map((f,i)=>i?len+=f.p.distanceTo(F[i-1].p):0);
+    for(let e=0;e<n;e++){ const a=prof[e], b=prof[(e+1)%n], o=P.length/3;
+      F.forEach((f,i)=>{ P.push(...at(f,a),...at(f,b)); U.push(run[i]/1.6,1-a[1],run[i]/1.6,1-b[1]); if(i<F.length-1){ const A=o+2*i; I.push(A,A+1,A+2,A+1,A+3,A+2); } }); }
+    for(const f of [F[0],F[F.length-1]]){ const o=P.length/3; prof.forEach(q=>{ P.push(...at(f,q)); U.push(0,0); }); for(let i=1;i<n-1;i++) I.push(o,o+i,o+i+1); }
+    const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2)); g.setIndex(I); g.computeVertexNormals();
+    parent.add(new THREE.Mesh(g,mats[k])); } }
+// opts.main: a long range or hall with deep eaves; opts.tails: 燕尾; opts.gable: a flush white gable wall (the wings); opts.sx: the hall's own x scale, so the tails keep their shape; opts.free: ends (1/-1) with no hall beside them
+const GABLE_OUT=.33;   // 廂房側面的屋簷挑出白山牆多少（廂房自己的座標，實際約 30 公分）
+function tiledRoof(parent,width,halfDepth,eave,rise,tip,{main:mainRoof=false,tails=false,gable=false,sx=1,free=[]}={}){
   const roof = std(T.roof,width/1.24,halfDepth/2.1);
   const underside = std(T.boards,width/2.2,halfDepth/2,{side:THREE.BackSide});
   const across=64, down=16;
-  const mainRoof=tip>.3;
   const height=(u,v)=>eave+rise*(1-v)**1.26+
-    tip*Math.abs(u)**8*(mainRoof ? (1-v)**2 : 1-.78*v)+
+    tip*(mainRoof ? Math.abs(u)**3*(1-v)**2 : Math.abs(u)**8*(1-.78*v))+
     (mainRoof ? .29*Math.abs(u)**10*v**3 : 0);
   const point=(u,v,side,lift=0)=>new THREE.Vector3(u*width/2,height(u,v)+lift,side*v*halfDepth);
   function edging(points,radius,material){
@@ -300,33 +332,31 @@ function tiledRoof(parent,width,halfDepth,eave,rise,tip){
     const inner = new THREE.Mesh(geometry,underside);
     inner.position.y=-.11;
     parent.add(inner);
-    for(const end of [-1,1]){
-      edging(Array.from({length:13},(_,j)=>point(end,j/12,side,.055)),.09,trim);
-    }
   }
-  { const a=new THREE.Object3D(); a.userData.roofAnchor={width,halfDepth,eave,rise,tip}; parent.add(a); }   // eaves: see buildEaves()
-  edging(Array.from({length:41},(_,i)=>point(i/20-1,0,1,.07)),.13,ridgeClay);
-  edging(Array.from({length:41},(_,i)=>point(i/20-1,0,1,.18)),.043,trim);
-  if(mainRoof){
-    // Extrude the continuous ridge-end profile so the fork reads in silhouette.
-    for(const end of [-1,1]){
-      const base=point(end,0,1,.07);
-      const profile=new THREE.Shape();
-      profile.moveTo(-.28,-.12);
-      profile.bezierCurveTo(.05,-.16,.52,-.06,.91,.24);
-      profile.quadraticCurveTo(1.05,.35,1.16,.50);
-      profile.quadraticCurveTo(.83,.37,.55,.33);
-      profile.bezierCurveTo(.72,.48,.88,.77,.94,1.03);
-      profile.bezierCurveTo(.62,.74,.34,.36,-.28,-.02);
-      profile.closePath();
-      const tail=new THREE.Mesh(new THREE.ExtrudeGeometry(profile,{
-        depth:.17,bevelEnabled:true,bevelThickness:.028,bevelSize:.022,bevelSegments:2,curveSegments:18
-      }),ridgeClay);
-      tail.position.set(base.x,base.y,-end*.085);
-      tail.rotation.y=end===1 ? 0 : Math.PI;
-      parent.add(tail);
-    }
-  }
+  { const a=new THREE.Object3D(); a.userData.roofAnchor={width,halfDepth,eave,rise,tip,main:mainRoof}; parent.add(a); }   // eaves: see buildEaves()
+  const V3=(x,y,z)=>new THREE.Vector3(x,y,z), RM={foot:ridgeFootM,body:limeM,cap:limeM}, Lw=width/2*sx;
+  // 規帶（垂脊）：順著屋面的弧往下走，到簷口收細、微微翹起。end 是哪一頭，side 是哪一坡
+  const rake=(end,side,h,w,inset,lift,stop=.985)=>{ const N=28, c=stop>.9?1:0, y=v=>height(end,v)+lift+c*.13*Math.max(0,(v-.80)/.2)**2, F=[];
+    for(let i=0;i<=N;i++){ const v=stop*i/N, d=.01, dy=(y(v+d)-y(v-d+(v<d?d:0)))/((v<d?d:2*d)*halfDepth), l=Math.hypot(1,dy), k=1-c*.45*Math.max(0,(v-.80)/.2)**1.5;
+      F.push({p:V3(end*(Lw-inset),y(v)+h*k*.86,side*v*halfDepth),n:V3(0,1/l,-side*dy/l),b:V3(1,0,0),h:h*k,w:w*k}); }
+    sweepRidge(parent,F,RM,sx); };
+  if(!tails){ const N=24, F=Array.from({length:N+1},(_,i)=>{ const u=2*i/N-1; return {p:V3(u*Lw,height(u,0)+.19,0),n:V3(0,1,0),b:V3(0,0,1),h:.25,w:.12}; }); sweepRidge(parent,F,RM,sx); }
+  else {   // 正脊與燕尾：一條弧，中間低、越往外越揚，過了山牆收成兩股細尾
+    const H=gable?.34:.44, W=gable?.13:.15, C=gable?.08:.14, S=.07, top=X=>height(X/Lw,0)+H-S+C*(X/Lw)**4, SL=(top(Lw)-top(Lw-.02))/.02;
+    const out=gable?1.10:1.40, up=gable?.60:.92, tail=new THREE.CubicBezierCurve(new THREE.Vector2(0,0),new THREE.Vector2(out*.34,out*.34*SL),new THREE.Vector2(out*.68,out*.68*SL+up*.14),new THREE.Vector2(out,up));
+    const F=[]; for(let i=-40;i<=40;i++){ const X=Lw*i/40, d=.02, m=i?Math.sign(i)*(top(Math.abs(X))-top(Math.abs(X)-d))/d:0, l=Math.hypot(1,m); F.push({p:V3(X,top(Math.abs(X)),0),n:V3(-m/l,1/l,0),b:V3(0,0,1),h:H,w:W}); }
+    sweepRidge(parent,F,RM,sx);
+    for(const end of [-1,1]) for(const f of [-1,1]){ const T=Array.from({length:25},(_,k)=>{ const t=k/24, q=tail.getPoint(t), d=tail.getTangent(t), e=Math.max(0,(t-.22)/.78);
+        return {p:V3(end*(Lw+q.x),top(Lw)+q.y,f*(gable?.18:.20)*e**1.3),n:V3(-end*d.y,d.x,0),b:V3(0,0,1),h:H*(1-t)**1.15+.025,w:W*(1-t)**.8*(1-.42*Math.min(1,e*3))+.010}; });
+      sweepRidge(parent,T,{foot:limeM,body:limeM,cap:limeM},sx); } }
+  if(!gable) for(const end of [-1,1]) for(const side of [-1,1]) rake(end,side,tails?.24:.19,tails?.12:.10,tails?.12:.10,-.02);
+  if(gable) for(const end of [-1,1]){   // the wings' white gable wall stands under the eave, which reaches out GABLE_OUT past it; the peak is sharp
+    const top=z=>height((width/2-GABLE_OUT)/(width/2),Math.min(1,Math.abs(z)/halfDepth))-.10, E0=halfDepth-.04, W0=4.3, n=56, sh=new THREE.Shape();
+    sh.moveTo(-E0,top(-E0)-.24); for(let k=0;k<=n;k++){ const z=-E0+2*E0*k/n; sh.lineTo(z,top(z)); }
+    sh.lineTo(E0,top(E0)-.24); sh.lineTo(W0,top(W0)-.24); sh.lineTo(W0,3.66); sh.lineTo(-W0,3.66); sh.lineTo(-W0,top(W0)-.24); sh.closePath();
+    const m=std(T.white,.3,.3), wall=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:.16,bevelEnabled:false}),m), X=end*(width/2-GABLE_OUT-.02);
+    wall.rotation.y=-Math.PI/2; wall.position.x=X+.08; parent.add(wall);
+    for(const side of [-1,1]) rake(end,side,.22,.13,.11,-.02,side>0&&!free.includes(end)?.80:.985); }   // 規帶壓在屋簷邊上；靠院子那坡隔壁是廳，走到廳的牆就停，不穿進去
 }
 const mBrick=(rx,ry)=>std(T.brick,rx,ry), mWhite=(rx,ry)=>std(T.white,rx,ry);
 // Roof pitch: steep enough that the tiles and the eaves read from the courtyards, as on a 閩南 大厝.
@@ -334,23 +364,13 @@ const RISE=2.7, RK=RISE/1.28;
 // back wall
 box(16.6,0.9,0.3,mBrick(16,.9),0,0.45,-4.15,mainHall,BLOCK);
 box(16.6,2.78,0.3,mWhite(8,1.7),0,2.29,-4.15,mainHall,BLOCK);
+// 外圈的牆從外面看都是紅磚：白灰牆外面貼一層磚面（len 長，y0～y1 高，面向 yaw），室內那一面照舊
+function brickSkin(len,y0,y1,x,z,yaw,parent=scene){ const m=new THREE.Mesh(new THREE.PlaneGeometry(len,y1-y0),mBrick(len*.78,(y1-y0)*1.05)); m.position.set(x,(y0+y1)/2,z); m.rotation.y=yaw; m.receiveShadow=true; parent.add(m); return m; }
+brickSkin(16.6,0,3.68,0,-4.306,Math.PI,mainHall);
 // Pale lime plaster over brick, with curved gables under the tile roof.
 for(const sx of [-1,1]){
   box(.3,.9,8.6,mBrick(8.6,.9),sx*8.15,.45,0,mainHall,BLOCK);
   box(.3,2.78,8.6,mBrick(6.7,2.9),sx*8.15,2.29,0,mainHall,BLOCK);   // brick, so the inside corners of the courts show no pale strip
-  const gable=new THREE.Shape();
-  gable.moveTo(-4.3,3.62);
-  for(let step=0;step<=24;step++){
-    const z=-4.3+8.6*step/24;
-    gable.lineTo(z,3.69+1.26*RK*(1-Math.abs(z)/5.02)**1.26);
-  }
-  gable.lineTo(4.3,3.62);
-  gable.closePath();
-  const face=new THREE.Mesh(new THREE.ShapeGeometry(gable),mWhite(2,1));
-  face.material.side=THREE.DoubleSide;
-  face.position.x=sx*8.15;
-  face.rotation.y=Math.PI/2;
-  mainHall.add(face);
 }
 // Projecting side bays frame the recessed central entrance.
 const entryWall=4.15, bayEdge=3.16, facadeTop=3.69;
@@ -360,9 +380,9 @@ function facadePanel(left,right,bottom,top,z,material,parent=mainHall){
 }
 var PATH_POSTS=null;   // the boardwalk's bollards (solid; set where they are built)
 const WINDOWS=[];   // every square and octagonal window, for the bamboo blinds (buildBlinds)
-function windowBay(left,right,center,width,z,low,high,parent=mainHall){ WINDOWS.push({k:'sq',parent,cx:center,z,w:width,y0:low,y1:high});
+function windowBay(left,right,center,width,z,low,high,parent=mainHall,foot=stoneCourse){ WINDOWS.push({k:'sq',parent,cx:center,z,w:width,y0:low,y1:high});
   const lo=center-width/2,hi=center+width/2;
-  facadePanel(left,right,0,.78,z,stoneCourse,parent);
+  facadePanel(left,right,0,.78,z,foot,parent);
   for(const [a,b,y0,y1] of [[left,lo,.78,3.26],[hi,right,.78,3.26],[lo,hi,.78,low],[lo,hi,high,3.26]]){
     if(b-a>.001) facadePanel(a,b,y0,y1,z,mBrick((b-a)*.78,(y1-y0)*1.05),parent);
   }
@@ -390,18 +410,32 @@ porch.position.set(0,.018,4.54);
 porch.userData={type:'floor'};
 mainHall.add(porch); pickables.push(porch);
 // Close the wall heads with an opaque ceiling fitted inside the eaves.
-tiledRoof(mainHall,18.02,5.62,3.50,RISE,.65);
 // Open roof (徹上明造): purlins follow the tile curve, tie beams and struts carry them.
-{ const under=v=>3.50+RISE*(1-v)**1.26-.11;
+// Everything above the wall heads, by rise: roof, gables, purlins, struts. 主從: 正廳 highest, 南廳 and 過廳 next, the wings lowest.
+const RISES={wing:2.1,hall:3.0,main:3.6};
+function rangeRoof(range,rise,hall,free=[]){ const old=range.children.find(o=>o.name==='roof'); if(old) range.remove(old);
+  const g=new THREE.Group(), rk=rise/1.28; g.name='roof'; range.add(g);
+  tiledRoof(g,hall?18.02:16.76+2*GABLE_OUT,5.62,3.50,rise,hall?.46:.38,{main:true,tails:true,gable:!hall,sx:range.scale.x,free});
+  for(const sx of [-1,1]){ const gable=new THREE.Shape(); gable.moveTo(-4.3,3.62);
+    for(let step=0;step<=24;step++){ const z=-4.3+8.6*step/24; gable.lineTo(z,3.69+1.26*rk*(1-Math.abs(z)/5.02)**1.26+(hall?.26:.2)*(1-Math.abs(z)/5.02)**2); }
+    gable.lineTo(4.3,3.62); gable.closePath();
+    const face=new THREE.Mesh(new THREE.ShapeGeometry(gable),mWhite(2,1)); face.material.side=THREE.DoubleSide; face.position.x=sx*8.15; face.rotation.y=Math.PI/2; g.add(face);
+    const pd=new THREE.Mesh(new THREE.PlaneGeometry(1.0,1.0),pendantM); pd.position.set(sx*(hall?8.18:8.455),3.5+rise-(hall?1.15:1.05),0); pd.rotation.y=sx*Math.PI/2; g.add(pd); }
+  // 水車堵: a painted band under the eaves on the halls' street and court fronts
+  if(hall) for(const sg of range===mainHall?[]:rise===RISES.main?[1]:[1,-1]){ const L=16.2, y=3.50, z=sg*(4.30+.03);
+    const b=new THREE.Mesh(new THREE.PlaneGeometry(L,.30),panelM.clone()); b.material.map=texRep(panelM.map,3,1); b.position.set(0,y,z); if(sg<0) b.rotation.y=Math.PI; g.add(b);
+    for(const dy of [-.18,.18]) box(L,.05,.09,trim,0,y+dy,sg*4.32,g); }
+  const under=v=>3.50+rise*(1-v)**1.26-.11;
   for(let k=0;k<=8;k++){ const v=k/11; for(const side of (k?[-1,1]:[1])){
     const p=new THREE.Mesh(new THREE.CylinderGeometry(k?.07:.11,k?.07:.11,16.3,12),M.woodDark);
-    p.rotation.z=Math.PI/2; p.position.set(0,under(v)-(k?.075:.1),side*v*5.62); mainHall.add(p); } }
+    p.rotation.z=Math.PI/2; p.position.set(0,under(v)-(k?.075:.1),side*v*5.62); g.add(p); } }
   for(const x of [-6.2,-2.1,2.1,6.2]){
-    box(.17,.25,8.0,M.woodDark,x,3.48,0,mainHall);              // 大通
-    box(.15,.17,4.4,M.woodDark,x,3.50+.44*RK,0,mainHall);              // 二通
-    for(const z of [-1.9,1.9]) box(.14,.34*RK,.14,M.woodDark,x,3.50+.18*RK,z,mainHall);   // 瓜筒
-    box(.12,.56*RK,.12,M.woodDark,x,3.50+.80*RK,0,mainHall);              // 脊下短柱
+    box(.17,.25,8.0,M.woodDark,x,3.48,0,g);              // 大通
+    box(.15,.17,4.4,M.woodDark,x,3.50+.44*rk,0,g);              // 二通
+    for(const z of [-1.9,1.9]) box(.14,.34*rk,.14,M.woodDark,x,3.50+.18*rk,z,g);   // 瓜筒
+    box(.12,.56*rk,.12,M.woodDark,x,3.50+.80*rk,0,g);              // 脊下短柱
   } }
+rangeRoof(mainHall,RISES.wing,false);
 /* Identical ranges rotated about the centre of the court. */
 const courtAxis=9.8;
 const hallOffset=courtAxis;
@@ -426,13 +460,14 @@ const FIRST={cx:2*courtAxis, x0:13.95, x1:25.1, z0:4.15, z1:2*courtAxis-4.15, ga
 const FRONT={cx:4*courtAxis, x0:33.7, x1:46.84};
 const firstWings=[matchingRange(FIRST.cx,0,0),matchingRange(FIRST.cx,2*courtAxis,Math.PI)];
 const frontWings=[matchingRange(FRONT.cx,0,0),matchingRange(FRONT.cx,2*courtAxis,Math.PI)];
+rangeRoof(frontWings[0],RISES.wing,false,[1]); rangeRoof(frontWings[1],RISES.wing,false,[-1]);   // 臨街那頭沒有廳
 for(const side of [-1,1]){
   const hall=matchingRange(side*hallOffset,courtAxis,-side*Math.PI/2);
   hall.scale.x=SIDE_SCALE;
-  hall.userData.side=true;
+  hall.userData.side=true; rangeRoof(hall,side===-1?RISES.main:RISES.hall,true);
   axialHalls.push({hall,name:side===-1?'前大廳':'後大廳'});
 }
-const gateHall=matchingRange(2*FIRST.cx-hallOffset,courtAxis,-Math.PI/2); gateHall.scale.x=SIDE_SCALE; gateHall.userData.side=true;
+const gateHall=matchingRange(2*FIRST.cx-hallOffset,courtAxis,-Math.PI/2); gateHall.scale.x=SIDE_SCALE; gateHall.userData.side=true; rangeRoof(gateHall,RISES.hall,true);
 var BODHI=null, LANTERNS=[], EARLY_OBST=[];
 // Outer windows, built per building so each one meets its corner:
 // the long halls are only visible up to where the side halls start; the side halls show their whole front.
@@ -447,7 +482,7 @@ function outerWindows(g,c0,c1,walled=0){ for(const side of [-1,1]){ const [L,R]=
 // A second street front on the back of a hall: the same brick bays, barred windows, stone-framed door, beam and
 // trim as the courtyard fronts, with a plaque over the door left blank for now.
 function facadeAt(g,sg){ const z=sg*entryWall, gone=[];
-  g.children.forEach(m=>{ const p=m.geometry&&m.geometry.parameters; if(m.isMesh&&p&&p.width>16&&Math.abs(m.position.z-z)<.01&&m.position.y<3) gone.push(m); });
+  g.children.forEach(m=>{ const p=m.geometry&&m.geometry.parameters; if(m.isMesh&&p&&p.width>16&&Math.abs(m.position.z-z)<.2&&m.position.y<3) gone.push(m); });
   for(const m of gone){ g.remove(m); const i=pickables.indexOf(m); if(i>=0) pickables.splice(i,1); }
   for(const side of [-1,1]){ const [oL,oR]=side<0?[-8.3,-bayEdge]:[bayEdge,8.3], [iL,iR]=side<0?[-bayEdge,-1]:[1,bayEdge];
     windowBay(iL,iR,side*2.02,1.50,z,1.0,2.33,g); windowBay(oL,oR,side*(6.35+8.12)/2,8.12-6.35,z,1.04,2.37,g);
@@ -555,6 +590,6 @@ const lawnTexture=ctex(512,512,(g,w,h)=>{
 { const L=FIRST, W=L.x1-L.x0, D=L.z1-L.z0;
   const lawn=new THREE.Mesh(new THREE.PlaneGeometry(W+.6,D+.4),std(lawnTexture,W/2.2,D/2.2)); lawn.rotation.x=-Math.PI/2; lawn.position.set((L.x0+L.x1)/2,-.012,courtAxis); lawn.userData={type:'floor'}; scene.add(lawn); pickables.push(lawn); FIRST.lawn=lawn;
   FIRST.built=true; }
-{ const W=FRONT.x1-FRONT.x0, D=FIRST.z1-FIRST.z0;   // grass for the 第一進 埕 as well
-  const lawn=new THREE.Mesh(new THREE.PlaneGeometry(W+.3,D+.4),std(lawnTexture,W/2.2,D/2.2)); lawn.rotation.x=-Math.PI/2; lawn.position.set((FRONT.x0+FRONT.x1)/2+.15,-.012,courtAxis); lawn.userData={type:'floor'}; scene.add(lawn); pickables.push(lawn); FRONT.lawn=lawn; }
+{ const W=FRONT.x1-FRONT.x0, D=FIRST.z1-FIRST.z0;   // 第一進的埕鋪條石，和大門邊那一片接成一整塊
+  const lawn=new THREE.Mesh(new THREE.PlaneGeometry(W+.3,D+.4),std(stonePaving,W/2.4,D/2.4,{color:0xc9c2b6})); lawn.rotation.x=-Math.PI/2; lawn.position.set((FRONT.x0+FRONT.x1)/2+.15,-.012,courtAxis); lawn.userData={type:'floor'}; scene.add(lawn); pickables.push(lawn); FRONT.lawn=lawn; }
 // {% endraw %}

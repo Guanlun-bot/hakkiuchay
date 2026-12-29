@@ -5,7 +5,7 @@
    a row of round rafters (椽) runs out from the wall to the edge, carried near the edge by a purlin (桁). Where one
    roof's eave runs on under a neighbour's roof (the inside corners of the courts) it stops, so the two roofs meet in a
    valley instead of crossing. Built in world space, so the squeezed side halls keep round tiles. */
-function roofH(p,u,v){ const main=p.tip>.3; return p.eave+p.rise*(1-v)**1.26+p.tip*Math.abs(u)**8*(main?(1-v)**2:1-.78*v)+(main?.29*Math.abs(u)**10*v**3:0); }
+function roofH(p,u,v){ const main=p.main; return p.eave+p.rise*(1-v)**1.26+p.tip*(main?Math.abs(u)**3*(1-v)**2:Math.abs(u)**8*(1-.78*v))+(main?.29*Math.abs(u)**10*v**3:0); }
 function buildEaves(){ scene.updateMatrixWorld(true);
   const ROOFS=[]; scene.traverse(o=>{ const p=o.userData&&o.userData.roofAnchor; if(p) ROOFS.push({o,p,inv:o.matrixWorld.clone().invert()}); });
   const tmp=new THREE.Vector3();
@@ -25,7 +25,7 @@ function buildEaves(){ scene.updateMatrixWorld(true);
   const lists={wd:[],rim:[],ds:[],rf:[],cap:[]};
   const runs=[], purlins=[];
   const m4=new THREE.Matrix4(), q=new THREE.Quaternion(), sc=new THREE.Vector3(1,1,1), Z=new THREE.Vector3(0,0,1), Y=new THREE.Vector3(0,1,0);
-  for(const R of ROOFS){ const p=R.p, main=p.tip>.3, mw=R.o.matrixWorld;
+  for(const R of ROOFS){ const p=R.p, main=p.main, mw=R.o.matrixWorld;
     const W2=p.width/2, hd=p.halfDepth, wallZ=main?4.3:hd;   // long ranges: walls at ±4.15 (+ half their thickness); side rooms: eaves flush
     for(const side of [-1,1]){
       const loc=(u,v,dy=0)=>new THREE.Vector3(u*W2,roofH(p,u,v)+dy,side*v*hd).applyMatrix4(mw);

@@ -47,7 +47,7 @@ const KISSA={};
   const seatAt=(x,z,yaw,kind,name,ap)=>{ const si=addSeat(x,z,yaw,kind,name); SEATS[si].ap=ap; return si; };
   const faceYaw=(fx,fz)=>Math.atan2(-fx,-fz);   // the yaw of a seat facing (fx,fz)
   // hanging from the open roof: the 大通 tie beams (bottom 3.355) at four z, otherwise the boards under the tiles
-  const BEAMS=[5.832,8.456,11.144,13.768], roofY=x=>3.39+2.7*Math.pow(1-Math.min(1,Math.abs(x-29.4)/5.62),1.26);
+  const BEAMS=[5.832,8.456,11.144,13.768], roofY=x=>3.39+RISES.hall*Math.pow(1-Math.min(1,Math.abs(x-29.4)/5.62),1.26);
   const ceilAt=(x,z)=>BEAMS.some(b=>Math.abs(z-b)<.06)?3.355:roofY(x);
   /* ---------- materials ---------- */
   const WAL=WD_WAL, WALD=WD_WALD;

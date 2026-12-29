@@ -428,12 +428,15 @@ function woodenTable(x,z,w,d,h,inset,pick=null){
   }
   for(const dz of [-legZ,legZ]) box(2*legX,.071,.033,M.wood,x,h-.113,z+dz);
 }
-/* ---------------- seats by kind ---------------- */
+/* ---------------- seats by kind ----------------
+   `timer` ([mode, minutes, button] twice) puts the timer on the screen while you sit there. Only the places to read have it:
+   the desks and the reading corner of 學鳩齋. Everywhere else sitting down is only sitting down. */
+const READ_TIMER=[['focus',25,'專注 25 分'],['break',5,'休息 5 分']];
 const SEAT_KIND={
-  desk:  {eye:1.15,pitch:-.32,front:false,sink:-.42,label:'自習',hello:'已就座。按「專注 25 分」開始自習，別人會看到你在專注。',status:i=>SEATS[i].name||('坐在第'+cnNum(deskNo(i))+'席')},
-  lounge:{eye:1.05,pitch:-.1, front:true, sink:-.42,label:'閱讀',hello:'在閱讀角坐下。旁邊的唱片機可以放音樂。',status:()=>'在閱讀角看書'},
+  desk:  {eye:1.15,pitch:-.32,front:false,sink:-.42,label:'自習',hello:'已就座。按「專注 25 分」開始自習，別人會看到你在專注。',status:i=>SEATS[i].name||('坐在第'+cnNum(deskNo(i))+'席'),timer:READ_TIMER},
+  lounge:{eye:1.05,pitch:-.1, front:true, sink:-.42,label:'閱讀',hello:'在閱讀角坐下。旁邊的唱片機可以放音樂。',status:()=>'在閱讀角看書',timer:READ_TIMER},
   bench: {eye:1.12,pitch:-.02,front:true, sink:-.42,label:'聽講',hello:'在講堂坐下了。',status:()=>'在講堂聽講'},
-  zen:   {eye:.82, pitch:-.12,front:true, sink:-.8, label:'靜坐',hello:'坐上蒲團。按「靜坐 30 分」開始一炷香。',status:()=>'在禪堂靜坐',timer:[['zen',30,'靜坐 30 分'],['walk',10,'經行 10 分']]},
+  zen:   {eye:.82, pitch:-.12,front:true, sink:-.8, label:'靜坐',hello:'坐上蒲團。',status:()=>'在禪堂靜坐'},
   tea:   {eye:1.1, pitch:-.15,front:false,sink:-.42,label:'小憩',hello:'在知了間坐下。到吧檯點杯咖啡吧。',status:()=>'在知了間'},
   yard:  {eye:1.1, pitch:0,   front:true, sink:-.42,label:'乘涼',hello:'在大樹跤坐一下。',status:()=>'在大樹跤乘涼'},
   irori: {eye:1.0, pitch:-.35,front:false,sink:-.65,label:'圍爐',hello:'在囲炉裏邊坐下。點鐵壺或蓋碗，泡一碗茶。',status:()=>'圍爐坐著'+teaStatus('irori')},

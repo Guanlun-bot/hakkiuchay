@@ -594,7 +594,7 @@ const KISSA={};
   sconce(27.05,2.05,14.918,Math.PI); sconce(27.88,2.05,14.918,Math.PI);   // over the cake showcase
   sconce(30.82,1.78,4.682,0); sconce(32.34,1.78,4.682,0); sconce(26.25,1.82,4.682,0); sconce(27.85,1.82,4.682,0);
   // 天堂鳥標本：兩盞壁燈中間，沙發背後牆上的胡桃木層板（照齋主的照片：深紅枯木三叉座上一隻大天堂鳥，張翅、脇羽全開；齋主不要玻璃櫃）。
-  // 層板離地 1.42 公尺，坐在沙發上的人頭不會碰到。脇羽、飛羽、身體各是一個網格，都用一般材質，可以合批
+  // 層板離地 1.57 公尺，坐在沙發上的人頭不會碰到。脇羽、飛羽、身體各是一個網格，都用一般材質，可以合批
   function paradise(x,y,z,ry){ const W=.86, D=.3, g=G(x,y,z,ry), V=(a,b,c)=>new THREE.Vector3(a,b,c);
     let sd=77; const r=()=>((sd=sd*16807%2147483647)/2147483647), j=a=>(r()-.5)*2*a;
     rbox(W,.026,D,.007,WAL.H,0,.04,D/2,g); B(W-.05,.012,D-.03,WALD.H,0,.022,(D-.03)/2,g);   // the shelf
@@ -647,7 +647,7 @@ const KISSA={};
     // 兩根鐵絲般的中央尾羽
     const wire=mat(0x2a1a14,.6); tube([[.006,.39,.1],[.08,.36,.24],[.16,.25,.285],[.28,.14,.3],[.42,.075,.3],[.5,.062,.27]],.0013,wire,g,50,4); tube([[-.006,.39,.1],[-.09,.34,.23],[-.17,.22,.28],[-.3,.12,.3],[-.43,.07,.29],[-.5,.06,.25]],.0013,wire,g,50,4);
     return g; }
-  paradise(31.58,1.42,4.684,0);
+  paradise(31.58,1.57,4.684,0);
   softLight(31.6,1.8,5.3,2.6,4); softLight(27.0,1.8,5.3,2.2,4);
   // a newspaper rack by the sofa's end: a walnut frame with three wooden poles, papers folded over them (just for show)
   { const g=G(30.12,0,5.68,0), news=new THREE.MeshStandardMaterial({roughness:.95,side:THREE.DoubleSide,map:textCanvas(128,128,(c,w,h)=>{ c.fillStyle='#e8e2d0'; c.fillRect(0,0,w,h); c.fillStyle='#2a2622'; c.fillRect(10,10,w-20,14); c.fillStyle='rgba(40,36,30,.45)'; for(let y=34;y<h-8;y+=6) for(const x0 of [10,w/2+4]) c.fillRect(x0,y,w/2-14-(y%30?0:20),2); c.fillStyle='rgba(60,60,60,.35)'; c.fillRect(w/2+4,34,w/2-14,30); })});

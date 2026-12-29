@@ -600,7 +600,7 @@ function npcMove(n,P,dt,go,w){ const g=n.g, H=n.hh||1, K=P.knees, E=P.elbows, m=
   // a blink every few seconds
   if(w>(n.blinkAt||0)+.13) { if(n.blinkAt!=null) for(const y of P.eyes) y.scale.y=.7; n.blinkAt=w+2+Math.random()*4; } else if(w>n.blinkAt) for(const y of P.eyes) y.scale.y=.08;
   if(n.blob){ n.blob.visible=stand&&!n.look; n.blob.position.x=m.sx; }
-  n._pe=null; n._kneel=false; n._ul=null; handsTick(n,P,dt); if(n._bed) window.__sleep.rise(n,P,dt,w); }
+  n._pe=null; n._kneel=false; n._ul=null; handsTick(n,P,dt); if(n._bed||n._fold) window.__sleep.rise(n,P,dt,w); }
 // the soft dark patch under someone standing: the house's own shadows are not redrawn for people walking about
 for(const id in NPC){ const n=NPC[id], b=new THREE.Mesh(new THREE.PlaneGeometry(.62,.62),new THREE.MeshBasicMaterial({map:SOFT_TEX0(),color:0x000000,transparent:true,opacity:.34,depthWrite:false})); b.rotation.x=-Math.PI/2; b.position.y=.012; b.raycast=()=>{}; b.scale.setScalar(n.hh||1); n.g.add(b); n.blob=b; n.ioff=Math.random()*54; }
 const NPC_POSE={};
@@ -623,6 +623,7 @@ function tickNPC1(dt){ const now=performance.now(), nowMs=Date.now();
     // talking stops the work; afterwards it carries on
     const talking=now<n.talk&&!n.scene; let walked=false;
     if(n.tl&&window.__staffTL) window.__staffTL(n,dt);
+    else if(window.__sleep?.holds(n)){}   // getting up, folding the quilt: whatever comes next waits (15a)
     else if(talking&&!n.scene&&!n.lie&&!n.pose&&!n.gather){ const q=n.talkTo&&now<n.talkToT?n.talkTo:ME, want=standsStill(n)?n.yaw:Math.atan2(-(q.x-n.x),-(q.z-n.z)); let dy=want-n.yaw; dy=Math.atan2(Math.sin(dy),Math.cos(dy)); n.yaw+=dy*Math.min(1,dt*4); }
     else if(n.act==='walk'&&n.path.length){ walked=true; npcWalk(n,dt,now,nowMs,dist); }
     else if(n.act!=='walk'&&!n.lead&&nowMs>(n.busyUntil||0)){ const f=n.next; n.next=null; if(f) f(); else npcPlan(n); }

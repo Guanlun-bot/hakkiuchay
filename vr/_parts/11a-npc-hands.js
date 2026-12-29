@@ -182,7 +182,8 @@ function handsTool(n){ const g=n.toolG, k=n.toolKind; if(n.shears&&n.shears.visi
 // called for everybody before the gestures of a scene: the hands that go with what they are doing
 function handsOf(n,o,w,go,talking,posed){ const now=performance.now(); if(n.lantern&&n.lantern.visible&&!n.lie){ handTo(n,0,{p:[.27,1.0,-.24],n:[-1,0,0],g:[.05,-.3,-1],sh:'grip',grip:true}); handHold(n,0,n.lantern,hv(0,.2,0),hq(.12,0,0)); }
   n._sticks=n._cup=n._ladle=n._west=false;
-  if(!n.lie&&!n.look){ const say=now<(n.mouth||0);
+  if(n._fold) window.__sleep.foldHands(n);   // 15a-sleep.js
+  else if(!n.lie&&!n.look){ const say=now<(n.mouth||0);
     if(n.polC&&!n.carry) n.polC=null;
     if(n.carry==='pail'&&window.__pailHand) window.__pailHand(n);   // 18p-yard.js
     else if(n.carry==='kam'&&window.__kamHand) window.__kamHand(n);

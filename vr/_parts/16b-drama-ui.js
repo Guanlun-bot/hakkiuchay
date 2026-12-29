@@ -75,7 +75,8 @@ window.__dPick=()=>{ if(CONV){ subQ.length=0; subUntil=0; } };
 window.__dQuiet=()=>{ if(CONV&&!CONV.idle) CONV.idle=performance.now(); };
 const npcOnTheWay=n=>n.errand||n.lead||n.lie||(n.act==='walk'&&n.path.length>0&&performance.now()>n.talk);
 // E on somebody: in a scene it is walking in on them; in a talk it hurries the line along
-window.__dTalk=id=>{ const n=NPC[id]; if(CONV&&CONV.id===id&&CONV.work){ workStep(); return true; } if(ST&&n.scene&&ST.C.cast.includes(id)){ if(ST.ph==='play') sceneBreak(); return true; }
+window.__dTalk=id=>{ const n=NPC[id]; if(CONV&&CONV.id===id&&CONV.work){ workStep(); return true; } if(ST&&n.scene&&ST.C.chat) window.__chatDone(ST);   // small talk among themselves makes way for you
+  if(ST&&n.scene&&ST.C.cast.includes(id)){ if(ST.ph==='play') sceneBreak(); return true; }
   if(DU&&n.scene) duoEnd(); if(CONV&&CONV.id===id){ subUntil=0; return true; } if(!n.ext&&!n.lie&&!n.look) convStart(id,true); return false; };
 // the first words: what they saw of you, if they saw you listening; word that has reached them
 window.__dGreet=id=>{ if(DR.say[id]){ const t=NT('say.'+DR.say[id]+'.'+id); delete DR.say[id]; drSave(); if(t){ npcSay(id,t); return true; } } for(const k in SCN) if(SCN[k].wit===id&&DR.seen[k]===1&&DR.done[k]){ DR.seen[k]=2; drSave(); askSay('seen.'+k,id,null); return true; } return false; };

@@ -864,27 +864,24 @@ await __step('zl2');
   const band=new THREE.Mesh(new THREE.CylinderGeometry(.212,.212,.08,32,1,true),glaze); band.position.set(ux,.5,uz); scene.add(band);
   const water=new THREE.Mesh(new THREE.CircleGeometry(.135,32),new THREE.MeshStandardMaterial({color:0x24403a,roughness:.04,metalness:.4})); water.rotation.x=-Math.PI/2; water.position.set(ux,H-.03,uz); scene.add(water);
   const ring=new THREE.Mesh(new THREE.RingGeometry(.02,.03,32),new THREE.MeshBasicMaterial({color:0xcfe6e0,transparent:true,opacity:.5,depthWrite:false})); ring.rotation.x=-Math.PI/2; ring.position.set(ux,H-.028,uz); scene.add(ring); ZL_DYN.push(ring);
-  // a lion mask on the wall, aged bronze to go with the iron, the dark rosewood and the urn
-  const bronze=new THREE.MeshStandardMaterial({color:0x7a603c,metalness:.5,roughness:.45}), patina=new THREE.MeshStandardMaterial({color:0x5e6650,metalness:.3,roughness:.65}), my=1.36, mx=wallX-.02;
-  const head=new THREE.Group(); head.position.set(mx,my,uz); head.rotation.y=-Math.PI/2; scene.add(head);   // local +z faces into the room
-  // mane: two rings of flowing locks round the face, longer below like a beard
-  for(const [r0,n,len,th,z,m] of [[.14,30,.13,.062,.0,patina],[.105,24,.1,.055,.035,bronze]]) for(let i=0;i<n;i++){ const a=i/n*Math.PI*2, down=Math.max(0,-Math.sin(a)), L=len*(1+down*.9);
-    const lock=new THREE.Mesh(new THREE.SphereGeometry(th,10,8),m); lock.scale.set(.9,L/th*.42,.5); lock.position.set(Math.cos(a)*(r0+L*.3),Math.sin(a)*(r0+L*.3)-.02,z); lock.rotation.z=a-Math.PI/2+(i%2?.12:-.12); head.add(lock); }
-  const face=new THREE.Mesh(new THREE.SphereGeometry(.105,20,16),bronze); face.scale.set(1,1.08,.75); face.position.set(0,0,.06); head.add(face);
-  const brow=new THREE.Mesh(new THREE.SphereGeometry(.05,12,8),bronze); brow.scale.set(1.9,.5,.8); brow.position.set(0,.045,.12); head.add(brow);
-  const muzzle=new THREE.Mesh(new THREE.SphereGeometry(.055,14,10),bronze); muzzle.scale.set(1.15,.85,1); muzzle.position.set(0,-.045,.13); head.add(muzzle);
-  const nose=new THREE.Mesh(new THREE.SphereGeometry(.024,10,8),bronze); nose.scale.set(1.3,.8,1); nose.position.set(0,-.01,.18); head.add(nose);
-  const ridge=new THREE.Mesh(new THREE.CylinderGeometry(.014,.022,.07,8),bronze); ridge.position.set(0,.02,.165); ridge.rotation.x=-.5; head.add(ridge);
-  for(const sx of [-1,1]){ const eye=new THREE.Mesh(new THREE.SphereGeometry(.014,10,8),new THREE.MeshStandardMaterial({color:0x2a2218,roughness:.4})); eye.scale.set(1.4,.8,.6); eye.position.set(sx*.042,.025,.14); head.add(eye);
-    const cheek=new THREE.Mesh(new THREE.SphereGeometry(.035,10,8),bronze); cheek.position.set(sx*.04,-.06,.14); head.add(cheek);
-    const ear=new THREE.Mesh(new THREE.SphereGeometry(.025,8,6),patina); ear.scale.set(1,1.2,.5); ear.position.set(sx*.1,.1,.06); head.add(ear); }
-  const mouth=new THREE.Mesh(new THREE.SphereGeometry(.026,12,8),new THREE.MeshStandardMaterial({color:0x14100c,roughness:.8})); mouth.scale.set(1.3,.75,.6); mouth.position.set(0,-.1,.155); head.add(mouth);
-  const chin=new THREE.Mesh(new THREE.SphereGeometry(.03,10,8),bronze); chin.scale.set(1.2,.7,.8); chin.position.set(0,-.135,.13); head.add(chin);
+  // the lion head on the wall: cast bronze after a Roman water spout in the Metropolitan Museum (74.51.5676, public domain), its lower jaw drawn out into the lip the water
+  // leaves by. lion.bin (made by tools/make-lion.py): faces, positions, then for each point its normal and how deep it lies in the folds: rubbed bright on top, verdigris below
+  const my=1.36, mx=wallX-.001;
+  LATE.push((async()=>{ const b=await (await fetch('lion.bin')).arrayBuffer(), [n,m]=new Uint32Array(b,0,2), I=new Uint16Array(b,8,m), P=new Int16Array(b,8+m*2,n*3), Q=new Int8Array(b,8+m*2+n*6,n*4), N=new Int8Array(n*3), C=new Float32Array(n*3);
+    const top=new THREE.Color(0xb48d5a), mid=new THREE.Color(0x7a6744), low=new THREE.Color(0x457465), k=new THREE.Color();
+    for(let i=0;i<n;i++){ for(let j=0;j<3;j++) N[i*3+j]=Q[i*4+j]; const v=(Q[i*4+3]&255)/255, d=1-.72*v*v; if(v<.3) k.copy(top).lerp(mid,v/.3); else k.copy(mid).lerp(low,Math.min(1,(v-.3)/.35)); k.multiplyScalar(d).toArray(C,i*3); }
+    const g=new THREE.BufferGeometry(); g.setIndex(new THREE.BufferAttribute(I,1)); g.setAttribute('position',new THREE.BufferAttribute(P,3,true)); g.setAttribute('normal',new THREE.BufferAttribute(N,3,true)); g.setAttribute('color',new THREE.BufferAttribute(C,3));
+    const head=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,metalness:.35,roughness:.42})); head.scale.setScalar(.27); head.position.set(mx,my,uz); head.rotation.y=-Math.PI/2;   // local +z faces into the room
+    head.castShadow=head.receiveShadow=true; head.userData=pick; pickables.push(head); ZL_DYN.push(head); scene.add(head); renderer.shadowMap.needsUpdate=true; })().catch(e=>console.warn('lion',e)));
   // the stream: a thin arc from the mouth into the urn, its texture running
   const sCan=ctex(32,256,(g,w,h)=>{ g.fillStyle='#ffffff'; g.fillRect(0,0,w,h); for(let y=0;y<h;y+=16){ g.fillStyle='rgba(160,200,200,.55)'; g.fillRect(0,y,w,6); } });
   sCan.wrapS=sCan.wrapT=THREE.RepeatWrapping; sCan.repeat.set(1,3);
-  const curve=new THREE.QuadraticBezierCurve3(new THREE.Vector3(mx-.17,my-.1,uz),new THREE.Vector3(ux+.04,my-.14,uz),new THREE.Vector3(ux-.02,H-.02,uz));
-  const stream=new THREE.Mesh(new THREE.TubeGeometry(curve,24,.007,8,false),new THREE.MeshStandardMaterial({map:sCan,color:0xdff2ee,transparent:true,opacity:.6,roughness:.05,depthWrite:false})); scene.add(stream); ZL_DYN.push(stream);
+  // it wells up in the throat, runs along the jaw, and falls from the lip in one curve, drawing thinner as it gains speed
+  const lip=[mx-.196,my-.111], land=[ux-.012,H-.03], fall=[]; for(let i=1;i<=22;i++){ const t=i/22; fall.push(new THREE.Vector3(lip[0]+(land[0]-lip[0])*t,lip[1]+(land[1]-lip[1])*(.12*t+.88*t*t),uz)); }
+  const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(mx-.095,my-.094,uz),new THREE.Vector3(mx-.15,my-.1,uz),new THREE.Vector3(...lip,uz),...fall]);
+  const sg=new THREE.TubeGeometry(curve,64,1,12,false), sp=sg.attributes.position, c0=new THREE.Vector3(), v0=new THREE.Vector3();
+  for(let i=0;i<=64;i++){ curve.getPointAt(i/64,c0); const run=THREE.MathUtils.smoothstep(i/64,.1,.32), r=.0125-(.0125-.0062)*run-.0012*i/64, wob=1+.07*Math.sin(i*.9)*run; for(let j=0;j<=12;j++){ const q=i*13+j; v0.fromBufferAttribute(sp,q).sub(c0); v0.multiplyScalar(r*wob); v0.z*=1+.5*(1-run); v0.y*=.55+.45*run; v0.add(c0); sp.setXYZ(q,v0.x,v0.y,v0.z); } }
+  const stream=new THREE.Mesh(sg,new THREE.MeshStandardMaterial({map:sCan,color:0xdff2ee,transparent:true,opacity:.55,roughness:.05,depthWrite:false})); scene.add(stream); ZL_DYN.push(stream);
   // a bamboo ladle resting across the rim
   { const lad=new THREE.MeshStandardMaterial({color:0xc8b078,roughness:.75,side:THREE.DoubleSide}), node=new THREE.MeshStandardMaterial({color:0xa58c58,roughness:.8});
     const lg=new THREE.Group(); lg.position.set(ux,H+.007,uz); lg.rotation.y=Math.PI-.5; scene.add(lg);   /* bamboo ladle (竹水杓): the cup over the water, the handle across the far rim */

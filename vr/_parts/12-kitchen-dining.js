@@ -629,8 +629,8 @@ for(const sp of (NPCP.steam||[])) sp.material.map=SOFT_TEX;
       const wash=new THREE.Mesh(new THREE.PlaneGeometry(lx1-lx0,LH),new THREE.MeshBasicMaterial({map:textCanvas(16,128,(g,w,h)=>{ const gr=g.createLinearGradient(0,0,0,h); gr.addColorStop(0,'rgba(255,255,255,.75)'); gr.addColorStop(.5,'rgba(255,255,255,.18)'); gr.addColorStop(1,'rgba(255,255,255,0)'); g.fillStyle=gr; g.fillRect(0,0,w,h); }),color:0xffb874,transparent:true,opacity:.35,blending:THREE.AdditiveBlending,depthWrite:false}));
       wash.position.set((lx0+lx1)/2,LH/2+.02,lz0+LD+.035); LG.add(wash); BATH.glows.push(wash.material);
       BATH.lockPt={x:X0i+LW/2,z:Z1i-LD-.55};
-      // the hamper for used towels, in the corner by the glass; how full it is: LINEN in 14a-laundry.js
-      { const hx=xg-.26, hz=zv1+.28, ht={type:'bathlock'}, wm=mat(0xb08a58,.85,{side:THREE.DoubleSide}); const c=new THREE.Mesh(new THREE.CylinderGeometry(.18,.15,.46,18,1,true),wm); c.position.set(hx,.24,hz); c.castShadow=true; scene.add(c);
+      // the hamper for used towels, against the sauna's wall, out of the way through to the glass door; how full it is: LINEN in 14a-laundry.js
+      { const hx=xg-.24, hz=zv1+1.02, ht={type:'bathlock'}, wm=mat(0xb08a58,.85,{side:THREE.DoubleSide}); const c=new THREE.Mesh(new THREE.CylinderGeometry(.18,.15,.46,18,1,true),wm); c.position.set(hx,.24,hz); c.castShadow=true; scene.add(c);
         for(const y of [.05,.25,.46]){ const r=new THREE.Mesh(new THREE.TorusGeometry(.15+.03*y/.46,.008,5,24),mat(0x8a6638,.85)); r.rotation.x=Math.PI/2; r.position.set(hx,y,hz); scene.add(r); }
         BATH.hamper=[]; for(let i=0;i<8;i++){ const a=i*2.4, t=box(.17,.06,.12,mat([0xf6f3ee,0xe9e2d4,0xf1ece2][i%3],.95),hx+Math.cos(a)*.06,.1+i*.05,hz+Math.sin(a)*.06); t.rotation.set((i%3-1)*.18,a,(i%4-1.5)*.12); t.visible=false; BATH.hamper.push(t); MEAL_DYN.push(t); }
         OB(hx-.18,hx+.18,hz-.18,hz+.18); }
@@ -695,7 +695,7 @@ for(const sp of (NPCP.steam||[])) sp.material.map=SOFT_TEX;
           const q=new THREE.Mesh(new THREE.PlaneGeometry(w,h),cM); q.rotation.set(rx,ry,0); q.position.set(x,y,z); scene.add(q); qs.push(q); MEAL_DYN.push(q); }
         BATH.caust={cv,cT,cM,t:0}; }
       B(tx1-tx0-2*tw,.04,tz1-tz0-2*tw,hk(2,2),(tx0+tx1)/2,.06,(tz0+tz1)/2);
-      const stoneStep=B(tx1-tx0-2*tw-.1,.28,.4,stone,(tx0+tx1)/2,.08+.14,tz1-tw-.22);
+      const stoneSteps=[tz1-tw-.22,tz0+tw+.22].map(z=>B(tx1-tx0-2*tw-.1,.28,.4,stone,(tx0+tx1)/2,.08+.14,z));   // a bench under the water on both sides, face to face
       const wat=new THREE.Mesh(new THREE.PlaneGeometry(tx1-tx0-2*tw,tz1-tz0-2*tw),new THREE.MeshStandardMaterial({color:0x9fbcbc,roughness:.04,metalness:.1,transparent:true,opacity:.6})); wat.rotation.x=-Math.PI/2; wat.position.set((tx0+tx1)/2,WY,(tz0+tz1)/2); scene.add(wat); BATH.water=wat;
       const mist=new THREE.Mesh(new THREE.PlaneGeometry(tx1-tx0-.3,tz1-tz0-.3),new THREE.MeshBasicMaterial({map:SOFT_TEX,transparent:true,opacity:.2,depthWrite:false,color:0xffffff})); mist.rotation.x=-Math.PI/2; mist.position.set((tx0+tx1)/2,WY+.1,(tz0+tz1)/2); scene.add(mist); BATH.mist=mist; MEAL_DYN.push(mist);
       OB(tx0,tx1,tz0,tz1);
@@ -729,8 +729,8 @@ for(const sp of (NPCP.steam||[])) sp.material.map=SOFT_TEX;
       L([[0,0],[.035,0],[.045,.08],[.03,.12],[.015,.14]],porcelain,-.06,.015,0,tray); for(let i=0;i<2;i++) L([[0,0],[.02,0],[.025,.035]],porcelain,.08,.015,-.05+i*.1,tray); BATH.tray=tray; MEAL_DYN.push(tray);
       const tl=new THREE.PointLight(0xffc890,.5,4.5,2); BATH.lights.push([tl,.5]); tl.position.set((tx0+tx1)/2,2.2,(tz0+tz1)/2); scene.add(tl);
       BATH.tubC={x:(tx0+tx1)/2,z:(tz0+tz1)/2,sx:(tx1-tx0)/2-.2,sz:(tz1-tz0)/2-.2};
-      for(const [x,z,yaw] of [[tx0+.75,tz1-.5,0],[tx1-.95,tz1-.5,0],[tx0+.75,tz0+.55,Math.PI],[tx1-.95,tz0+.55,Math.PI]]){ const si=addSeat(x,z,yaw,'bath',NT('bath.seat')); SEATS[si].ap={x,z:tz1+.5}; BATH.seats.push(si); }
-      for(const o of [wat,stoneStep]){ o.userData={type:'seat',si:BATH.seats[1],group:BATH.seats}; pickables.push(o); } }
+      for(const [x,z,yaw] of [[tx0+.75,tz1-.2,0],[tx1-.95,tz1-.2,0],[tx0+.75,tz0+.2,Math.PI],[tx1-.95,tz0+.2,Math.PI]]){ const si=addSeat(x,z,yaw,'bath',NT('bath.seat')); SEATS[si].ap={x,z:tz1+.5}; BATH.seats.push(si); }
+      for(const o of [wat,...stoneSteps]){ o.userData={type:'seat',si:BATH.seats[1],group:BATH.seats}; pickables.push(o); } }
     // ---- the washing place under the bamboo window: two seated places (stool, bucket, a thermostatic bar with a hand
     //      shower on a rail, a shelf of bottles), then a rain shower behind a glass screen with a square head in the ceiling
     {

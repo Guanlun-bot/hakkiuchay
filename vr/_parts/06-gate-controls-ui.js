@@ -7,7 +7,7 @@ function enterHouse(){ const G=window.__gate||{}; const nm=String(G.name||'').tr
   if(nm){ myName=nm; LS.set('hk-name',myName); }
   if(G.color&&/^#[0-9a-f]{6}$/i.test(G.color)){ myColor=G.color; LS.set('hk-color',myColor); }
   myLook=cleanLook(G.look); myFace=''; LS.set('hk-look',JSON.stringify(myLook));
-  if(ME.av){ setAvatarLook(ME.av,myColor,myLook); }
+  if(ME.av){ setAvatarLook(ME.av,myColor,myLook,myTowel); }
   const nextMode=G.mode==='solo'?'solo':'multi';
   const nextRoom=String(G.room||playRoom||'HAKKIUCHAY-01').normalize('NFKC').trim().toUpperCase().slice(0,16)||'HAKKIUCHAY-01';
   const roomChanged=nextMode!==playMode||nextRoom!==playRoom;

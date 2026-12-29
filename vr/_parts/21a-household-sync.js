@@ -110,6 +110,6 @@ const HH=(()=>{
   npcProximity=function(){ inNear=true; try{ prox0.apply(this,arguments); } finally{ inNear=false; } };
   nState=n=>n.rem&&n.rst?n.rst:state0(n);
   objTo=function(k,a,ms=0){ obj0(k,a,ms); if(live()&&NET.peers.size) NET.bcast?.({k:'npco',id:k,a:a===undefined||a===null?null:typeof a==='object'?{x:a.x,y:a.y,z:a.z}:at(a),ms}); };
-  let sortAt=0; tickNPC1=function(dt){ if(now()>sortAt){ sortAt=now()+100; sort(); } if(story()&&all.some(n=>n.rem)) for(const n of all) if(n.rem) mine(n); tick0(dt); send(); };
+  let sortAt=0; tickNPC1=function(dt){ if(now()>sortAt){ sortAt=now()+100; sort(); } if(story()&&all.some(n=>n.rem)) for(const n of all) if(n.rem) mine(n); tick0(dt); send(); CRE.tick(host,live()); };
   return {CL,IN,claim,sort,get host(){ return host; },get guest(){ return guest; }}; })(); window.__hh=HH;
 // {% endraw %}

@@ -33,6 +33,8 @@ await __step('07-network-voice');
 await __step('07a-voice');
 {% include_relative _parts/07b-motion.js %}
 await __step('07b-motion');
+{% include_relative _parts/07c-creatures.js %}
+await __step('07c-creatures');
 {% include_relative _parts/08-chat-map-gestures.js %}
 await __step('08-chat-map-gestures');
 {% include_relative _parts/09-vr-loop-perf.js %}

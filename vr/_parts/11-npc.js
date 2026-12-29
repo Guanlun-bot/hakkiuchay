@@ -118,8 +118,8 @@ Object.assign(NPC_TXT,{
 // every entry in the back office counts, also ones with no default here (the later parts of a life story, s.<id>.5 …, lt.*)
 for(const e of (Array.isArray(VRD.npc)?VRD.npc:[])) if(e&&e.key){ const d=NPC_TXT[e.key]||['','']; NPC_TXT[e.key]=[String(e.a||'').trim()||d[0],String(e.b||'').trim()||d[1]]; }
 const NT=(k,i=0)=>(NPC_TXT[k]||['',''])[i]||''; NTX=NT;
-// weather and wind by hand (the menu, 17a): follow Taipei, or set it yourself (kept in this browser)
-function wxSet(wx,wind){ WX_FORCE=wx||null; WIND.force=wind||null; try{ localStorage.setItem('hk-wx',JSON.stringify({wx:WX_FORCE,wind:WIND.force})); }catch{} if(WX.refresh) WX.refresh(); if(WX.show) WX.show(); }
+// weather and wind by hand (the menu, 17a): follow Taipei, or set it yourself (kept in this browser; everybody in the room sees it change)
+function wxSet(wx,wind){ WX_FORCE=wx||null; WIND.force=wind||null; try{ localStorage.setItem('hk-wx',JSON.stringify({wx:WX_FORCE,wind:WIND.force})); }catch{} WX.byHand(); if(WX.refresh) WX.refresh(); if(WX.show) WX.show(); }
 if(WX.show) WX.show();
 const NPC_LS='hk-npc';
 const NS=(()=>{ let s=null; try{ s=JSON.parse(localStorage.getItem(NPC_LS)||'null'); }catch{} const today=new Date().toLocaleDateString('sv',{timeZone:'Asia/Taipei'});

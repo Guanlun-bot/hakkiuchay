@@ -52,7 +52,7 @@ function step(dt){
   marker.material.opacity=Math.max(0,marker.material.opacity-dt*1.2);
   if(hl.visible){ const t=(performance.now()-hl.userData.t0)/1000; hl.material.opacity=0.6+0.4*Math.sin(t*5); hlGlow.material.opacity=0.18+0.12*Math.sin(t*5); if(t>40){ hl.visible=hlGlow.visible=false; } }
   // lanterns sway
-  const tt=clock.elapsedTime;
+  const tt=Date.now()/1000;   // the same clouds overhead for everybody
   clouds.forEach((cloud,i)=>{
     const bearing=i*Math.PI*2/clouds.length+tt*.006;
     cloud.position.set(65*Math.cos(bearing),22+i%3*10,courtAxis+65*Math.sin(bearing));
@@ -75,7 +75,7 @@ function step(dt){
   // others (velocity prediction + smooth interpolation + what they do + punch knockback)
   const nowMs=performance.now(), nowEpoch=Date.now(), rAlpha=1-Math.exp(-30*dt), yAlpha=1-Math.exp(-18*dt);
   let swung=0;
-  for(const [,o] of others){ const p=o.p; const s=num(p.s,-1); let x=num(p.x), z=num(p.z), r=num(p.r), y=(p.cy!=null&&isFinite(p.cy))?+p.cy:num(p.fy)>0?num(p.fy)-1.6:floorY(x,z);   /* cy: down in the 暗河 */
+  for(const [oid,o] of others){ const p=o.p; const s=num(p.s,-1); let x=num(p.x), z=num(p.z), r=num(p.r), y=(p.cy!=null&&isFinite(p.cy))?+p.cy:num(p.fy)>0?num(p.fy)-1.6:floorY(x,z);   /* cy: down in the 暗河 */
     if(s>=0&&SEATS[s]){ const P=seatPlace(SEATS[s]); x=P.x; z=P.z; r=P.yaw; y=P.y; }
     else if(o.trk&&o.trk.q.length){ const q=trkAt(o.trk,dt,nowMs); x=q.x; z=q.z; r=q.r; y=p.cy!=null&&isFinite(p.cy)?+p.cy:q.y>0?q.y-1.6:floorY(x,z); }
     else { const lead=Math.min(0.18,Math.max(0,(nowMs-(o.lastNet||nowMs))/1000)); x+=num(p.vx)*lead; z+=num(p.vz)*lead; }
@@ -119,7 +119,7 @@ function step(dt){
       const av=o.av, sn=num(p.sn,-1), rest=!!D.spot&&D.spot[0]>0, ty=rest?D.spot[1]-y:0;
       av.cup.visible=rest&&num(p.dk,-1)>=0&&!!DRINKS[p.dk]; if(av.cup.visible){ av.cup.position.set(.2,ty-.045,-D.spot[0]+.06); const q=HAND.coffeeOf(sp&&/^cf/.test(str(sp.k,20))?sp:null,sip); HAND.setCup(av.cup,p.dk,q.dl,q.sip); }
       if(av.snI!==sn){ av.snI=sn; g.remove(av.snack); av.snack=snackMesh(SNACKS[sn]?sn:-1); g.add(av.snack); } av.snack.visible=rest&&!(bi&&bi[3]==='s'&&HAND.snackAway(sn,bt)); if(av.snack.visible) av.snack.position.set(-.2,ty-.04,-D.spot[0]+.04);
-      D.st.tools=teaTools(g,st0?s:-1,false,p);
+      D.st.tools=teaTools(g,st0?s:-1,false,p); window.__birdOn?.(oid,g,D.st);
       av.tag.position.y=1.95-.36*av.P.s.crouch+(st0?0:av.P.up); holdSmoke(av,D.st.smoke);
       // cloth and hair swing by their own weight on the few who are near; far away, one frame in six will do
       const far=(g.position.x-ME.x)**2+(g.position.z-ME.z)**2; D.st.stiff=far>100||swung>=(QUALITY.mode==='light'?2:6); if(!D.st.stiff) swung++;

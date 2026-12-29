@@ -13,7 +13,7 @@ addEventListener('keydown',e=>{ if(e.key==='Escape'&&bIsOpen()) closeMenu(); if(
 // something that shows its own list in the panel (books, articles, seats): ‹ comes back here
 const subPage=f=>()=>{ bAt()[2]=$('#pbody').scrollTop; f(); panel.classList.add('sub'); }, away=f=>()=>{ closeMenu(); f(); };
 
-PANES.sky=pane=>{ const sky=v=>()=>{ SKY_FORCE=v; updateSky(); window.__hudTheme(); bRender(); }, wx=(a,b)=>()=>{ wxSet(a,b); bRender(); };
+PANES.sky=pane=>{ const sky=v=>()=>{ SKY_FORCE=v; updateSky(); window.__hudTheme(); WX.byHand(); bRender(); }, wx=(a,b)=>()=>{ wxSet(a,b); bRender(); };
   seg(grp(pane,NT('sky.label')),'',[[NT('wx.auto'),!SKY_FORCE,sky(null)],[HT('hud.day'),SKY_FORCE==='day',sky('day')],[HT('hud.night'),SKY_FORCE==='night',sky('night')]]);
   seg(grp(pane,NT('wx.label')),'',['','clear','cloudy','rain','storm'].map(v=>[NT('wx.'+(v||'auto')),(WX_FORCE||'')===v,wx(v,WIND.force)]));
   seg(grp(pane,NT('wind.label')),'',['','calm','breeze','strong'].map(v=>[NT('wind.'+(v||'auto')),(WIND.force||'')===v,wx(WX_FORCE,v)])); };

@@ -937,16 +937,26 @@ ZL_ANIM.push(()=>{ const want=vivLevel(); if(VIV.lights.length&&want!==VIV.level
     const w=(NTX?NTX('wx.windShow'):'風 {風速} m/s').replace('{風速}',WIND.speed<.5?'0':WIND.speed.toFixed(1));
     $('#today').textContent=todayBase+(lab?'・臺北'+lab+(Number.isFinite(temp)?' '+Math.round(temp)+'°':''):'')+'・'+w; }
   WX.show=showToday;
-  let live=null;
+  let live=null, handAt=0, fedAt=-1e9;
+  /* one weather for everybody in the room (07c-creatures.js): whoever runs the house says what Taipei's is, and hands on what somebody has set by
+     hand. Setting it is open to all, the latest holds; what is kept in your own browser is only what you set yourself. */
+  const hand=()=>[WX_FORCE||'',WIND.force||'',SKY_FORCE||'',handAt], KINDS=['clear','cloudy','rain','storm'], handed=f=>{ if(!Array.isArray(f)) return; const was=JSON.stringify(hand()), [w,v,s,t]=f; WX_FORCE=KINDS.includes(w)?w:null; WIND.force=WIND_PRESET[v]?v:null; SKY_FORCE=s==='day'||s==='night'?s:null; handAt=num(t); if(JSON.stringify(hand())===was) return; applyNow(); updateSky(); window.__hudTheme?.(); if(typeof bIsOpen==='function'&&bIsOpen()&&typeof bAt==='function'&&bAt()[0]==='sky') bRender(); };
+  WX.byHand=()=>{ handAt=Date.now(); CRE.say('wx',{f:hand()}); };
+  const read=()=>live?[live.c,live.cl,live.t,live.p,WIND.ls,WIND.lg,WIND.dir]:null, readIn=l=>{ if(!Array.isArray(l)||!l.every(v=>typeof v==='number'&&isFinite(v))||JSON.stringify(read())===JSON.stringify(l)) return; live={c:l[0],cl:l[1],t:l[2],p:l[3]}; WIND.ls=l[4]; WIND.lg=l[5]; WIND.dir=l[6]; WIND.live=true; applyNow(); };
+  let told='', ledAt=0; WX.share={ get:full=>{ const o={f:hand(),l:read()}, j=JSON.stringify(o); if(!full&&j===told) return undefined; told=j; if(full) o.v=[WX.rain,WX.cloud,RAINY.level].map(v=>Math.round(v*1000)/1000); return o; },
+    put:d=>{ const n=performance.now(); if(n-fedAt>12000) ledAt=Date.now(); fedAt=n; if(Array.isArray(d.f)&&(num(d.f[3])>=handAt||handAt<ledAt)) handed(d.f); if(d.l) readIn(d.l); else if(live) CRE.say('wx',{l:read()});
+      if(Array.isArray(d.v)){ if(Math.abs(num(d.v[0])-WX.rain)>.12){ WX.rain=num(d.v[0]); updateSky(); } if(Math.abs(num(d.v[1])-WX.cloud)>.12){ WX.cloud=num(d.v[1]); updateSky(); } if(Math.abs(num(d.v[2])-RAINY.level)>.05) RAINY.level=num(d.v[2]); } },
+    on:(d,from)=>{ if(d.b!=null) strike(num(d.b)); if(!from) return; if(d.f&&num(d.f[3])>=handAt) handed(d.f); if(d.l&&!CRE.led&&!live) readIn(d.l); } };
+  function applyNow(){ const f=WX_FORCE; applyWind(); if(f==='storm') setWeather(95,100,NaN,5); else if(f==='rain') setWeather(63,100,NaN,2); else if(f==='clear') setWeather(0,0,NaN,0); else if(f==='cloudy') setWeather(3,100,NaN,0); else if(live) setWeather(live.c,live.cl,live.t,live.p); else showToday(); }
   async function fetchWeather(){ const h=location.hash, f=WX_FORCE||(h.includes('storm')?'storm':h.includes('rain')?'rain':h.includes('clear')?'clear':h.includes('cloudy')?'cloudy':null);
     if(f&&live===null) live=false;
     applyWind();
     if(f==='storm') setWeather(95,100,NaN,5); else if(f==='rain') setWeather(63,100,NaN,2); else if(f==='clear') setWeather(0,0,NaN,0); else if(f==='cloudy') setWeather(3,100,NaN,0);
     else if(live) setWeather(live.c,live.cl,live.t,live.p);
-    applyWind();
+    applyWind(); if(CRE_READY()&&CRE.led&&live) return;   // told by whoever runs the house
     try{ const c=new AbortController(), t=setTimeout(()=>c.abort(),8000);
       const r=await fetch('https://api.open-meteo.com/v1/forecast?latitude=25.0375&longitude=121.5637&current=temperature_2m,precipitation,weather_code,cloud_cover,wind_speed_10m,wind_gusts_10m,wind_direction_10m&wind_speed_unit=ms&timezone=Asia%2FTaipei',{signal:c.signal}); clearTimeout(t);
-      if(!r.ok) return; const j=await r.json(), k=j&&j.current; if(!k) return;
+      if(!r.ok) return; const j=await r.json(), k=j&&j.current; if(!k||CRE_READY()&&CRE.led&&live) return;
       live={c:+k.weather_code,cl:+k.cloud_cover,t:+k.temperature_2m,p:+k.precipitation||0};
       // wind: the service gives where it blows FROM (0 = north); the world has north at +x and east at +z
       if(Number.isFinite(+k.wind_speed_10m)){ WIND.ls=+k.wind_speed_10m; WIND.lg=Math.max(WIND.ls,+k.wind_gusts_10m||WIND.ls*1.6); const to=((+k.wind_direction_10m||0)+180)*Math.PI/180-Math.PI/4; WIND.dir=Math.atan2(Math.sin(to),Math.cos(to));   /* the game's +x is north-east */ WIND.live=true; }
@@ -975,11 +985,12 @@ ZL_ANIM.push(()=>{ const want=vivLevel(); if(VIV.lights.length&&want!==VIV.level
     for(let i=0;i<2000;i++){ const f=i/2000; d[n-2000+i]=d[n-2000+i]*(1-f)+d[i]*f; }
     const src=actx.createBufferSource(); src.buffer=buf; src.loop=true; const hp=actx.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=350; const lp=actx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=5000;
     const g=actx.createGain(); g.gain.value=0; src.connect(hp).connect(lp).connect(g).connect(actx.destination); src.start(); snd={g,lp}; }
-  function thunder(){ try{ if(!actx||actx.state!=='running') return; const sr=actx.sampleRate, n=sr*4, buf=actx.createBuffer(1,n,sr), d=buf.getChannelData(0); let b=0;
+  function strike(d){ flash=1; thunder(d); }
+  function thunder(d){ try{ if(!actx||actx.state!=='running') return; const sr=actx.sampleRate, n=sr*4, buf=actx.createBuffer(1,n,sr), d=buf.getChannelData(0); let b=0;
       for(let i=0;i<n;i++){ b=.985*b+.015*(Math.random()*2-1); const t=i/sr; d[i]=b*9*Math.exp(-t*.9)*(1+.6*Math.sin(t*7)); }
-      const src=actx.createBufferSource(); src.buffer=buf; const g=actx.createGain(); g.gain.value=.5; src.connect(g).connect(actx.destination); src.start(actx.currentTime+.6+Math.random()*1.5); }catch{} }
+      const src=actx.createBufferSource(); src.buffer=buf; const g=actx.createGain(); g.gain.value=.5; src.connect(g).connect(actx.destination); src.start(actx.currentTime+.6+d); }catch{} }
   const flashL=new THREE.HemisphereLight(0xdfe8ff,0x8090a8,0); scene.add(flashL); let flash=0, nextThunder=12+Math.random()*20, sunk=0;
-  ZL_ANIM.push(dt=>{ const prevR=WX.rain, prevC=WX.cloud; WX.rain+=(WX.target-WX.rain)*Math.min(1,dt*.25); WX.cloud+=(WX.targetCloud-WX.cloud)*Math.min(1,dt*.25);
+  ZL_ANIM.push(dt=>{ WIND.off=Date.now()/1000-performance.now()/1000; const prevR=WX.rain, prevC=WX.cloud; WX.rain+=(WX.target-WX.rain)*Math.min(1,dt*.25); WX.cloud+=(WX.targetCloud-WX.cloud)*Math.min(1,dt*.25);
     if(Math.abs(WX.rain-WX.target)<.004) WX.rain=WX.target; if(Math.abs(WX.cloud-WX.targetCloud)<.004) WX.cloud=WX.targetCloud;
     sunk+=dt; if((prevR!==WX.rain||prevC!==WX.cloud)&&sunk>.5){ sunk=0; updateSky(); }
     const r=WX.rain, show=r>.01&&VIEW.mode!=='plan'; rain.visible=splash.visible=show;
@@ -992,7 +1003,7 @@ ZL_ANIM.push(()=>{ const want=vivLevel(); if(VIV.lights.length&&want!==VIV.level
     if(r>.01) rainSound();
     if(snd){ const zn=zoneOf(ME), out=zn==='C'||(zn==='F'&&ME.x>14.2&&ME.x<24.9&&ME.z>4.6&&ME.z<15)||ME.x>33.8&&!(Math.abs(ME.z-courtAxis)>5.2&&ME.x<46.8), near=Math.max(0,1-Math.max(0,Math.min(Math.hypot(ME.x,ME.z-courtAxis),Math.hypot(ME.x-20.4,ME.z-courtAxis))-5)/9), tg=VIEW.mode==='plan'?0:r*(out?.2:(.035+.05*near)*(window.__inZT&&window.__inZT(ME)?.45:1)), now=actx.currentTime;
       snd.g.gain.setTargetAtTime(tg,now,.4); snd.lp.frequency.setTargetAtTime(out?5200:900,now,.4); }
-    if(WX.thunder&&r>.3){ nextThunder-=dt; if(nextThunder<=0){ nextThunder=25+Math.random()*50; flash=1; thunder(); } }
+    if(WX.thunder&&r>.3&&!CRE.led){ nextThunder-=dt; if(nextThunder<=0){ nextThunder=25+Math.random()*50; CRE.say('wx',{b:Math.round(Math.random()*1500)/1000}); } }
     if(flash>0){ flash=Math.max(0,flash-dt*2.2); flashL.intensity=2.2*flash*(flash>.55||flash<.35?1:.25); } else if(flashL.intensity) flashL.intensity=0; }); }
 
 // ---- the tea room's wall lanterns: antique-bronze, oval back plate, a scrolled arm curling over the top, and a six-sided

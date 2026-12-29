@@ -14,7 +14,7 @@
      東北: two vitrines and a long-case clock (a swinging pendulum, ticking, striking the hours: 18b) on the end wall, the
        poker table with four chairs (playable: 18c-guoting-poker.js) under a green lamp.
      東南: the camelback sofa on the end wall facing the room, two carved-frame armchairs, the coffee table,
-       a newspaper rack. By the door from court 1: a 觀音棕竹,
+       a newspaper rack, a mounted bird of paradise on a shelf between the wall lights. By the door from court 1: a 觀音棕竹,
        a coat stand with a Panama hat.
    The red brick floor with a round carpet of majolica tiles (花磚) under the chandelier (antique bronze, six frosted tulip
    shades and a bowl); all the lamps are frosted glass, no stained glass; bronze wall lights in pairs; a dark wainscot all
@@ -589,6 +589,61 @@ const KISSA={};
   painting(33.355,1.72,6.835,-Math.PI/2,.62,.48,1);
   sconce(27.05,2.05,14.918,Math.PI); sconce(27.88,2.05,14.918,Math.PI);   // over the cake showcase
   sconce(30.82,1.78,4.682,0); sconce(32.34,1.78,4.682,0); sconce(26.25,1.82,4.682,0); sconce(27.85,1.82,4.682,0);
+  // 天堂鳥標本：兩盞壁燈中間，沙發背後牆上的胡桃木層板（照齋主的照片：深紅枯木三叉座上一隻大天堂鳥，張翅、脇羽全開；齋主不要玻璃櫃）。
+  // 層板離地 1.42 公尺，坐在沙發上的人頭不會碰到。脇羽、飛羽、身體各是一個網格，都用一般材質，可以合批
+  function paradise(x,y,z,ry){ const W=.86, D=.3, g=G(x,y,z,ry), V=(a,b,c)=>new THREE.Vector3(a,b,c);
+    let sd=77; const r=()=>((sd=sd*16807%2147483647)/2147483647), j=a=>(r()-.5)*2*a;
+    rbox(W,.026,D,.007,WAL.H,0,.04,D/2,g); B(W-.05,.012,D-.03,WALD.H,0,.022,(D-.03)/2,g);   // the shelf
+    for(const sx of [-1,1]){ tube([[sx*.3,-.16,.012],[sx*.3,-.13,.09],[sx*.3,-.04,.19],[sx*.3,.02,.25]],.008,bronze,g,16,6); B(.03,.2,.012,bronze,sx*.3,-.1,.006,g); }
+    // a body drawn along a curve: pts [x,y,z,half width,half height]; rough: knots and hollows, for the wood
+    const loft=(pts,m,ns=28,na=18,rough=0)=>{ const c=new THREE.CatmullRomCurve3(pts.map(p=>V(p[0],p[1],p[2])),false,'centripetal'), n=pts.length-1, p=[], u=[], ix=[], ph=r()*9;
+      for(let i=0;i<=ns;i++){ const t=i/ns, q=c.getPoint(t), d=c.getTangent(t), f=t*n, k=Math.min(n-1,f|0), e=f-k, e2=e*e*(3-2*e), a=pts[k][3]+(pts[k+1][3]-pts[k][3])*e2, b=(pts[k][4]??pts[k][3])*(1-e2)+(pts[k+1][4]??pts[k+1][3])*e2;
+        const s=V(0,1,0).cross(d); if(s.lengthSq()<.02) s.set(1,0,0).addScaledVector(d,-d.x); s.normalize(); const up=d.clone().cross(s);
+        for(let l=0;l<=na;l++){ const th=l/na*Math.PI*2, w=1+rough*(.6*Math.sin(th*3+t*17+ph)+.5*Math.sin(th*2-t*41+ph*2)+.5*Math.sin(t*63+ph)), v=q.clone().addScaledVector(s,Math.cos(th)*a*w).addScaledVector(up,Math.sin(th)*b*w); p.push(v.x,v.y,v.z); u.push(l/na,t); } }
+      for(let i=0;i<ns;i++) for(let l=0;l<na;l++){ const k=i*(na+1)+l; ix.push(k,k+1,k+na+1,k+1,k+na+2,k+na+1); }
+      const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.Float32BufferAttribute(p,3)); geo.setAttribute('uv',new THREE.Float32BufferAttribute(u,2)); geo.setIndex(ix); geo.computeVertexNormals(); const o=new THREE.Mesh(geo,m); g.add(o); return o; };
+    // many feathers in one mesh: add(centre line, side vector, width along it)
+    const feathers=m=>{ const p=[], u=[], n=[], ix=[]; return {add(line,side,wid){ const b=p.length/3, k=line.length-1, nr=line[k].clone().sub(line[0]).cross(side).normalize(); const fl=nr.z<0; if(fl) nr.negate(); line.forEach((q,i)=>{ const w=wid(i/k)/2; for(const s of [-1,0,1]){ p.push(q.x+side.x*w*s+nr.x*w*(s?0:.18),q.y+side.y*w*s+nr.y*w*(s?0:.18),q.z+side.z*w*s+nr.z*w*(s?0:.18)); const e=nr.clone().addScaledVector(side,s*.35).normalize(); n.push(e.x,e.y,e.z); u.push((s+1)/2,i/k); } });
+        for(let i=0;i<k;i++) for(const s of [0,1]){ const q=b+i*3+s; if(fl) ix.push(q,q+1,q+3,q+1,q+4,q+3); else ix.push(q,q+3,q+1,q+1,q+3,q+4); } },   // the front is the side the normal is on
+      done(){ const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.Float32BufferAttribute(p,3)); geo.setAttribute('normal',new THREE.Float32BufferAttribute(n,3)); geo.setAttribute('uv',new THREE.Float32BufferAttribute(u,2)); geo.setIndex(ix); const o=new THREE.Mesh(geo,m); g.add(o); return o; }}; };
+    // 枯木：a dark red root on three feet
+    const wood=new THREE.MeshStandardMaterial({roughness:.5,map:textCanvas(128,256,(c,w,h)=>{ c.fillStyle='#35160f'; c.fillRect(0,0,w,h); for(let i=0;i<260;i++){ c.strokeStyle=r()<.5?'rgba(12,5,4,.5)':'rgba(120,48,30,.3)'; c.lineWidth=1+r()*3; const a=r()*w, b=r()*h; c.beginPath(); c.moveTo(a,b); c.quadraticCurveTo(a+j(8),b+14,a+j(10),b+20+r()*30); c.stroke(); } })});
+    loft([[-.02,.27,.17,.012],[-.03,.255,.175,.026],[-.09,.225,.18,.022],[-.16,.19,.19,.025],[-.2,.13,.2,.019],[-.25,.085,.21,.021],[-.29,.06,.22,.012]],wood,60,14,.16);
+    loft([[-.05,.235,.175,.018],[.01,.245,.17,.027],[.07,.2,.18,.02],[.13,.165,.19,.023],[.19,.11,.2,.021],[.24,.075,.21,.016],[.27,.06,.215,.011]],wood,60,14,.16);
+    loft([[.0,.25,.16,.022],[.0,.2,.13,.018],[-.015,.13,.1,.016],[.01,.06,.08,.012]],wood,36,12,.14);
+    loft([[.0,.22,.18,.016],[.015,.17,.2,.015],[.045,.145,.205,.006]],wood,20,10,.12);
+    loft([[.01,.24,.17,.02],[.03,.275,.17,.017],[.045,.292,.165,.008]],wood,20,10,.14);
+    // 身體：栗褐色
+    const down=(a,b,c2)=>new THREE.MeshStandardMaterial({roughness:.78,map:textCanvas(256,256,(c,w,h)=>{ c.fillStyle=a; c.fillRect(0,0,w,h); for(let i=0;i<1500;i++){ c.strokeStyle=r()<.5?b:c2; c.lineWidth=1+r()*1.6; const q=r()*w, s=r()*h; c.beginPath(); c.moveTo(q,s); c.lineTo(q+j(3),s-6-r()*9); c.stroke(); } })});
+    const maroon=down('#4a1c14','rgba(20,6,5,.35)','rgba(140,62,40,.28)'), yellow=down('#dba52a','rgba(150,92,14,.35)','rgba(255,226,120,.4)');
+    loft([[0,.4,.085,.012],[0,.392,.105,.036,.032],[0,.372,.14,.052,.05],[.002,.345,.18,.052,.052],[.006,.325,.212,.038,.04],[.012,.315,.232,.028,.03]],maroon);
+    loft([[.004,.334,.208,.026],[.012,.326,.226,.033,.032],[.024,.316,.245,.031,.031],[.038,.306,.258,.021,.022],[.046,.301,.265,.006]],yellow,24,20);   // 頭頂、頸背：黃
+    loft([[.012,.296,.232,.012],[.022,.293,.247,.025,.022],[.036,.294,.259,.021,.019],[.05,.296,.267,.008]],new THREE.MeshPhysicalMaterial({color:0x0c5a36,roughness:.3,metalness:.35,sheen:1,sheenColor:new THREE.Color(0x38d08a),sheenRoughness:.3}),20,18);   // 臉、喉：金屬綠
+    loft([[.04,.302,.262,.0105,.011],[.062,.296,.274,.0075,.008],[.082,.287,.281,.0045,.005],[.096,.277,.284,.001]],mat(0x8fa3b0,.35),16,12);   // 喙：灰藍
+    for(const [ex,ey,ez] of [[.027,.314,.274],[.05,.314,.246]]){ Sp(.0062,mat(0xe8c832,.3),ex,ey,ez,g,10,8); Sp(.0042,mat(0x080606,.1),ex+.0015,ey,ez+.0032,g,10,8); }
+    const leg=mat(0x6d5a52,.6); for(const s of [-1,1]){ tube([[s*.02,.325,.17],[s*.022,.3,.185],[s*.02,.272,.178]],.0045,leg,g,8,6); for(const k of [-1,0,1]) tube([[s*.02,.274,.178],[s*.02+k*.011,.277,.196],[s*.02+k*.015,.258,.208]],.003,leg,g,8,5); }
+    // 翅膀：張開，微微下垂；初級、次級飛羽，上面兩層覆羽
+    const vane=new THREE.MeshStandardMaterial({roughness:.7,side:THREE.DoubleSide,alphaTest:.5,map:textCanvas(64,256,(c,w,h)=>{ c.beginPath(); c.moveTo(w*.42,h); c.bezierCurveTo(0,h*.8,0,h*.3,w*.12,h*.12); c.quadraticCurveTo(w*.3,0,w*.5,0); c.quadraticCurveTo(w*.75,0,w*.9,h*.14); c.bezierCurveTo(w,h*.3,w,h*.8,w*.58,h); c.closePath(); c.clip(); c.fillStyle='#5a2418'; c.fillRect(0,0,w,h);
+      for(let b=-20;b<h+30;b+=3) for(const s of [-1,1]){ c.strokeStyle=r()<.5?'rgba(25,8,6,.35)':'rgba(150,72,46,.25)'; c.lineWidth=1.4; c.beginPath(); c.moveTo(w/2,b+14); c.lineTo(w/2+s*w/2,b-6); c.stroke(); } c.strokeStyle='rgba(20,8,6,.8)'; c.lineWidth=3; c.beginPath(); c.moveTo(w/2,0); c.lineTo(w/2,h); c.stroke(); })});
+    const wing=feathers(vane);  for(const s of [-1,1]){ const arm=new THREE.CatmullRomCurve3([V(s*.035,.365,.165),V(s*.1,.385,.165),V(s*.17,.378,.172),V(s*.215,.362,.17)]);
+      const row=(n,t0,t1,L,wd,lift,sw)=>{ for(let i=0;i<n;i++){ const k=i/(n-1), t=t0+(t1-t0)*k, o=arm.getPoint(t).add(V(0,lift*.4,lift)), a=sw(k), d=V(s*Math.sin(a),-Math.cos(a)*.62,-Math.cos(a)*.5).normalize(), len=L(k)*(1+j(.03)), sd2=V(s*Math.cos(a),Math.sin(a),0).normalize();
+        wing.add([0,.25,.5,.75,1].map(q=>o.clone().addScaledVector(d,len*q).add(V(0,-.018*q*q,0))),sd2,()=>wd); } };
+      row(9,.6,1,k=>.13+.075*Math.sin(k*2.4),.03,0,k=>.75+k*.72); row(10,.06,.62,k=>.105+.03*k,.032,.002,k=>.12+k*.6);
+      row(12,.05,.98,k=>.068+.03*k,.026,.006,k=>.12+k*1.3); row(13,.03,.96,k=>.036+.014*k,.021,.01,k=>.1+k*1.32);
+      loft([[s*.03,.362,.168,.014],[s*.1,.386,.172,.012],[s*.17,.38,.179,.01],[s*.22,.361,.176,.004]],maroon,16,10); }
+    wing.done();
+    const tail=feathers(vane); for(let i=0;i<8;i++){ const a=(i-3.5)*.09; tail.add([0,.5,1].map(q=>V(Math.sin(a)*.15*q,.392-.09*q,.09-.035*q)),V(Math.cos(a),Math.sin(a),0),()=>.03); } tail.done();
+    // 脇羽：根部栗紅，轉土黃、奶白，羽枝鬆散，成一把張開的扇子
+    const lace=new THREE.MeshStandardMaterial({roughness:.9,side:THREE.DoubleSide,transparent:true,depthWrite:false,alphaTest:.02,map:textCanvas(256,1024,(c,w,h)=>{ const q=c.createLinearGradient(0,h,0,0); q.addColorStop(0,'#6a2a1c'); q.addColorStop(.1,'#b0703a'); q.addColorStop(.24,'#ecd6a8'); q.addColorStop(.5,'#f8efdd'); q.addColorStop(1,'#fffaf0');
+      c.strokeStyle=q; c.lineCap='round'; for(let i=0;i<430;i++){ const k=Math.pow(r(),.8)*.86, b=h*(1-k), s=r()<.5?-1:1, sp=w*(.08+.38*Math.sin(Math.min(1,k*1.3)*Math.PI*.62))*(.3+r()*.7), ln=h*(.16+r()*.26); c.globalAlpha=.35+r()*.4; c.lineWidth=.8+r()*1.3; c.beginPath(); c.moveTo(w/2,b); c.bezierCurveTo(w/2+s*sp*.4,b-ln*.2,w/2+s*sp*.9,b-ln*.5,w/2+s*sp+j(12),Math.max(2+r()*90,b-ln)); c.stroke(); }
+      c.globalAlpha=.9; c.lineWidth=3; c.beginPath(); c.moveTo(w/2,h); c.lineTo(w/2,h*.12); c.stroke(); })});
+    const fan=feathers(lace), NP=84; for(let i=0;i<NP;i++){ const s=i%2?1:-1, k=(i>>1)/(NP/2-1), a=s*(-.05+1.58*Math.pow(k,.92)+j(.05)), lay=r(), L=(.37+.04*Math.sin(k*Math.PI)+j(.06))*(1+.12*k), o=V(s*(.012+.028*k),.378+j(.008),.07+lay*.045), droop=.03+.1*k*k+r()*.03, zz=-.04+lay*.055;
+      fan.add(Array.from({length:10},(_,m)=>{ const t=m/9; return o.clone().add(V(Math.sin(a)*L*t,Math.cos(a)*L*t*(1-.05*t)-droop*t*t*t,zz*t)); }),V(Math.cos(a),-Math.sin(a),0),t=>.022+.05*Math.sin(Math.min(1,t*1.1)*Math.PI*.55)); }
+    fan.done().renderOrder=1;
+    // 兩根鐵絲般的中央尾羽
+    const wire=mat(0x2a1a14,.6); tube([[.006,.39,.1],[.08,.36,.24],[.16,.25,.285],[.28,.14,.3],[.42,.075,.3],[.5,.062,.27]],.0013,wire,g,50,4); tube([[-.006,.39,.1],[-.09,.34,.23],[-.17,.22,.28],[-.3,.12,.3],[-.43,.07,.29],[-.5,.06,.25]],.0013,wire,g,50,4);
+    return g; }
+  paradise(31.58,1.42,4.684,0);
   softLight(31.6,1.8,5.3,2.6,4); softLight(27.0,1.8,5.3,2.2,4);
   // a newspaper rack by the sofa's end: a walnut frame with three wooden poles, papers folded over them (just for show)
   { const g=G(30.12,0,5.68,0), news=new THREE.MeshStandardMaterial({roughness:.95,side:THREE.DoubleSide,map:textCanvas(128,128,(c,w,h)=>{ c.fillStyle='#e8e2d0'; c.fillRect(0,0,w,h); c.fillStyle='#2a2622'; c.fillRect(10,10,w-20,14); c.fillStyle='rgba(40,36,30,.45)'; for(let y=34;y<h-8;y+=6) for(const x0 of [10,w/2+4]) c.fillRect(x0,y,w/2-14-(y%30?0:20),2); c.fillStyle='rgba(60,60,60,.35)'; c.fillRect(w/2+4,34,w/2-14,30); })});

@@ -246,7 +246,10 @@ function npcBare(o,G){ const T=trunkOf(o,{fold:0,ease:o.fem?.6:.3}), out=[], add
     add(limb([[-.495,.001,.001],[-.485,.032,.032],[-.44,.048,.05],[-.25,.062,.068],[-.05,.072,.08],[.03,.06,.07],[.06,.001,.001]],14,16),G.legs[i]); add(limb([[-.43,.001,.001],[-.42,.03,.034],[-.32,.036,.04],[-.15,.048,.054],[-.02,.046,.048],[.05,.001,.001]],14,16),G.knees[i]);
     npcShoe({fem:1,bare:1,shoe:G.skin.color,sole:G.skin.color},i,(g,m,p)=>add(g,p),()=>0,()=>0,G.ankles[i],G.knees[i]); }
   // the towel is always on: round the hips, or from under the arms
-  const tm=new THREE.MeshStandardMaterial({color:0xf3efe6,roughness:.95,side:THREE.DoubleSide,normalMap:CLOTH_N()}); add(sheet(36,16,(u,v)=>{ const a=u*Math.PI*2, y0=.72, y1=o.fem||o.kid?1.29:.97; return V.copy(T.at(y0+(y1-y0)*v,a,.014+.003*crease(a*6+v*3),true)); },{round:true,ru:3}),G.F,tm);
+  const tm=new THREE.MeshStandardMaterial({color:0xf3efe6,roughness:.95,side:THREE.DoubleSide,normalMap:CLOTH_N()}); const wrap=(y0,y1,p)=>add(sheet(36,16,(u,v)=>{ const a=u*Math.PI*2; return V.copy(T.at(y0+(y1-y0)*v,a,.014+.003*crease(a*6+y0*9+v*3),true)); },{round:true,ru:3}),p,tm); wrap(.84,o.fem||o.kid?1.29:.97,G.F);
+  // its lower part hangs down while they stand (low), and lies round both thighs when they sit (lap, turned with the legs in npcMove)
+  const low=out.low=new THREE.Group(), lap=out.lap=new THREE.Group(); G.F.add(low); wrap(.72,.845,low); lap.position.y=.88; lap.visible=false; G.legs[0].parent.add(lap);
+  add(limb([[-.31,.158,.088],[-.29,.162,.092],[-.12,.17,.1],[.0,.172,.112],[.06,.15,.1],[.075,.001,.001]],16,30,(y,a)=>.003*crease(a*5+y*14)),lap,tm);
   return out; }
 // ---- a sun hat of plaited straw: the braid runs round and round from the middle of the crown to the edge of the brim.
 // Worn down to the forehead; the crown is pinched in front, the brim bends down before and behind and up at the sides.

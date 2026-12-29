@@ -52,7 +52,7 @@ function bedSit(n,until,pose='bedsit'){ const b=bedOf(n);
 // sitting in one of the bath's places: a stool, the tub, the sauna
 const freeSeat=list=>list.find(si=>si!==ME.seat&&!occupied(si));
 function bathSeat(n,list,pose,until,then){ const si=freeSeat(list); if(si==null){ n.act='idle'; n.st=-1; n.busyUntil=Date.now()+8000; return; } const s=SEATS[si];
-  n.sSi=si; npcGo(n,s.ap,m=>{ const back=pose==='wash'?.12:0; npcPlace(m,{x:s.x+Math.sin(s.yaw)*back,z:s.z+Math.cos(s.yaw)*back},s.yaw); m.sSi=si; m.pose=pose; m.act='staff'; m.busyUntil=until; if(then) then(m); }); }
+  n.sSi=si; npcGo(n,s.ap,m=>{ const back=pose==='wash'?.12:pose==='soak'?-.12:0; npcPlace(m,{x:s.x+Math.sin(s.yaw)*back,z:s.z+Math.cos(s.yaw)*back},s.yaw); m.sSi=si; m.pose=pose; m.act='staff'; m.busyUntil=until; if(then) then(m); }); }
 function lockSpot(n){ const ids=n.look0fem?['yu','chun','li','he']:['xu','shui','huo','cai'], k=Math.max(0,ids.indexOf(n.id)), L=BATH.lockPt; return {x:L.x-.55+k*(1.1/Math.max(1,ids.length-1)),z:L.z}; }
 const hashF=s=>{ let h=7; for(const c of s) h=(h*31+c.charCodeAt(0))%100003; return h/100003; };
 const BATH_OUT=7, bathTaken=n=>Object.values(NPC).some(k=>!k.kid&&!!k.look0fem!==!!n.look0fem&&k.g.visible&&k.x>41.6&&k.x<46.6&&k.z>15.6&&k.z<23.6);
@@ -104,7 +104,7 @@ function staffPose(n,P,dt,w){ const g=n.g; g.rotation.order='YXZ';
   const legs=a=>{ P.legs[0].rotation.x=P.legs[1].rotation.x=a; }, el=(l,r)=>{ n._pe=[l,r]; };
   switch(n.pose){
     case 'wash': P.F.position.y=-.6; legs(1.2); P.arms[0].rotation.x=.6+Math.sin(w*3)*.25; P.arms[1].rotation.x=.7-Math.sin(w*3)*.25; el(1.1,1.0); P.head.rotation.x=.25; break;
-    case 'soak': P.F.position.y=-.87; legs(1.35); P.arms[0].rotation.x=P.arms[1].rotation.x=.25; el(.3,.3); P.head.rotation.x=-.12; break;
+    case 'soak': P.F.position.y=-.47; legs(1.84); P.arms[0].rotation.x=P.arms[1].rotation.x=.25; el(.3,.3); P.head.rotation.x=-.12; break;
     case 'ssit': { const s=SEATS[n.sSi], hi=s&&s.kind==='sauna2'; P.F.position.y=hi?.08:-.37; legs(1.5); P.arms[0].rotation.x=P.arms[1].rotation.x=.3; el(.8,.8); P.head.rotation.x=.18; break; }
     case 'bedsit': case 'dsit': P.F.position.y=-.33; legs(1.5); P.arms[0].rotation.x=P.arms[1].rotation.x=.3; el(.75,.75); P.head.rotation.x=.15; break;
     case 'tea': { P.F.position.y=-.33; legs(1.5); const ph=w*.45+(n.ioff||0), up=Math.sin(ph)>.75; P.arms[0].rotation.x=.4; P.arms[1].rotation.x=up?.55:.35; el(1.1,up?2.05:1.15); P.head.rotation.x=up?-.05:.12; break; }

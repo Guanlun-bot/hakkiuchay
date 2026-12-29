@@ -600,6 +600,7 @@ function npcMove(n,P,dt,go,w){ const g=n.g, H=n.hh||1, K=P.knees, E=P.elbows, m=
   if(n.pose==='zazen'||n.zz) window.__zazenLegs(n,P,dt,w);
   P.F.position.y=m.fy; // what hangs in front goes with the thigh further forward, what hangs behind with the one further back
   npcSkirt(n,P,dt,m.l,[K[0].rotation.x,K[1].rotation.x]);
+  if(n.look&&P.bare){ const a=(P.legs[0].rotation.x+P.legs[1].rotation.x)/2, s=a>.75&&!!n.pose; P.bare.lap.visible=s; P.bare.low.visible=!s; P.bare.lap.rotation.x=a; P.bare.low.scale.z=1+.95*Math.min(.55,Math.max(Math.abs(P.legs[0].rotation.x),Math.abs(P.legs[1].rotation.x))); }   // the bath towel, over the lap of someone seated; it gives as they walk
   const lap=(a,k)=>a+k*Math.max(0,a-.5); if(P.lapA) P.lapA.rotation.x=Math.max(0,Math.min(1.7,lap(Math.max(m.l[0],m.l[1])-.1*go,P.lapA.k))); if(P.lapB) P.lapB.rotation.x=Math.max(-.6,Math.min(1.7,lap(Math.min(m.l[0],m.l[1])+.1*go,.15)));
   // the trunk: a lean, a turn against the hips with each step, a breath
   const br=Math.sin(n.walkPh)*.008*(1-go); m.lean+=((n._ul??n._lean??0)-m.lean)*ez(n._ul!=null?3.5:7); m.turn+=((n._turn||0)-m.turn)*ez(7);

@@ -14,6 +14,7 @@ const kidAsleep=m=>m<KIDS.wake||m>=KIDS.sleep;
 const minsSince=(m,s)=>((m-s)%1440+1440)%1440;
 const tpMin=t=>((t/60000+480)%1440+1440)%1440, wallNow=()=>Date.now()+MEAL_SHIFT*60000;
 const bedOf=n=>BEDS[STAFF.bed[n.id]], bedIn=b=>Math.sign(b.cx-b.x)||1;
+const bedYaw=b=>b.sit?b.sit.yaw:-bedIn(b)*Math.PI/2;   // the way somebody sitting on its edge faces
 const bedAp=b=>b.ap?{...b.ap}:({x:b.x+bedIn(b)*(b.W/2+.38),z:b.z});
 function npcStand(n,p){ n.pose=null; n.sSi=-1; n.inSauna=false; n.lie=false; n.atBed=false; if(p) npcPlace(n,p); }
 // the two rounds: from the bed, each blind on their side in turn (nearest next), a few seconds at each

@@ -936,7 +936,7 @@ await __step('zl2');
   softLight(cx,1.5,ZP.back-1.4,3,3.6);
 }
 
-// ---- a bronze lion mask on the door wall, spouting into a tall pottery urn (front corner of the tea room)
+// ---- a stone dragon's head on the door wall, spouting into a tall pottery urn (front corner of the tea room)
 const LADLE={};   // the urn's ladle, for whoever fetches the tea water (04b-tea-brew.js)
 { const wallX=-ZR.wallX-ZR.wallT/2, ux=wallX-.27, uz=16.72, H=.78, pick={type:'fountain'};
   const urnM=new THREE.MeshStandardMaterial({color:0x5a3e2c,roughness:.6}), glaze=new THREE.MeshStandardMaterial({color:0x2e3a34,roughness:.25});
@@ -944,27 +944,24 @@ const LADLE={};   // the urn's ladle, for whoever fetches the tea water (04b-tea
   const band=new THREE.Mesh(new THREE.CylinderGeometry(.212,.212,.08,32,1,true),glaze); band.position.set(ux,.5,uz); scene.add(band);
   const water=new THREE.Mesh(new THREE.CircleGeometry(.135,32),new THREE.MeshStandardMaterial({color:0x24403a,roughness:.04,metalness:.4})); water.rotation.x=-Math.PI/2; water.position.set(ux,H-.03,uz); scene.add(water);
   const ring=new THREE.Mesh(new THREE.RingGeometry(.02,.03,32),new THREE.MeshBasicMaterial({color:0xcfe6e0,transparent:true,opacity:.5,depthWrite:false})); ring.rotation.x=-Math.PI/2; ring.position.set(ux,H-.028,uz); scene.add(ring); ZL_DYN.push(ring);
-  // a lion mask on the wall, aged bronze to go with the iron, the dark rosewood and the urn
-  const bronze=new THREE.MeshStandardMaterial({color:0x7a603c,metalness:.5,roughness:.45}), patina=new THREE.MeshStandardMaterial({color:0x5e6650,metalness:.3,roughness:.65}), my=1.36, mx=wallX-.02;
-  const head=new THREE.Group(); head.position.set(mx,my,uz); head.rotation.y=-Math.PI/2; scene.add(head);   // local +z faces into the room
-  // mane: two rings of flowing locks round the face, longer below like a beard
-  for(const [r0,n,len,th,z,m] of [[.14,30,.13,.062,.0,patina],[.105,24,.1,.055,.035,bronze]]) for(let i=0;i<n;i++){ const a=i/n*Math.PI*2, down=Math.max(0,-Math.sin(a)), L=len*(1+down*.9);
-    const lock=new THREE.Mesh(new THREE.SphereGeometry(th,10,8),m); lock.scale.set(.9,L/th*.42,.5); lock.position.set(Math.cos(a)*(r0+L*.3),Math.sin(a)*(r0+L*.3)-.02,z); lock.rotation.z=a-Math.PI/2+(i%2?.12:-.12); head.add(lock); }
-  const face=new THREE.Mesh(new THREE.SphereGeometry(.105,20,16),bronze); face.scale.set(1,1.08,.75); face.position.set(0,0,.06); head.add(face);
-  const brow=new THREE.Mesh(new THREE.SphereGeometry(.05,12,8),bronze); brow.scale.set(1.9,.5,.8); brow.position.set(0,.045,.12); head.add(brow);
-  const muzzle=new THREE.Mesh(new THREE.SphereGeometry(.055,14,10),bronze); muzzle.scale.set(1.15,.85,1); muzzle.position.set(0,-.045,.13); head.add(muzzle);
-  const nose=new THREE.Mesh(new THREE.SphereGeometry(.024,10,8),bronze); nose.scale.set(1.3,.8,1); nose.position.set(0,-.01,.18); head.add(nose);
-  const ridge=new THREE.Mesh(new THREE.CylinderGeometry(.014,.022,.07,8),bronze); ridge.position.set(0,.02,.165); ridge.rotation.x=-.5; head.add(ridge);
-  for(const sx of [-1,1]){ const eye=new THREE.Mesh(new THREE.SphereGeometry(.014,10,8),new THREE.MeshStandardMaterial({color:0x2a2218,roughness:.4})); eye.scale.set(1.4,.8,.6); eye.position.set(sx*.042,.025,.14); head.add(eye);
-    const cheek=new THREE.Mesh(new THREE.SphereGeometry(.035,10,8),bronze); cheek.position.set(sx*.04,-.06,.14); head.add(cheek);
-    const ear=new THREE.Mesh(new THREE.SphereGeometry(.025,8,6),patina); ear.scale.set(1,1.2,.5); ear.position.set(sx*.1,.1,.06); head.add(ear); }
-  const mouth=new THREE.Mesh(new THREE.SphereGeometry(.026,12,8),new THREE.MeshStandardMaterial({color:0x14100c,roughness:.8})); mouth.scale.set(1.3,.75,.6); mouth.position.set(0,-.1,.155); head.add(mouth);
-  const chin=new THREE.Mesh(new THREE.SphereGeometry(.03,10,8),bronze); chin.scale.set(1.2,.7,.8); chin.position.set(0,-.135,.13); head.add(chin);
-  // the stream: a thin arc from the mouth into the urn, its texture running
-  const sCan=ctex(32,256,(g,w,h)=>{ g.fillStyle='#ffffff'; g.fillRect(0,0,w,h); for(let y=0;y<h;y+=16){ g.fillStyle='rgba(160,200,200,.55)'; g.fillRect(0,y,w,6); } });
-  sCan.wrapS=sCan.wrapT=THREE.RepeatWrapping; sCan.repeat.set(1,3);
-  const curve=new THREE.QuadraticBezierCurve3(new THREE.Vector3(mx-.17,my-.1,uz),new THREE.Vector3(ux+.04,my-.14,uz),new THREE.Vector3(ux-.02,H-.02,uz));
-  const stream=new THREE.Mesh(new THREE.TubeGeometry(curve,24,.007,8,false),new THREE.MeshStandardMaterial({map:sCan,color:0xdff2ee,transparent:true,opacity:.6,roughness:.05,depthWrite:false})); scene.add(stream); ZL_DYN.push(stream);
+  // the dragon's head (石龍頭), carved after a photograph of an old spring spout the owner sent: a long muzzle, bulging eyes, the mane swept back into the wall.
+  // dragon-spout.bin (made by tools/make-dragon.py): faces, positions, then for each point its normal and how deep it lies in the folds
+  const my=1.36, mx=wallX-.001, K=1.13;
+  LATE.push((async()=>{ const b=await (await fetch('dragon-spout.bin')).arrayBuffer(), [n,m]=new Uint32Array(b,0,2), S=.3, I=new Uint16Array(b,8,m), P=new Int16Array(b,8+m*2,n*3), Q=new Int8Array(b,8+m*2+n*6,n*4), N=new Int8Array(n*3), C=new Float32Array(n*3);
+    const top=new THREE.Color(0xc6b9a4), mid=new THREE.Color(0x85755f), low=new THREE.Color(0x2a231c), rust=new THREE.Color(0x94694c), wet=new THREE.Color(0x4b4030), k=new THREE.Color(), ss=THREE.MathUtils.smoothstep;
+    for(let i=0;i<n;i++){ for(let j=0;j<3;j++) N[i*3+j]=Q[i*4+j]; const v=(Q[i*4+3]&255)/255, x=P[i*3]/32767*S, y=P[i*3+1]/32767*S, z=P[i*3+2]/32767*S, sp=Math.sin(x*310+z*190)*Math.sin(y*270-x*120)*Math.sin(z*330+y*90);
+      if(v<.22) k.copy(top).lerp(mid,v/.22); else k.copy(mid).lerp(low,Math.min(1,(v-.22)/.4));
+      k.lerp(rust,(.3+.3*sp)*ss(z,.2,.262)*ss(y,-.03,0)); k.lerp(wet,.75*ss(-y,.035+.012*sp,.07)*ss(z,.07,.13)); k.multiplyScalar(1+.12*sp).toArray(C,i*3); }   // iron stain on the nose, dark and wet round the lower jaw
+    const g=new THREE.BufferGeometry(); g.setIndex(new THREE.BufferAttribute(I,1)); g.setAttribute('position',new THREE.BufferAttribute(P,3,true)); g.setAttribute('normal',new THREE.BufferAttribute(N,3,true)); g.setAttribute('color',new THREE.BufferAttribute(C,3));
+    const head=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.88})); head.scale.setScalar(S*K); head.position.set(mx,my,uz); head.rotation.y=-Math.PI/2;   // local +z faces into the room
+    head.castShadow=head.receiveShadow=true; head.userData=pick; pickables.push(head); ZL_DYN.push(head); scene.add(head); renderer.shadowMap.needsUpdate=true; })().catch(e=>console.warn('dragon',e)));
+  // the stream: along the floor of the mouth, over the lip, then straight down (齋主: 水流直的就好); it draws thinner as it falls, bright streaks running down it
+  const sCan=ctex(512,64,(g,w,h)=>{ g.fillStyle='rgba(205,228,226,.34)'; g.fillRect(0,0,w,h); const R=rnd(41); for(let i=0;i<150;i++){ const x=R()*w, y=R()*h, l=30+R()*150, t=.6+R()*2; g.fillStyle=R()<.6?`rgba(255,255,255,${.16+R()*.4})`:`rgba(110,150,150,${.1+R()*.2})`; for(const o of [0,-w]){ g.beginPath(); g.ellipse(x+l/2+o,y,l/2,t,0,0,7); g.fill(); } } });
+  sCan.wrapS=sCan.wrapT=THREE.RepeatWrapping; sCan.repeat.set(1.5,1);
+  const V3=(o,y)=>new THREE.Vector3(mx-o*K,my+y*K,uz), curve=new THREE.CurvePath(), out=.237, bed=-.054; curve.add(new THREE.LineCurve3(V3(.1,bed),V3(.195,bed-.003))); curve.add(new THREE.QuadraticBezierCurve3(V3(.195,bed-.003),V3(out,bed-.005),V3(out,bed-.055))); curve.add(new THREE.LineCurve3(V3(out,bed-.055),V3(out,(H-.03-my)/K)));
+  const sg=new THREE.TubeGeometry(curve,90,1,16,false), sp=sg.attributes.position, c0=new THREE.Vector3(), v0=new THREE.Vector3();
+  for(let i=0;i<=90;i++){ const t=i/90; curve.getPointAt(t,c0); const f=THREE.MathUtils.smoothstep(t,.12,.45), w=.0175-.0095*f, d=.007+.0008*f; for(let j=0;j<=16;j++){ const q=i*17+j; v0.fromBufferAttribute(sp,q).sub(c0); const e=1+.07*f*Math.sin(t*46+j*1.2); v0.z*=w*e; v0.x*=d*e; v0.y*=d*e; v0.add(c0); sp.setXYZ(q,v0.x,v0.y,v0.z); } }
+  const stream=new THREE.Mesh(sg,new THREE.MeshStandardMaterial({map:sCan,transparent:true,roughness:.08,depthWrite:false})); ring.position.x=mx-out*K; scene.add(stream); ZL_DYN.push(stream);
   // a bamboo ladle resting across the rim
   { const lad=new THREE.MeshStandardMaterial({color:0xc8b078,roughness:.75,side:THREE.DoubleSide}), node=new THREE.MeshStandardMaterial({color:0xa58c58,roughness:.8});
     const lg=new THREE.Group(); lg.position.set(ux,H+.007,uz); lg.rotation.y=Math.PI+.48; scene.add(lg); ZL_DYN.push(lg); Object.assign(LADLE,{g:lg,x:ux,y:H,z:uz,yaw:lg.rotation.y});   /* bamboo ladle (竹水杓): the cup over the water, the handle out over the rim to the right hand of whoever stands there */
@@ -975,7 +972,7 @@ const LADLE={};   // the urn's ladle, for whoever fetches the tea water (04b-tea
   OB(ux-.22,ux+.22,uz-.22,uz+.22);
   // sound: a soft trickle, louder as you come near
   let snd=null; addEventListener('pointerdown',()=>{ try{ if(!actx) actx=new (window.AudioContext||window.webkitAudioContext)(); }catch{} });
-  ZL_ANIM.push(dt=>{ sCan.offset.y-=dt*1.6; const k=(ring.userData.k=((ring.userData.k||0)+dt*.9)%1); ring.scale.setScalar(1+k*4); ring.material.opacity=.5*(1-k);
+  ZL_ANIM.push(dt=>{ sCan.offset.x-=dt*1.7; const k=(ring.userData.k=((ring.userData.k||0)+dt*.9)%1); ring.scale.setScalar(1+k*4); ring.material.opacity=.5*(1-k);
     if(typeof actx==='undefined'||!actx) return;
     if(!snd){ try{ const n=actx.sampleRate*2, buf=actx.createBuffer(1,n,actx.sampleRate), dd=buf.getChannelData(0); let b=0; for(let i=0;i<n;i++){ dd[i]=(Math.random()*2-1)*.18; }   /* fine splash fizz */
         const sr=actx.sampleRate; for(let k=0;k<n/sr*130;k++){ const t0=Math.floor(Math.random()*(n-sr*.03)), f0=900+Math.random()*1900, len=Math.floor(sr*(.004+Math.random()*.012)), a0=.15+Math.random()*.45;   /* droplets and small bubbles plinking under the stream */

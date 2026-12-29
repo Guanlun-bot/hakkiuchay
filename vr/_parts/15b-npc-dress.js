@@ -13,7 +13,7 @@
     if(ready) late.push(...W.out,...W.feet); }
   // are they in their night things now? after the bath, or once it is their bedtime, until they get up
   function nightOn(n,m){ const wake=wakeOf(n), e=minsSince(m,wake); if(n.kid) return e>=minsSince(KIDS.sleep,wake);
-    const F=!!n.look0fem, b0=F?DAY.wf:DAY.wm, b1=F?DAY.wm:DAY.sleep; if(e>=minsSince(b1-4,wake)) return true;
+    const F=!!n.look0fem, b0=F?DAY.wf:DAY.wm, b1=F?DAY.wm:DAY.sleep; if(e>=minsSince(b1-BATH_OUT,wake)) return true;
     return e>=minsSince(b0,wake)&&(!!n.look||n.bs>=5||n.nightKey===wardDay(wallNow(),wake).d); }
   function dress(n,m){ const w=wardDay(wallNow(),wakeOf(n)), S=n.g.userData.parts.sets, i=WHO.indexOf(n.id);
     // the next day's set is ready a quarter of an hour before they get up

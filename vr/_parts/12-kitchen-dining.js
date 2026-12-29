@@ -53,7 +53,7 @@ for(const [key,title,body] of [
   ['bedlamp','床頭燈','床頭的瓷座小燈。睡前亮著，熄燈後半小時關掉，起床前再亮一下。'],
   ['bathlock','置物櫃','十二格檜木置物櫃，佔滿休息區的後牆，每格一塊黃銅號碼牌和一把鎖；上方擋板後有一道暖光往下打在櫃門上。洗澡時換下的衣服就放這裡。'],
   ['bathin','浴室','從明間掀開「湯」字暖簾進玄關脫鞋，暖簾旁的木牌寫著現在是男湯、女湯還是一般的「湯」。左轉是脫衣間：落地的檜木洗手櫃（下面兩層放毛巾）和背光鏡；右轉是休息區，整面牆的置物櫃。玄關後面的走道通往玻璃門，門後是浴缸、洗身處和烤箱。燈都藏在天花板邊的檜木擋板後，晚上會亮一些。暖簾的「湯」字用教育部隸書。'],
-  ['bathtub','檜木浴缸','大檜木浴缸，靠在前牆的窗下，側牆中間伸出一道檜木湯口，熱水沿木槽流出來、落進缸裡；缸裡四個位子，兩兩相對，靠走道那側有一階石凳，水面浮著小木盤，瓷壺裡裝的是冷水。水光淡淡映在牆上和天花板。對著水按 E（或點水面）泡進去，按方向鍵起身。'],
+  ['bathtub','檜木浴缸','大檜木浴缸，靠在前牆的窗下，側牆中間伸出一道檜木湯口，熱水沿木槽流出來、落進缸裡；缸裡四個位子，兩兩相對，水裡兩邊各有一條檜木長凳，坐下來水剛好泡到肩膀，水面浮著小木盤，瓷壺裡裝的是冷水。水光淡淡映在牆上和天花板。對著水按 E（或點水面）泡進去，按方向鍵起身。'],
   ['bathsauna','烤箱','整間檜木的烤箱：條板地、上下兩層長凳。進去後點門內側的木門栓把門栓上，天花板的燈會慢慢亮成強烈的暖黃光，照滿整間，眼前也蒙上一層暖色，大約兩分鐘升到五十五度左右；門邊的溫度計和右下角都看得到溫度與時間，十二分鐘時提醒你出來休息。有人在裡面時，門上的細窗會透出黃光。'],
   ['wcf','女廁','米白牆、淺米色大地磚、淺橡木門，兩間到頂的隔間各一座免治馬桶。點拉門、隔間門開關，點馬桶或遙控器掀蓋、沖水。'],
   ['wcm','男廁','米白牆、淺米色大地磚、淺橡木門，一間小便斗、一間免治馬桶，都是到頂的隔間。'],
@@ -629,8 +629,8 @@ for(const sp of (NPCP.steam||[])) sp.material.map=SOFT_TEX;
       const wash=new THREE.Mesh(new THREE.PlaneGeometry(lx1-lx0,LH),new THREE.MeshBasicMaterial({map:textCanvas(16,128,(g,w,h)=>{ const gr=g.createLinearGradient(0,0,0,h); gr.addColorStop(0,'rgba(255,255,255,.75)'); gr.addColorStop(.5,'rgba(255,255,255,.18)'); gr.addColorStop(1,'rgba(255,255,255,0)'); g.fillStyle=gr; g.fillRect(0,0,w,h); }),color:0xffb874,transparent:true,opacity:.35,blending:THREE.AdditiveBlending,depthWrite:false}));
       wash.position.set((lx0+lx1)/2,LH/2+.02,lz0+LD+.035); LG.add(wash); BATH.glows.push(wash.material);
       BATH.lockPt={x:X0i+LW/2,z:Z1i-LD-.55};
-      // the hamper for used towels, in the corner by the glass; how full it is: LINEN in 14a-laundry.js
-      { const hx=xg-.26, hz=zv1+.28, ht={type:'bathlock'}, wm=mat(0xb08a58,.85,{side:THREE.DoubleSide}); const c=new THREE.Mesh(new THREE.CylinderGeometry(.18,.15,.46,18,1,true),wm); c.position.set(hx,.24,hz); c.castShadow=true; scene.add(c);
+      // the hamper for used towels, against the sauna's wall, out of the way through to the glass door; how full it is: LINEN in 14a-laundry.js
+      { const hx=xg-.24, hz=zv1+1.02, ht={type:'bathlock'}, wm=mat(0xb08a58,.85,{side:THREE.DoubleSide}); const c=new THREE.Mesh(new THREE.CylinderGeometry(.18,.15,.46,18,1,true),wm); c.position.set(hx,.24,hz); c.castShadow=true; scene.add(c);
         for(const y of [.05,.25,.46]){ const r=new THREE.Mesh(new THREE.TorusGeometry(.15+.03*y/.46,.008,5,24),mat(0x8a6638,.85)); r.rotation.x=Math.PI/2; r.position.set(hx,y,hz); scene.add(r); }
         BATH.hamper=[]; for(let i=0;i<8;i++){ const a=i*2.4, t=box(.17,.06,.12,mat([0xf6f3ee,0xe9e2d4,0xf1ece2][i%3],.95),hx+Math.cos(a)*.06,.1+i*.05,hz+Math.sin(a)*.06); t.rotation.set((i%3-1)*.18,a,(i%4-1.5)*.12); t.visible=false; BATH.hamper.push(t); MEAL_DYN.push(t); }
         OB(hx-.18,hx+.18,hz-.18,hz+.18); }
@@ -680,9 +680,9 @@ for(const sp of (NPCP.steam||[])) sp.material.map=SOFT_TEX;
       B(.05,CYb-2.2,SZ-Z0,hk(5,.25),xg,(2.2+CYb)/2,(Z0+SZ)/2); wall('x',xg,SZ,Z1i,CYb,.1,hk(2.2,1));
       const sd=new THREE.Group(); sd.position.set(xg+.035,0,(dz0+dz1)/2); scene.add(sd); B(.012,2.18,dz1-dz0,glassM,0,1.1,0,sd,{type:'bathdoor'}); B(.03,.4,.03,alu,.02,1.05,(dz1-dz0)/2-.08,sd,{type:'bathdoor'});
       BATH.door={g:sd,z0:(dz0+dz1)/2,open:false,x:xg,zc:(dz0+dz1)/2}; MEAL_DYN.push(sd); }
-    // ---- the tub against the sealed front wall: hinoki, a warm strip under the rim, a submerged stone step on the walkway
-    //      side, a floating tray; the spout a hinoki post on the far corner with a chute pouring a sheet of water
-    { const tx0=xg+.14, tx1=X1i-.02, tz0=Z0i+.02, tz1=18.4, TH=.62, tw=.08, WY=TH-.07, tag={type:'bathtub'};
+    // ---- the tub against the sealed front wall: hinoki, a warm strip under the rim, a hinoki bench under the water on
+    //      both sides, low enough that the water comes up to the shoulders, a floating tray; the spout a hinoki post on the far corner with a chute pouring a sheet of water
+    { const tx0=xg+.14, tx1=X1i-.02, tz0=Z0i+.02, tz1=18.4, TH=.86, tw=.08, WY=TH-.03, tag={type:'bathtub'};
       const side=(w,d,x,z,k)=>B(w,TH,d,grainV(k*.23,k*.31,1,.5),x,TH/2,z,scene,tag);
       side(tx1-tx0,tw,(tx0+tx1)/2,tz0+tw/2,1); side(tx1-tx0,tw,(tx0+tx1)/2,tz1-tw/2,2); side(tw,tz1-tz0-2*tw,tx0+tw/2,(tz0+tz1)/2,3); side(tw,tz1-tz0-2*tw,tx1-tw/2,(tz0+tz1)/2,4);
       for(const [w,d,x,z] of [[tx1-tx0+.02,tw+.02,(tx0+tx1)/2,tz0+tw/2],[tx1-tx0+.02,tw+.02,(tx0+tx1)/2,tz1-tw/2],[tw+.02,tz1-tz0,tx0+tw/2,(tz0+tz1)/2],[tw+.02,tz1-tz0,tx1-tw/2,(tz0+tz1)/2]]) B(w,.02,d,hgrain,x,TH+.01,z);
@@ -695,7 +695,8 @@ for(const sp of (NPCP.steam||[])) sp.material.map=SOFT_TEX;
           const q=new THREE.Mesh(new THREE.PlaneGeometry(w,h),cM); q.rotation.set(rx,ry,0); q.position.set(x,y,z); scene.add(q); qs.push(q); MEAL_DYN.push(q); }
         BATH.caust={cv,cT,cM,t:0}; }
       B(tx1-tx0-2*tw,.04,tz1-tz0-2*tw,hk(2,2),(tx0+tx1)/2,.06,(tz0+tz1)/2);
-      const stoneStep=B(tx1-tx0-2*tw-.1,.28,.4,stone,(tx0+tx1)/2,.08+.14,tz1-tw-.22);
+      const benches=[tz1-tw-.22,tz0+tw+.22].map((z,i)=>{ const x=(tx0+tx1)/2, l=tx1-tx0-2*tw-.1, e=i?1:-1;   // face to face: two hinoki boards on low bearers
+        for(const o of [-.32,0,.32]) B(.06,.08,.34,hgrain,x+o*l,.12,z); B(l,.04,.205,grainV(.2,.4,1,.5),x,.18,z+.104*e); return B(l,.04,.195,grainV(.6,.1,1,.5),x,.18,z-.104*e); });
       const wat=new THREE.Mesh(new THREE.PlaneGeometry(tx1-tx0-2*tw,tz1-tz0-2*tw),new THREE.MeshStandardMaterial({color:0x9fbcbc,roughness:.04,metalness:.1,transparent:true,opacity:.6})); wat.rotation.x=-Math.PI/2; wat.position.set((tx0+tx1)/2,WY,(tz0+tz1)/2); scene.add(wat); BATH.water=wat;
       const mist=new THREE.Mesh(new THREE.PlaneGeometry(tx1-tx0-.3,tz1-tz0-.3),new THREE.MeshBasicMaterial({map:SOFT_TEX,transparent:true,opacity:.2,depthWrite:false,color:0xffffff})); mist.rotation.x=-Math.PI/2; mist.position.set((tx0+tx1)/2,WY+.1,(tz0+tz1)/2); scene.add(mist); BATH.mist=mist; MEAL_DYN.push(mist);
       OB(tx0,tx1,tz0,tz1);
@@ -729,8 +730,8 @@ for(const sp of (NPCP.steam||[])) sp.material.map=SOFT_TEX;
       L([[0,0],[.035,0],[.045,.08],[.03,.12],[.015,.14]],porcelain,-.06,.015,0,tray); for(let i=0;i<2;i++) L([[0,0],[.02,0],[.025,.035]],porcelain,.08,.015,-.05+i*.1,tray); BATH.tray=tray; MEAL_DYN.push(tray);
       const tl=new THREE.PointLight(0xffc890,.5,4.5,2); BATH.lights.push([tl,.5]); tl.position.set((tx0+tx1)/2,2.2,(tz0+tz1)/2); scene.add(tl);
       BATH.tubC={x:(tx0+tx1)/2,z:(tz0+tz1)/2,sx:(tx1-tx0)/2-.2,sz:(tz1-tz0)/2-.2};
-      for(const [x,z,yaw] of [[tx0+.75,tz1-.5,0],[tx1-.95,tz1-.5,0],[tx0+.75,tz0+.55,Math.PI],[tx1-.95,tz0+.55,Math.PI]]){ const si=addSeat(x,z,yaw,'bath',NT('bath.seat')); SEATS[si].ap={x,z:tz1+.5}; BATH.seats.push(si); }
-      for(const o of [wat,stoneStep]){ o.userData={type:'seat',si:BATH.seats[1],group:BATH.seats}; pickables.push(o); } }
+      for(const [x,z,yaw] of [[tx0+.75,tz1-.2,0],[tx1-.95,tz1-.2,0],[tx0+.75,tz0+.2,Math.PI],[tx1-.95,tz0+.2,Math.PI]]){ const si=addSeat(x,z,yaw,'bath',NT('bath.seat')); SEATS[si].ap={x,z:tz1+.5}; BATH.seats.push(si); }
+      for(const o of [wat,...benches]){ o.userData={type:'seat',si:BATH.seats[1],group:BATH.seats}; pickables.push(o); } }
     // ---- the washing place under the bamboo window: two seated places (stool, bucket, a thermostatic bar with a hand
     //      shower on a rail, a shelf of bottles), then a rain shower behind a glass screen with a square head in the ceiling
     {

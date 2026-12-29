@@ -170,8 +170,8 @@ ZL_ANIM.push(dt=>{ dt=dt||.016; const w=performance.now()/1000, k=Math.min(1,dt*
   // the spout: the sheet streams, foam pulses, rings spread; the surface shimmers, the mist drifts, the tray bobs
   const P=B0.pour; P.tex.offset.y=(P.tex.offset.y+dt*1.9)%1; P.foam.scale.setScalar(1+Math.sin(w*9)*.05+Math.sin(w*5.3)*.05); P.foam.rotation.z=w*.5; P.rip.forEach((r,i)=>{ const ph=(w*.42+i/4)%1; r.scale.setScalar(1.2+ph*6.5); r.material.opacity=(1-ph)*(1-ph)*.3*Math.min(1,ph*6); });
   for(const D of P.drops){ const c=w*2.3+D.ph, ph=c%1, a=D.a+Math.floor(c)*1.9; D.d.position.set(P.x+Math.cos(a)*D.r*(.35+ph),P.y+D.h*4*ph*(1-ph),P.z+Math.sin(a)*D.r*(.35+ph)); }
-  B0.water.material.opacity=.58+Math.sin(w*2)*.03; B0.mist.position.y=.65+Math.sin(w*.7)*.03; B0.mist.rotation.z=w*.03; B0.mist.material.opacity=.17+Math.sin(w*.5)*.05;
-  B0.tray.position.y=.56+Math.sin(w*1.1)*.012; B0.tray.rotation.x=Math.sin(w*.9)*.025; B0.tray.rotation.z=Math.cos(w*.7)*.02;
+  B0.water.material.opacity=.58+Math.sin(w*2)*.03; B0.mist.position.y=P.y+.1+Math.sin(w*.7)*.03; B0.mist.rotation.z=w*.03; B0.mist.material.opacity=.17+Math.sin(w*.5)*.05;
+  B0.tray.position.y=P.y+.01+Math.sin(w*1.1)*.012; B0.tray.rotation.x=Math.sin(w*.9)*.025; B0.tray.rotation.z=Math.cos(w*.7)*.02;
   // soft light that follows the day: the hidden coves, the mirror's ring, the plinth and tub glows come up after dark
   const nf=1-Math.max(0,Math.min(1,SKY_DAY)), lvl=.45+.55*nf;
   if(Math.abs((B0.lvl||0)-lvl)>.01){ B0.lvl=lvl; for(const m of B0.glows){ m.userData.o0=m.userData.o0??m.opacity; m.opacity=m.userData.o0*lvl; } for(const [l,b] of B0.lights) l.intensity=b*(.65+.35*nf);
@@ -203,7 +203,7 @@ ZL_ANIM.push(dt=>{ dt=dt||.016; const w=performance.now()/1000, k=Math.min(1,dt*
       const t=k?NT('bath.sign',k==='f'?0:1):NT('bath.sign0'); g.fillStyle=k==='f'?'#8a2a24':k==='m'?'#24364f':'#3a2a1e'; g.font='700 64px "Noto Serif TC",serif'; g.textAlign='center'; g.textBaseline='middle';
       const ch=[...t]; ch.forEach((c,i)=>g.fillText(c,48,128+(i-(ch.length-1)/2)*78)); Sg.sT.needsUpdate=true; } }
   const inBath=ME.seat>=0&&B0.seats.includes(ME.seat), base=inBath?.3:.17, C0=B0.tubC;
-  B0.steam.forEach((S,i)=>{ const ph=(w*.14+S.ph)%1; if(S.spout) S.s.position.set(P.x+Math.sin(i*2.1+w*.6)*.1,.6+ph*1.0,P.z+Math.cos(i*1.7+w*.5)*.1); else S.s.position.set(C0.x+S.x*2*C0.sx+Math.sin(i*2.1+w*.2)*.15,.6+ph*1.5,C0.z+S.z*2*C0.sz+Math.cos(i*1.7+w*.15)*.15);
+  B0.steam.forEach((S,i)=>{ const ph=(w*.14+S.ph)%1; if(S.spout) S.s.position.set(P.x+Math.sin(i*2.1+w*.6)*.1,P.y+.05+ph*1.0,P.z+Math.cos(i*1.7+w*.5)*.1); else S.s.position.set(C0.x+S.x*2*C0.sx+Math.sin(i*2.1+w*.2)*.15,P.y+.05+ph*1.5,C0.z+S.z*2*C0.sz+Math.cos(i*1.7+w*.15)*.15);
     S.s.material.opacity=(1-ph)*Math.min(1,ph*5)*base; S.s.scale.setScalar((S.spout?.25:.4)+ph*.8); });
   // the hand showers: one runs while it is turned on, or while one of the household washes there; yours stops when you leave the room
   for(const H of B0.hoses){ if(H.on&&!(ME.x>41.9&&ME.x<46.7&&ME.z>15.5&&ME.z<23.7)) H.on=false; const on=H.on||!!(window.__seatNpc&&window.__seatNpc(H.si)&&Object.values(NPC).some(n=>n.sSi===H.si&&n.pose==='wash'));

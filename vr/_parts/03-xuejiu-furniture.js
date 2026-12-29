@@ -445,7 +445,7 @@ const SEAT_KIND={
   taishi:{eye:1.18,pitch:-.08,front:true, sink:-.38,label:'小坐',hello:'在太師椅坐下。',status:()=>'在明間坐著'},
   luohan:{eye:1.12,pitch:-.1, front:true, sink:-.42,label:'小憩',hello:'在羅漢床上坐下。牆上的月琴和殼仔弦可以點來調弦。',status:()=>'在羅漢床上'},
   modern:{eye:1.15,pitch:-.3, front:false,sink:-.42,label:'品茗',hello:'在當代茶席坐下。點提梁壺或紫砂壺，點爐泡一壺茶。',status:()=>'在當代茶席'+teaStatus('modern')},
-  bath:  {eye:.9,  pitch:-.05,front:true, sink:-.62,fz:.14,label:'泡湯',hello:'泡進檜木浴缸。',status:()=>'在浴室'},
+  bath:  {bend:1,eye:.98, pitch:-.05,front:true, sink:-.62,fz:.14,label:'泡湯',hello:'泡進檜木浴缸。',status:()=>'在浴室'},
   wstool:{eye:.9,  pitch:-.15,front:true, sink:-.62,fz:-.05,stool:1,label:'洗身',hello:'坐下洗身。',status:()=>'在浴室'},
   sauna: {eye:1.14,pitch:-.05,front:true, sink:-.40,label:'烤箱',hello:'在烤箱坐下。',status:()=>'在浴室'},
   sauna2:{eye:1.59,pitch:-.12,front:true, sink:.05,label:'烤箱',hello:'在烤箱上層坐下。',status:()=>'在浴室'},
@@ -485,9 +485,9 @@ function fitSeats(skip){ const R=.75, cell=new Map(), J=[];
     let table=0, edge=0, under=0; if(!k.stool) for(let d=.16;d<=.44&&!table;d+=.03){ const [a,b]=[.1,-.1].map(r=>col(d,r).find(y=>y>top+.18&&y<top+.52)); if(a!=null&&b!=null){ table=a; edge=d; } }
     if(table){ const u=[.1,-.1].flatMap(r=>[.2,.28,.36,.42].map(d=>col(d,r).filter(y=>y>top+.04&&y<table-.005).pop()??table)); under=Math.min(...u); table=Math.max(table,...[-.17,-.12,.12,.17].flatMap(r=>[.06,.12,.16].flatMap(d=>col(edge+d,r).filter(y=>y<table+.06)))); }   // the hands go on top of a book lying there
     // the legs: on the floor (a bar stool: on its rail), crossed on a low seat, or out along the seat where it runs on — the 炬燵's quilt, the corner of the cinema sofa, a long chair with its end curving up
-    let low=P.low&&!k.stool, long=!!k.tuck, rise=top, floor=k.foot||(top>.6?Math.max(f1,f2):Math.min(f1<-1?9:f1,f2<-1?9:f2));
+    let low=P.low&&!k.stool&&!k.bend, long=!!k.tuck, rise=top, floor=k.foot||(top>.6?Math.max(f1,f2):Math.min(f1<-1?9:f1,f2<-1?9:f2));
     if(long) low=false; else if(!low&&!k.stool&&!table){ const e=col(.5,0).find(y=>y<top+.16)??-9; if([.28,.42,.55].every(d=>[-.09,.09].every(r=>col(d,r).some(y=>Math.abs(y-top)<.06)))) long=true; else if(e>top-.08&&col(.7,0).some(y=>Math.abs(y-e)<.2&&y>top-.08)){ long=true; rise=e; } }
-    if(long) floor=top; else if(!k.stool&&!k.up&&top-f1<.27) low=true;
+    if(long) floor=top; else if(!k.stool&&!k.up&&!k.bend&&top-f1<.27) low=true;
     if(low) floor=Math.max(...[.2,.3].flatMap(d=>[-.2,.2].map(r=>col(d,r).find(y=>y<top+.01)??-9))); if(floor<-1||floor>8) floor=f1;
     s.fit={top,floor,low,long:long?Math.max(.01,(rise-top)/.5+.01):0,table,edge,under}; }
   for(const {s} of J) s.fit??=J.find(j=>j.s.kind===s.kind&&j.s.fit)?.s.fit||null; }   // put away for now (the 共修 cushions): like the others of its kind
@@ -496,7 +496,7 @@ function poseLie(av,st){ const g=av.g, on=!!(st&&SEAT_KIND[st.kind].lie); if(on)
 // after poseFigure: at rest, one hand on the belly, the other by the side, the feet fallen a little outwards
 const _lieE=new THREE.Euler(); function restLie(av){ if(!av.lying) return; const P=av.P, set=(o,x,y,z)=>o.quaternion.setFromEuler(_lieE.set(x,y,z,'XZY')); for(let i=0;i<2;i++){ const s=i?1:-1; set(P.arm[i],i?-.1:-.05,s*(i?1.15:.3),s*(i?.3:.16)); set(P.el[i],i?1.45:.25,0,0); set(P.hand[i],0,0,0); set(P.leg[i],.03,s*.3,s*.06); set(P.kn[i],-.06,0,0); set(P.an[i],-.55,0,0); } }
 function seatApproach(s){ if(s.ap) return s.ap; const k=SEAT_KIND[s.kind], d=k.front?-.62:.7; return {x:s.x+Math.sin(s.yaw)*d, z:s.z+Math.cos(s.yaw)*d}; }
-// a pickable that stands for several seats (the tub's water and stone step = its four places): keep the seat I'm in,
+// a pickable that stands for several seats (the tub's water and benches = its four places): keep the seat I'm in,
 // otherwise the free one nearest the click; null when all are taken (other players, staff in the bath)
 function groupSeat(u,pt){ if(!u.group) return u.si; if(u.group.includes(ME.seat)) return ME.seat;
   const free=u.group.filter(si=>!occupied(si)); if(!free.length) return null; if(!pt) return free[0];

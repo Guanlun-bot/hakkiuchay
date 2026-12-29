@@ -91,6 +91,7 @@ const SHOES={
     for(const s of [-1,1]) add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(0,-.022,-.098),V(s*.02,-.0085,-.075),V(s*.036,-.022,-.04),V(s*.04,-.05,-.008)]),16,.0052,8),h,0,0,0,an); add(cyl(.0045,.0045,.03),h,0,-.036,-.1,an); }};
 // a foot in a white sock (足袋), for where the shoes come off; its underside where the soles of the shoes are
 const SOCK=0xeeebe2, sock=(add,m,p)=>{ add(half(),m,0,-.056,-.031,p).scale.set(.78,.95,2.05); add(cyl(.05,.05,.004),m,0,-.055,-.031,p).scale.set(.77,1,2.03); add(cyl(.034,.038,.07),m,0,-.016,.008,p); };
+SHOES.bare=(an,add,M,C,S,F)=>sock(add,S,F);
 const BUILD={slim:.88,mid:1,firm:1.14,full:1.32}, TALL={short:.93,mid:1,tall:1.07}, GETA=.031;
 // how deep the trunk is, [height, in front, behind], as the household's own people (TRUNK_F, TRUNK_M in _parts/11b-npc-body.js)
 const DEPTH={f:[[.77,.107,.109],[.86,.104,.113],[.95,.095,.092],[1.04,.088,.08],[1.13,.095,.084],[1.21,.108,.093],[1.28,.106,.096],[1.335,.09,.09],[1.368,.078,.08],[1.39,.066,.07],[1.42,.05,.052]],
@@ -113,9 +114,10 @@ function face(P,id){ const X=FACES[id]||FACES.calm, M=P.M, dark=M(0x2b211c,.5), 
   else add(tube([[-w,c+ms,z],[0,-c*.6,-.001],[w,c-ms,z]],P.fem?.0028:.0026),lip,K);
   G.traverse(m=>{ if(m.isMesh) m.raycast=()=>{}; }); merge(G); }
 
-function build(look,color,{arms=false}={}){ color=Col(color).lerp(Col(0xa39a8d),.16); const L=look, fem=L.g==='f', mm=new Map(), M_=(c,r=.86)=>{ const k=Col(c).getHex()+'|'+r; if(!mm.has(k)) mm.set(k,mat(c,r)); return mm.get(k); }, SKIN=skinOf(L.sk||SKIN0);
-  const o=(WEAR[L.o]||WEAR.tee)(color,L.lc,fem), lo=LOWS[o.pants?'aodai':o.set?'straight':L.pt]||LOWS.straight; if(!o.set){ o.low=Col(L.lc||'#3f4247'); if(lo.skirt) Object.assign(o,{skirt:lo.skirt,flare:lo.flare,pleat:lo.pleat,narrow:lo.narrow}); }
-  const bk=BUILD[L.b]||1, sh=(fem?.158:.19)*(1+(bk-1)*.75), wa=(fem?.106:.148)*(1+(bk-1)*1.5), hip=(fem?.152:.158)*(1+(bk-1)*1.1), dz=.77, ex=o.ex||0, eo=ex+(o.outer?.02:0), hem=o.hem, top=mat(o.top), low=mat(o.low||o.top), g=new THREE.Group(), F=new THREE.Group(), H=new THREE.Group(); g.add(F,H);
+// towel: in the bath — the clothes, the hat and what is carried are put away, a bath towel is wrapped round the plain body, the feet are bare
+function build(look,color,{arms=false,towel=false}={}){ color=Col(color).lerp(Col(0xa39a8d),.16); const L=towel?{...look,h:'none',a:'none',nk:'none',sh:'bare',sc:'own'}:look, fem=L.g==='f', mm=new Map(), M_=(c,r=.86)=>{ const k=Col(c).getHex()+'|'+r; if(!mm.has(k)) mm.set(k,mat(c,r)); return mm.get(k); }, SKIN=skinOf(L.sk||SKIN0);
+  const o=towel?{set:1,towel:1,top:L.sk||SKIN0,dress:1,one:1,short:1,skirt:.5,flare:.012,ex:-.002,hem:.84}:(WEAR[L.o]||WEAR.tee)(color,L.lc,fem), lo=LOWS[o.pants?'aodai':o.set?'straight':L.pt]||LOWS.straight; if(!o.set){ o.low=Col(L.lc||'#3f4247'); if(lo.skirt) Object.assign(o,{skirt:lo.skirt,flare:lo.flare,pleat:lo.pleat,narrow:lo.narrow}); }
+  const bk=BUILD[L.b]||1, sh=(fem?.158:.19)*(1+(bk-1)*.75), wa=(fem?.106:.148)*(1+(bk-1)*1.5), hip=(fem?.152:.158)*(1+(bk-1)*1.1), dz=.77, ex=o.ex||0, eo=ex+(o.outer?.02:0), hem=o.hem, top=towel?SKIN:mat(o.top), tw=towel?mat(0xf3efe6,.95,{side:THREE.DoubleSide}):null, low=mat(o.low||o.top), g=new THREE.Group(), F=new THREE.Group(), H=new THREE.Group(); g.add(F,H);
   const shoe=o.kim||L.sh==='geta'?'geta':SHOES[L.sh]?L.sh:(o.sh||['sneaker'])[0], shoeC=L.sc&&L.sc!=='own'?L.sc:shoe===(o.sh||[])[0]?o.sh[1]:0;
   const P={g,F,H,look:L,o,fem,legR:[],trunk:[hip+.012+(o.haori?.03:0),.115*(1+(bk-1)*1.4)+ex+(o.haori?.035:.014)],M:M_,mats:mm,arm:[],el:[],hand:[],leg:[],kn:[],an:[],shoes:[],socks:[],geta:shoe==='geta'?GETA:0,hole:HOLE[shoe],tails:[],hipY:.88,tall:TALL[L.ht]||1,lift:shoe==='geta'?GETA:0,soft:[],wrap:[]};
   P.up=.88*(P.tall-1)+P.lift;   // how much taller than most, standing
@@ -125,7 +127,7 @@ function build(look,color,{arms=false}={}){ color=Col(color).lerp(Col(0xa39a8d),
   const cloth=(at,NX,NY,m)=>{ const pos=[], idx=[]; for(let j=0;j<=NY;j++) for(let i=0;i<=NX;i++) pos.push(...at(i/NX,j/NY)); for(let j=0;j<NY;j++) for(let i=0;i<NX;i++){ const p=j*(NX+1)+i, q=p+NX+1; idx.push(p,q,p+1,p+1,q,q+1); } const ge=new THREE.BufferGeometry(); ge.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); ge.setIndex(idx); ge.computeVertexNormals(); m.side=THREE.DoubleSide; return add(ge,m); };
   if(!arms){
     // ---- how deep the trunk is at each height, c 1 in front, 2 behind, as a part of its width (K); and the bust, which falls as one soft form (bz)
-    const D=fem?DEPTH.f:DEPTH.m, bl=1+(bk-1)*1.4, B=!fem?0:o.kim?.052:.07, RP=[[.8,hip],[.95,lerp(hip,wa,.22)],[1.06,wa+.01],[1.15,(wa+sh)/2+.002],[1.24,sh-.012],[1.335,sh-.004],[1.382,sh-.045],[1.405,.088],[1.44,.056]], rp=y=>{ let i=0; while(i<RP.length-2&&RP[i+1][0]<y) i++; const [a,p]=RP[i],[b,q]=RP[i+1]; return lerp(p,q,clamp((y-a)/(b-a),0,1)); };
+    const D=fem?DEPTH.f:DEPTH.m, bl=1+(bk-1)*1.4, B=!fem?0:tw?.04:o.kim?.052:.07, RP=[[.8,hip],[.95,lerp(hip,wa,.22)],[1.06,wa+.01],[1.15,(wa+sh)/2+.002],[1.24,sh-.012],[1.335,sh-.004],[1.382,sh-.045],[1.405,.088],[1.44,.056]], rp=y=>{ let i=0; while(i<RP.length-2&&RP[i+1][0]<y) i++; const [a,p]=RP[i],[b,q]=RP[i+1]; return lerp(p,q,clamp((y-a)/(b-a),0,1)); };
     const tb=(y,c)=>{ let i=0; while(i<D.length-2&&D[i+1][0]<y) i++; const p=D[i], q=D[i+1]; return lerp(p[c],q[c],ss(y,p[0],q[0]))*bl; }, K0=(y,c)=>Math.min(1.25,(tb(y,c)+eo*.8)/((rp(y)+eo)*dz)), K=P.K=(y,c)=>hem<.7?lerp(1.06,K0(y,c),ss(y,.9,1.08)):K0(y,c);
     const bz=(x,y)=>B*ss(y,1.08,1.21)*(1-ss(y,1.225,1.365))*Math.max(Math.exp(-(((Math.abs(x)-.062)/.05)**2)),.74*Math.exp(-((x/.078)**2)));
     // ---- trunk: an inner layer, or an open outer one over it
@@ -151,6 +153,7 @@ function build(look,color,{arms=false}={}){ color=Col(color).lerp(Col(0xa39a8d),
       for(const s of [-1,1]){ const yb=s<0?1.17:1.3, of=s<0?.0065:.0035; sheet(R,yb,1.412,y=>an(s*cx(y),y),y=>an(s*(cx(y)+.013),y),w1,of,40,4); sheet(R,yb,1.412,y=>an(s*(cx(y)+.011),y),y=>an(s*(cx(y)+.044),y),col,of+.0012,40,6); }
       const ob=mat(o.obi); if(fem){ sheet(R,1.0,1.17,...all,ob,.012,10,60); sheet(R,1.075,1.092,...all,mat(0x9c3b3b),.016,3,60); sheet(R,1.165,1.182,...all,mat(0xe6d2cf),.01,3,60); const b=add(new THREE.CapsuleGeometry(.05,.1,8,18),ob,0,1.11,.125); b.rotation.z=Math.PI/2; b.scale.set(1.75,1,.75); } else sheet(R,.94,1.0,...all,ob,.008,5,60);
       if(o.haori){ const R2=y=>R(Math.max(y,.88))+.016+.09*Math.max(0,.95-y), op=y=>.42+.12*ss(y,1.2,1.4), cd=M_(CREAM,.7); sheet(R2,.86,1.408,op,y=>TAU-op(y),mat(o.haori),0,40,60); const band=mat(shade(o.haori,1.35)); band.side=THREE.DoubleSide; tails(R2,.56,op,y=>TAU-op(y),mat(o.haori),.0012,band); for(const s of [-1,1]) sheet(R2,.86,1.408,y=>s*op(y),y=>s*(op(y)+.13),band,.004,40,3); add(new THREE.CapsuleGeometry(.004,.11,3,6),cd,0,1.14,-(R2(1.14)+.004)*dz).rotation.z=Math.PI/2; add(new THREE.SphereGeometry(.011,8,6),cd,0,1.137,-(R2(1.14)+.006)*dz); } }
+    if(tw){ const y1=fem?1.3:.98; sheet(R,.86,y1,...all,tw,.011,40,60); sheet(R,y1-.03,y1+.003,...all,tw,.0155,6,60); sheet(R,y1-.06,y1+.004,()=>.42,()=>.62,tw,.02,6,6); }   // from under the arms, or round the hips; its edge turned over, the corner tucked in
     if(o.tuck) sheet(prof(ex,.84),.84,1.06,...all,mat(o.low),.007,14,60);
     if(!o.dress){ add(new THREE.CylinderGeometry(hip-.012,lo.r?Math.min(hip-.001,.082+lo.r[0]*bk):hip-.001,.12,28).translate(0,.862,0).scale(1,1,dz),low); }
     const fz=y=>-(R(y)+.004)*dz-.004;
@@ -220,14 +223,15 @@ function build(look,color,{arms=false}={}){ color=Col(color).lerp(Col(0xa39a8d),
       P.legR=(bare?[.05,.047,.047,.036]:lo.short?[.079,.082,.047,.036]:[lo.r[0],lo.r[1],lo.r[2],Math.max(lo.r[3],.045)]).map(x=>x*bk+.01);   // how thick the legs are, for the cloth that falls on them
       const on=new THREE.Group(), off=new THREE.Group(); an.add(on,off); { const F=new THREE.Group(); on.add(F); SHOES[shoe](on,add,M_,shoeC,SKIN,F); } sock(add,M_(SOCK,.95),off); off.visible=false; P.shoes.push(on); P.socks.push(off); P.leg.push(l); P.kn.push(k); P.an.push(an); }
     // ---- a skirt or the lower half of a gown: a soft tube carried by both legs (skinned below). one: cut in one piece with the top; else its top is hidden under the jacket
-    if(o.skirt){ const NR=16, NA=48, T=o.one?.9:.93, Y1=o.skirt, rest=[], idx=[], m=mat(o.dress?o.top:o.low,.88,{side:THREE.DoubleSide}), fl=o.flare??.07; for(let j=0;j<=NR;j++) for(let i=0;i<=NA;i++){ const y=lerp(T,Y1,j/NR), u=(T-y)/(T-Y1), pl=o.pleat?.012*u*Math.abs(((i/NA*24)%1)-.5)*2:0,
-        r=o.one?hip+ex+.0012+fl*u+(o.pants?.012*ss(u,0,.12):0):o.snug||o.tuck?hip+ex+.004+fl*u+pl:hip-.028+.022*ss(u,.12,.3)+(fl+.012)*u+pl, a=i/NA*TAU; rest.push(Math.sin(a)*r,y,Math.cos(a)*r*(dz+.03*u)*lerp(K(y,Math.cos(a)<0?1:2),o.pants?1.12:1,ss(u,o.pants?0:.1,o.pants?.3:1))); }
+    if(o.skirt){ const NR=16, NA=48, T=o.one?.9:.93, Y1=o.skirt, rest=[], idx=[], m=tw||mat(o.dress?o.top:o.low,.88,{side:THREE.DoubleSide}), fl=o.flare??.07; for(let j=0;j<=NR;j++) for(let i=0;i<=NA;i++){ const y=lerp(T,Y1,j/NR), u=(T-y)/(T-Y1), pl=o.pleat?.012*u*Math.abs(((i/NA*24)%1)-.5)*2:0,
+        r=o.one?hip+ex+(tw?.0112:.0012)+fl*u+(o.pants?.012*ss(u,0,.12):0):o.snug||o.tuck?hip+ex+.004+fl*u+pl:hip-.028+.022*ss(u,.12,.3)+(fl+.012)*u+pl, a=i/NA*TAU; rest.push(Math.sin(a)*r,y,Math.cos(a)*r*(dz+.03*u)*lerp(K(y,Math.cos(a)<0?1:2),o.pants?1.12:1,ss(u,o.pants?0:.1,o.pants?.3:1))); }
       for(let j=0;j<NR;j++) for(let i=0;i<NA;i++){ if(o.slit===1&&j>7&&(i===12||i===35)) continue; if(o.slit===2&&(j>5?[11,12,35,36]:j>1?[12,35]:[]).includes(i)) continue; const p=j*(NA+1)+i, q=p+NA+1; idx.push(p,q,p+1,p+1,q,q+1); }
       const ge=new THREE.BufferGeometry(); ge.setAttribute('position',new THREE.Float32BufferAttribute(rest,3)); ge.setIndex(idx); ge.computeVertexNormals(); const k=new THREE.Mesh(ge,m); k.castShadow=true; soft(k,{hem:o.dress?.92:hem<.7?.92:Math.min(.92,hem+.02)});
       const wr=p=>{ const w=new THREE.Group(); w.visible=false; p.add(w); P.wrap.push(w); return w; }; for(let i=0;i<2;i++){ const a=wr(P.leg[i]); leg(new THREE.CylinderGeometry(.092,.076,.42,18),m,0,-.21,0,a); leg(new THREE.SphereGeometry(.076,16,12),m,0,-.42,0,a); if(Y1<.25) leg(new THREE.CylinderGeometry(.076,.066,.3,18),m,0,-.15,0,wr(P.kn[i])); }
       add(new THREE.SphereGeometry(1,24,14),m,0,.875,-.1,wr(H)).scale.set(.24*(1+(bk-1)*.8),.075,.2); }
     // kneeling down to bow, the hips are bent and the trunk no longer covers them
-    { const w=P.rump=new THREE.Group(); w.visible=false; H.add(w); add(new THREE.SphereGeometry(1,24,16),o.dress||hem<.7?top:lo.skirt||!o.skirt?low:top,0,.885,.012,w).scale.set(hip+eo*.5-.004,.125,.135); }
+    { const w=P.rump=new THREE.Group(); w.visible=false; H.add(w); add(new THREE.SphereGeometry(1,24,16),tw||(o.dress||hem<.7)?tw||top:lo.skirt||!o.skirt?low:top,0,.885,.012,w).scale.set(hip+eo*.5-.004,.125,.135); }
+    if(tw){ const k=P.htow=add(new THREE.BoxGeometry(.15,.035,.11),tw,0,.112+HS.vol,.006,head); k.visible=false; k.userData.keepApart=1; }   // a small one, folded, on the head while in the tub
     face(P,L.x||'calm');
     // the soft patch of shade under someone standing
     const b=new THREE.Mesh(new THREE.PlaneGeometry(.66,.66),blobMat()); b.rotation.x=-Math.PI/2; b.position.y=.012; b.raycast=()=>{}; g.add(b); P.blob=b; }
@@ -238,9 +242,10 @@ function build(look,color,{arms=false}={}){ color=Col(color).lerp(Col(0xa39a8d),
   const sleeve=i=>{ const NU=8, ND=7, NV=ND*2, D=o.sleeve, at=[], rest=[], idx=[], pin=[], more=[], id=(j,v)=>j*(NV+1)+v; for(let j=0;j<=NU;j++){ const u=j/NU, l=lerp(-.015,.2,u), deep=D*lerp(.62,1,Math.sqrt(u)); for(let v=0;v<=NV;v++){ const d=1-Math.abs(v-ND)/ND, x=Math.sign(v-ND)*.05*ak*(1-d)**.6; at.push(l,x,d*deep); rest.push(x,-l,d*deep); pin.push(v===0||v===NV?1:0); if(v>1) more.push(id(j,v),id(j,v-2)); if(j>1) more.push(id(j,v),id(j-2,v)); } }
     for(let j=0;j<NU;j++) for(let v=0;v<NV;v++){ const p=id(j,v), q=id(j+1,v); idx.push(p,q,p+1,p+1,q,q+1); } for(let v=0;v<ND-1;v++) idx.push(id(0,v),id(0,v+1),id(0,NV-v),id(0,v+1),id(0,NV-v-1),id(0,NV-v));
     const ge=new THREE.BufferGeometry(); ge.setAttribute('position',new THREE.Float32BufferAttribute(rest,3)); ge.setIndex(idx); ge.computeVertexNormals(); const k=new THREE.Mesh(ge,sm); k.castShadow=true; k.frustumCulled=false; g.add(k); P.soft.push(weave({k,rest:Float32Array.from(rest),at,pin,more,row:NV+1,arm:i})); };
-  for(const s of [-1,1]){ const a=new THREE.Group(); a.position.set(s*(sh-.024+ex*.55+(o.outer?.012:0)),1.326,0); F.add(a); const e=new THREE.Group(); e.position.y=-.27; a.add(e);
-    arm(new THREE.SphereGeometry(.05+as,18,12),top,0,0,0,a).scale.y=.94;
-    if(o.short){ arm(new THREE.CylinderGeometry(.05+as,.056+as,.17,18),top,0,-.085,0,a); arm(new THREE.CylinderGeometry(.038,.034,.2,14),SKIN,0,-.17,0,a); arm(new THREE.SphereGeometry(.0326,14,10),SKIN,0,0,0,e); }
+  for(const s of [-1,1]){ const a=new THREE.Group(); a.position.set(s*(sh-(tw?.036:.024)+ex*.55+(o.outer?.012:0)),1.326,0); F.add(a); const e=new THREE.Group(); e.position.y=-.27; a.add(e);
+    if(!tw) arm(new THREE.SphereGeometry(.05+as,18,12),top,0,0,0,a).scale.y=.94;
+    if(tw){ arm(new THREE.LatheGeometry(new THREE.SplineCurve([[.034,-.27],[.039,-.2],[.0455,-.09],[.05,-.02],[.044,.022],[.026,.044],[0,.05]].map(p=>new THREE.Vector2(...p))).getPoints(24).map(p=>(p.x=Math.max(0,p.x),p)),20),SKIN,0,0,0,a); arm(new THREE.SphereGeometry(.034,14,10),SKIN,0,0,0,e); }
+    else if(o.short){ arm(new THREE.CylinderGeometry(.05+as,.056+as,.17,18),top,0,-.085,0,a); arm(new THREE.CylinderGeometry(.038,.034,.2,14),SKIN,0,-.17,0,a); arm(new THREE.SphereGeometry(.0326,14,10),SKIN,0,0,0,e); }
     else { arm(new THREE.CylinderGeometry(.05+as,.043+as,.27,18),top,0,-.135,0,a); arm(new THREE.SphereGeometry(.043+as,14,10),top,0,0,0,e); const l=o.roll?.1:.215; arm(new THREE.CylinderGeometry(.043+as,(o.bell?.062:o.roll?.041:.034)+as,l,18,1,!!o.bell),top,0,-l/2,0,e); if(o.roll) arm(new THREE.CylinderGeometry(.045+as,.045+as,.035,18),top,0,-l,0,e); if(o.rib) arm(new THREE.CylinderGeometry(.038+as,.034+as,.035,18),M_(shade(o.top,.8),.95),0,-l+.012,0,e); if(o.bell) top.side=THREE.DoubleSide; }
     if(sm&&!arms){ arm(new THREE.SphereGeometry(.064,18,12),sm,0,0,0,a); arm(new THREE.CylinderGeometry(.063,.064,.27,20,1,true),sm,0,-.135,0,a); arm(new THREE.SphereGeometry(.064,18,12),sm,0,0,0,e); arm(new THREE.CylinderGeometry(.064,.069,.2,20,1,true),sm,0,-.1,0,e); sleeve(s>0?1:0); }
     arm(new THREE.CylinderGeometry(.033,.023,.23,14),SKIN,0,-.117,0,e);
@@ -263,7 +268,7 @@ function build(look,color,{arms=false}={}){ color=Col(color).lerp(Col(0xa39a8d),
   P.items=[null,null]; P.cur=[...P.arm,...P.el,...P.hand].map(q=>q.quaternion.clone()); P.s={ph:0,v:0,go:0,run:0,ang:0,crouch:0,sit:0,hy:.88,blink:2,t:Math.random()*20}; g.userData.P=P; return P; }
 
 // meshes that hang on the same joint and share a material become one draw
-function merge(root){ const groups=[]; root.traverse(o=>{ if(o.isGroup) groups.push(o); }); for(const g of groups){ const by=new Map(); for(const c of g.children) if(c.isMesh&&c.children.length===0&&c.frustumCulled&&!c.material.map&&!c.material.transparent){ if(!by.has(c.material)) by.set(c.material,[]); by.get(c.material).push(c); }
+function merge(root){ const groups=[]; root.traverse(o=>{ if(o.isGroup) groups.push(o); }); for(const g of groups){ const by=new Map(); for(const c of g.children) if(c.isMesh&&!c.userData.keepApart&&c.children.length===0&&c.frustumCulled&&!c.material.map&&!c.material.transparent){ if(!by.has(c.material)) by.set(c.material,[]); by.get(c.material).push(c); }
   for(const [m,list] of by){ if(list.length<2) continue; let n=0,ni=0; for(const c of list){ c.updateMatrix(); n+=c.geometry.attributes.position.count; ni+=c.geometry.index?c.geometry.index.count:c.geometry.attributes.position.count; }
     const pos=new Float32Array(n*3), nor=new Float32Array(n*3), idx=new Uint32Array(ni); let vo=0, io=0; for(const c of list){ const ge=c.geometry.applyMatrix4(c.matrix), k=ge.attributes.position.count; pos.set(ge.attributes.position.array,vo*3); nor.set(ge.attributes.normal.array,vo*3); if(ge.index){ const a=ge.index.array; for(let i=0;i<a.length;i++) idx[io+i]=a[i]+vo; io+=a.length; } else { for(let i=0;i<k;i++) idx[io+i]=vo+i; io+=k; } vo+=k; ge.dispose(); g.remove(c); }
     const ge=new THREE.BufferGeometry(); ge.setAttribute('position',new THREE.BufferAttribute(pos,3)); ge.setAttribute('normal',new THREE.BufferAttribute(nor,3)); ge.setIndex(new THREE.BufferAttribute(idx,1)); const k=new THREE.Mesh(ge,m); k.castShadow=true; k.raycast=()=>{}; g.add(k); } } }
@@ -382,6 +387,7 @@ function tick(P,st,dt){ const S=P.s, ez=r=>1-Math.exp(-dt*r), F=P.F, fp=!!st.fp;
           P.leg[i].rotation.set(hipA,-s*(st.seat.splay??.09),0,'YXZ'); P.kn[i].rotation.set(out-hipA,0,0); P.an[i].rotation.x=-out; } } lean=low?.04:.02; }
     F.rotation.set(-lean+Math.sin(t*1.5)*.005*(1-go),turn+S.ang*.25,roll); P.head.rotation.set(nod*.9,look-S.ang*.2,0); P.nod=0;
     if(P.blob) P.blob.visible=!st.seat&&!st.fly&&!st.noBlob;
+    if(P.htow) P.htow.visible=!!st.soak;
     if((st.face||P.look.x)!==P.faceId) face(P,st.face||P.look.x);
     // a blink every few seconds
     if(t>S.blink+.12){ P.eyes.scale.y=1; S.blink=t+2+Math.random()*4; } else if(t>S.blink) P.eyes.scale.y=.1; }

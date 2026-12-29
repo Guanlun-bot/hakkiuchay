@@ -4,7 +4,8 @@
    east, rolling up every blind as they come to it; at lights-out they go round again letting them down, then everyone
    is in bed (the men in 男寮, the women in 女寮), a lamp lit on the cabinet for the first half hour. In the evening
    each takes a basin from their room, changes at the lockers (towel on), washes at a station, soaks in the tub (four
-   places, two facing two), sometimes sits in the sauna, dresses and goes back. The women go first, then the men.
+   places, two facing two), sometimes sits in the sauna, dresses and goes back. The women go first, then the men:
+   the first ones dress BATH_OUT minutes before the hour changes hands, and nobody goes in while one of the others is still inside.
    All of it is worked out from the clock, so everyone in the house sees the same; blinds are shared over the network. */
 // beds: 0 and 4 the single ones (貞姨, 許總管), 1–3 and 5–7 the places on the platforms, 8 and 9 the pages'
 const STAFF={bed:{yu:0,chun:1,li:2,he:3,xu:4,shui:5,huo:6,cai:7,fu:8,lai:9},round:{yu:'w',cai:'e'},R:null};   // beds 0–3: 女寮 (west wing), 4–7: 男寮 (east wing)
@@ -51,15 +52,18 @@ function bedSit(n,until,pose='bedsit'){ const b=bedOf(n);
 // sitting in one of the bath's places: a stool, the tub, the sauna
 const freeSeat=list=>list.find(si=>si!==ME.seat&&!occupied(si));
 function bathSeat(n,list,pose,until,then){ const si=freeSeat(list); if(si==null){ n.act='idle'; n.st=-1; n.busyUntil=Date.now()+8000; return; } const s=SEATS[si];
-  n.sSi=si; npcGo(n,s.ap,m=>{ const back=pose==='wash'?.12:0; npcPlace(m,{x:s.x+Math.sin(s.yaw)*back,z:s.z+Math.cos(s.yaw)*back},s.yaw); m.sSi=si; m.pose=pose; m.act='staff'; m.busyUntil=until; if(then) then(m); }); }
+  n.sSi=si; npcGo(n,s.ap,m=>{ const back=pose==='wash'?.12:pose==='soak'?-.12:0; npcPlace(m,{x:s.x+Math.sin(s.yaw)*back,z:s.z+Math.cos(s.yaw)*back},s.yaw); m.sSi=si; m.pose=pose; m.act='staff'; m.busyUntil=until; if(then) then(m); }); }
 function lockSpot(n){ const ids=n.look0fem?['yu','chun','li','he']:['xu','shui','huo','cai'], k=Math.max(0,ids.indexOf(n.id)), L=BATH.lockPt; return {x:L.x-.55+k*(1.1/Math.max(1,ids.length-1)),z:L.z}; }
 const hashF=s=>{ let h=7; for(const c of s) h=(h*31+c.charCodeAt(0))%100003; return h/100003; };
-function bathPlan(n,m){ if(!BATH.lockPt||n.kid) return false; const F=!!n.look0fem, b0=F?DAY.wf:DAY.wm, b1=F?DAY.wm:DAY.sleep, len=b1-b0, prep=b0-10;
+const BATH_OUT=7, bathTaken=n=>Object.values(NPC).some(k=>!k.kid&&!!k.look0fem!==!!n.look0fem&&k.g.visible&&k.x>41.6&&k.x<46.6&&k.z>15.6&&k.z<23.6);
+function bathPlan(n,m){ if(!BATH.lockPt||n.kid) return false; const F=!!n.look0fem, b0=F?DAY.wf:DAY.wm, b1=F?DAY.wm:DAY.sleep, tDress=b1-BATH_OUT, len=tDress-b0, prep=F?b0-10:b0;
   if(!(m>=prep&&m<b1)) return false; const T=taipeiNow(), day=T.day+(F?'f':'m'), at=mm=>Date.now()+(mm-m)*60000;
-  const tWash=b0+.36*len, tSoak=b0+.7*len, tSauna=b0+.84*len, tDress=b1-4;
+  const tWash=b0+.4*len, tSoak=b0+.77*len, tSauna=b0+.92*len;
   if(n.bday!==day){ n.bday=day; n.wantSauna=hashF(n.id+day)<.55; n.bs=0; n.st=-1;
     // arriving partway through (the page opened late): start from where they would be
     if(m>=b0+2){ n.bs=m<tWash?2:m<tSoak?3:(m<tSauna&&n.wantSauna)?4:m<tDress?5:6; if(n.bs<6){ npcStand(n,lockSpot(n)); npcBathLook(n,n.bs<5?'towel':null); } } }
+  if(n.bs<5&&m>=tDress){ if(n.look) n.bs=n.st=4; else { n.bs=6; n.st=-1; } }   // out in time, whatever they were waiting for
+  if(n.bs===0&&n.st===0&&bathTaken(n)){ n.act='idle'; n.busyUntil=Date.now()+4000; return true; }   // the basin in hand, waiting in their room
   const now=Date.now(); if(n.st===n.bs){ // the current step is done: stand up and move on
     if(n.sSi>=0){ const s=SEATS[n.sSi]; npcStand(n,s.ap); } n.pose=null; n.inSauna=false; npcBathLook(n,n.look==='soak'?'towel':n.look);
     n.bs=n.bs===3?(n.wantSauna&&m<tSauna-3?4:5):n.bs+1; }
@@ -100,7 +104,7 @@ function staffPose(n,P,dt,w){ const g=n.g; g.rotation.order='YXZ';
   const legs=a=>{ P.legs[0].rotation.x=P.legs[1].rotation.x=a; }, el=(l,r)=>{ n._pe=[l,r]; };
   switch(n.pose){
     case 'wash': P.F.position.y=-.6; legs(1.2); P.arms[0].rotation.x=.6+Math.sin(w*3)*.25; P.arms[1].rotation.x=.7-Math.sin(w*3)*.25; el(1.1,1.0); P.head.rotation.x=.25; break;
-    case 'soak': P.F.position.y=-.87; legs(1.35); P.arms[0].rotation.x=P.arms[1].rotation.x=.25; el(.3,.3); P.head.rotation.x=-.12; break;
+    case 'soak': P.F.position.y=.19-.808*(n.hh||1); legs(2.15); P.arms[0].rotation.x=P.arms[1].rotation.x=.25; el(.3,.3); P.head.rotation.x=-.12; break;
     case 'ssit': { const s=SEATS[n.sSi], hi=s&&s.kind==='sauna2'; P.F.position.y=hi?.08:-.37; legs(1.5); P.arms[0].rotation.x=P.arms[1].rotation.x=.3; el(.8,.8); P.head.rotation.x=.18; break; }
     case 'bedsit': case 'dsit': P.F.position.y=-.33; legs(1.5); P.arms[0].rotation.x=P.arms[1].rotation.x=.3; el(.75,.75); P.head.rotation.x=.15; break;
     case 'tea': { P.F.position.y=-.33; legs(1.5); const ph=w*.45+(n.ioff||0), up=Math.sin(ph)>.75; P.arms[0].rotation.x=.4; P.arms[1].rotation.x=up?.55:.35; el(1.1,up?2.05:1.15); P.head.rotation.x=up?-.05:.12; break; }

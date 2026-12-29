@@ -376,7 +376,7 @@ function goTo(x,z,{faceTo=null,after=null}={}){ if(ME.seat>=0) standUp(); if(!wa
   MY_WAY=true; try{ ME.path=route({x:ME.x,z:ME.z},{x,z}); } finally{ MY_WAY=false; } ME.faceTo=faceTo; ME.afterArrive=after; }
 function sit(si){ const s=SEATS[si]; if(s.off) return; if(occupied(si)&&!(window.__npcYield&&window.__npcYield(si))){ toast('這個位子有人坐了'); return; }
   const approach=seatApproach(s);
-  goTo(approach.x,approach.z,{after:()=>{ ME.seat=si; const P=seatPlace(s); ME.x=P.x; ME.z=P.z; ME.yaw=s.yaw; ME.pitch=SEAT_KIND[s.kind].pitch; const tm=SEAT_KIND[s.kind].timer; if(tm){ setTimerButtons(tm); updateTimerUI(); } $('#timer').classList.toggle('hide',!tm); pushPresence();
+  goTo(approach.x,approach.z,{after:()=>{ if(occupied(si)&&!(window.__npcYield&&window.__npcYield(si))){ toast('這個位子有人坐了'); return; } ME.seat=si; ME.satAt=Date.now(); const P=seatPlace(s); ME.x=P.x; ME.z=P.z; ME.yaw=s.yaw; ME.pitch=SEAT_KIND[s.kind].pitch; const tm=SEAT_KIND[s.kind].timer; if(tm){ setTimerButtons(tm); updateTimerUI(); } $('#timer').classList.toggle('hide',!tm); pushPresence();
     toast(SEAT_KIND[s.kind].hello); }}); }
 
 /* ---------------- input ---------------- */

@@ -17,6 +17,7 @@
 | `05-looks-plan.js` | 訪客人物在做什麼、拿什麼（人物本身在 `../figure.js`）、抽菸、平面圖上的名牌 |
 | `06-gate-controls-ui.js` | 門口、每格畫面、兩個預設視角、咖啡、唱片、導航尋路、輸入、四角面板、閱讀器、計時器 |
 | `07-network-voice.js` | 多人連線（學鳩齋伺服器、Supabase、本機 server.py）與語音 |
+| `07a-voice.js` | 語音的收音、傳送與播放：在背景執行，不受畫面忙碌影響；緩衝隨網路調整 |
 | `08-chat-map-gestures.js` | 聊天、操作說明、小地圖、手勢、提示訊息 |
 | `09-vr-loop-perf.js` | 主迴圈、效能（合併網格、燈光池） |
 | `10-eaves-windows-beds.js` | 屋簷、石框竹節窗、男寮、女寮的床 |

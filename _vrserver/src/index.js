@@ -15,7 +15,7 @@
 // 語音另走一條連線（同一個網址加 &voice=1，由瀏覽器背景的 Worker 開，不受 3D 畫面忙碌影響）：
 // 用戶端送 {t:'v', v:[{sr,b64},…]}，伺服器轉 {t:'v', id, v} 給其他人的語音連線（對方沒有語音連線時，改送到他的主連線）。
 
-const MAX_PEERS = 40, MAX_BCAST = 900000, MAX_STATE = 12000, MAX_CHUNKS = 8, MAX_CHUNK = 6000, STALE_MS = 20000;
+const MAX_PEERS = 40, MAX_BCAST = 900000, MAX_STATE = 12000, MAX_CHUNKS = 8, MAX_CHUNK = 6000, STALE_MS = 15000, SWEEP_MS = 3000;
 const okRoom = s => /^[A-Z0-9-]{1,24}$/.test(s), okId = s => /^[A-Za-z0-9-]{4,64}$/.test(s);
 
 export default {
@@ -111,7 +111,7 @@ export class Room {
       if (v.length) out.v = v;
     }
     if (me.p) this.send(id, out);
-    if (Math.random() < 0.05) this.sweep(now);
+    if (now - (this.swept || 0) > SWEEP_MS) { this.swept = now; this.sweep(now); }
   }
 
   relay(id, me, data) {

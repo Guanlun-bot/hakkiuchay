@@ -164,7 +164,9 @@ function doJump(){ if(ME.seat>=0||ME.jy>0||ME.jv>0) return; ME.jv=3.3; ME.jy=0.0
 function toggleCrouch(){ if(ME.seat>=0) return; ME.crouch=!ME.crouch; pushPresence(); }
 // others: chat bubbles and jumps, every frame
 function tickPeople(dt){ for(const [,o] of others){ const p=o.p||{};
-    const cm=Array.isArray(p.cm)?p.cm:null; if(o.cmAt===undefined) o.cmAt=cm?cm[1]:null; else if(cm&&cm[1]!==o.cmAt){ if(typeof cm[0]==='string'){ const nm=str(p.n,12)||'訪客'; chatLine(nm,cm[0].slice(0,120),/^#[0-9a-f]{6}$/i.test(p.c)?p.c:'#888',{at:{x:o.av.g.position.x,z:o.av.g.position.z}}); showBubble(o,cm[0].slice(0,120)); } o.cmAt=cm[1]; }
+    const cm=Array.isArray(p.cm)?p.cm:null; if(o.cmAt===undefined) o.cmAt=cm?cm[1]:null; else if(cm&&cm[1]!==o.cmAt){ if(typeof cm[0]==='string'){ const nm=str(p.n,12)||'訪客'; chatLine(nm,cm[0].slice(0,120),/^#[0-9a-f]{6}$/i.test(p.c)?p.c:'#888',{at:{x:o.av.g.position.x,z:o.av.g.position.z}}); showBubble(o,cm[0].slice(0,120)); toast(nm+'：'+cm[0].slice(0,120),10000); } o.cmAt=cm[1]; }
+    // two sat down on one seat within the same moment: the one whose id comes first keeps it
+    if(ME.seat>=0&&num(p.s,-1)===ME.seat&&Date.now()-(ME.satAt||0)<4000&&typeof p.pid==='string'&&p.pid&&p.pid<MY_PID){ standUp(); toast('這個位子有人坐了'); }
     if(o.bub){ o.bubT-=dt; if(o.bubT<=0){ o.av.g.remove(o.bub); o.bub.material.map.dispose(); o.bub=null; } }
     const ac=Array.isArray(p.ac)?p.ac:null; if(o.acAt===undefined) o.acAt=ac?ac[1]:null; else if(ac&&ac[1]!==o.acAt){ if(ac[0]==='j') o.jt=0; o.acAt=ac[1]; }
     let jy=0; if(o.jt!==undefined&&o.jt<.68){ o.jt+=dt; jy=Math.max(0,Math.sin(Math.PI*Math.min(1,o.jt/.68)))*.55; }
@@ -177,6 +179,7 @@ const CARD=(()=>{ try{ const g=renderer.getContext(), x=g.getExtension('WEBGL_de
 const QNAME={auto:'hud.qAuto',best:'hud.qBest',light:'hud.qLight'};
 function renderDiag(){ const now=Date.now(); const L=[`連線：${room?(window.claude&&typeof window.claude.use==='function'?'Claude 房間':(window.__roomKind||'本機')):'離線'}  狀態：${NET.st||'-'}  ${room&&room.mode?room.mode():''}`,`我：${myName}  x ${ME.x.toFixed(1)}  z ${ME.z.toFixed(1)}  ${HT('hud.quality')} ${HT(QNAME[QUALITY.mode])} ${Math.round(FPS.k*100)}% × ${renderer.getPixelRatio().toFixed(2)}  ${HT('hud.light')} ${LIGHT_POOL.length}  ${FPS.v.toFixed(0)} fps`,
     `${diagT_('hud.card','顯示卡')}：${CARD}`,`${diagT_('hud.cost','每格花的時間')}：${diagT_('hud.costGpu','顯示卡')} ${OUT.gpu===null?'—':OUT.gpu.toFixed(1)+' ms'}  ${diagT_('hud.costCpu','處理器')} ${OUT.cpu.toFixed(1)} ms  ${innerWidth}×${innerHeight}×${devicePixelRatio.toFixed(2)}`];
+  const V=VOICE.stat.map(([id,q,want,cut])=>`${str(others.get(id)?.p.n,12)||'訪客'} ${q.toFixed(2)}/${want.toFixed(2)}s ${diagT_('hud.voiceCut','斷音')} ${cut}`); if(V.length) L.push(`${diagT_('hud.voice','語音緩衝')}：${V.join('  ')}`);
   if(!others.size) L.push('（目前沒有收到其他人的資料）');
   for(const [k,o] of others){ const p=o.p||{}, v=NET.peers&&NET.peers.get(k); L.push(`${str(p.n,12)||'訪客'}  x ${num(p.x).toFixed(1)}  z ${num(p.z).toFixed(1)}  座位 ${num(p.s,-1)}`+(v?`  即時 ${v.fast?((now-v.fast)/1000).toFixed(1)+'s':'—'}  同步 ${v.slow?((now-v.slow)/1000).toFixed(1)+'s':'—'}`:'')); }
   chatUI.diag.textContent=L.join('\n'); }

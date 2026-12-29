@@ -32,17 +32,19 @@ function tourStart(){ closePanel(); npcSay('xu',HF('h.tour.start')); setTimeout(
 function tourNext(n){ const T=n.lead&&n.lead.tour; if(!T) return; T.i++; n.lead=null; if(T.i>=TOUR.length){ npcSay('xu',HF('h.tour.end')); n.act='idle'; n.busyUntil=Date.now()+8000; return; } leadTo(TOUR[T.i],T); }
 
 /* ---- the shared part: one state, versioned, handed to whoever comes in ---- */
-const HOUSE={v:0,id:'',show:null,sched:{sl:0,slU:0,wk:0,wkU:0},movr:{},gather:null,orders:[],gmeal:null,kfire:0,kq:[],poker:null,inc:0,incK:0,gx:0,chant:null,zlamp:null,lset:null,lsw:null,zls:null,mural:1,mus:null,ds:null};   // ds: cakes taken from the 過廳 showcase today {d: day, t: how many of each} (18qa-bar.js)
+const HOUSE={v:0,id:'',show:null,sched:{sl:0,slU:0,wk:0,wkU:0},movr:{},gather:null,orders:[],gmeal:null,kfire:0,kq:[],poker:null,inc:0,incK:0,gx:0,chant:null,zlamp:null,lset:null,lsw:null,zls:null,mural:1,mus:null,ds:null,f:{}};   // f: for each of them [how often changed, by whom last], so that two changes at one moment are both kept; ds: cakes taken from the 過廳 showcase today {d: day, t: how many of each} (18qa-bar.js)
 const DAY0={wake:DAY.wake,sleep:DAY.sleep};
 const hSend=(d,to)=>{ try{ return !!(NET.bcast&&NET.bcast(Object.assign({k:'house'},d),to)); }catch{ return false; } };
-const hPack=()=>({o:'st',v:HOUSE.v,id:HOUSE.id,show:HOUSE.show,sched:HOUSE.sched,movr:HOUSE.movr,gather:HOUSE.gather,orders:HOUSE.orders,gmeal:HOUSE.gmeal,kfire:HOUSE.kfire,kq:HOUSE.kq,poker:HOUSE.poker,inc:HOUSE.inc,incK:HOUSE.incK,gx:HOUSE.gx,chant:HOUSE.chant,zlamp:HOUSE.zlamp,lset:HOUSE.lset,lsw:HOUSE.lsw,zls:HOUSE.zls,mural:HOUSE.mural,mus:HOUSE.mus,ds:HOUSE.ds});
+const hPack=()=>({o:'st',v:HOUSE.v,id:HOUSE.id,show:HOUSE.show,sched:HOUSE.sched,movr:HOUSE.movr,gather:HOUSE.gather,orders:HOUSE.orders,gmeal:HOUSE.gmeal,kfire:HOUSE.kfire,kq:HOUSE.kq,poker:HOUSE.poker,inc:HOUSE.inc,incK:HOUSE.incK,gx:HOUSE.gx,chant:HOUSE.chant,zlamp:HOUSE.zlamp,lset:HOUSE.lset,lsw:HOUSE.lsw,zls:HOUSE.zls,mural:HOUSE.mural,mus:HOUSE.mus,ds:HOUSE.ds,f:HOUSE.f});
 function hTake(d){ const prevG=HOUSE.gather&&HOUSE.gather.t0, prevS=HOUSE.show&&HOUSE.show.at;
   Object.assign(HOUSE,{v:d.v|0,id:d.id||'',show:d.show||null,sched:Object.assign({sl:0,slU:0,wk:0,wkU:0},d.sched||{}),movr:d.movr||{},gather:d.gather||null,orders:Array.isArray(d.orders)?d.orders.slice(0,8):[],gmeal:d.gmeal||null,kfire:+d.kfire||0,kq:Array.isArray(d.kq)?d.kq.slice(0,6):[],poker:d.poker&&Array.isArray(d.poker.seats)&&d.poker.seats.length===4?d.poker:null,inc:+d.inc||0,incK:+d.incK||0,gx:+d.gx||0,chant:d.chant&&typeof d.chant==='object'?d.chant:null,zlamp:d.zlamp&&typeof d.zlamp==='object'?d.zlamp:null,lset:d.lset&&typeof d.lset==='object'?d.lset:null,lsw:d.lsw&&typeof d.lsw==='object'?d.lsw:null,mus:d.mus&&typeof d.mus==='object'&&+d.mus.t0?d.mus:null,ds:d.ds&&typeof d.ds==='object'&&Array.isArray(d.ds.t)?{d:+d.ds.d||0,t:d.ds.t.slice(0,15).map(x=>+x||0)}:null});
   HOUSE.zls=d.zls&&typeof d.zls==='object'&&+d.zls.at?{v:d.zls.v|0,at:+d.zls.at}:null;   // 正廳: the scene of light chosen on its panel
   HOUSE.mural=d.mural===0?0:1;                                                         // 正廳 wall drawings: on unless someone turned them off
   if(window.__lsetTake) window.__lsetTake(HOUSE.lset);
   hApplySched(); if((HOUSE.gather&&HOUSE.gather.t0)!==prevG){ HOUSE.gather?gatherRun(HOUSE.gather):gatherEnd(); } if((HOUSE.show&&HOUSE.show.at)!==prevS&&!HOUSE.show) showEnd(); if(bIsOpen()&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#bpane'))) bRender(); }
-function hAct(ch){ const st=Object.assign(hPack(),ch,{v:HOUSE.v+1,id:MY_PID}); hTake(st); hSend(st); }
+function hAct(ch){ const f={...HOUSE.f}; for(const k in ch) f[k]=[(f[k]?f[k][0]:0)+1,MY_PID]; const st=Object.assign(hPack(),ch,{v:HOUSE.v+1,id:MY_PID,f}); HOUSE.f=f; hTake(st); hSend(st); }
+// news from another: whatever was changed more often there (or as often, by the later id) is taken, the rest stays as it is here
+function hMerge(d){ const st=hPack(), f={...HOUSE.f}; let n=0; for(const k in d.f){ const a=d.f[k], b=f[k]||[0,'']; if(!Array.isArray(a)||!(k in st)||/^(o|v|id|f)$/.test(k)) continue; const c=[a[0]|0,String(a[1]||'')]; if(c[0]>b[0]||(c[0]===b[0]&&c[1]>b[1])){ st[k]=d[k]; f[k]=c; n++; } } if(!n) return; HOUSE.f=f; st.v=Math.max(HOUSE.v,d.v|0); st.id=d.id; hTake(st); }
 const hRank=()=>{ const ids=[...((NET.peers&&NET.peers.keys&&NET.peers.keys())||[])].concat(MY_PID).sort(); return Math.max(0,ids.indexOf(MY_PID)); };
 { const snapFor=new Map();
   window.__houseHello=()=>hSend({o:'hi'});
@@ -50,6 +52,7 @@ const hRank=()=>{ const ids=[...((NET.peers&&NET.peers.keys&&NET.peers.keys())||
     if(d.o==='hi'){ if(!HOUSE.v) return; const ids=[...((NET.peers&&NET.peers.keys&&NET.peers.keys())||[])].filter(i=>i!==from).concat(MY_PID).sort(), rank=Math.max(0,ids.indexOf(MY_PID));
       clearTimeout(snapFor.get(from)); snapFor.set(from,setTimeout(()=>{ snapFor.delete(from); hSend(Object.assign(hPack(),{for:from}),from); },200+rank*400+Math.random()*120)); return; }
     if(d.o==='st'){ if(d.for&&snapFor.has(d.for)){ clearTimeout(snapFor.get(d.for)); snapFor.delete(d.for); } if(d.for&&d.for!==MY_PID) return;
+      if(d.f&&typeof d.f==='object'){ hMerge(d); return; }   // (a page opened before this was there sends no f)
       if((d.v|0)>HOUSE.v||((d.v|0)===HOUSE.v&&String(d.id||'')>HOUSE.id)) hTake(d); } }; }
 
 /* ---- 作息: a later or earlier night, a later morning, for one night only ---- */

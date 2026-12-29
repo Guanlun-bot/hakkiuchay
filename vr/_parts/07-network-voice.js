@@ -285,6 +285,7 @@ function decodeBase64ToFloat32(b64){
 }
 function playRemoteVoiceChunks(chunks){
   if(!Array.isArray(chunks)||!chunks.length) return;
+  if(VOICE.node){ for(const c of chunks) if(c&&c.b64&&c.from) try{ const b=atob(c.b64), u=new Uint8Array(b.length&~1); for(let i=0;i<u.length;i++) u[i]=b.charCodeAt(i); VOICE.node.port.postMessage({id:c.from,sr:Math.max(8000,Math.min(48000,Number(c.sr)||16000)),pcm:u.buffer},[u.buffer]); }catch{} return; }
   const ctx=ensureVoicePlayCtx(); if(!ctx) return;
   const playSr=ctx.sampleRate||48000, maxLag=Math.floor(playSr*0.65), targetLag=Math.floor(playSr*0.20);
   for(const ch of chunks){
@@ -313,7 +314,7 @@ async function cfRoom(){
   const me=MY_PID;
   const peers=new Map();
   let peersFn=null, cur=null, mpTimer=null, closed=false;
-  let micEnabled=false, micMuted=false, localSpeaking=false, localMicStream=null, voiceAudioCtx=null, voiceProc=null, voiceZero=null, voiceHoldUntil=0;
+  let micEnabled=false, micMuted=false, localSpeaking=false, localMicStream=null, voiceAudioCtx=null, voiceProc=null, voiceZero=null, voiceHoldUntil=0, line=null;
   const outgoingVoiceChunks=[];
   const voiceButton=$('#voice-toggle'), muteButton=$('#voice-mute'), voiceStatus=$('#voice-status'), voiceHud=$('#voice-hud');
 
@@ -335,7 +336,7 @@ async function cfRoom(){
   }
   function disableVoiceMic(){
     micEnabled=false; micMuted=false; localSpeaking=false; outgoingVoiceChunks.length=0;
-    if(voiceProc){ try{ voiceProc.disconnect(); }catch{} voiceProc.onaudioprocess=null; voiceProc=null; }
+    if(voiceProc){ try{ voiceProc.disconnect(); }catch{} if(voiceProc.port) voiceProc.port.onmessage=null; else voiceProc.onaudioprocess=null; voiceProc=null; }
     if(voiceZero){ try{ voiceZero.disconnect(); }catch{} voiceZero=null; }
     if(voiceAudioCtx){ try{ voiceAudioCtx.close(); }catch{} voiceAudioCtx=null; }
     if(localMicStream){ localMicStream.getTracks().forEach(t=>{ try{ t.stop(); }catch{} }); localMicStream=null; }
@@ -361,6 +362,8 @@ async function cfRoom(){
         const lp=voiceAudioCtx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=5500; lp.Q.value=0.7;
         const micComp=voiceAudioCtx.createDynamicsCompressor();
         micComp.threshold.value=-24; micComp.knee.value=16; micComp.ratio.value=4; micComp.attack.value=0.005; micComp.release.value=0.15;
+        src.connect(hp); hp.connect(lp); lp.connect(micComp);
+        if(line){ const ctx=voiceAudioCtx, n=await voiceMic(ctx,micComp,line,v=>{ localSpeaking=v&&!micMuted; renderVoiceHud(); tick(); }); if(voiceAudioCtx!==ctx){ n.disconnect(); return; } voiceProc=n; if(micMuted) n.port.postMessage({off:true}); voiceUI(); return; }
         const proc=voiceAudioCtx.createScriptProcessor(2048,1,1), zero=voiceAudioCtx.createGain();
         zero.gain.value=0; voiceProc=proc; voiceZero=zero;
         const targetSr=16000, inSr=voiceAudioCtx.sampleRate||48000, ratio=Math.max(1,inSr/targetSr);
@@ -390,14 +393,14 @@ async function cfRoom(){
           outgoingVoiceChunks.push({sr:targetSr,b64:encodeInt16ToBase64(pcm)});
           if(outgoingVoiceChunks.length>12) outgoingVoiceChunks.splice(0,outgoingVoiceChunks.length-12);
         };
-        src.connect(hp); hp.connect(lp); lp.connect(micComp); micComp.connect(proc); proc.connect(zero); zero.connect(voiceAudioCtx.destination);
+        micComp.connect(proc); proc.connect(zero); zero.connect(voiceAudioCtx.destination);
       }
       voiceUI();
     }catch{ micEnabled=false; voiceStatus.textContent='無法開啟麥克風，請檢查瀏覽器權限'; voiceUI(); }
   }
   function toggleVoiceMic(){ if(micEnabled) disableVoiceMic(); else enableVoiceMic(); }
   voiceButton.onclick=toggleVoiceMic;
-  muteButton.onclick=()=>{ if(!micEnabled) return; micMuted=!micMuted; if(micMuted) localSpeaking=false;
+  muteButton.onclick=()=>{ if(!micEnabled) return; micMuted=!micMuted; if(micMuted) localSpeaking=false; voiceProc?.port?.postMessage({off:micMuted});
     localMicStream?.getAudioTracks().forEach(t=>t.enabled=!micMuted); voiceUI(); };
   window.__toggleVoiceMic=toggleVoiceMic;
 
@@ -406,20 +409,20 @@ async function cfRoom(){
     peersFn({peers:list}); renderVoiceHud(); }
 
   function emitSoon(){ if(emitT) return; emitT=setTimeout(()=>{ emitT=null; emit(); },60); }
-  let emitT=null, ws=null, wsOpen=false, retry=0, retryT=null, lastKey='', lastSendAt=0, offlineT=null;
+  let emitT=null, ws=null, wsOpen=false, retry=0, retryT=null, lastKey='', lastSp=false, lastSendAt=0, offlineT=null;
   const base=String(window.VR_CONFIG.ws).replace(/\/+$/,'');
   let lastRx=Date.now();
   function onMsg(e){ lastRx=Date.now(); let m; try{ m=JSON.parse(e.data); }catch{ return; } if(!m||m.t==='pong') return;
     if(m.t==='all'){ peers.clear(); for(const q of (m.peers||[])) if(q&&q.id&&q.id!==me) peers.set(q.id,{p:q.p||{},micActive:!!q.mic,speaking:!!q.sp,fast:Date.now()}); emitSoon(); }
     else if(m.t==='u'&&m.id&&m.id!==me){ const v=peers.get(m.id)||{p:{}}; if(m.p&&typeof m.p==='object') v.p=m.p; v.micActive=!!m.mic; v.speaking=!!m.sp; v.fast=Date.now(); peers.set(m.id,v);
       if(Array.isArray(m.v)&&m.v.length) playRemoteVoiceChunks(m.v.map(c=>({sr:c.sr,b64:c.b64,from:m.id}))); emitSoon(); }
-    else if(m.t==='bye'&&m.id){ peers.delete(m.id); localVoiceState.ringBuffers.delete(m.id); emitSoon(); }
+    else if(m.t==='bye'&&m.id){ peers.delete(m.id); localVoiceState.ringBuffers.delete(m.id); line?.drop(m.id); emitSoon(); }
     else if(m.t==='b'&&m.id&&m.id!==me&&m.d){ try{ window.__clsRecv?.(m.d,m.id); window.__ftpRecv?.(m.d,m.id); window.__cineRecv?.(m.d,m.id); window.__blindRecv?.(m.d,m.id); window.__houseRecv?.(m.d,m.id); window.__phoneRecv?.(m.d,m.id); window.__tpRecv?.(m.d,m.id); }catch(err){ console.warn(err); } } }
   // ten times a second: what changed, plus any voice; when nothing changes, a heartbeat every 2.5 s
   function tick(){ if(!wsOpen||!cur||closed) return; const now=Date.now(), voice=outgoingVoiceChunks.splice(0,8);
     const st={...cur,vc:micEnabled}, k=JSON.stringify(st), changed=k!==lastKey;
-    if(!changed&&!voice.length&&now-lastSendAt<2500) return;
-    const msg={t:'u',mic:micEnabled,sp:localSpeaking&&!micMuted}; if(changed||now-lastSendAt>=2500) msg.p=st; if(voice.length) msg.v=voice;
+    const sp=localSpeaking&&!micMuted; if(!changed&&!voice.length&&sp===lastSp&&now-lastSendAt<2500) return; lastSp=sp;
+    const msg={t:'u',mic:micEnabled,sp}; if(changed||now-lastSendAt>=2500) msg.p=st; if(voice.length) msg.v=voice;
     try{ ws.send(JSON.stringify(msg)); lastKey=k; lastSendAt=now; }catch{ NET.errs++; } }
   function connect(first){ clearTimeout(retryT); if(closed) return Promise.resolve(false);
     return new Promise(res=>{ let done=false; const fin=v=>{ if(!done){ done=true; res(v); } };
@@ -439,18 +442,23 @@ async function cfRoom(){
   NET.peers=peers; voiceUI();
   // shared things in a room (the schoolroom's blackboard and projection): relayed to the others as they are
   NET.bcast=(d,to)=>{ if(!wsOpen||!ws||closed) return false; const s=JSON.stringify(to?{t:'b',d,to}:{t:'b',d}); if(s.length>900000) return false; try{ ws.send(s); return true; }catch{ return false; } };
-  mpTimer=setInterval(tick,100);
+  // the voice has a line of its own, and that line's clock drives the tick: it goes on while the page is in the background (07a)
+  const lineClock=()=>{ tick(); beat(); };
+  mpTimer=setInterval(lineClock,100);
+  voiceLine(base+'/room/'+encodeURIComponent(playRoom)+'?id='+encodeURIComponent(me)+'&voice=1',lineClock).then(l=>{ if(!l) return; if(closed){ l.close(); return; } line=l; clearInterval(mpTimer); mpTimer=null; });
   // every 4 s a ping (the server answers at once); nothing heard for 10 s means the line is dead even if the browser
   // hasn't noticed yet: drop it and open a new one
-  const keep=setInterval(()=>{ if(closed||!wsOpen) return; try{ ws.send('{"t":"ping"}'); }catch{} if(Date.now()-lastRx>10000) revive(); },4000);
+  let beatAt=Date.now(); function beat(){ const now=Date.now(); if(closed||now-beatAt<4000) return; beatAt=now; gone(now); if(!wsOpen) return; try{ ws.send('{"t":"ping"}'); }catch{} if(now-lastRx>10000) revive(); }
+  // everybody sends at least every 2.5 s; whoever has not for 15 s has lost the line without saying goodbye. If they come back they are simply there again
+  function gone(now){ let n=0; for(const [k,v] of peers) if(now-(v.fast||0)>15000){ peers.delete(k); localVoiceState.ringBuffers.delete(k); line?.drop(k); n++; } if(n) emitSoon(); }
   function revive(){ const old=ws; wsOpen=false; ws=null; try{ old&&old.close(); }catch{} NET.st='重新連線中'; NET.errs++; retry=0; lastRx=Date.now(); connect(false); }
   addEventListener('visibilitychange',()=>{ if(document.visibilityState!=='visible'||closed) return; if(!wsOpen){ retry=0; connect(false); } else if(Date.now()-lastRx>6000) revive(); });
   addEventListener('online',()=>{ if(!closed&&!wsOpen){ retry=0; connect(false); } });
 
   function disconnect(){
     if(closed) return; closed=true;
-    NET.bcast=null; if(mpTimer){ clearInterval(mpTimer); mpTimer=null; } clearInterval(keep); clearTimeout(retryT); clearTimeout(offlineT); clearTimeout(emitT);
-    disableVoiceMic(); localVoiceState.ringBuffers.clear();
+    NET.bcast=null; if(mpTimer){ clearInterval(mpTimer); mpTimer=null; } clearTimeout(retryT); clearTimeout(offlineT); clearTimeout(emitT);
+    disableVoiceMic(); line?.close(); line=null; localVoiceState.ringBuffers.clear();
     if(voiceHud) voiceHud.innerHTML='';
     window.__toggleVoiceMic=null;
     try{ ws&&ws.close(1000,'bye'); }catch{}

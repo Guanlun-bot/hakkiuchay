@@ -55,16 +55,16 @@ window.__portal=PORTAL;
 
 // ---- the map: N opens 斗安東半部土地利用推定圖 (vr/douan-map.html, the same map as the gazetteer's working map) in a frame.
 // It is drawn in kilometres east and south of the house; it sends {type:'hakkiuchay:teleport', x, z, name} in the game's own
-// coordinates (metres, +x north-east, +z south-east, the house at 0,0) and the portal takes you there. While it is open the
+// coordinates (metres, +x north, out of the gate, +z east; 0,0 is the study) and the portal takes you there. While it is open the
 // game sends {type:'hakkiuchay:player', x, z, yaw} twice a second, and the map draws you as a blue arrow. N or Esc in the
 // map closes it. Only messages from this site's own frame are taken.
 const TMAP=(()=>{ let open=false, fr=null, timer=0; const SRC=new URL('douan-map.html?embed=1',location.href).href;
   const box=document.createElement('div'); box.id='tmap'; box.innerHTML=`<div class="tm-head"><b></b><span></span><button class="tm-x" type="button"></button></div><div class="tm-body"></div>`;
   document.body.appendChild(box);
-  const st=document.createElement('style'); st.textContent=`#tmap{position:fixed;inset:4vh 4vw;z-index:55;display:none;flex-direction:column;background:var(--paper,#f4f1ea);color:var(--ink,#2b2622);border:1px solid rgba(0,0,0,.25);box-shadow:0 10px 40px rgba(0,0,0,.35);font-family:"Noto Serif TC",serif}
-    #tmap.on{display:flex} #tmap .tm-head{display:flex;align-items:baseline;gap:1em;padding:.5em .9em;border-bottom:1px solid rgba(0,0,0,.15)} #tmap .tm-head b{font-size:1.1em;letter-spacing:.15em} #tmap .tm-head span{font-size:.8em;opacity:.7;flex:1}
-    #tmap .tm-x{font:inherit;background:none;border:1px solid rgba(0,0,0,.3);padding:.15em .8em;cursor:pointer;color:inherit}
-    #tmap .tm-body{flex:1;display:flex;min-height:0} #tmap iframe{flex:1;width:100%;height:100%;border:0;background:#d9d3c0}`;
+  const st=document.createElement('style'); st.textContent=`#tmap{position:fixed;inset:4vh 4vw;z-index:55;display:none;flex-direction:column;background:#1a1512;color:#f6f1e6;border:1px solid rgba(217,185,138,.55);border-radius:4px;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.6);font-family:"Noto Serif TC",serif}
+    #tmap.on{display:flex} #tmap .tm-head{display:flex;align-items:baseline;gap:1em;padding:.5em .9em;border-bottom:1px solid rgba(240,228,205,.17)} #tmap .tm-head b{font-size:1.1em;letter-spacing:.15em} #tmap .tm-head span{font-size:.8em;opacity:.7;flex:1}
+    #tmap .tm-x{font:inherit;background:none;border:1px solid rgba(240,228,205,.24);border-radius:4px;padding:.15em .8em;cursor:pointer;color:inherit}
+    #tmap .tm-body{flex:1;display:flex;min-height:0} #tmap iframe{flex:1;width:100%;height:100%;border:0;background:#14100e;color-scheme:dark}`;
   document.head.appendChild(st);
   const send=()=>{ if(!open||!fr||!fr.contentWindow) return; try{ fr.contentWindow.postMessage({type:'hakkiuchay:player',x:+ME.x.toFixed(1),z:+ME.z.toFixed(1),yaw:+(ME.yaw||0).toFixed(3)},location.origin); }catch{} };
   addEventListener('message',e=>{ if(!fr||e.source!==fr.contentWindow||e.origin!==location.origin) return; const m=e.data||{};

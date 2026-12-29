@@ -183,7 +183,7 @@ function sceneBreak(){ const S=ST; if(!S||S.ph!=='play'||S.C.daily||S.C.open) re
   S.g=(function*(){ for(const j of ['x1','x2']){ const m=XWHO[S.k][j]; yield* line(j,m,{f:'smile',g:'hands'}); NPC[m].lookAt='me'; } })(); S.wait=null; S.after=()=>{ if(late) sceneDone(S); else { DR.next[S.k]=Date.now()+(DR_TEST?0:40*60e3); for(const c of S.C.cast) if(moodOf(c)==='calm') setMood(c,'avoid',1); drSave(); sceneFree(); if(DR_TEST) drPause=performance.now()+20e3; } }; }
 const XWHO={glass:{x1:'cai',x2:'chun'},cat:{x1:'xu',x2:'chun'},look:{x1:'cai',x2:'he'},1:{x1:'xu',x2:'chun'},2:{x1:'cai',x2:'fu'},3:{x1:'xu',x2:'huo'},4:{x1:'yu',x2:'xu'}};
 let drNext=0, drPause=0, drBump=0;
-function stageTick(dt){ const now=performance.now(), S=ST;
+function stageTick(dt){ if(window.__storyOn?.()) return; const now=performance.now(), S=ST;
   if(!S){ if(now<drNext) return; drNext=now+(DR_TEST?1000:4000); if(now<drPause||DU||(window.__dTalking&&window.__dTalking())) return; const s=SEATS[ME.seat]; if(s&&String(s.kind).startsWith('cine')||!(ME.x>-20&&ME.x<62)) return;
     if(DR_TEST&&!stageTick.t){ stageTick.t=1; if(typeof DR_TEST==='string') for(const i of [1,2,3,4]) DR.done[i]=1; for(let i=1;i<DR_TEST;i++) DR.done[i]=1; if(DR_TEST>1) for(const k of ['page','gap','flat','out','first']) noteAdd(k,'chun'); if(DR_TEST>2) for(const k of ['tape','voice']) noteAdd(k,'he'); if(DR_TEST>3) noteAdd('recite','xu'); }
     const k=pickScene(); if(k) sceneStart(k); return; }

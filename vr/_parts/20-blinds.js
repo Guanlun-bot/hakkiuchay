@@ -125,7 +125,7 @@ async function optimizeScene(){
     if(m.vertexColors) return;   // its colours are in its vertices, which the merging below drops: the gilt 釋迦佛 turned black when it arrived before this ran
     const g=o.geometry; if(!g.attributes.position||!g.attributes.normal) return;
     const gg=g.clone().applyMatrix4(o.matrixWorld); for(const name of Object.keys(gg.attributes)) if(!['position','normal','uv'].includes(name)) gg.deleteAttribute(name);
-    victims.push(o); solidAdd(gg,m); still.push({g:gg,m});
+    victims.push(o); solidAdd(gg,m); markLow(gg,m); still.push({g:gg,m});
     if(u&&!pickId.has(u)) pickId.set(u,pickId.size+1);
     /* plain opaque things go to the batches (19y), whatever they are for; what can be clicked keeps an undrawn copy to click on */
     if(BATCH.look(m)&&(gg.attributes.uv||!BATCH.look(m).tex)){ baked.push({g:gg,m,cast:o.castShadow,recv:o.receiveShadow,ro:o.renderOrder,mask:o.layers.mask});
@@ -135,7 +135,7 @@ async function optimizeScene(){
     if(cm.uv&&gg.attributes.uv){ const a=gg.attributes.uv, v=new THREE.Vector3(); for(let i=0;i<a.count;i++){ v.set(a.getX(i),a.getY(i),1).applyMatrix3(cm.uv); a.setXY(i,v.x,v.y); } }
     groups.get(key).geos.push(gg); };
   for(let i=0;i<all.length;i++){ take(all[i]); if(i%50===49) await __part(.1+.4*i/all.length); }
-  solidWindows(); SOLID.ready=!!SOLID.body; markLeaves(); keepSills(); await __part(.52);
+  solidWindows(); SOLID.ready=!!SOLID.body; markLeaves(); keepSills(); keepLow(); await __part(.52);
   unflicker(still); await __part(.6);
   const gone=new Set(victims); for(const o of victims) o.parent.remove(o);
   for(let i=pickables.length-1;i>=0;i--) if(gone.has(pickables[i])) pickables.splice(i,1);

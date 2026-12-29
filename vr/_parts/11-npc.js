@@ -581,8 +581,9 @@ function npcMove(n,P,dt,go,w){ const g=n.g, H=n.hh||1, K=P.knees, E=P.elbows, m=
   if(stand){ const a=.29*n.gst/H, ft=[npcFoot(n.gph,a,go,n.gt),npcFoot((n.gph+.5)%1,a,go,n.gt)];
     const near=sillAt(g.position.x,g.position.z,n.vy); if(near) near.forEach((L,j)=>{ L.b+=.035; L.h+=.03; L.d/=H; L.b/=H; L.h/=H; const e=FIG.overSill(ft,L,n.gph,a,.58,n.gst/H,0,1,go); if(!j) near.e=e; else if(L.over) near.e=0; }), n.gph=(n.gph+near.e*ez(5)+1)%1;
     FIG.footUp(ft);
+    const gr=FIG.footGround(ft,groundFrom(g.position,n.vy,H),n.gph,a,.58,n.gst/H,0,go,.085);
     // the hips are as high as the legs allow: lowest with the feet apart, highest passing over the standing foot
-    let hip=.884+fy/H-.012*go; for(const q of ft) hip=Math.min(hip,NTA+q.up+Math.sqrt(Math.max(.2,.838*.838-q.f*q.f))); m.fy+=((hip-.88)*H-m.fy)*ez(go>.3?20:8);
+    let hip=.884+fy/H-.012*go+gr; for(const q of ft) hip=Math.min(hip,NTA+q.up+Math.sqrt(Math.max(.2,.838*.838-q.f*q.f))); m.fy+=((hip-.88)*H-m.fy)*ez(go>.3?20:8);
     // the weight goes over to the foot that is standing; at rest it shifts now and then
     const sway=go>.05?-s1*.016*go:Math.sin(w*.37+(n.ioff||0))*.012+Math.sin(w*.23)*.006; m.sx+=(sway-m.sx)*ez(6); P.F.position.x=m.sx;
     const hy=.88+m.fy/H, ks=m.st>.97?1:ez(10);
@@ -651,7 +652,7 @@ function tickNPC1(dt){ const now=performance.now(), nowMs=Date.now();
     // stand on the floor that is there (the 知了間 tatami, the classroom dais, a step, the ground outside the walls) while
     // walking or standing; seated and lying poses keep their own heights
     const posed=n.pose||n.lie||n.seated||n.sSi>=0||n.atBed;
-    n.g.position.set(n.x,(n.ext||!posed)?(floorY(n.x,n.z)||0):0,n.z); n.g.rotation.y=n.yaw;
+    n.g.position.set(n.x,(n.ext&&!(n.sSi>=0&&SEATS[n.sSi]?.fit)||!posed)?(floorY(n.x,n.z)||0):0,n.z); n.g.rotation.y=n.yaw;
     // what follows only says what the pose should be; npcMove() at the end brings the body there, and works out the legs
     const go=npcGait(n,dt), moving=go>.25;
     n.walkPh+=dt*1.2; const s=Math.cos(n.gph*Math.PI*2);

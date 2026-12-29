@@ -26,7 +26,7 @@ let SILLS=[];
 function findSills(){ const b=new THREE.Box3(); scene.updateMatrixWorld(); scene.traverseVisible(o=>{ const g=o.geometry; if(!o.isMesh||!g||g.type!=='BoxGeometry'||o.isInstancedMesh) return; const p=g.parameters; if(p.height<.1||p.height>.32) return;
     if(!g.boundingBox) g.computeBoundingBox(); b.copy(g.boundingBox).applyMatrix4(o.matrixWorld); const dx=b.max.x-b.min.x, dz=b.max.z-b.min.z, w=Math.max(dx,dz), t=Math.min(dx,dz); if(Math.abs(b.min.y)>.02||w<.6||w>4||t<.08||t>.45||w<2*t) return;
     const ax=dx<dz, x=(b.min.x+b.max.x)/2, z=(b.min.z+b.max.z)/2; SILLS.push({ax,x,z,c:ax?x:z,s0:ax?b.min.z:b.min.x,s1:ax?b.max.z:b.max.x,b:t/2,h:b.max.y}); }); }
-function keepSills(){ SILLS=SILLS.filter(s=>{ if(floorY(s.x,s.z)>.02||bodyIn(s.x,s.z)>99) return false; NPC_WALK=true; try{ return [-.45,-.3,0,.3,.45].every(d=>walkable(s.ax?s.x+d:s.x,s.ax?s.z:s.z+d)); } finally{ NPC_WALK=false; } }); }
+function keepSills(){ SILLS=SILLS.filter(s=>{ if(floorY(s.x,s.z)>.02||bodyIn(s.x,s.z)>99||[-.35,.35].some(d=>floorY(s.ax?s.x+d:s.x,s.ax?s.z:s.z+d)>.05)) return false;   /* the edge of a raised floor is a step, not a threshold */ NPC_WALK=true; try{ return [-.45,-.3,0,.3,.45].every(d=>walkable(s.ax?s.x+d:s.x,s.ax?s.z:s.z+d)); } finally{ NPC_WALK=false; } }); }
 const sillNear=(x,z,r)=>{ let B=null, m=r; for(const s of SILLS){ const d=Math.abs((s.ax?x:z)-s.c), q=s.ax?z:x; if(d<m&&q>s.s0-.12&&q<s.s1+.12){ m=d; B=s; } } return B; };
 function sillAt(x,z,yaw){ let L=null; for(const s of SILLS){ const d=(s.ax?x:z)-s.c, q=s.ax?z:x; if(Math.abs(d)<1.3&&q>s.s0-.12&&q<s.s1+.12){ const S=Math.sin(yaw), C=Math.cos(yaw); (L=L||[]).push(s.ax?{d,nf:-S,ns:C,b:s.b,h:s.h}:{d,nf:-C,ns:-S,b:s.b,h:s.h}); } }
   return L&&L.length>1?L.sort((a,b)=>Math.abs(a.d)-Math.abs(b.d)):L; }
@@ -70,6 +70,16 @@ function folkAside(n,go){ let to=0; const fx=-Math.sin(n.yaw), fz=-Math.cos(n.ya
     const s=same?(n.id<w.id?-1:1):n._as&&Math.abs(la)<.2?n._as:la>0?-1:1, k=Math.cos(al/.95*Math.PI/2)**2, need=(.5-Math.abs(la)*(s*la<0?1:-1))*Math.min(1,k*1.6); if(need>Math.abs(to)){ to=s*need; n._as=s; } } else n._as=0;
   if(to){ let f=1; while(f>0&&!walkable(n.x+sx*to*f,n.z+sz*to*f)) f-=.25; if(f<.5&&walkable(n.x-sx*to,n.z-sz*to)){ to=-to; n._as=-n._as; f=1; } to*=Math.max(0,f); }
   return {x:sx*to,z:sz*to}; }
+/* ---- low things underfoot ---- cushions, rugs, the stepping stone, the edge of the tatami: up to 30 cm, on the same grid. floorY() knows only the
+   large levels; the feet stand on groundTop(). markLow() gathers them while the pieces are merged; thresholds are stepped over instead */
+function markLow(g,m){ const S=SOLID; if(m.transparent||m.alphaTest>0) return; if(!g.boundingBox) g.computeBoundingBox(); const b=g.boundingBox, X1=S.x0+S.nx*S.h, Z1=S.z0+S.nz*S.h; if(!(b.max.x>S.x0&&b.min.x<X1&&b.max.z>S.z0&&b.min.z<Z1&&b.max.y>.008&&b.min.y<.62)||b.max.x-b.min.x>9||b.max.z-b.min.z>9) return;
+  const L=S.low??=new Float32Array(S.nx*S.nz), p=g.attributes.position.array, ix=g.index&&g.index.array, n=ix?ix.length:p.length/3;
+  for(let t=0;t<n;t+=3){ const a=(ix?ix[t]:t)*3, c=(ix?ix[t+1]:t+1)*3, d=(ix?ix[t+2]:t+2)*3, ax=p[a], az=p[a+2], cx=p[c], cz=p[c+2], dx=p[d], dz=p[d+2], D=(cz-dz)*(ax-dx)+(dx-cx)*(az-dz); if(Math.abs(D)<1e-8||Math.min(p[a+1],p[c+1],p[d+1])>.62) continue;
+    const i0=Math.max(0,Math.ceil((Math.min(ax,cx,dx)-S.x0)/S.h-.5)), i1=Math.min(S.nx-1,Math.floor((Math.max(ax,cx,dx)-S.x0)/S.h-.5)), j0=Math.max(0,Math.ceil((Math.min(az,cz,dz)-S.z0)/S.h-.5)), j1=Math.min(S.nz-1,Math.floor((Math.max(az,cz,dz)-S.z0)/S.h-.5));
+    for(let j=j0;j<=j1;j++) for(let i=i0;i<=i1;i++){ const x=S.x0+(i+.5)*S.h, z=S.z0+(j+.5)*S.h, u=((cz-dz)*(x-dx)+(dx-cx)*(z-dz))/D, v=((dz-az)*(x-dx)+(ax-dx)*(z-dz))/D, w=1-u-v; if(u<0||v<0||w<0) continue; const y=u*p[a+1]+v*p[c+1]+w*p[d+1], f=floorY(x,z)||0; if(y>f+.008&&y<f+.3&&y>L[j*S.nx+i]) L[j*S.nx+i]=y; } } }
+function keepLow(){ const S=SOLID, L=S.low; if(!L) return; NPC_WALK=true; try{ for(let j=0;j<S.nz;j++) for(let i=0;i<S.nx;i++){ const k=j*S.nx+i; if(!L[k]) continue; const x=S.x0+(i+.5)*S.h, z=S.z0+(j+.5)*S.h; if(!walkable(x,z)||SILLS.some(s=>Math.abs((s.ax?x:z)-s.c)<s.b+.06&&(s.ax?z:x)>s.s0-.1&&(s.ax?z:x)<s.s1+.1)) L[k]=0; } } finally{ NPC_WALK=false; } }
+const groundTop=(x,z)=>{ const f=floorY(x,z)||0; return SOLID.low?Math.max(f,solidAt(SOLID.low,x,z)):f; };
+const groundFrom=(p,yaw,H=1)=>{ const s=Math.sin(yaw), c=Math.cos(yaw), y=p.y, X=p.x, Z=p.z; return (f,r)=>(groundTop(X+(-s*f+c*r)*H,Z+(-c*f-s*r)*H)-y)/H; };
 const RIM=[...Array(8)].map((_,i)=>[Math.cos(i*Math.PI/4)*.13,Math.sin(i*Math.PI/4)*.13]);
 function bodyIn(x,z){ const S=SOLID; if(!S.ready) return 0; const K=ZHANG.chair.position; if(Math.abs(x-K.x)<.36&&Math.abs(z-K.z)<.34) return 101;   /* 帳房的椅子會移動，不在格子裡 */ const lo=Math.max(0,Math.ceil((floorY(x,z)+.35)*5)), up=lo+5; if(up>31) return 0; const mask=((1<<up)-1)&~((1<<lo)-1);
   let n=solidAt(S.body,x,z)&mask?101:0; for(const [a,b] of RIM) if(solidAt(S.body,x+a,z+b)&mask) n++; if(n<100){ const h=leafHit(x,z,BODY_R); if(h) n=Math.max(n,h.d>.1?101:2+Math.floor(h.d*70)); } return n; }

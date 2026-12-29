@@ -42,7 +42,8 @@ function step(dt){
   tickFPV(dt);
   { const show3P=VIEW.mode==='walk'&&VIEW.thirdPerson, av=ME.av; av.g.visible=show3P&&!(ME.camD<.45);   /* right against a wall the camera is at my own head */
     if(show3P){ const s=ME.seat>=0?SEATS[ME.seat]:null, pl=s&&seatPlace(s), D=myDoing(); D.st.punch=punchAnimTimer>0?punchAnimTimer/.22:0;
-      av.g.position.set(pl?pl.x:ME.x,(pl?pl.y:ME.fly?ME.fy-1.6:floorY(ME.x,ME.z))+(ME.jy||0),pl?pl.z:ME.z); av.g.rotation.y=pl?pl.yaw:ME.yaw;
+      const by=pl?pl.y:ME.fly?ME.fy-1.6:floorY(ME.x,ME.z); av.by=pl||ME.fly||av.by==null||Math.abs(by-av.by)>.6?by:av.by+(by-av.by)*Math.min(1,dt*9);   /* a step up is climbed, not jumped */
+      av.g.position.set(pl?pl.x:ME.x,av.by+(ME.jy||0),pl?pl.z:ME.z); av.g.rotation.y=pl?pl.yaw:ME.yaw;
       poseLie(av,s);
       D.st.tools=teaTools(av.g,ME.seat,true);
       { const w=window.__petHand?.(av.g); if(w) D.st.pet=w; window.__birdHand?.(av.g,D.st); }

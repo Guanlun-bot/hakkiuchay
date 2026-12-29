@@ -45,7 +45,7 @@ const LDRY={door:{x0:27.92,x1:28.92,h:2.4,z:23.75}, yard:{x0:25.2,x1:33.8,z0:26.
       for(const x of [D.x0,D.x1]) box(.1,D.h,.36,M.woodDark,x,D.h/2,outerZ); box(w+.1,.1,.36,M.woodDark,cx,D.h,outerZ); box(w,.06,.34,M.woodDark,cx,.03,outerZ);
       cutDoor(oppositeWing,7.5,(CATR.secret.z0+CATR.secret.z1)/2,CATR.secret.z1-CATR.secret.z0+.1,CATR.secret.h+.05); }   // 和室與貓房之間（暗門在 04-zhiliao.js）
     // close the slits where a long range's end wall stops short of the side hall's end wall
-    for(const x of [-7.5,7.5,12.1,27.1,31.7]) box(.28,3.92,.2,mBrick(.2,3.92),x,1.96,Z(4.394),scene,BLOCK);
+    for(const x of [-7.5,7.5,12.1,27.1,31.7]) { box(.28,.78,.2,stoneCourse,x,.39,Z(4.394),scene,BLOCK); box(.28,3.14,.2,mBrick(1,1),x,2.35,Z(4.394),scene,BLOCK); }
     // doors: 正廳 to 大房, 南廳 to 過水, 過廳 to 前過水 (the 過水 no longer open into the wing rooms: walled up)
     cutDoor(hallW,-10.87,Z(4.584)); cutDoor(hallE,9.8,Z(4.584)); cutDoor(gateHall,29.4,Z(4.584)); } }
 // 前庭 in front of the 第一進, closed by a low brick wall (矮牆) with an opening and two square posts, as in front of a 大厝

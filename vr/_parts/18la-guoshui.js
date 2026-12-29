@@ -209,7 +209,6 @@ const CAT_SPOTS=[];   // {x,z,h 離地,ap:[起跳 x,z],via:[[x,z,h]…] 中途�
       { const f=new THREE.Mesh(new THREE.PlaneGeometry(X1-X0,Z1-za+.05),m(0xffecd4,.55,{map:texRep(tiles,(X1-X0)/1.2,(Z1-za)/1.2)})); f.rotation.x=-Math.PI/2; f.position.set(XM,.008,(za+Z1+.05)/2); f.receiveShadow=true; pick(f,{type:'floor'}); scene.add(f); B(X1-X0,.04,Z1-za+.05,wallM(0,X1-X0,Z1-za),XM,CY+.02,(za+Z1+.05)/2); }
       const face=(ax,at,n,a,b,low=true)=>{ const l=b-a, c=(a+b)/2, P=(t,h,mt,off,y,ll=l)=>ax==='x'?B(t,h,ll,mt,at+n*off,y,c):B(ll,h,t,mt,c,y,at+n*off); P(.02,CY,wallM(0,l,CY),.01,CY/2); if(low){ P(LP,LH,wallM(1,l,LH),LP/2,LH/2); P(LP+.03,.024,ax==='x'?oak:oakH,LP/2+.015,LH+.012); P(.006,.008,gl,LP+.024,LH-.006,l-.04); } };
       face('x',X0+.02,1,za,zb); face('x',xb,-1,za,zb); for(const [a,b] of [[xa,ST[0].b],[ST[1].a,ST[1].b],[10.63,xb]]) face('z',za,1,a,b); for(const [a,b] of [[xa-.015,DW.x0-.1],[DW.x1+.1,xb+.015]]) face('z',zb,-1,a,b,false); B(1.46,CY-2.8,.02,wallM(0,1.46,.5),(DW.x0+DW.x1)/2,(CY+2.8)/2,zb-.01);
-      { const x0=9.15, x1=10.45; B(x1-x0,.4,.16,woodD,XM,2.55,4.585); B(x1-x0,.05,.2,cyD,XM,2.33,4.585); }   // 門洞上半的木板，和隔壁製茶室的門一樣高
 
       // 馬桶間：平常門關著，走近自己開，坐下就關
 for(const x of [9.18,10.58]){ const l=SZ-.05-za, c=(za+SZ-.05)/2; B(.1,CY,l,wallM(0,l,CY),x,CY/2,c); for(const e of [-1,1]){ B(.012,LH,l,wallM(1,l,LH),x+e*.056,LH/2,c); B(.018,.024,l,oak,x+e*.059,LH+.012,c); } OB(x-.05,x+.05,za,SZ+.05); }
@@ -217,7 +216,7 @@ for(const x of [9.18,10.58]){ const l=SZ-.05-za, c=(za+SZ-.05)/2; B(.1,CY,l,wall
         for(const [a,b] of [[xa,ST[0].x0-.02],[ST[0].x1+.02,ST[1].x0-.02],[ST[1].x1+.02,x1+.012]]){ B(b-a,LH,.012,wallM(1,b-a,LH),(a+b)/2,LH/2,SZ+.056); B(b-a,.024,.018,oakH,(a+b)/2,LH+.012,SZ+.059); } B(.012,LH,.112,wallM(1,.1,LH),x1+.006,LH/2,SZ+.006); B(.018,.024,.118,oak,x1+.009,LH+.012,SZ+.009); }
       for(const D of ST){ for(const x of [D.x0,D.x1]) B(.05,DH,.15,oak,x,DH/2,SZ); B(D.x1-D.x0+.05,.05,.15,oakH,(D.x0+D.x1)/2,DH,SZ); OB(D.a-.05,D.x0-.15,SZ-.05,SZ+.05); }
       // 門：木框夾直條木板，古銅把手，把手上面一小格顯示有沒有人
-      const stalls=ST.map(DS=>door(DS.x1-.012,SZ-.04,{ang:1.54,near:[turnX((DS.x0+DS.x1)/2),turnX(SZ),1.0]},(P,pv,tag,ind)=>{ const w=DS.x1-DS.x0-.058, y0=.015, h=DH-.05, S=.085, n=4, bw=(w-S*2)/n;
+      const stalls=ST.map(DS=>door(DS.x1-.012,SZ-.04,{ang:1.54,at:{x:turnX((DS.x0+DS.x1)/2),z:turnX(SZ),w:(DS.x1-DS.x0)/2,x0:turnX(DS.b),x1:turnX(DS.a),in:SZ-za}},(P,pv,tag,ind)=>{ const w=DS.x1-DS.x0-.058, y0=.015, h=DH-.05, S=.085, n=4, bw=(w-S*2)/n;
         for(const x of [-S/2,-w+S/2]) P(S,h,.04,oak,x,y0+h/2,0); for(const [y,k] of [[y0+.07,.14],[y0+h-S/2,S]]) P(w-S*2,k,.04,oakH,-w/2,y,0);
         for(let i=0;i<n;i++) P(bw-.004,h-S-.14,.022,oak,-S-bw*(i+.5),y0+.14+(h-S-.14)/2,0); P(w-S*2,h-S-.14,.012,cyD,-w/2,y0+.14+(h-S-.14)/2,0);
         for(const e of [-1,1]){ P(.013,.26,.013,bronze,-w+S/2,1.02,e*.052); for(const k of [-.1,.1]) P(.011,.011,.034,bronze,-w+S/2,1.02+k,e*.035); P(.036,.036,.004,bronze,-w+S/2,1.24,e*.022); } B(.022,.01,.004,ind,-w+S/2,1.24,.0255,pv,tag); }));

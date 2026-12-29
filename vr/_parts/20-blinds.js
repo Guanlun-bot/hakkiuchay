@@ -109,7 +109,7 @@ async function optimizeScene(){
   try{
   applyLighting();   // lights added after 06-gate-controls-ui.js (過廳, 正廳, the rooms' main lights…) take their brightness here
   scene.updateMatrixWorld(true); await __part(.02);
-  fitSeats(new Set(Object.values(NPC).map(n=>n.g)));   // while every piece is still its own mesh
+  findSills(); fitSeats(new Set(Object.values(NPC).map(n=>n.g)));   // while every piece is still its own mesh
   await __part(.1);
   // anything that moves, changes visibility or is picked stays as it is
   const dyn=new Set();
@@ -135,7 +135,7 @@ async function optimizeScene(){
     if(cm.uv&&gg.attributes.uv){ const a=gg.attributes.uv, v=new THREE.Vector3(); for(let i=0;i<a.count;i++){ v.set(a.getX(i),a.getY(i),1).applyMatrix3(cm.uv); a.setXY(i,v.x,v.y); } }
     groups.get(key).geos.push(gg); };
   for(let i=0;i<all.length;i++){ take(all[i]); if(i%50===49) await __part(.1+.4*i/all.length); }
-  solidWindows(); SOLID.ready=!!SOLID.body; await __part(.52);
+  solidWindows(); SOLID.ready=!!SOLID.body; markLeaves(); keepSills(); await __part(.52);
   unflicker(still); await __part(.6);
   const gone=new Set(victims); for(const o of victims) o.parent.remove(o);
   for(let i=pickables.length-1;i>=0;i--) if(gone.has(pickables[i])) pickables.splice(i,1);

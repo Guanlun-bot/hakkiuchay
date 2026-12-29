@@ -209,8 +209,8 @@ function tickExtras(dt){
   for(const key in DOORS){ const d=DOORS[key]; const want=doorState(key); if(want!==d.open) d.open=want;
     const sp=dt*1.4, show=d.open||!d.hush&&(d.room&&doorSleeper(d)?npcThrough(key):npcAtDoor(key));   // somebody asleep in there: opened only for who is really going in or out, not for people passing by
     if(d.cat&&!show&&d.cat()&&d.k<=.62){ d.k=Math.min(.6,d.k+sp); doorPose(d); continue; }   // 貓推開一條縫
-    if(show){ if(d.barK>0) d.barK=Math.max(0,d.barK-sp*1.6); else d.k=Math.min(1,d.k+sp); }
-    else { if(d.k>0) d.k=Math.max(0,d.k-sp); else d.barK=Math.min(1,d.barK+sp*1.6); }
+    if(show){ if(d.barK>0) d.barK=Math.max(0,d.barK-sp*1.6); else { const k=Math.min(1,d.k+sp); if(!doorHeld(d,k)) d.k=k; } }
+    else { if(d.k>0) d.k=doorShut(d,key,sp); else d.barK=Math.min(1,d.barK+sp*1.6); }
     doorPose(d); }
   // breeze
   { const t=performance.now()/1000, gust=.5+.5*Math.sin(t*.23)*Math.sin(t*.61);
@@ -303,6 +303,7 @@ function walkable(x,z){ const c=groundCode(x,z); if(c!==1&&!(c===2&&CAT_WAY&&z>2
   if(NPC_WALK&&!secretOpen()&&x>7.1&&x<7.9&&z>CATR.secret.z0-.1&&z<CATR.secret.z1+.1) return false;   // 暗門：傭人下雨天才走
   if(CAT_WAY&&z>23.35&&z<27){ if(z<24.3){ const u=x-(CATR.door.x0+CATR.door.x1)/2; if(x>9&&x<10.6&&(u<-.18||u>.07)) return false; }   /* 找路的格子裡只有 9.75 那一排進得來，剛好對著貓門 */ else if(x>13.4||x<9||z>CATR.lane.z1) return false; }   // 貓從後門中間的貓門出去，只在門外那一小段宅後
   if(!NPC_WALK) for(const b of DOOR_BLOCKS){ if(CAT_WAY&&(b.key==='dsecret'||b.key==='dcatB')) continue;   /* 貓自己會推暗門，後門有貓門 */ const d=DOORS[b.key]; if(d&&!d.open&&x>b.x0-.12&&x<b.x1+.12&&z>b.z0-.12&&z<b.z1+.12) return false; }
+  if(!CAT_WAY&&NPC_WALK&&SOLID.leaf&&solidAt(SOLID.leaf,x,z)) return false;   // round the open leaves of the doors
   return !(MY_WAY&&bodyIn(x,z)||CAT_WAY&&catIn(x,z)); }
 const ZONE_DIR={S:[0,-1],N:[0,1],W:[-1,0],E:[1,0]};
 function zoneOf(p){ const dx=p.x, dz=p.z-courtAxis, ax=Math.abs(dx), az=Math.abs(dz);

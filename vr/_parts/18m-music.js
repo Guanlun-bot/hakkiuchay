@@ -149,7 +149,7 @@
   NHAND_POSE.nanguan=(n,w)=>PLAY[n.troupe](n,beats(w),live()?1:0);
   // 小穎: the left hand keeps the bass going, wide and even; the right one runs and leaps above it; both lift clear of the keys at the end of a phrase
   NHAND_POSE.piano=(n,w)=>{ const on=live()?1:0, t=beats(w), b=on?breath(t,3):0; for(const i of [0,1]){ const r=i?t*3:t*1.5, f=r-Math.floor(r), up=on*Math.sin(Math.PI*f), x=on?(i?.2+.13*step(t,2,9,.3)+.03*step(t,1/3,10):.23+.1*step(t,2/3,11,.6)):.19;
-      handTo(n,i,{p:[Math.max(.06,x),1.112+(i?.03:.045)*up+.12*b,-.47+.05*b],n:[0,-1,.05-.35*b],g:[-.12,-.22+.3*up,-1],sh:on?(f<.35?'lap':f<.7?'soft':'cup'):'soft',pole:[.6+.3*b,-1,.3],quick:!!on}); } };
+      handTo(n,i,{p:[Math.max(.06,x),1.082+(i?.03:.045)*up+.12*b,-.47+.05*b],n:[0,-1,.05-.35*b],g:[-.12,-.22+.3*up,-1],sh:on?(f<.35?'lap':f<.7?'soft':'cup'):'soft',pole:[.6+.3*b,-1,.3],quick:!!on}); } };
   const pose0=window.__staffPose; window.__staffPose=(n,P,dt,w)=>{ pose0(n,P,dt,w);
     if(n.pose==='piano') n.g.position.y=floorY(n.x,n.z)||0;     // the piano may stand on a platform
     if(n.pose==='nanguan'||n.pose==='piano'){ P.F.position.y=-.33; P.legs[0].rotation.x=P.legs[1].rotation.x=1.5; n._hy=n._turn=0; const on=live()?1:0, t=beats(w), c=Math.PI*2, bar=Math.sin(t*c/8+(n.i||0)*.5), nod=on*stroke(t/2);

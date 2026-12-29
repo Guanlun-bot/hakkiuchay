@@ -312,7 +312,21 @@ function smokeAt(t){ const o={k:0,draw:0,exhale:0,tap:0,since:9,rest:0,match:-1,
 
 // one foot in the cycle p, S the part of it spent on the ground: f forward of the hip, up off the floor, tip of the toes
 function foot(p,a,S,lift){ let f,up,tip; if(p<S){ const u=p/S, e=Math.max(0,(u-.68)/.32); f=a*(1-2*u); up=.055*e*e; tip=-.5*e*e+.22*Math.max(0,1-u/.14); } else { const u=(p-S)/(1-S), m=u*u*(3-2*u); f=a*(2*m-1); up=.055*(1-u)*(1-u)+lift*Math.sin(Math.PI*u); tip=-.5*(1-u)*(1-u)+.22*u*u; } return {f,up,tip}; }
-const _e=new THREE.Euler(), sv=V(), T1=.42, T2=.4, ANK=.05, SOLE_Y=.058;
+// a foot on its toes or its heel turns about the ankle: lifted as far as that would push the shoe into the floor
+const footUp=ft=>{ for(const q of ft){ const a=Math.abs(q.tip); q.up=Math.max(q.up,(q.tip<0?.175:.085)*Math.sin(a)-.055*(1-Math.cos(a))); } };
+/* over a threshold. L: a sill near by (called for the nearest first) {d: how far past its middle the figure is, nf, ns: the way across it, in the figure's frame (forward, right),
+   b: half its depth, h: its height}; ft: the two feet {f, up, tip} on their way through the step; ph, a, S, stride as for foot(); ang: where the
+   hips point; go 0–1 walking. The foot that would come down on the wood or against it comes down before or behind it, and is lifted
+   over in between; someone who stops there has a foot on either side. Returns how much the step should be moved on, so that it falls right; L.over: a foot is in the air above the wood */
+function overSill(ft,L,ph,a,S,stride,ang,dir,go){ let c=L.nf*Math.cos(ang)-L.ns*Math.sin(ang); if(Math.abs(c)<.5) return 0; const s=Math.sign(c), x0=L.d*s, k=c*s; if(Math.abs(x0)>1.3) return 0;
+  const lo=-L.b-.235, hi=L.b+.155, mid=(lo+hi)/2, push=x=>x<=lo||x>=hi?0:x<mid?lo-x:hi-x;
+  L.over=false; for(let i=0;i<2;i++){ const q=ft[i], p=(ph+i*.5)%1; let f=q.f, up=q.up, tip=q.tip;
+    if(p<S) f+=push(x0+f*k)/k; else { const u=(p-S)/(1-S), off=x0-k*(stride*(1-S)*u+a), land=x0+k*(stride*(1-S)*(1-u)+a), A=off+push(off), B=land+push(land);
+      if(A<0&&B>0){ L.over=true; f=(lerp(A,B,ss(u,.2,.8))-x0)/k; const w=ss(u,0,.24)*(1-ss(u,.76,1)); up=Math.max(up,(L.h+.07)*w); tip*=1-w; } else f+=lerp(A-off,B-land,u*u*(3-2*u))/k; }
+    // at rest
+    const rest=x0>lo+.1&&x0<hi-.08?(i?hi:lo)-x0:push(x0), near=x0>lo&&x0<hi; q.f=clamp(near?lerp(rest/k,f,go):f,-.62,.62); q.up=Math.max(up*go,near?4*go*(1-go)*(L.h+.05):0); q.tip=tip; }
+  if(go<.4||x0*dir>-.12) return 0; const step=stride*k/2, e=x0+k*(stride*(1-ph)+a)-mid-step/2; return (e-Math.round(e/step)*step)/(stride*k); }
+const _e=new THREE.Euler(), sv=V(), T1=.42, T2=.4, ANK=.057, SOLE_Y=.058;
 
 /* st: {vf, vs} speed forward and to the right; air (height off the floor), fly, crouch; seat {floor, low (cross-legged), long (legs out along it; its upward slope), desk {y, z} the table's top and edge, under (its underside), splay (knees apart)}; posture; emote [id, seconds];
    punch 0–1; smoke {t, type} ; held [{kind, bite, sip, dur, left 0–1, src: where it is taken from (in the figure's frame), top, r, mid, tip: a cup's rim above the grip, its radius, its foot below the grip, the straw's end} …] (bite/sip: seconds since it began); tools [left, right]: what each hand is on at a table, a list of {p: where, q: the hand's turn, both in the figure's frame, at: that place in the (right) hand, c: how far the fingers close, k 0–1, low: the elbow hangs}, a later one taking over from the one before (vr/_parts/04b-tea-brew.js); umb 0–1 an umbrella up; fp first person */
@@ -325,7 +339,8 @@ function tick(P,st,dt){ const S=P.s, ez=r=>1-Math.exp(-dt*r), F=P.F, fp=!!st.fp;
   if(!fp){
     F.position.set(0,0,0); let lean=0, turn=0, roll=0, nod=0, look=0;
     if(!sit){ const ft=[foot(ph,a0,stance,lerp(.075,.2,run)),foot((ph+.5)%1,a0,stance,lerp(.075,.2,run))]; for(const q of ft){ q.f*=go; q.up*=go; q.tip*=go; }
-      let hy=lerp(.872,.52,cr); if(cr>.02){ ft[0].f+=.13*cr; ft[1].f-=.15*cr; ft[1].up+=.05*cr; ft[1].tip-=.55*cr; }
+      if(st.sill&&!(air>0)&&!st.fly&&cr<.5){ let e=0; st.sill.forEach((L,j)=>{ const d=overSill(ft,L,ph,a0,stance,stride,S.ang,dir,go); if(!j) e=d; else if(L.over) e=0; }); S.ph=(S.ph+e*(1-Math.exp(-dt*5))+1)%1; }
+      let hy=lerp(.872,.52,cr); footUp(ft); if(cr>.02){ ft[0].f+=.13*cr; ft[1].f-=.15*cr; ft[1].up+=.05*cr; ft[1].tip-=.55*cr; }
       for(const q of ft) hy=Math.min(hy,ANK+q.up+Math.sqrt(Math.max(.1,.8145**2-q.f*q.f))); hy+=.045*run*go*Math.abs(Math.sin(ph*TAU+.9)); if(st.fly) hy=.872; S.hy+=(hy-S.hy)*ez(26); hy=S.hy;
       const sway=go>.05?-s1*.014*go:Math.sin(t*.37)*.008; F.position.set(sway,hy*P.tall-.88+P.lift,0); lean=.035*go+.16*run+.3*cr+(st.fly?.18:0); turn=c1*.09*go; roll=s1*.018*go; look=-turn*.9; nod=lean*.8;
       P.H.rotation.y=S.ang; P.H.position.set(sway,P.lift,0); P.H.scale.y=P.tall;
@@ -529,4 +544,4 @@ function food(kind,col,inside,label){ const g=new THREE.Group(); g.userData.kind
   return g; }
 // put a thing (or null) in hand i; its turn is the hand's own, mirrored on the left
 function hold(P,i,obj,kind,smoke){ const C=smoke?SMOKE[kind]:ITEM[kind], s=i?1:-1; P.hand[i].add(obj); obj.position.set(C.at.x*s,C.at.y,C.at.z); if(smoke) obj.rotation.set(C.rx,0,0); }
-return {build,tick,food,hold,dispose,drape,smokeAt,SMOKE_T,STUB,GRIP,GRAB,HAIRS,WEAR,FACES,SMOKE,ITEM}; };
+return {build,tick,food,hold,dispose,drape,overSill,footUp,smokeAt,SMOKE_T,STUB,GRIP,GRAB,HAIRS,WEAR,FACES,SMOKE,ITEM}; };

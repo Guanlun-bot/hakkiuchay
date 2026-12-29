@@ -573,12 +573,14 @@ function npcMove(n,P,dt,go,w){ const g=n.g, H=n.hh||1, K=P.knees, E=P.elbows, m=
   const arm=n._quick?30:n.pose||!go?8.5:20; n._quick=false;
   // the way they face, turned to with some weight
   if(n.vy==null||n.lie){ n.vy=n.yaw; n.vr=0; } else { let q=n.yaw-n.vy; q=Math.atan2(Math.sin(q),Math.cos(q)); const wr=Math.max(-4.6,Math.min(4.6,q*5.5)); n.vr=(n.vr||0)+(wr-(n.vr||0))*Math.min(1,dt*18); n.vy+=n.vr*dt; }
-  g.rotation.y=n.vy; g.position.x=n.x+(n.jx||0); g.position.z=n.z+(n.jz||0);
+  g.rotation.y=n.vy; g.position.x=n.x+(n.jx||0)+(n._fx||0)+(n._ox||0); g.position.z=n.z+(n.jz||0)+(n._fz||0)+(n._oz||0);
   // a step up or down is climbed, not jumped
   if(n.lie||Math.abs(g.position.y-m.gy)>.9) m.gy=g.position.y; else m.gy+=(g.position.y-m.gy)*ez(9); g.position.y=m.gy;
   if(n.lie){ m.fy=0; m.lean=m.turn=m.hx=m.hy=0; if(n.blob) n.blob.visible=false; window.__sleep?.lie(n,P,dt,w); return; }   // in bed: 15a-sleep.js
   m.st+=((stand?1:0)-m.st)*ez(8); const c2=Math.cos(n.gph*Math.PI*4), s1=Math.sin(n.gph*Math.PI*2);
   if(stand){ const a=.29*n.gst/H, ft=[npcFoot(n.gph,a,go,n.gt),npcFoot((n.gph+.5)%1,a,go,n.gt)];
+    const near=sillAt(g.position.x,g.position.z,n.vy); if(near) near.forEach((L,j)=>{ L.b+=.035; L.h+=.03; L.d/=H; L.b/=H; L.h/=H; const e=FIG.overSill(ft,L,n.gph,a,.58,n.gst/H,0,1,go); if(!j) near.e=e; else if(L.over) near.e=0; }), n.gph=(n.gph+near.e*ez(5)+1)%1;
+    FIG.footUp(ft);
     // the hips are as high as the legs allow: lowest with the feet apart, highest passing over the standing foot
     let hip=.884+fy/H-.012*go; for(const q of ft) hip=Math.min(hip,NTA+q.up+Math.sqrt(Math.max(.2,.838*.838-q.f*q.f))); m.fy+=((hip-.88)*H-m.fy)*ez(go>.3?20:8);
     // the weight goes over to the foot that is standing; at rest it shifts now and then
@@ -589,7 +591,7 @@ function npcMove(n,P,dt,go,w){ const g=n.g, H=n.hh||1, K=P.knees, E=P.elbows, m=
   else { m.fy+=(fy-m.fy)*ez(7); m.sx+=(0-m.sx)*ez(6); P.F.position.x=m.sx;
     // seated, the shin goes down to the floor if it can reach (a child's feet hang); kneeling, folded under
     for(let i=0;i<2;i++){ P.legs[i].rotation.x=m.l[i]+=(P.legs[i].rotation.x-m.l[i])*ez(7); P.legs[i].rotation.z=0; const hip=m.l[i]; let kn=-1.6; if(n.pose==='zazen') continue;   // crossed on the 蒲團: 18g-chantang.js
-      if(!n._kneel){ if(hip<.5) kn=-Math.max(0,hip*.2); else { const kneeY=m.fy+.88*H-.44*H*Math.cos(hip), r=(kneeY-.03)/(.44*H), a=r>=1?0:r<=0?Math.PI/2:Math.acos(r); kn=Math.min(0,Math.max(-2.4,a-hip)); } }
+      if(n._long) kn=-.06; else if(!n._kneel){ if(hip<.5) kn=-Math.max(0,hip*.2); else { const kneeY=m.fy+.88*H-.44*H*Math.cos(hip), r=(kneeY-(n._floor||0)-.03)/(.44*H), a=r>=1?0:r<=0?Math.PI/2:Math.acos(r); kn=Math.min(0,Math.max(-2.4,a-hip)); } }
       K[i].rotation.x+=(kn-K[i].rotation.x)*ez(9); P.ankles[i].rotation.x+=((n._kneel?-.7:Math.max(-.5,Math.min(.5,-(hip+K[i].rotation.x))))-P.ankles[i].rotation.x)*ez(9); } }
   if(n.pose==='zazen'||n.zz) window.__zazenLegs(n,P,dt,w);
   P.F.position.y=m.fy; // what hangs in front goes with the thigh further forward, what hangs behind with the one further back
@@ -610,6 +612,14 @@ function npcMove(n,P,dt,go,w){ const g=n.g, H=n.hh||1, K=P.knees, E=P.elbows, m=
   n._pe=null; n._kneel=false; n._ul=null; handsTick(n,P,dt); if(n._bed||n._fold) window.__sleep.rise(n,P,dt,w); }
 // the soft dark patch under someone standing: the house's own shadows are not redrawn for people walking about
 for(const id in NPC){ const n=NPC[id], b=new THREE.Mesh(new THREE.PlaneGeometry(.62,.62),new THREE.MeshBasicMaterial({map:SOFT_TEX0(),color:0x000000,transparent:true,opacity:.34,depthWrite:false})); b.rotation.x=-Math.PI/2; b.position.y=.012; b.raycast=()=>{}; b.scale.setScalar(n.hh||1); n.g.add(b); n.blob=b; n.ioff=Math.random()*54; }
+/* on a chair: as high as the seat really is (SEATS[i].fit, measured by fitSeats), a little forward of its middle as the visitors sit
+   (seatPlace), the knees as high as the shins are long and under the table if there is one, the soles on the floor or the footrest. The
+   poses say only that someone sits; whoever sits on the floor, kneels or lies is left as they are */
+const SITS=new Set(['dsit','tea','class','mend','piano','nanguan']);
+function npcSeat(n,P,dt){ const S=n.seated?SEATS[n.mealSi??DINE_SEAT[n.id]]:n.sSi>=0&&SITS.has(n.pose)?SEATS[n.sSi]:null, F=S&&!n.lie&&!n._kneel&&P.legs[0].rotation.x>.5?S.fit:null; n._floor=n._long=0; let to=0;
+  if(F&&!F.low){ const H=n.hh||1; const y0=n.g.position.y; P.F.position.y=F.top-.808*H-y0; const hip=F.top+.072*H, knee=Math.min(F.floor+.47*H,(F.under||9)-.085); P.legs[0].rotation.x=P.legs[1].rotation.x=F.long?1.5+Math.atan(F.long)*1.15:Math.max(.95,Math.acos(THREE.MathUtils.clamp((hip-knee)/(.44*H),-.35,.6))); n._floor=F.floor-y0; n._long=F.long;
+    if(Math.hypot(n.x-S.x,n.z-S.z)<.06) to=F.table?0:.04; const A=P.legs[0].rotation.x; n._lap=Math.max(0,Math.cos(A)/Math.sin(A)-.07); } else n._lap=0;
+  n._fwd=(n._fwd||0)+(to-(n._fwd||0))*Math.min(1,dt*6); if(n._fwd>.002){ n.g.position.x-=Math.sin(n.yaw)*n._fwd; n.g.position.z-=Math.cos(n.yaw)*n._fwd; n._fx=n.g.position.x-n.x; n._fz=n.g.position.z-n.z; } else n._fx=n._fz=0; }
 const NPC_POSE={};
 function tickNPC1(dt){ const now=performance.now(), nowMs=Date.now();
   tickSub();
@@ -707,7 +717,7 @@ function tickNPC1(dt){ const now=performance.now(), nowMs=Date.now();
     if(window.__dramaPose&&!n.lie&&!n.look){ const o=NPC_POSE; o.aL=aL; o.aR=aR; o.eL=eL; o.eR=eR; o.zL=zL; o.zR=zR; o.headX=headX; o.headY=headY; o.lean=lean; o.turn=turn; o.y=0; window.__dramaPose(n,o,w,go,posed); aL=o.aL; aR=o.aR; eL=o.eL; eR=o.eR; zL=o.zL; zR=o.zR; headX=o.headX; headY=o.headY; lean=o.lean; turn=o.turn; if(o.y) P.F.position.y+=o.y; }
     P.arms[0].rotation.x=aL; P.arms[1].rotation.x=aR; P.head.rotation.x=headX; n._e=[eL,eR]; n._z=[zL,zR]; n._hy=headY; n._lean=lean; n._turn=turn;
     if(window.__staffPose) window.__staffPose(n,P,dt,w);
-    npcMove(n,P,dt,go,w);
+    npcSeat(n,P,dt); { const a=folkAside(n,n.act==='walk'?go:0), k=Math.min(1,dt*7); n._ox=(n._ox||0)+(a.x-(n._ox||0))*k; n._oz=(n._oz||0)+(a.z-(n._oz||0))*k; } npcMove(n,P,dt,go,w);
     // the guest is close and looking at this person: offer to talk
     if(n.g.visible&&dist<2.6){ const dot=((n.x-ME.x)*fx+(n.z-ME.z)*fz)/Math.max(.01,dist); if(dot>.8&&dist<bestD){ best=id; bestD=dist; } }
     npcProximity(n,dist,now); }

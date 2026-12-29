@@ -8,8 +8,8 @@ function step(dt){
   let mx=0,mz=0; if(keys.has('w')||keys.has('arrowup')) mz-=1; if(keys.has('s')||keys.has('arrowdown')) mz+=1; if(keys.has('a')) mx-=1; if(keys.has('d')) mx+=1;
   if(keys.has('arrowleft')) ME.yaw+=dt*1.8; if(keys.has('arrowright')) ME.yaw-=dt*1.8;
   const sprinting=keys.has('shift');
-  if(mx||mz){ const len=Math.hypot(mx,mz)||1; const nx=mx/len, nz=mz/len; const sp=ME.fly?(sprinting?60:14)*dt:(ME.crouch?1.1:sprinting?4.4:2.2)*dt*FOOD.speed(); const s=Math.sin(ME.yaw), c=Math.cos(ME.yaw); const dx=(nx*c+nz*s)*sp, dz=(-nx*s+nz*c)*sp; if(ME.fly){ ME.x+=dx; ME.z+=dz; } else tryMove(dx,dz); }
-  else if(ME.path.length){ const t=ME.path[0]; const dx=t.x-ME.x, dz=t.z-ME.z, d=Math.hypot(dx,dz); const sp=(ME.crouch?1.2:2.4)*dt*FOOD.speed();
+  if(mx||mz){ const len=Math.hypot(mx,mz)||1; const nx=mx/len, nz=mz/len; const sp=ME.fly?(sprinting?60:14)*dt:(ME.crouch?1.1:sprinting?4.4:2.2)*dt*FOOD.speed()*sillPace(ME.x,ME.z); const s=Math.sin(ME.yaw), c=Math.cos(ME.yaw); const dx=(nx*c+nz*s)*sp, dz=(-nx*s+nz*c)*sp; if(ME.fly){ ME.x+=dx; ME.z+=dz; } else tryMove(dx,dz); }
+  else if(ME.path.length){ const t=ME.path[0]; const dx=t.x-ME.x, dz=t.z-ME.z, d=Math.hypot(dx,dz); const sp=(ME.crouch?1.2:2.4)*dt*FOOD.speed()*sillPace(ME.x,ME.z);
     const want=Math.atan2(-dx,-dz); if(d>0.4 && !ME.faceTo){ let dy=want-ME.yaw; dy=Math.atan2(Math.sin(dy),Math.cos(dy)); ME.yaw+=dy*Math.min(1,dt*3.2); }
     if(d<=sp){ ME.x=t.x; ME.z=t.z; ME.path.shift(); if(!ME.path.length){ if(ME.faceTo){ const f=ME.faceTo; ME.targetYaw=Math.atan2(-(f.x-ME.x),-(f.z-ME.z)); ME.targetPitch=Math.atan2(f.y-ME.eye,Math.hypot(f.x-ME.x,f.z-ME.z)); ME.faceTo=null; } const a=ME.afterArrive; ME.afterArrive=null; a&&a(); } }
     else if(ME.fly){ const f=Math.min(d,sp*6); ME.x+=dx/d*f; ME.z+=dz/d*f; } else { const ok=tryMove(dx/d*sp,dz/d*sp,true); if(!ok){ ME.path=[]; ME.afterArrive=null; } } }
@@ -27,7 +27,7 @@ function step(dt){
   }
   if(ME.targetYaw==null) ME.soft=null; else { let dy=ME.targetYaw-ME.yaw; dy=Math.atan2(Math.sin(dy),Math.cos(dy)); const r=ME.soft==null?5:(ME.soft=Math.min(3.4,ME.soft+dt*5)); ME.yaw+=dy*Math.min(1,dt*r); ME.pitch+=(ME.targetPitch-ME.pitch)*Math.min(1,dt*r); if(Math.abs(dy)<0.01){ ME.targetYaw=null; } }
   const wasAir=ME.jy>0;
-  const eyeT=ME.seat>=0?SEAT_KIND[SEATS[ME.seat].kind].eye:(ME.crouch?1.05-(ME.dip||0):1.6)+floorY(ME.x,ME.z); ME.eb=(ME.eb??ME.eye); ME.eb+=(eyeT-ME.eb)*Math.min(1,dt*6); if(ME.jv||ME.jy){ ME.jv-=9.8*dt; ME.jy=Math.max(0,(ME.jy||0)+ME.jv*dt); if(ME.jy===0){ ME.jv=0; if(wasAir) playStep(); } } ME.eye=ME.eb+(ME.jy||0);
+  const eyeT=ME.seat>=0?SEAT_KIND[SEATS[ME.seat].kind].eye:(ME.crouch?1.05-(ME.dip||0):1.6)+floorY(ME.x,ME.z)+sillRise(ME.x,ME.z); ME.eb=(ME.eb??ME.eye); ME.eb+=(eyeT-ME.eb)*Math.min(1,dt*6); if(ME.jv||ME.jy){ ME.jv-=9.8*dt; ME.jy=Math.max(0,(ME.jy||0)+ME.jv*dt); if(ME.jy===0){ ME.jv=0; if(wasAir) playStep(); } } ME.eye=ME.eb+(ME.jy||0);
   if(ME.fly&&window.__flyStep){ window.__flyStep(dt); ME.eye=ME.fy; ME.eb=ME.fy; ME.jv=0; ME.jy=0; }
   applyCamera();
   // Zoom FOV lerp
@@ -126,7 +126,10 @@ function step(dt){
   tickExtras(dt); tickLights(dt);
 }
 // free: along a path already found, only walkable() counts (a seat's own spot may touch the chair)
-function tryMove(dx,dz,free){ const ok=free?walkable:(x,z)=>bodyStep(x,z)&&!catStop(x,z); if(ok(ME.x+dx,ME.z+dz)){ ME.x+=dx; ME.z+=dz; return true; } if(ok(ME.x+dx,ME.z)){ ME.x+=dx; return true; } if(ok(ME.x,ME.z+dz)){ ME.z+=dz; return true; } return false; }
+function tryMove(dx,dz,free){ const ok=free?walkable:(x,z)=>bodyStep(x,z)&&!catStop(x,z), go=(a,b)=>{ if(!ok(ME.x+a,ME.z+b)||folkStop(ME.x+a,ME.z+b)) return false; ME.x+=a; ME.z+=b; return true; };
+  if(go(dx,dz)) return true; const met=folkStop(ME.x+dx,ME.z+dz); if(!met) return go(dx,0)||go(0,dz);
+  // somebody there: round them
+  for(const a of [.8,-.8,1.35,-1.35]){ const c=Math.cos(a), s=Math.sin(a); if(go(dx*c-dz*s,dx*s+dz*c)) return true; } return free&&ok(ME.x+dx,ME.z+dz); }
 /* ---------------- performance: merge static meshes, share a small pool of point lights ---------------- */
 function mergeGeos(list){ let nv=0, ni=0; for(const g of list){ nv+=g.attributes.position.count; ni+=g.index?g.index.count:g.attributes.position.count; }
   const pos=new Float32Array(nv*3), nor=new Float32Array(nv*3), uv=new Float32Array(nv*2), idx=new Uint32Array(ni); let vo=0, io=0;

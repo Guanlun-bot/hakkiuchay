@@ -717,7 +717,7 @@ function tickNPC1(dt){ const now=performance.now(), nowMs=Date.now();
     if(n._hbo){ const q=n._hbo; headX+=q.hx; headY=Math.max(-1,Math.min(1,headY+q.hy)); lean+=q.lean; turn+=q.turn; }
     if(window.__dramaPose&&!n.lie&&!n.look){ const o=NPC_POSE; o.aL=aL; o.aR=aR; o.eL=eL; o.eR=eR; o.zL=zL; o.zR=zR; o.headX=headX; o.headY=headY; o.lean=lean; o.turn=turn; o.y=0; window.__dramaPose(n,o,w,go,posed); aL=o.aL; aR=o.aR; eL=o.eL; eR=o.eR; zL=o.zL; zR=o.zR; headX=o.headX; headY=o.headY; lean=o.lean; turn=o.turn; if(o.y) P.F.position.y+=o.y; }
     P.arms[0].rotation.x=aL; P.arms[1].rotation.x=aR; P.head.rotation.x=headX; n._e=[eL,eR]; n._z=[zL,zR]; n._hy=headY; n._lean=lean; n._turn=turn;
-    if(window.__staffPose) window.__staffPose(n,P,dt,w);
+    npcShoesOff(n,P); if(window.__staffPose) window.__staffPose(n,P,dt,w);
     npcSeat(n,P,dt); { const a=folkAside(n,n.act==='walk'?go:0), k=Math.min(1,dt*7); n._ox=(n._ox||0)+(a.x-(n._ox||0))*k; n._oz=(n._oz||0)+(a.z-(n._oz||0))*k; } npcMove(n,P,dt,go,w);
     // the guest is close and looking at this person: offer to talk
     if(n.g.visible&&dist<2.6){ const dot=((n.x-ME.x)*fx+(n.z-ME.z)*fz)/Math.max(.01,dist); if(dot>.8&&dist<bestD){ best=id; bestD=dist; } }

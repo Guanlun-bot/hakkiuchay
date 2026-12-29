@@ -80,6 +80,27 @@ function markLow(g,m){ const S=SOLID; if(m.transparent||m.alphaTest>0) return; i
 function keepLow(){ const S=SOLID, L=S.low; if(!L) return; NPC_WALK=true; try{ for(let j=0;j<S.nz;j++) for(let i=0;i<S.nx;i++){ const k=j*S.nx+i; if(!L[k]) continue; const x=S.x0+(i+.5)*S.h, z=S.z0+(j+.5)*S.h; if(!walkable(x,z)||SILLS.some(s=>Math.abs((s.ax?x:z)-s.c)<s.b+.06&&(s.ax?z:x)>s.s0-.1&&(s.ax?z:x)<s.s1+.1)) L[k]=0; } } finally{ NPC_WALK=false; } }
 const groundTop=(x,z)=>{ const f=floorY(x,z)||0; return SOLID.low?Math.max(f,solidAt(SOLID.low,x,z)):f; };
 const groundFrom=(p,yaw,H=1)=>{ const s=Math.sin(yaw), c=Math.cos(yaw), y=p.y, X=p.x, Z=p.z; return (f,r)=>(groundTop(X+(-s*f+c*r)*H,Z+(-c*f-s*r)*H)-y)/H; };
+/* ---- shoes off in the Japanese room (和室) ---- whoever steps up from the 土間 leaves them there, side by side, the toes to the way out, and goes on in
+   white socks; back on on the way down. Each pair is the owner's own shoes, drawn again from the same geometry */
+const GETA_ROW=[]; for(let i=0;i<12;i++) GETA_ROW.push(18.9-i*.25); for(let i=0;i<8;i++) GETA_ROW.push(20.95+i*.25);   // clear of the doorway
+const SHOE_PAIRS=new Map(), onTatami=(x,z)=>x>TATAMI.x0-.24&&x<TATAMI.x1&&z>TATAMI.z0&&z<TATAMI.z1;
+// make(group, i): puts the shoe of foot i into a group whose zero is the ankle; key: what they are, so that a change of clothes changes the pair too
+function pairOut(who,key,h,make){ let p=SHOE_PAIRS.get(who); if(p&&p.key===key) return; const slot=p?p.slot:GETA_ROW.findIndex((_,i)=>![...SHOE_PAIRS.values()].some(q=>q.slot===i)); if(p) p.g.removeFromParent(); if(slot<0) return;
+  const g=new THREE.Group(), z=GETA_ROW[slot]; g.position.set(3.2,groundTop(3.2,z)+h,z); g.rotation.y=Math.PI/2; for(const i of [0,1]){ const s=new THREE.Group(); s.position.x=(i?1:-1)*.052; make(s,i); g.add(s); } g.traverse(o=>{ o.raycast=()=>{}; if(o.isMesh) o.castShadow=true; }); scene.add(g); SHOE_PAIRS.set(who,{key,g,slot}); }
+function pairIn(who){ const p=SHOE_PAIRS.get(who); if(p){ p.g.removeFromParent(); SHOE_PAIRS.delete(who); } }
+const twin=(m,dy=0)=>{ const k=new THREE.Mesh(m.geometry,m.material); k.position.copy(m.position); k.position.y+=dy; k.quaternion.copy(m.quaternion); k.scale.copy(m.scale); return k; };
+const HOLE_M=new THREE.MeshStandardMaterial({color:0x17120f,roughness:1}), HOLE_G=new THREE.CylinderGeometry(1,1,1,24);
+const shoeHole=(g,q)=>{ if(!q) return; const k=new THREE.Mesh(HOLE_G,HOLE_M); k.scale.set(q[2],.012,q[2]*1.06); k.position.set(0,q[0]-.006,q[1]); g.add(k); };
+// a visitor's figure, me included
+function shoesOff(av,st,at){ const P=av.P; if(st.fp||!P.shoes.length) return; for(const w of SHOE_PAIRS.keys()) if(w.P&&!w.g.parent) pairIn(w);   /* gone home */
+  const p=at||av.g.position, off=!st.fly&&onTatami(p.x,p.z); FIG.shod(P,!off);
+  if(off) pairOut(av,av.look,.0575+P.geta,(g,i)=>{ for(const m of P.shoes[i].children) if(m.isMesh) g.add(twin(m)); shoeHole(g,P.hole); }); else pairIn(av); }
+// one of the household
+function npcShoesOff(n,P){ const p=n.g.position, off=n.g.visible&&!n.look&&!n._abed&&!n.lie&&!n._fold&&onTatami(p.x,p.z);
+  if(off!==!!n._unshod||off&&P.shoes[0].visible){ n._unshod=off; for(const k of P.shoes) k.visible=!off;
+    if(!n._sock){ const m=new THREE.MeshStandardMaterial({color:0xeeebe2,roughness:.95}); n._sock=P.ankles.map(a=>{ const g=new THREE.Group(); g.position.y=.011; FIG.sock((ge,mt,x,y,z,to)=>{ const k=new THREE.Mesh(ge,mt); k.position.set(x,y,z); k.raycast=()=>{}; to.add(k); return k; },m,g); a.add(g); return g; }); } for(const g of n._sock) g.visible=off; }
+  if(!off){ if(SHOE_PAIRS.has(n)) pairIn(n); return; } const H=n.hh||1; pairOut(n,P.on,.047*H,(g,i)=>{ g.scale.setScalar(H); let boot=false; for(const m of P.shoes){ const an=m.parent===P.ankles[i]; if(!an&&m.parent===P.knees[i]) boot=true; if(an){ const G=m.geometry; if(!G.boundingBox) G.computeBoundingBox(); if(G.boundingBox.min.y>-.024) continue; }   /* the ankle in it stays on the foot */
+    if(an||m.parent===P.knees[i]) g.add(twin(m,an?0:.4)); } shoeHole(g,boot?[.2275,.008,.06]:[.0245,.012,.031]); }); }
 const RIM=[...Array(8)].map((_,i)=>[Math.cos(i*Math.PI/4)*.13,Math.sin(i*Math.PI/4)*.13]);
 function bodyIn(x,z){ const S=SOLID; if(!S.ready) return 0; const K=ZHANG.chair.position; if(Math.abs(x-K.x)<.36&&Math.abs(z-K.z)<.34) return 101;   /* 帳房的椅子會移動，不在格子裡 */ const lo=Math.max(0,Math.ceil((floorY(x,z)+.35)*5)), up=lo+5; if(up>31) return 0; const mask=((1<<up)-1)&~((1<<lo)-1);
   let n=solidAt(S.body,x,z)&mask?101:0; for(const [a,b] of RIM) if(solidAt(S.body,x+a,z+b)&mask) n++; if(n<100){ const h=leafHit(x,z,BODY_R); if(h) n=Math.max(n,h.d>.1?101:2+Math.floor(h.d*70)); } return n; }

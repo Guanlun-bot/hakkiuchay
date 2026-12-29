@@ -93,7 +93,7 @@ window.__seatNpc0=window.__seatNpc; window.__seatNpc=si=>{ if(window.__seatNpc0&
 // poses for the evening: on a stool, in the water, on the sauna bench, on the bed's edge, lying under the quilt
 function staffPose(n,P,dt,w){ const g=n.g; g.rotation.order='YXZ';
   const abed=!!(n.lie||n._bed); if(n._abed!==abed){ n._abed=abed; npcShow(n); }   // in bed: bare feet, no hat
-  const sh=!abed&&n.pose!=='zazen'&&!n.look; if(!n._fold&&P.shoes[0].visible!==sh) P.shoes.forEach(o=>o.visible=sh);
+  const sh=!abed&&n.pose!=='zazen'&&!n.look&&!n._unshod; if(!n._fold&&P.shoes[0].visible!==sh) P.shoes.forEach(o=>o.visible=sh);
   if(n.lie) return;   // 15a-sleep.js
   g.rotation.x=0; if(n.tl&&n.act==='blind'){ n._ul=-.06; P.arms[0].rotation.x=.12; P.arms[1].rotation.x=2.2+Math.sin(w*3)*.15; P.head.rotation.x=-.25; return; }
   const legs=a=>{ P.legs[0].rotation.x=P.legs[1].rotation.x=a; }, el=(l,r)=>{ n._pe=[l,r]; };

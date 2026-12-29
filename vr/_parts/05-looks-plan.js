@@ -19,6 +19,7 @@ function poseFigure(av,st,want,dt){ const P=av.P; if(!P) return;
   st.held=want.map(w=>{ let t=av.things.get(w.key); if(!t){ t=heldThing(w.key); t.hand=-2; av.things.set(w.key,t); } let src=null; if(w.src){ av.g.worldToLocal(_src.copy(w.src)); if(_src.z<.1&&_src.distanceTo(_mid)<1.5) src=_src.clone(); }
     return {kind:t.kind,top:t.top,r:t.r,mid:t.mid,tip:t.tip,bite:w.bite,sip:w.sip,dur:w.dur,left:w.left,src}; });
   st.sill=st.seat||st.fly||st.noBlob?null:sillAt(av.g.position.x,av.g.position.z,av.g.rotation.y);
+  shoesOff(av,st);
   if(!(st.seat||st.fly||st.noBlob)) st.ground=groundFrom(av.g.position,av.g.rotation.y);
   FIG.tick(P,st,dt);
   want.forEach((w,i)=>{ const t=av.things.get(w.key), h=P.slot[i]; if(t.hand!==h){ t.hand=h; if(h>=0){ FIG.hold(P,h,t.obj,t.kind); t.obj.scale.x=h?1:-1; } } HAND.show(t,w,h>=0); }); }

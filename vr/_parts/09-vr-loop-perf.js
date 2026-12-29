@@ -41,6 +41,7 @@ function step(dt){
   if(!ME.av){ ME.av=makeAvatar(myColor,myLook); ME.av.g.visible=false; ME.av.tag.visible=false; }
   tickFPV(dt);
   { const show3P=VIEW.mode==='walk'&&VIEW.thirdPerson, av=ME.av; av.g.visible=show3P&&!(ME.camD<.45);   /* right against a wall the camera is at my own head */
+    if(!show3P){ dressFigure(av,myColor,myLook); shoesOff(av,{fly:ME.fly},ME.seat>=0?SEATS[ME.seat]:ME); }   // my shoes wait by the step in first person too
     if(show3P){ const s=ME.seat>=0?SEATS[ME.seat]:null, pl=s&&seatPlace(s), D=myDoing(); D.st.punch=punchAnimTimer>0?punchAnimTimer/.22:0;
       const by=pl?pl.y:ME.fly?ME.fy-1.6:floorY(ME.x,ME.z); av.by=pl||ME.fly||av.by==null||Math.abs(by-av.by)>.6?by:av.by+(by-av.by)*Math.min(1,dt*9);   /* a step up is climbed, not jumped */
       av.g.position.set(pl?pl.x:ME.x,av.by+(ME.jy||0),pl?pl.z:ME.z); av.g.rotation.y=pl?pl.yaw:ME.yaw;

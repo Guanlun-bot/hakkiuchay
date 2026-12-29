@@ -380,12 +380,12 @@
     ZL_ANIM.push(()=>{ const now=performance.now(); if(now<at) return; at=now+1500; const d=typeof SKY_DAY==='number'?SKY_DAY:1; if(Math.abs(d-was)<.02) return; was=d; for(const q of L) q.f.power=q.p*(d+(1-d)*q.k); applyLighting(); }); }
 
   /* ---------------- 坐、臥、點選說明 ---------------- */
-  const TX={'rm.seat':['坐下','坐下歇一會兒。'],'rm.status':['在房裡坐著',''],'rm.zen':['坐床','坐上坐床。按「靜坐 30 分」開始一炷香。'],'rm.zenst':['在臥房靜坐',''],'rm.lie':['躺下','躺下歇一會兒。'],'rm.liest':['躺著休息',''],
+  const TX={'rm.seat':['坐下','坐下歇一會兒。'],'rm.status':['在房裡坐著',''],'rm.zen':['坐床','坐上坐床，靜靜坐一會兒。'],'rm.zenst':['在臥房靜坐',''],'rm.lie':['躺下','躺下歇一會兒。'],'rm.liest':['躺著休息',''],
     'pl.dfB':['頭家臥房','書房裡頭，一道隔牆後面，紅眠床、坐床和更衣間。'],'pl.rl':['起居廳','第二進東廂明間，一家人坐著說話的地方。'],'pl.rg':['客房','第二進東廂北間，檜木總舖，留給來訪的朋友。'],'pl.rp':['孝親房','第二進東廂南間，兩張單人床，留給父母。']};
   for(const k in TX) if(!NPC_TXT[k]) NPC_TXT[k]=TX[k];
   const base={front:true,status:()=>NT('rm.status',0)};
   SEAT_KIND.rmchair=Object.assign({eye:1.12,pitch:-.08,sink:-.42,get label(){ return NT('rm.seat',0); },get hello(){ return NT('rm.seat',1); }},base);
-  SEAT_KIND.rmzen={eye:1.3,pitch:-.05,front:true,sink:-.3,get label(){ return NT('rm.zen',0); },get hello(){ return NT('rm.zen',1); },status:()=>NT('rm.zenst',0),timer:SEAT_KIND.zen.timer};
+  SEAT_KIND.rmzen={eye:1.3,pitch:-.05,front:true,sink:-.3,get label(){ return NT('rm.zen',0); },get hello(){ return NT('rm.zen',1); },status:()=>NT('rm.zenst',0)};
   SEAT_KIND.rmlie={eye:.84,pitch:.3,front:true,sink:0,lie:true,get label(){ return NT('rm.lie',0); },get hello(){ return NT('rm.lie',1); },status:()=>NT('rm.liest',0)};
   // undrawn boxes to click on: [w,h,d] centred at x,y,z, turned by yaw
   const HITM=new THREE.MeshBasicMaterial({visible:false}), hit=(w,h,d,x,y,z,yaw,u)=>{ const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),HITM); o.position.set(x,y,z); o.rotation.y=yaw; o.userData=u; scene.add(o); pickables.push(o); return o; };

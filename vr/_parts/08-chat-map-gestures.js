@@ -2,7 +2,8 @@
 /* ---------------- people: chat, run / jump / crouch, a network check panel, adaptive resolution ---------------- */
 const NET={st:'',run:false,peers:null,errs:0};
 // chat: the last line each person said rides along in their shared state; new lines show in the log and over their head
-const HUD_TXT={'chat.all':'全齋','chat.jin':'同進','chat.ph':'說點什麼，Enter 送出，Esc 取消','chat.btn':'聊天 (Enter)',
+const HUD_TXT={'net.in':'房間 {房}・現在 {數} 人','net.join':'{名} 進來了','net.wait':'還沒連上多人伺服器，正在重試。這段時間看不到別人。','net.solo':'單人模式：看不到別人，別人也看不到你。','net.ver':'{名} 開的版本和你不同。如果動作對不上，請兩邊都重新整理網頁。',
+  'chat.all':'全齋','chat.jin':'同進','chat.ph':'說點什麼，Enter 送出，Esc 取消','chat.btn':'聊天 (Enter)',
   'place.xjz':'學鳩齋','place.zlj':'知了間','place.zt':'正廳','place.j3':'第三進','place.nt':'南廳','place.j2':'第二進','place.gt':'過廳','place.j1':'第一進','place.qt':'前庭',
   'help.btn':'? 操作說明 (H)','help.title':'操作說明','help.keys':'Tab 選單｜WASD 移動｜Shift 奔跑｜空白鍵 跳躍｜Z 蹲下｜E 互動・入座｜V 第三人稱｜右鍵＋滾輪 放大｜左鍵 互動・揮拳｜M 麥克風｜C 抽菸｜Q 吃一口・喝一口｜T 把手上的東西遞給旁邊的人｜U 放下手上的東西｜G 動作・表情（再按一次 G 換到表情）｜N 全鄉地圖（點地方可傳送）｜空白鍵連按兩下 飛行（空白鍵上升、Z 下降）｜H 操作說明｜Enter 聊天｜Esc 釋放滑鼠',
   'smoke.cig':'紙菸','smoke.pipe':'菸斗','smoke.cigar':'雪茄','smoke.longpipe':'旱菸桿','smoke.outTray':'菸捻熄在菸灰缸裡。','smoke.outTin':'菸捻熄，收進隨身的菸灰盒。','smoke.outPipe':'菸斗熄了。','emote.btn':'動作・表情 (G)','emote.bow':'作揖','emote.behind':'負手','emote.think':'沉思','emote.clap':'撫掌','plan.title':'宅院平面圖','plan.tip':'點一間房間，單獨看那一間。','plan.tipRoom':'拖曳轉動，滾輪縮放，← → 換房間，Esc 看全宅。','plan.whole':'看全宅','plan.top':'回到正上方','plan.walk':'回到行走','plan.go':'過去這裡','plan.on':'開燈','plan.off':'關燈','plan.prev':'‹ 上一間','plan.next':'下一間 ›','plan.who':'現在在這裡的人','plan.none':'沒有人','plan.you':'你','plan.shut':'那裡走不進去。','plan.in':'放大','plan.out':'縮小','map.title':'宅院平面・點一下就過去','map.close':'關閉','map.tea':'茶席','map.books':'書櫃','hud.join':'進來了','hud.leave':'離開了'};
@@ -10,6 +11,9 @@ const HT=k=>(window.HK_LOOK&&window.HK_LOOK.labels[k])||HUD_TXT[k]||'';
 const chatUI=(()=>{ const css=document.createElement('style'); css.textContent=`
 #chatwrap{zoom:var(--ui);position:fixed;left:14px;bottom:calc(var(--blh,120px) + 22px);width:min(380px,calc(100vw - 28px));z-index:7;background:var(--hud-bg);color:var(--hud-ink);border-radius:4px;box-shadow:var(--hud-sh);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);font:14px/1.6 "Noto Serif TC",serif;transition:opacity .2s,transform .2s;opacity:0;transform:translateY(8px);pointer-events:none}
 #chatwrap.typing{opacity:1;transform:none;pointer-events:auto}
+#chatwrap.show{opacity:1;transform:none}
+#chatwrap:not(.typing) .ch,#chatwrap:not(.typing) .m:not(.new){display:none!important}
+#chatwrap:not(.typing) #chatlog{overflow:hidden}
 #chatwrap .ch{display:flex;gap:4px;padding:6px 8px 4px;border-bottom:1px solid var(--hud-rule);font-size:12px}
 #chatwrap .ch button{background:transparent;border:1px solid var(--hud-rule);color:var(--hud-soft);border-radius:4px;padding:1px 8px;font:12px "Noto Serif TC",serif;cursor:pointer}
 #chatwrap .ch button.on{background:var(--hud-on);color:var(--hud-on-ink);border-color:var(--hud-on)}
@@ -29,12 +33,17 @@ const chatUI=(()=>{ const css=document.createElement('style'); css.textContent=`
   const diag=document.createElement('div'); diag.id='netdiag'; document.body.appendChild(diag);
   const inp=box.querySelector('input');
   inp.addEventListener('keydown',e=>{ e.stopPropagation(); if(e.key==='Enter'){ const t=inp.value.trim(); if(t) sendChat(t); inp.value=''; closeChat(); } else if(e.key==='Escape'){ inp.value=''; closeChat(); } });
-  // the chat stays out of sight; Enter brings it up with the box to type in, Enter again (or Esc) puts it away
+  // Enter brings the chat up with the box to type in, Enter again (or Esc) puts it away. Otherwise only a line just said shows, for a while (LINE_MS)
   const st={chan:'all'}; wrap.addEventListener('pointerdown',e=>{ if(e.target!==inp) e.preventDefault(); });
   wrap.querySelector('.ch').onclick=e=>{ const b=e.target.closest('button'); if(!b) return; st.chan=b.dataset.c; wrap.querySelectorAll('.ch button').forEach(x=>x.classList.toggle('on',x===b)); filterChat(); inp.focus(); };
   inp.addEventListener('blur',()=>setTimeout(()=>{ if(document.activeElement!==inp) wrap.classList.remove('typing'); },120));
   function wake(){}
-  return {log,box,inp,diag,wrap,st,wake}; })();
+  // a new line counts its time only while it can be read: not while the window is away, nor under a story being told
+  const LINE_MS=12000, fresh=new Map(); let was=0;
+  function add(d){ d.classList.add('new'); fresh.set(d,LINE_MS); wrap.classList.add('show'); if(!was){ was=performance.now(); tickLines(); } }
+  function tickLines(){ const now=performance.now(), dt=now-was; was=now; if(!document.hidden&&!(window.__storyOn&&window.__storyOn())) for(const [d,t] of fresh){ if(t>dt&&d.isConnected) fresh.set(d,t-Math.min(dt,1000)); else { fresh.delete(d); d.classList.remove('new'); } }
+    if(fresh.size) setTimeout(tickLines,250); else { was=0; wrap.classList.remove('show'); } }
+  return {log,box,inp,diag,wrap,st,wake,add}; })();
 // the 進 a point belongs to, and where to say it is (for the chat's labels and the 同進 channel)
 function jinOf(p){ return p.x<9.8?3:p.x<29.4?2:p.x<46.84?1:0; }
 function placeName(p){ if(Math.abs(p.x)<7.64&&p.z<4.3) return HT('place.xjz'); if(Math.abs(p.x)<7.64&&p.z>15.3) return HT('place.zlj');
@@ -50,14 +59,14 @@ function chatLine(name,text,color,{me=false,sys=false,at=null}={}){ const d=docu
   if(!sys){ const b=document.createElement('b'); b.textContent=name; if(!me&&color){ const c=new THREE.Color(color); if(document.documentElement.dataset.hud==='night') c.lerp(new THREE.Color(0xffffff),.35); else c.multiplyScalar(.8); b.style.color='#'+c.getHexString(); } d.appendChild(b);
     if(at){ const i=document.createElement('i'); i.textContent='['+placeName(at)+']'; d.appendChild(i); d.dataset.j=jinOf(at); } d.appendChild(document.createTextNode('：')); }
   d.appendChild(document.createTextNode(text)); chatUI.log.appendChild(d);
-  while(chatUI.log.children.length>60) chatUI.log.firstChild.remove(); filterChat(); chatUI.log.scrollTop=chatUI.log.scrollHeight; chatUI.wake(); }
+  while(chatUI.log.children.length>60) chatUI.log.firstChild.remove(); filterChat(); if(!sys) chatUI.add(d); chatUI.log.scrollTop=chatUI.log.scrollHeight; }
 function sendChat(t){ t=t.replace(/[\u0000-\u001f]/g,'').slice(0,120); myChat=[t,Date.now()]; chatLine(myName,t,myColor,{me:true,at:{x:ME.x,z:ME.z}}); pushPresence(); }
 function bubbleTex(text){ const c=document.createElement('canvas'); c.width=512; c.height=160; const g=c.getContext('2d'); g.font='30px "Noto Serif TC",serif';
   const lines=[]; let cur=''; for(const ch of text){ if(g.measureText(cur+ch).width>460){ lines.push(cur); cur=ch; if(lines.length===2) break; } else cur+=ch; } if(lines.length<3&&cur) lines.push(cur); if(lines.length>3) lines.length=3;
   const h=24+lines.length*40; g.fillStyle='rgba(246,243,236,.95)'; g.strokeStyle='#8a8478'; g.lineWidth=2; g.beginPath(); g.roundRect(4,4,504,h,10); g.fill(); g.stroke();
   g.fillStyle='#3f3a39'; g.textBaseline='top'; lines.forEach((l,i)=>g.fillText(l,20,16+i*40)); const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; return {t,h}; }
 function showBubble(o,text){ if(o.bub){ o.av.g.remove(o.bub); o.bub.material.map.dispose(); }
-  const {t,h}=bubbleTex(text); const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true})); sp.scale.set(1.2,1.2*160/512,1); sp.center.set(.5,1-(h+8)/160); sp.position.y=2.02; sp.renderOrder=6; o.av.g.add(sp); o.bub=sp; o.bubT=6.5; }
+  const {t,h}=bubbleTex(text); const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true})); sp.scale.set(1.2,1.2*160/512,1); sp.center.set(.5,1-(h+8)/160); sp.position.y=2.02; sp.renderOrder=6; o.av.g.add(sp); o.bub=sp; o.bubT=12; }
 /* ---- 操作說明 (H) and the small map (N) ---- */
 const helpUI=(()=>{ const css=document.createElement('style'); css.textContent=`
 #helpbox{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.25)}
@@ -164,7 +173,7 @@ function doJump(){ if(ME.seat>=0||ME.jy>0||ME.jv>0) return; ME.jv=3.3; ME.jy=0.0
 function toggleCrouch(){ if(ME.seat>=0) return; ME.crouch=!ME.crouch; pushPresence(); }
 // others: chat bubbles and jumps, every frame
 function tickPeople(dt){ for(const [,o] of others){ const p=o.p||{};
-    const cm=Array.isArray(p.cm)?p.cm:null; if(o.cmAt===undefined) o.cmAt=cm?cm[1]:null; else if(cm&&cm[1]!==o.cmAt){ if(typeof cm[0]==='string'){ const nm=str(p.n,12)||'訪客'; chatLine(nm,cm[0].slice(0,120),/^#[0-9a-f]{6}$/i.test(p.c)?p.c:'#888',{at:{x:o.av.g.position.x,z:o.av.g.position.z}}); showBubble(o,cm[0].slice(0,120)); toast(nm+'：'+cm[0].slice(0,120),10000); } o.cmAt=cm[1]; }
+    const cm=Array.isArray(p.cm)?p.cm:null; if(o.cmAt===undefined) o.cmAt=cm&&!(Math.abs(Date.now()-num(cm[1]))<8000)?cm[1]:null; if(cm&&cm[1]!==o.cmAt){ if(typeof cm[0]==='string'){ const nm=str(p.n,12)||'訪客'; chatLine(nm,cm[0].slice(0,120),/^#[0-9a-f]{6}$/i.test(p.c)?p.c:'#888',{at:{x:o.av.g.position.x,z:o.av.g.position.z}}); showBubble(o,cm[0].slice(0,120)); } o.cmAt=cm[1]; }
     // two sat down on one seat within the same moment: the one whose id comes first keeps it
     if(ME.seat>=0&&num(p.s,-1)===ME.seat&&Date.now()-(ME.satAt||0)<4000&&typeof p.pid==='string'&&p.pid&&p.pid<MY_PID){ standUp(); toast('這個位子有人坐了'); }
     if(o.bub){ o.bubT-=dt; if(o.bubT<=0){ o.av.g.remove(o.bub); o.bub.material.map.dispose(); o.bub=null; } }
@@ -179,7 +188,7 @@ const CARD=(()=>{ try{ const g=renderer.getContext(), x=g.getExtension('WEBGL_de
 const QNAME={auto:'hud.qAuto',best:'hud.qBest',light:'hud.qLight'};
 function renderDiag(){ const now=Date.now(); const L=[`連線：${room?(window.claude&&typeof window.claude.use==='function'?'Claude 房間':(window.__roomKind||'本機')):'離線'}  狀態：${NET.st||'-'}  ${room&&room.mode?room.mode():''}`,`我：${myName}  x ${ME.x.toFixed(1)}  z ${ME.z.toFixed(1)}  ${HT('hud.quality')} ${HT(QNAME[QUALITY.mode])} ${Math.round(FPS.k*100)}% × ${renderer.getPixelRatio().toFixed(2)}  ${HT('hud.light')} ${LIGHT_POOL.length}  ${FPS.v.toFixed(0)} fps`,
     `${diagT_('hud.card','顯示卡')}：${CARD}`,`${diagT_('hud.cost','每格花的時間')}：${diagT_('hud.costGpu','顯示卡')} ${OUT.gpu===null?'—':OUT.gpu.toFixed(1)+' ms'}  ${diagT_('hud.costCpu','處理器')} ${OUT.cpu.toFixed(1)} ms  ${innerWidth}×${innerHeight}×${devicePixelRatio.toFixed(2)}`];
-  const V=VOICE.stat.map(([id,q,want,cut])=>`${str(others.get(id)?.p.n,12)||'訪客'} ${q.toFixed(2)}/${want.toFixed(2)}s ${diagT_('hud.voiceCut','斷音')} ${cut}`); if(V.length) L.push(`${diagT_('hud.voice','語音緩衝')}：${V.join('  ')}`);
+  const V=VOICE.stat.map(([id,q,want,cut])=>`${str(others.get(id)?.p.n,12)||'訪客'} ${q.toFixed(2)}/${want.toFixed(2)}s ${diagT_('hud.voiceCut','斷音')} ${cut}`); if(V.length) L.push(`${diagT_('hud.voiceBuf','語音緩衝')}：${V.join('  ')}`);
   if(!others.size) L.push('（目前沒有收到其他人的資料）');
   for(const [k,o] of others){ const p=o.p||{}, v=NET.peers&&NET.peers.get(k); L.push(`${str(p.n,12)||'訪客'}  x ${num(p.x).toFixed(1)}  z ${num(p.z).toFixed(1)}  座位 ${num(p.s,-1)}`+(v?`  即時 ${v.fast?((now-v.fast)/1000).toFixed(1)+'s':'—'}  同步 ${v.slow?((now-v.slow)/1000).toFixed(1)+'s':'—'}`:'')); }
   chatUI.diag.textContent=L.join('\n'); }

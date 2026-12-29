@@ -52,7 +52,7 @@ function tryPunchCharacter(){
   myHit={to:hit.k,kx:+kx.toFixed(2),kz:+kz.toFixed(2),at:Date.now()};
   pushPresence(true);
 }
-function presenceObj(){ return {n:myName.slice(0,12),c:myColor,x:+ME.x.toFixed(2),z:+ME.z.toFixed(2),r:+ME.yaw.toFixed(2),vx:+(ME.vx||0).toFixed(2),vz:+(ME.vz||0).toFixed(2),s:ME.seat,m:focusMode,e:focusEnd,rd:ME.reading>=0?ME.reading:-1,dk:myDrink,bn:myDrink>=0&&myDrink<DRINKS_BASE?myBean:-1,dr:myDoors,rec:myRec,gf:myGF,ir:myIR,md:myMD,sp:mySip,av:myLook,sm:mySmoke,sk:mySmokeType,em:myEmote,fc:myFace,sn:mySnack,cm:myChat,ac:myAct,cr:ME.crouch?1:0,lt:myLight,ht:myHit,bt:(window.__cineBt??-1),fx:myFx,bi:FOOD.bi,gv:FOOD.gv,ba:window.__barAct||null,fy:ME.fly?+ME.fy.toFixed(1):0,cy:(typeof CAVE!=='undefined'&&CAVE.on)?+floorY(ME.x,ME.z).toFixed(2):null,pid:(typeof MY_PID==='string'?MY_PID:'')}; }
+function presenceObj(){ return {n:myName.slice(0,12),c:myColor,x:+ME.x.toFixed(2),z:+ME.z.toFixed(2),r:+ME.yaw.toFixed(2),vx:+(ME.vx||0).toFixed(2),vz:+(ME.vz||0).toFixed(2),s:ME.seat,m:focusMode,e:focusEnd,rd:ME.reading>=0?ME.reading:-1,dk:myDrink,bn:myDrink>=0&&myDrink<DRINKS_BASE?myBean:-1,dr:myDoors,rec:myRec,gf:myGF,ir:myIR,md:myMD,sp:mySip,av:myLook,sm:mySmoke,sk:mySmokeType,em:myEmote,fc:myFace,sn:mySnack,cm:myChat,ac:myAct,cr:ME.crouch?1:0,lt:myLight,ht:myHit,bt:(window.__cineBt??-1),fx:myFx,bi:FOOD.bi,gv:FOOD.gv,ba:window.__barAct||null,fy:ME.fly?+ME.fy.toFixed(1):0,cy:(typeof CAVE!=='undefined'&&CAVE.on)?+floorY(ME.x,ME.z).toFixed(2):null,pid:(typeof MY_PID==='string'?MY_PID:''),vr:MY_VER}; }
 function pushPresence(force){ if(!room) return; const o=presenceObj(); const k=JSON.stringify(o); if(!force&&k===lastSent) return; lastSent=k; room.presence(o).catch(()=>{}); }
 function str(v,n){ return typeof v==='string'?v.replace(/[\u0000-\u001f]/g,'').slice(0,n):''; }
 function num(v,d=0){ return typeof v==='number'&&isFinite(v)?v:d; }
@@ -310,6 +310,11 @@ function playRemoteVoiceChunks(chunks){
 // state and relays it, with the voice chunks — but over a WebSocket and reachable from anywhere. The voice capture and
 // playback are the same as localRoom's. One id for the whole page, so a reconnect is the same person, never a second copy.
 const MY_PID=(crypto.randomUUID?crypto.randomUUID():('p-'+Math.random().toString(36).slice(2,12)+Date.now().toString(36)));
+// what the server calls a room: letters, digits and - only; any other name (房間名用中文也可以) gets a code of its own, the same on every computer
+function roomCode(name){ if(/^[A-Z0-9-]{1,24}$/.test(name)) return name; let a=0x811c9dc5, b=0x1000193; for(const ch of name){ a=Math.imul(a^ch.codePointAt(0),0x1000193)>>>0; b=Math.imul(b^ch.codePointAt(0),0x5bd1e995)>>>0; } return ('U-'+a.toString(36)+'-'+b.toString(36)).toUpperCase(); }
+// everything shared carries the time it happened (doors, lamps, bows, plays). A computer whose clock is wrong goes by the server's instead
+const OwnDate=Date;
+function clockFix(now){ const off=num(now)-OwnDate.now(); if(!num(now)||Math.abs(num(now)-Date.now())<300) return; window.Date=class extends OwnDate{ constructor(...a){ if(a.length) super(...a); else super(OwnDate.now()+off); } static now(){ return OwnDate.now()+off; } }; }
 async function cfRoom(){
   const me=MY_PID;
   const peers=new Map();
@@ -413,8 +418,8 @@ async function cfRoom(){
   const base=String(window.VR_CONFIG.ws).replace(/\/+$/,'');
   let lastRx=Date.now();
   function onMsg(e){ lastRx=Date.now(); let m; try{ m=JSON.parse(e.data); }catch{ return; } if(!m||m.t==='pong') return;
-    if(m.t==='all'){ peers.clear(); for(const q of (m.peers||[])) if(q&&q.id&&q.id!==me) peers.set(q.id,{p:q.p||{},micActive:!!q.mic,speaking:!!q.sp,fast:Date.now()}); emitSoon(); }
-    else if(m.t==='u'&&m.id&&m.id!==me){ const v=peers.get(m.id)||{p:{}}; if(m.p&&typeof m.p==='object') v.p=m.p; v.micActive=!!m.mic; v.speaking=!!m.sp; v.fast=Date.now(); peers.set(m.id,v);
+    if(m.t==='all'){ clockFix(m.now); lastRx=beatAt=Date.now(); lastSendAt=0; peers.clear(); for(const q of (m.peers||[])) if(q&&q.id&&q.id!==me) peers.set(q.id,{p:q.p||{},micActive:!!q.mic,speaking:!!q.sp,fast:Date.now()}); emitSoon(); }
+    else if(m.t==='u'&&m.id&&m.id!==me){ if(!peers.has(m.id)&&!m.p) return;   /* nobody can be shown before it is known where they are */ const v=peers.get(m.id)||{p:{}}; if(m.p&&typeof m.p==='object') v.p=m.p; v.micActive=!!m.mic; v.speaking=!!m.sp; v.fast=Date.now(); peers.set(m.id,v);
       if(Array.isArray(m.v)&&m.v.length) playRemoteVoiceChunks(m.v.map(c=>({sr:c.sr,b64:c.b64,from:m.id}))); emitSoon(); }
     else if(m.t==='bye'&&m.id){ peers.delete(m.id); localVoiceState.ringBuffers.delete(m.id); line?.drop(m.id); emitSoon(); }
     else if(m.t==='b'&&m.id&&m.id!==me&&m.d){ try{ window.__clsRecv?.(m.d,m.id); window.__ftpRecv?.(m.d,m.id); window.__cineRecv?.(m.d,m.id); window.__blindRecv?.(m.d,m.id); window.__houseRecv?.(m.d,m.id); window.__phoneRecv?.(m.d,m.id); window.__tpRecv?.(m.d,m.id); }catch(err){ console.warn(err); } } }
@@ -426,7 +431,7 @@ async function cfRoom(){
     try{ ws.send(JSON.stringify(msg)); lastKey=k; lastSendAt=now; }catch{ NET.errs++; } }
   function connect(first){ clearTimeout(retryT); if(closed) return Promise.resolve(false);
     return new Promise(res=>{ let done=false; const fin=v=>{ if(!done){ done=true; res(v); } };
-      try{ ws=new WebSocket(base+'/room/'+encodeURIComponent(playRoom)+'?id='+encodeURIComponent(me)); }catch{ fin(false); if(!first) later(); return; }
+      try{ ws=new WebSocket(base+'/room/'+roomCode(playRoom)+'?id='+encodeURIComponent(me)); }catch{ fin(false); if(!first) later(); return; }
       // a busy page (the house just built, a slow phone) can hold the 'open' event back past the timer: an opened or still
       // connecting socket gets more time instead of being given up
       let waits=0; const sock=ws, check=()=>{ if(wsOpen||sock!==ws) return; if(sock.readyState===1||(sock.readyState===0&&waits++<2)){ to=setTimeout(check,3500); return; } try{ sock.close(); }catch{} fin(false); }; let to=setTimeout(check,first?6000:5000);
@@ -445,7 +450,7 @@ async function cfRoom(){
   // the voice has a line of its own, and that line's clock drives the tick: it goes on while the page is in the background (07a)
   const lineClock=()=>{ tick(); beat(); };
   mpTimer=setInterval(lineClock,100);
-  voiceLine(base+'/room/'+encodeURIComponent(playRoom)+'?id='+encodeURIComponent(me)+'&voice=1',lineClock).then(l=>{ if(!l) return; if(closed){ l.close(); return; } line=l; clearInterval(mpTimer); mpTimer=null; });
+  voiceLine(base+'/room/'+roomCode(playRoom)+'?id='+encodeURIComponent(me)+'&voice=1',lineClock).then(l=>{ if(!l) return; if(closed){ l.close(); return; } line=l; clearInterval(mpTimer); mpTimer=null; });
   // every 4 s a ping (the server answers at once); nothing heard for 10 s means the line is dead even if the browser
   // hasn't noticed yet: drop it and open a new one
   let beatAt=Date.now(); function beat(){ const now=Date.now(); if(closed||now-beatAt<4000) return; beatAt=now; gone(now); if(!wsOpen) return; try{ ws.send('{"t":"ping"}'); }catch{} if(now-lastRx>10000) revive(); }
@@ -625,6 +630,12 @@ async function localRoom(){
 }
 
 let connecting=false, retryT=null;
+// said on the screen: which room you are in and with how many, who comes in, and when there is no connection
+const hfill=(k,o)=>HT(k).replace(/\{(.)\}/g,(m,c)=>o[c]??m), MY_VER=/^(localhost|127\.|\[::1\])/.test(location.hostname)?'':(new URL(import.meta.url).searchParams.get('v')||'');
+let waitSaid=0, roomSaid=''; const cameAt=new Map(), verSaid=new Set();
+function netWait(){ if(performance.now()-waitSaid<30000&&waitSaid) return; waitSaid=performance.now(); toast(HT('net.wait'),8000); }
+function sayRoom(){ setTimeout(()=>{ if(!room) return; const k=playRoom; if(roomSaid===k) return; roomSaid=k; toast(hfill('net.in',{房:playRoom,數:others.size+1}),8000); },1800); }
+function sayWho(o,k){ const nm=str(o.p.n,12)||'訪客', now=performance.now(); if(roomSaid===playRoom&&!(now-cameAt.get(k)<120000)) toast(hfill('net.join',{名:nm}),6000); cameAt.set(k,now); const v=str(o.p.vr,20); if(MY_VER&&v!==MY_VER&&!verSaid.has(k)){ verSaid.add(k); toast(hfill('net.ver',{名:nm}),12000); } }
 function retryRoom(ms){ clearTimeout(retryT); retryT=setTimeout(connectRoom,ms); }
 async function connectRoom(){
   if(connecting) return; clearTimeout(retryT);
@@ -637,6 +648,7 @@ async function connectRoom(){
     if(vb){ vb.disabled=true; vb.textContent='加入語音 (M)'; }
     if(vs) vs.textContent='';
     if(vh) vh.innerHTML='';
+    roomSaid=''; toast(HT('net.solo'),8000);
     renderPeople(); return;
   }
   connecting=true; try{ await connectRoomOnce(); } finally{ connecting=false; } }
@@ -647,14 +659,16 @@ async function connectRoomOnce(){
     try{ room=await cfRoom(); window.__roomKind='學鳩齋伺服器'; }
     catch{
       try{ await new Promise(r=>setTimeout(r,800)); room=await cfRoom(); window.__roomKind='學鳩齋伺服器'; }
-      catch{ room=null; NET.errs++; }
+      catch{ room=null; NET.errs++; NET.st='連線失敗，稍後重試'; netWait(); }
     }
+    // no going over to the spare server from here: whoever did was alone there for as long as the page was open, and the others never saw them
+    if(!room){ renderPeople(); retryRoom(4000); return; }
   }
   if(!room&&window.VR_CONFIG?.url&&window.VR_CONFIG?.key){ try{ room=await supabaseRoom(); window.__roomKind='Supabase'; window.__toggleVoiceMic=()=>document.getElementById('voice-toggle')?.click(); }catch{ room=null; NET.errs++; if(!NET.st) NET.st='連線失敗'; } }
   if(!room){ try{ room=await localRoom(); }catch{ room=null; NET.errs++; NET.st=window.VR_CONFIG?.url?'連線失敗，稍後重試':'需透過 server.py 啟動'; } }
   if(!room) { renderPeople(); retryRoom(4000); return; }
-  room.onPeers(ch=>{ const seen=new Set(); for(const p of ch.peers){ if(p.sameTab||p.kind!=='viewer') continue; seen.add(p.peer); let o=others.get(p.peer); if(!o){ o={av:makeAvatar(0x888888),p:{}}; others.set(p.peer,o); } o.p=p.presence||{}; o.lastNet=performance.now(); }
+  room.onPeers(ch=>{ const seen=new Set(); for(const p of ch.peers){ if(p.sameTab||p.kind!=='viewer') continue; seen.add(p.peer); let o=others.get(p.peer); if(!o){ o={av:makeAvatar(0x888888),p:{}}; others.set(p.peer,o); o.p=p.presence||{}; sayWho(o,p.peer); } o.p=p.presence||{}; o.lastNet=performance.now(); }
     for(const [k,o] of others) if(!seen.has(k)){ scene.remove(o.av.g); others.delete(k); } renderPeople(); }, ()=>{ room=null; renderPeople(); if(playMode!=='solo') retryRoom(1500); });
-  lastSent=''; pushPresence(); renderPeople(); }
+  lastSent=''; pushPresence(); renderPeople(); sayRoom(); }
 
 // {% endraw %}

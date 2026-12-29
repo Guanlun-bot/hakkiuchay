@@ -22,7 +22,7 @@ npx wrangler deploy
 ws: "wss://hakkiuchay-vr.xxxx.workers.dev"
 ```
 
-`ws` 空白時，書齋照舊使用 Supabase；填了之後優先連這台伺服器，連不上才退回 Supabase。
+`ws` 空白時，書齋照舊使用 Supabase；填了之後只連這台伺服器，連不上就每隔幾秒重試，不改連 Supabase（分在兩邊的人會互相看不到）。
 
 ## 本機測試
 

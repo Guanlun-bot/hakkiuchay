@@ -308,9 +308,9 @@ body:has(#panel.open) #menuBtn{visibility:hidden}
   const T=k=>K.labels[k]||k;
   const COLORS=K.COLORS.map(c=>c[0]);
   let look=K.clean((()=>{ try{ return JSON.parse(LS.get('hk-look')||'null'); }catch{ return null; } })());
-  const urlRoom=(new URLSearchParams(location.search).get('room')||'').trim().toUpperCase().slice(0,16);
+  const ownRoom=/^TEST-/.test(LS.get('hk-room')||'')?'':LS.get('hk-room'), urlRoom=(new URLSearchParams(location.search).get('room')||'').normalize('NFKC').trim().toUpperCase().slice(0,16);
   const G=window.__gate={name:(LS.get('hk-name')||'').trim().slice(0,12),color:COLORS.includes(LS.get('hk-color'))?LS.get('hk-color'):(LS.get('hk-color')||COLORS[Math.floor(Math.random()*COLORS.length)]),look,
-    mode:urlRoom?'multi':(LS.get('hk-mode')==='solo'?'solo':'multi'),room:(urlRoom||LS.get('hk-room')||'HAKKIUCHAY-01').trim().toUpperCase().slice(0,16)||'HAKKIUCHAY-01',ctrlMode:LS.get('hk-ctrl-mode')==='hand'?'hand':'fps'};
+    mode:urlRoom?'multi':(LS.get('hk-mode')==='solo'?'solo':'multi'),room:(urlRoom||ownRoom||'HAKKIUCHAY-01').trim().toUpperCase().slice(0,16)||'HAKKIUCHAY-01',ctrlMode:LS.get('hk-ctrl-mode')==='hand'?'hand':'fps'};
   if(G.name==='訪客') G.name='';
   const $=s=>document.querySelector(s), gate=$('#gate'), inp=$('#gname'), btn=$('#genter'), roomInp=$('#groom'), roomF=$('#groomF'), copyBtn=$('#gcopy'), prev=$('#gprev');
   inp.value=G.name; roomInp.value=G.room;
@@ -333,15 +333,15 @@ body:has(#panel.open) #menuBtn{visibility:hidden}
     document.querySelectorAll('#gate .gopt').forEach(d=>d.querySelectorAll('button').forEach(b=>b.classList.toggle('on',(d.dataset.k==='mode'?G.mode:d.dataset.k==='ctrlMode'?G.ctrlMode:G.look[d.dataset.k])===b.dataset.v)));
     document.querySelectorAll('#gtabs button').forEach(b=>{ b.classList.toggle('on',b.dataset.k===tab); b.setAttribute('aria-selected',b.dataset.k===tab); b.classList.toggle('off',!K.has(G.look,TABS.find(t=>t[0]===b.dataset.k)[2][0])); });
     const cards=[...document.querySelectorAll('#gpick button')]; cards.forEach(b=>b.classList.toggle('on',b.dataset.v===G.look[b.dataset.k]));
-    roomF.style.display=G.mode==='multi'?'':'none'; $('#gwho').textContent=inp.value.trim(); $('#gwhere').textContent=G.mode==='multi'?T('ui.multi')+'・'+(roomInp.value.trim().toUpperCase()||'HAKKIUCHAY-01'):T('ui.solo');
+    roomF.style.display=G.mode==='multi'?'':'none'; $('#gwho').textContent=inp.value.trim(); $('#gwhere').textContent=G.mode==='multi'?T('ui.multi')+'・'+(roomInp.value.normalize('NFKC').trim().toUpperCase()||'HAKKIUCHAY-01'):T('ui.solo');
     for(const {p,d,el} of colours){ d.classList.toggle('off',!pals.includes(p)); for(const b of el.children) b.classList.toggle('on',b.dataset.c===PAL[p]()); }
     if(dress){ W.refresh(); W.thumbs(cards.map(b=>({img:b.firstChild,cat:b.dataset.k,id:b.dataset.v}))); } }
   document.querySelectorAll('#gate .gopt').forEach(d=>d.onclick=e=>{ const b=e.target.closest('button'); if(!b) return; const k=d.dataset.k, v=b.dataset.v;
     if(k==='mode') G.mode=v; else if(k==='ctrlMode') G.ctrlMode=v; else K.turn(G.look,v); sync(k==='g'); });
   $('#grand').onclick=()=>{ G.look=K.random(G.look.g); G.color=COLORS[Math.floor(Math.random()*COLORS.length)]; sync(true); };
   $('#gwalk').onclick=()=>{ const on=W.walk(); $('#gwalk').dataset.t=on?'ui.stand':'ui.walk'; $('#gwalk').textContent=T($('#gwalk').dataset.t); };
-  roomInp.oninput=()=>{ G.room=roomInp.value.trim().toUpperCase().slice(0,16)||'HAKKIUCHAY-01'; };
-  copyBtn.onclick=()=>{ const code=(roomInp.value||G.room||'HAKKIUCHAY-01').trim().toUpperCase().slice(0,16)||'HAKKIUCHAY-01'; G.room=code; roomInp.value=code;
+  roomInp.oninput=()=>{ G.room=roomInp.value.normalize('NFKC').trim().toUpperCase().slice(0,16)||'HAKKIUCHAY-01'; };
+  copyBtn.onclick=()=>{ const code=(roomInp.value||G.room||'HAKKIUCHAY-01').normalize('NFKC').trim().toUpperCase().slice(0,16)||'HAKKIUCHAY-01'; G.room=code; roomInp.value=code;
     const url=`${location.origin}${location.pathname}?room=${encodeURIComponent(code)}`;
     if(navigator.clipboard?.writeText) navigator.clipboard.writeText(url).then(()=>{ copyBtn.textContent=T('ui.copied'); setTimeout(()=>copyBtn.textContent=T('ui.copy'),1800); }).catch(()=>prompt(T('ui.copy'),url)); else prompt(T('ui.copy'),url); };
   inp.oninput=()=>{ G.name=inp.value; inp.classList.remove('need'); };
@@ -394,7 +394,7 @@ body:has(#panel.open) #menuBtn{visibility:hidden}
   $('#gdressed').onclick=()=>{ if(window.__houseReady) go(); else { dress(false); btn.focus({preventScroll:true}); } };
   $('#gkeysBtn').onclick=e=>{ const shut=$('#gkeys').classList.toggle('hide'); e.currentTarget.setAttribute('aria-expanded',!shut); };
   function go(){ if(pcOnly) return; G.name=inp.value.trim(); if(!G.name) return page('card');
-    G.room=roomInp.value.trim().toUpperCase().slice(0,16)||'HAKKIUCHAY-01';
+    G.room=roomInp.value.normalize('NFKC').trim().toUpperCase().slice(0,16)||'HAKKIUCHAY-01';
     if(window.__houseReady&&window.__enterHouse){ W.stop(); window.__enterHouse(); return; }
     window.__wantEnter=true; btn.disabled=true; li=-1; lastP=0; window.__loadStep(0); ov.classList.add('on'); setTimeout(()=>W.stop(),600); setTimeout(()=>window.__loadHouse?.(),650); }
   btn.onclick=go; for(const i of [inp,roomInp]) i.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); start(); } e.stopPropagation(); };

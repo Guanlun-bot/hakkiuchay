@@ -6,7 +6,7 @@
 // 連線：wss://<網址>/room/<房間代號>?id=<這個分頁的固定身分>
 // 用戶端送：{t:'ping'}（伺服器自動回 {t:'pong'}，用來發現斷掉的連線）
 //         {t:'u', p:{…狀態}, mic:bool, sp:bool, v:[{sr,b64},…]}（p、v 都可省略；什麼都沒變時每 2.5 秒送一次當心跳）
-// 伺服器送：{t:'all', peers:[{id,p,mic,sp}]}  剛連上時的全員名單
+// 伺服器送：{t:'all', now, peers:[{id,p,mic,sp}]}  剛連上時的全員名單
 //           {t:'u', id, p?, mic, sp, v?}       某人的更新（含語音片段）
 //           {t:'bye', id}                      某人離開
 // 共用的東西（教室的黑板與投影）：用戶端送 {t:'b', d:{…}, to?}，伺服器原樣轉成 {t:'b', id, d} 給同房其他人（有 to 時只給那一位）。
@@ -15,7 +15,7 @@
 // 語音另走一條連線（同一個網址加 &voice=1，由瀏覽器背景的 Worker 開，不受 3D 畫面忙碌影響）：
 // 用戶端送 {t:'v', v:[{sr,b64},…]}，伺服器轉 {t:'v', id, v} 給其他人的語音連線（對方沒有語音連線時，改送到他的主連線）。
 
-const MAX_PEERS = 40, MAX_BCAST = 900000, MAX_STATE = 12000, MAX_CHUNKS = 8, MAX_CHUNK = 6000, STALE_MS = 20000;
+const MAX_PEERS = 40, MAX_BCAST = 900000, MAX_STATE = 12000, MAX_CHUNKS = 8, MAX_CHUNK = 6000, STALE_MS = 15000, SWEEP_MS = 3000;
 const okRoom = s => /^[A-Z0-9-]{1,24}$/.test(s), okId = s => /^[A-Za-z0-9-]{4,64}$/.test(s);
 
 export default {
@@ -62,7 +62,7 @@ export class Room {
     this.peers.set(id, { ws: server, p: old ? old.p : null, mic: old ? old.mic : false, sp: false, seen: Date.now() });
     const list = [];
     for (const [k, v] of this.peers) if (k !== id && v.p) list.push({ id: k, p: v.p, mic: v.mic, sp: v.sp });
-    server.send(JSON.stringify({ t: 'all', peers: list }));
+    server.send(JSON.stringify({ t: 'all', now: Date.now(), peers: list }));
     return new Response(null, { status: 101, webSocket: client });
   }
 
@@ -111,7 +111,7 @@ export class Room {
       if (v.length) out.v = v;
     }
     if (me.p) this.send(id, out);
-    if (Math.random() < 0.05) this.sweep(now);
+    if (now - (this.swept || 0) > SWEEP_MS) { this.swept = now; this.sweep(now); }
   }
 
   relay(id, me, data) {

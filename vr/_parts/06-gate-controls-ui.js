@@ -1,17 +1,18 @@
 // {% raw %}
 // ---- the gate: whoever opens the page names themselves and dresses first; the house is built behind it meanwhile
 let playMode=(new URLSearchParams(location.search).get('room')?'multi':(LS.get('hk-mode')==='solo'?'solo':'multi'));
-let playRoom=(new URLSearchParams(location.search).get('room')||LS.get('hk-room')||'HAKKIUCHAY-01').trim().toUpperCase().slice(0,16)||'HAKKIUCHAY-01';
+const linkRoom=(new URLSearchParams(location.search).get('room')||'').normalize('NFKC').trim().toUpperCase().slice(0,16), ownRoom=/^TEST-/.test(LS.get('hk-room')||'')?'':LS.get('hk-room');
+let playRoom=(linkRoom||ownRoom||'HAKKIUCHAY-01').trim().toUpperCase().slice(0,16)||'HAKKIUCHAY-01';
 function enterHouse(){ const G=window.__gate||{}; const nm=String(G.name||'').trim().slice(0,12);
   if(nm){ myName=nm; LS.set('hk-name',myName); }
   if(G.color&&/^#[0-9a-f]{6}$/i.test(G.color)){ myColor=G.color; LS.set('hk-color',myColor); }
   myLook=cleanLook(G.look); myFace=''; LS.set('hk-look',JSON.stringify(myLook));
   if(ME.av){ setAvatarLook(ME.av,myColor,myLook); }
   const nextMode=G.mode==='solo'?'solo':'multi';
-  const nextRoom=String(G.room||playRoom||'HAKKIUCHAY-01').trim().toUpperCase().slice(0,16)||'HAKKIUCHAY-01';
+  const nextRoom=String(G.room||playRoom||'HAKKIUCHAY-01').normalize('NFKC').trim().toUpperCase().slice(0,16)||'HAKKIUCHAY-01';
   const roomChanged=nextMode!==playMode||nextRoom!==playRoom;
   playMode=nextMode; playRoom=nextRoom;
-  LS.set('hk-mode',playMode); LS.set('hk-room',playRoom);
+  LS.set('hk-mode',playMode); if(playRoom!==linkRoom) LS.set('hk-room',playRoom);   // a room from an invitation is for that visit only: remembered, it kept people apart the next time
   if(G.ctrlMode==='hand'||G.ctrlMode==='fps'){ ctrlMode=G.ctrlMode; LS.set('hk-ctrl-mode',ctrlMode); }
   syncCtrlModeUI();
   try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); actx.resume(); }catch{}
@@ -376,7 +377,7 @@ function goTo(x,z,{faceTo=null,after=null}={}){ if(ME.seat>=0) standUp(); if(!wa
   MY_WAY=true; try{ ME.path=route({x:ME.x,z:ME.z},{x,z}); } finally{ MY_WAY=false; } ME.faceTo=faceTo; ME.afterArrive=after; }
 function sit(si){ const s=SEATS[si]; if(s.off) return; if(occupied(si)&&!(window.__npcYield&&window.__npcYield(si))){ toast('這個位子有人坐了'); return; }
   const approach=seatApproach(s);
-  goTo(approach.x,approach.z,{after:()=>{ ME.seat=si; const P=seatPlace(s); ME.x=P.x; ME.z=P.z; ME.yaw=s.yaw; ME.pitch=SEAT_KIND[s.kind].pitch; const tm=SEAT_KIND[s.kind].timer; if(tm){ setTimerButtons(tm); updateTimerUI(); } $('#timer').classList.toggle('hide',!tm); pushPresence();
+  goTo(approach.x,approach.z,{after:()=>{ if(occupied(si)&&!(window.__npcYield&&window.__npcYield(si))){ toast('這個位子有人坐了'); return; } ME.seat=si; ME.satAt=Date.now(); const P=seatPlace(s); ME.x=P.x; ME.z=P.z; ME.yaw=s.yaw; ME.pitch=SEAT_KIND[s.kind].pitch; const tm=SEAT_KIND[s.kind].timer; if(tm){ setTimerButtons(tm); updateTimerUI(); } $('#timer').classList.toggle('hide',!tm); pushPresence();
     toast(SEAT_KIND[s.kind].hello); }}); }
 
 /* ---------------- input ---------------- */

@@ -29,6 +29,8 @@ await __step('05-looks-plan');
 await __step('06-gate-controls-ui');
 {% include_relative _parts/07-network-voice.js %}
 await __step('07-network-voice');
+{% include_relative _parts/07a-voice.js %}
+await __step('07a-voice');
 {% include_relative _parts/08-chat-map-gestures.js %}
 await __step('08-chat-map-gestures');
 {% include_relative _parts/09-vr-loop-perf.js %}

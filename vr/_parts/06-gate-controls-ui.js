@@ -546,7 +546,7 @@ function walkToBook(i){ const w=bookWorld(i); if(!w) return; highlight(i); const
 /* ---------------- panels ---------------- */
 const panel=$('#panel');
 function openPanel(title,html){ if(document.pointerLockElement===canvas) document.exitPointerLock(); $('#ptitle').textContent=title; $('#pbody').innerHTML=html; panel.classList.remove('sub'); panel.classList.add('open'); return $('#pbody'); }
-function closePanel(){ panel.classList.remove('open'); if(panel.contains(document.activeElement)) canvas.focus(); }   // the keys go back to walking
+function closePanel(){ panel.classList.remove('open','sub'); if(panel.contains(document.activeElement)) canvas.focus(); }   // the keys go back to walking
 $('#pclose').onclick=closePanel;
 function showText(t,html){ openPanel(t,html); }
 function bookLine(i){ const b=BOOKS[i]; return `<li data-b="${i}"><div class="bt">${esc(b[0])}</div><div class="ba">${esc([b[1],b[2],b[3]].filter(Boolean).join('・'))}</div></li>`; }

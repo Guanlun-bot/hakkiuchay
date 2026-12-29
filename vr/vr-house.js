@@ -101,6 +101,8 @@ await __step('17a-menu');
 await __step('17b-news');
 {% include_relative _parts/17b-page-work.js %}
 await __step('17b-page-work');
+{% include_relative _parts/17c-house-group.js %}
+await __step('17c-house-group');
 {% include_relative _parts/18-snacks-gramophone.js %}
 await __step('18-snacks-gramophone');
 {% include_relative _parts/18a-guoting-hall.js %}

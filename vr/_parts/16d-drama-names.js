@@ -1,6 +1,6 @@
 // {% raw %}
 /* ================= 名單與小穎：兩條線，九場戲（一次一場，各隔一天） =================
-   Built on 16a (the stage), 16b (the talk, 心事簿), 16c (KNOT, askBoss, the things).
+   Built on 16a (the stage), 16b (the talk), 16c (KNOT, askBoss, the things).
    名單    dream → grab → case → last      who handed over the list in 1952
    小穎    mirror → cup → plaster → own    whose daughter she is
    lamp    after both: what one line does to the other

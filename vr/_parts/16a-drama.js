@@ -2,7 +2,7 @@
 /* ================= 宅裡的戲：誰知道什麼、傳話、心情、表情、雙人動作、排演 =================
    The household's old business, first knot (1996, 「缺的那一頁」). Words: the back office (npc: d.<場>.<句>, ask.<事>.<人>,
    seen.<場>, n.<事>, cue.<人>.<樣子>, do.<動作>.<人>, tell/told/heard). This part is what happens; what you see on the
-   screen (the talk, the actions, listening in, 心事簿) is 16b-drama-ui.js.
+   screen (the talk, the actions, listening in) is 16b-drama-ui.js.
    DR    what this browser remembers: scenes played, what you have on your mind, who has heard what, moods, trust
    SCN   the scenes: who, where, at what hours, and a generator that plays it (each yield waits: ms, or until a test is true)
    DUO   small things two people do together when nobody is acting
@@ -14,10 +14,10 @@ let drT=0; function drSave(){ if(DR_TEST||drT) return; drT=setTimeout(()=>{ drT=
 const H1=3600e3, trust=(id,k=0)=>{ if(k){ DR.trust[id]=Math.max(-3,Math.min(12,(DR.trust[id]||0)+k)); drSave(); } return DR.trust[id]||0; };
 const moodOf=id=>{ const m=DR.mood[id]; return m&&m.u>Date.now()?m.k:'calm'; };
 function setMood(id,k,h=20){ DR.mood[id]={k,u:Date.now()+h*H1}; drSave(); }
-// ---- what is on your mind: a line heard or seen, where and from whom
-function noteAdd(k,who){ if(DR.notes[k]||!NT('n.'+k)) return false; const z=typeof npcZone==='function'&&npcZone(ME); DR.notes[k]={t:Date.now(),w:who||'',z:z?NT('zone.'+z,0):''}; drSave(); if(window.__dNote) window.__dNote(k); return true; }
+// ---- what you have heard or seen: it can be asked about in a talk (16b). Two things that belong together bring up a question of their own (NOTE_LINK)
+function noteAdd(k,who){ if(DR.notes[k]||!NT('n.'+k)) return false; DR.notes[k]={t:Date.now(),w:who||''}; noteJoin(); drSave(); return true; }
 const NOTE_LINK=[['flat','out','q1'],['flat','gap','q1'],['flat','page','q1'],['out','first','q2'],['first','car','q2'],['out','car','q2'],['tape','voice','q3'],['voice','recite','q3'],['first','been','q4'],['out','been','q4'],['car','been','q4'],['gap','tape','q5'],['page','tape','q5'],['gap','recite','q5'],['page','recite','q5']];
-const noteLink=(a,b)=>{ const L=NOTE_LINK.find(l=>(l[0]===a&&l[1]===b)||(l[0]===b&&l[1]===a)); return L?L[2]:null; };
+function noteJoin(){ for(const [a,b,q] of NOTE_LINK) if(DR.notes[a]&&DR.notes[b]&&!DR.notes[q]) DR.notes[q]={t:Date.now(),w:''}; }
 // answers with a choice after them, and the tone of each choice (t 說實話, h 瞞著, a 反問, s 不說話)
 const TONES={'seen.1':'tha','seen.2':'tha','seen.3':'tha','seen.4':'tha','ask.page.xu':'ats','ask.gap.xu':'tha','ask.page.chun':'ats','ask.gap.chun':'ahs','ask.page.yu':'ats','ask.gap.yu':'as','ask.out.xu':'ths','ask.first.shui':'at','ask.tape.cai':'ath','ask.voice.cai':'tas','ask.voice.he':'tha','ask.tape.fu':'tha','ask.recite.fu':'ts','ask.recite.xu':'ath','ask.car.shui':'tsa','ask.car.fu':'ah','ask.been.xu':'at','ask.q4.fu':'ths'};
 // what an answer (or your own reply to it) lets you know, and how well someone must know you before they say it

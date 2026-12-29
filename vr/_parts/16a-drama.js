@@ -168,7 +168,7 @@ function horn(off){ try{ actx=actx||new (window.AudioContext||window.webkitAudio
 const dayKey=t=>new Date(t).toLocaleDateString('sv',{timeZone:'Asia/Taipei'});
 // the next chapter first; then the scenes of 16c and 16d: KNOT (once each, as soon as what comes before is over) and DAILY (each at most once a day, forty minutes apart)
 const KNOT=[], DAILY=[];
-function pickScene(){ if(typeof DR_TEST==='string') return SCN[DR_TEST]&&!DR.done[DR_TEST]&&!DR.day[DR_TEST]?DR_TEST:0; const free=k=>sceneDue(k)&&SCN[k].cast.every(id=>DR_TEST||canAct(NPC[id],SCN[k].night));
+function pickScene(){ if(DR_TEST==='story') return 0; if(typeof DR_TEST==='string') return SCN[DR_TEST]&&!DR.done[DR_TEST]&&!DR.day[DR_TEST]?DR_TEST:0; const free=k=>sceneDue(k)&&SCN[k].cast.every(id=>DR_TEST||canAct(NPC[id],SCN[k].night));
   const k=[1,2,3,4].find(k=>!DR.done[k]); if(k&&free(k)) return k; if(DR_TEST) return 0; const q=KNOT.find(k=>!DR.done[k]&&free(k)); if(q) return q;
   if(Date.now()-DR.dayAt<40*60e3) return 0; const L=DAILY.filter(free); return L.length?L[Math.floor(Math.random()*L.length)]:0; }
 function sceneDue(k){ if(DR_TEST) return true; const now=Date.now(), p=DR.done[k-1]; const C=SCN[k]; if((DR.next[k]||0)>now) return false;
@@ -176,7 +176,7 @@ function sceneDue(k){ if(DR_TEST) return true; const now=Date.now(), p=DR.done[k
   const m=taipeiNow().min; if(!SCN[k].win.some(([a,b])=>m>=a&&m<b)) return false; if(mealState().phase) return false; const M=nextMeal(); return !(M.at>m&&M.at-m<9); }
 function sceneStart(k){ const C=SCN[k]; ST={k,C,ph:'set',t0:performance.now(),log:[],heard:0,n:0,wait:null,ready:{},called:false}; if(C.prep) C.prep(); for(const id of C.cast){ castTake(NPC[id]); const [p,f,act]=C.set[id]; const n=NPC[id], far=mDist(n)>22&&mDist(p)>22; if(far){ npcPlace(n,p); } ST.ready[id]=walkTo(id,p,f,1.35); } }
 function sceneFree(){ const S=ST; if(!S) return; if(S.asking) closeChoices(); ST=null; for(const id of S.C.cast){ const n=NPC[id]; n.noLook=false; castFree(n); } for(const k in DOBJ) if(k!=='milk'&&k!=='tea') objTo(k,null); if(!DOBJ.milk.until) DOBJ.milk.until=performance.now()+30e3; }
-function sceneDone(S,unseen){ if(S.void){ DR.next[S.k]=Date.now()+20*H1; drSave(); sceneFree(); return; } if(S.C.daily){ DR.day[S.k]=dayKey(Date.now()); DR.dayAt=Date.now(); if(!unseen) S.C.end(S); drSave(); sceneFree(); return; }
+function sceneDone(S,unseen){ if(S.C.chat) return window.__chatDone(S,unseen); if(S.void){ DR.next[S.k]=Date.now()+20*H1; drSave(); sceneFree(); return; } if(S.C.daily){ DR.day[S.k]=dayKey(Date.now()); DR.dayAt=Date.now(); if(!unseen) S.C.end(S); drSave(); sceneFree(); return; }
    DR.done[S.k]=Date.now(); S.C.end(S); if(unseen||!S.heard) DR.miss[S.k]=1; if(S.saw) DR.seen[S.k]=1; drSave(); sceneFree(); }
 // you walk in on them: they stop and talk of something else; late in the scene it counts as over
 function sceneBreak(){ const S=ST; if(!S||S.ph!=='play'||S.C.daily||S.C.open) return; const late=S.n/S.total>.75; S.ph='out'; S.line=null; S.log=[]; for(const id of S.C.cast) if(!NPC[id].path.length||NPC[id].act==='walk'){ const n=NPC[id]; n.path=[]; n.then=null; n.act='idle'; n.lookAt='me'; n.dp=null; if(mDist(n)<7) npcFace(n,ME); }
@@ -187,9 +187,9 @@ function stageTick(dt){ const now=performance.now(), S=ST;
   if(!S){ if(now<drNext) return; drNext=now+(DR_TEST?1000:4000); if(now<drPause||DU||(window.__dTalking&&window.__dTalking())) return; const s=SEATS[ME.seat]; if(s&&String(s.kind).startsWith('cine')||!(ME.x>-20&&ME.x<62)) return;
     if(DR_TEST&&!stageTick.t){ stageTick.t=1; if(typeof DR_TEST==='string') for(const i of [1,2,3,4]) DR.done[i]=1; for(let i=1;i<DR_TEST;i++) DR.done[i]=1; if(DR_TEST>1) for(const k of ['page','gap','flat','out','first']) noteAdd(k,'chun'); if(DR_TEST>2) for(const k of ['tape','voice']) noteAdd(k,'he'); if(DR_TEST>3) noteAdd('recite','xu'); }
     const k=pickScene(); if(k) sceneStart(k); return; }
-  if(S.C.cast.some(castLost)){ DR.next[S.k]=Date.now()+(DR_TEST?0:20*60e3); drSave(); sceneFree(); return; }
+  if(S.C.cast.some(castLost)){ if(S.C.chat){ sceneFree(); return; } DR.next[S.k]=Date.now()+(DR_TEST?0:20*60e3); drSave(); sceneFree(); return; }
   if(S.ph==='set'){ const all=S.C.cast.every(id=>S.ready[id]()); for(const id of S.C.cast) if(S.ready[id]()&&S.C.set[id][2]) NPC[id].act=S.C.set[id][2];
-    if(!all){ if(now-S.t0>120e3){ DR.next[S.k]=Date.now()+15*60e3; sceneFree(); } return; }
+    if(!all){ if(now-S.t0>(S.C.chat?25e3:120e3)){ if(!S.C.chat) DR.next[S.k]=Date.now()+15*60e3; sceneFree(); } return; }
     if(!S.called){ S.called=true; S.t1=now; if(mDist(S.C.at)>S.C.clear) note(NT('d.call.'+S.k),7000); }
     if(mDist(S.C.at)<S.C.faint+2){ S.ph='play'; let c=1; while(NT('d.'+S.k+'.'+String(c).padStart(2,'0'))) c++; S.total=c-1; S.g=S.C.run(); S.after=()=>sceneDone(S); }
     else if(S.C.daily&&now-S.t1>4*60e3) sceneDone(S,true); else if(now-S.t1>8*60e3){ DR.tries[S.k]=(DR.tries[S.k]||0)+1; if(S.C.must){ S.void=true; sceneDone(S); } else if(DR.tries[S.k]>=2) sceneDone(S,true); else { DR.next[S.k]=Date.now()+H1; drSave(); sceneFree(); } } return; }

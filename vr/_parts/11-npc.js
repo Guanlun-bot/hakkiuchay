@@ -391,7 +391,7 @@ function npcChoices(id,list){ boxFor=list.length?id:null; npcBox._far=5; npcBox.
 function closeChoices(){ npcBox.style.display='none'; boxFor=null; npcBox._list=null; }
 // in a list of ten or more a second figure may follow: 1 waits a moment for it, 1 then 2 is number 12
 let numBuf='', numT=0;
-addEventListener('keydown',e=>{ if(!npcBox._list||e.target.tagName==='INPUT') return; const L=npcBox._list, dig=/^[0-9]$/.test(e.key), pick=k=>{ numBuf=''; clearTimeout(numT); if(npcBox._list!==L||!L[k-1]) return; const f=L[k-1][1]; closeChoices(); if(window.__dPick) window.__dPick(); f(); };
+addEventListener('keydown',e=>{ if(window.__storyOn?.()||!npcBox._list||e.target.tagName==='INPUT') return; const L=npcBox._list, dig=/^[0-9]$/.test(e.key), pick=k=>{ numBuf=''; clearTimeout(numT); if(npcBox._list!==L||!L[k-1]) return; const f=L[k-1][1]; closeChoices(); if(window.__dPick) window.__dPick(); f(); };
   if(dig&&L.length>9){ if(numBuf&&numBuf.L!==L) numBuf=''; const k=Number((numBuf?numBuf.s:'')+e.key); if(!k) return; e.preventDefault(); e.stopImmediatePropagation(); clearTimeout(numT); if(k*10>L.length) return pick(k); numBuf={L,s:String(k)}; numT=setTimeout(()=>pick(k),900); return; }
   const k=Number(e.key); if(k>=1&&k<=L.length){ e.preventDefault(); e.stopImmediatePropagation(); pick(k); } else if(e.key==='Escape') closeChoices(); },true);
 function npcBookList(){ closeChoices(); openPanel(NT('ui.book'),'<table style="border-collapse:collapse;line-height:2">'+NPCS.map(d=>`<tr><td style="padding-right:1.2em"><a href="#" data-bio="${d.id}">${esc(npcName(d.id))}</a></td><td style="padding-right:1.2em">${esc(npcFull(d.id))}</td><td style="padding-right:1.2em" class="meta">${esc(NT('bio.'+d.id,0))}</td><td class="meta">${esc(NT('zone.'+({yu:'gate',xu:'porch',chun:'prep',shui:'garden',huo:'kitchen',cai:'well',li:'well',he:'porch',fu:'tearoom',lai:'tearoom'})[d.id]))}</td></tr>`).join('')+'</table>');
@@ -507,7 +507,7 @@ let autoMute=0;
 const npcHint=document.createElement('div'); npcHint.style.cssText='position:fixed;left:50%;bottom:58px;transform:translateX(-50%);padding:3px 10px;background:#29231ee8;color:#f3ead8;font:14px system-ui;border-radius:3px;display:none;z-index:29;pointer-events:none';
 document.body.append(npcHint);
 let hintFor=null;
-addEventListener('keydown',e=>{ if(e.key.toLowerCase()!=='e'||e.repeat||!hintFor||e.target.tagName==='INPUT'||panel.classList.contains('open')) return; e.preventDefault(); e.stopImmediatePropagation(); npcTalk(hintFor); },true);
+addEventListener('keydown',e=>{ if(window.__storyOn?.()||e.key.toLowerCase()!=='e'||e.repeat||!hintFor||e.target.tagName==='INPUT'||panel.classList.contains('open')) return; e.preventDefault(); e.stopImmediatePropagation(); npcTalk(hintFor); },true);
 function npcProximity(n,dist,now){ if(n.scene||window.__dBusy&&window.__dBusy(n)) return; if(n.lie||n.look||n.pose||n.tl||n.gather||n.lead) return;
   if(n.id==='yu'||n.id==='he'){ const inR=dist<(n.id==='yu'?4.2:2.2); if(inR&&!n.near&&now>(n.lastAuto||0)+30000&&window.__npcNear&&window.__npcNear(n,now)){ n.near=true; n.lastAuto=now; return; } }
   // proximity lines: once on entering range, again only after leaving it and thirty seconds

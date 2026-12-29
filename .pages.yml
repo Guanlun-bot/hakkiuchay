@@ -316,6 +316,17 @@ content:
           - { name: key, label: 代號（程式用，請不要改）, type: string }
           - { name: name, label: 房名, type: string }
           - { name: line, label: 一句話, type: string }
+      - name: stories
+        label: 許宅的故事（一段一筆。內容一句一行：「許總管：話」是說話，（……）是動作和場景，@ 開頭是頭家的選擇，下面接著寫選了以後的事，~ 開頭是小標）
+        type: object
+        list: true
+        fields:
+          - { name: key, label: 代號（程式用，請不要改）, type: string }
+          - { name: when, label: 哪一段（說明用）, type: string }
+          - { name: title, label: 標題, type: string }
+          - { name: who, label: 人物代號（程式用，請不要改）, type: string }
+          - { name: gate, label: 出現的條件（程式用；節日的日期寫在這裡，例：date:2027-02-05）, type: string }
+          - { name: body, label: 內容, type: text }
 
   - name: text
     label: 網站文字

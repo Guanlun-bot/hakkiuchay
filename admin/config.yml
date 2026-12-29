@@ -251,6 +251,17 @@ collections:
               - { name: key, label: 代號（程式用，請不要改）, widget: string }
               - { name: name, label: 房名, widget: string }
               - { name: line, label: 一句話, widget: string, required: false }
+          - name: stories
+            label: 許宅的故事（一段一筆。內容一句一行：「許總管：話」是說話，（……）是動作和場景，@ 開頭是頭家的選擇，下面接著寫選了以後的事，~ 開頭是小標）
+            widget: list
+            summary: "{{fields.when}}　{{fields.title}}"
+            fields:
+              - { name: key, label: 代號（程式用，請不要改）, widget: string }
+              - { name: when, label: 哪一段（說明用）, widget: string, required: false }
+              - { name: title, label: 標題, widget: string, required: false }
+              - { name: who, label: 人物代號（程式用，請不要改）, widget: string, required: false }
+              - { name: gate, label: 出現的條件（程式用；節日的日期寫在這裡，例：date:2027-02-05）, widget: string, required: false }
+              - { name: body, label: 內容, widget: text }
       - name: text
         label: 網站文字
         file: _data/text.yml

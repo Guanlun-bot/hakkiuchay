@@ -104,9 +104,7 @@ function storyClose(over){ const T=TELLING; if(!T) return; for(const id of [...T
 stEl.addEventListener('click',()=>storyNext());
 addEventListener('keydown',e=>{ if(!TELLING||e.key==='Tab'&&TELLING.asks||/^F\d/.test(e.key)||e.ctrlKey||e.metaKey||e.altKey) return; e.stopImmediatePropagation(); const k=e.key.toLowerCase(), b=k==='enter'||k===' '; if(b&&document.activeElement&&stEl.contains(document.activeElement)&&document.activeElement.tagName==='BUTTON') return; e.preventDefault(); if(e.repeat) return;
   if(k==='escape') storyClose(false); else if(/^[1-9]$/.test(k)) storyPick(+k-1); else if(k==='e'||b) storyNext(); },true);
-// ================= 心事簿: who has something to say; and a word at the edge of the screen when you pass them
-{ const d0=bookDraw; bookDraw=()=>{ d0(); const L=NPCS.filter(d=>!d.ext).flatMap(d=>storiesOf(d.id).map(s=>[d.id,s])), g=dBook.querySelector('.g'); if(!g||!L.length) return;
-    g.insertAdjacentHTML('afterbegin',`<h3>${esc(NT('st.book'))}</h3>${L.map(([id,s])=>{ const w=NPC[id].g.visible&&whereIs(id); return `<div class="n">〈${esc(s.title)}〉<small>${esc(npcName(id)+(w?'　'+w.工作區:''))}</small></div>`; }).join('')}<div style="height:16px"></div>`); }; }
+// ================= a word at the edge of the screen when you pass somebody who has something to tell
 let hsT=0, hsChat=0; const hsRest=HS_TEST?6e3:150e3;
 function hsHint(){ if(ST||DU||window.__dTalking()||mealState().phase==='eat') return; for(const d of NPCS){ const n=NPC[d.id]; if(d.ext||!n||!n.g.visible||n.lie||n.look||mDist(n)>5) continue; const s=storiesOf(d.id)[0]; if(!s||HS.said[s.key]) continue; HS.said[s.key]=1; hsSave(); note(NT('st.hint').replace('{名}',npcName(d.id)),5200); return; } }
 // ================= two or three of them, where they stand

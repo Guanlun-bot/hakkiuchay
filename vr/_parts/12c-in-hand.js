@@ -41,7 +41,7 @@ const HAND=(()=>{
 
   const BOOK={
     // 臺式
-    mochi:['sticks',5,k=>{ ball(0xfaf6ec,.021,.72,0xd9b27a,(X,Y)=>Math.max(0,Y))(k); k.specks(0xc89a5a,16,.014,.022,.004,.0016); }], jiangui:['sticks',5,slab(0xf4ead2,0xc07a28)], fanshu:['nib',4,patty(0xe8902a,0xb8641c)],
+    mochi:['sticks',5,k=>{ ball(0xfaf6ec,.021,.72,0xd9b27a,(X,Y)=>Math.max(0,Y))(k); k.specks(0xc89a5a,16,.014,.022,.004,.0016); }], jiangui:['sticks',5,slab(0xf4ead2,0xc07a28)], tiangui:['sticks',6,slab(0xb8692a,0x8a4a1c,.036,.016,.026)], fanshu:['nib',4,patty(0xe8902a,0xb8641c)],
     yuwan:['sticks',5,ball(0xa088ae,.019,.9,0xb9803e,spots)], runbing:['nib',3,k=>{ roll(0xf6ecd6,0xe8d6b0,null,.04,.0165)(k); for(const s of [-1,1]) for(let i=0;i<5;i++) k.ball([0x6cb840,0xf08a2a,0xf6d24a,0xd9a868,0xfbf3dc][i],s*.041,.0165+Math.sin(i*1.257)*.008,Math.cos(i*1.257)*.008,.0048); }],
     douhua:soft('bowl',0xfdf6e2,0xf4e8c8,(k,R,y)=>{ syrup(0xc9853a)(k,R,y); dots([0xe2b27a,0xd49a5c],14,.0055)(k,R,y); }), tangyuan:soft('bowl',0x6a2830,0x4a1820,dots([0xfdfaf2],8,.0115)), xingren:['cup',0,null,'cup',null,{c:0xf4e8d0,on:1}],
     baoice:soft('ice',0xffffff,0xeaf2f6,dots([0x7a2e2a,0xf6d24a,0x3f9a50,0xf0a0a8],22,.007)), mangoice:soft('ice',0xfff3d0,0xf8dc90,(k,R,y)=>k.pile(18,R*.72,y,.012,(x,Y,z)=>k.cube(0xf8a81e,x,Y+.005,z,.015,.013,.014,0xf08a10))), wangue:soft('bowl',0xd9cbb0,0xc4b08c,(k,R,y)=>{ syrup(0x6a3414)(k,R,y); dots([0x5a3520,0xf0a848],7,.008)(k,R,y); }),

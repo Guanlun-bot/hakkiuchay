@@ -488,7 +488,9 @@ function fitSeats(skip){ const R=.75, cell=new Map(), J=[];
     s.fit={top,floor,low,long:long?Math.max(.01,(rise-top)/.5+.01):0,table,edge,under}; }
   for(const {s} of J) s.fit??=J.find(j=>j.s.kind===s.kind&&j.s.fit)?.s.fit||null; }   // put away for now (the 共修 cushions): like the others of its kind
 // a bed (seat kind with `lie`): the seat is where the head rests; the figure lies face up with its feet the way it faces, st.lieY high
-function poseLie(av,st){ const g=av.g, on=!!(st&&SEAT_KIND[st.kind].lie); if(on){ g.rotation.order='YXZ'; g.rotation.set(Math.PI/2,st.yaw,0); g.position.set(st.x-Math.sin(st.yaw)*1.55,st.lieY||.7,st.z-Math.cos(st.yaw)*1.55); } else if(av.lying){ g.rotation.order='XYZ'; g.rotation.x=0; } av.lying=on; }
+function poseLie(av,st){ const g=av.g, on=!!(st&&SEAT_KIND[st.kind].lie); if(on){ g.rotation.order='YXZ'; g.rotation.set(Math.PI/2,st.yaw,0); g.position.set(st.x-Math.sin(st.yaw)*1.55,(st.lieY||.7)-.025,st.z-Math.cos(st.yaw)*1.55); } else if(av.lying){ g.rotation.order='XYZ'; g.rotation.x=0; const P=av.P; for(let i=0;i<2;i++) for(const o of [P.arm[i],P.el[i],P.hand[i],P.leg[i],P.kn[i],P.an[i]]) o.quaternion.identity(); } av.lying=on; }
+// after poseFigure: at rest, one hand on the belly, the other by the side, the feet fallen a little outwards
+const _lieE=new THREE.Euler(); function restLie(av){ if(!av.lying) return; const P=av.P, set=(o,x,y,z)=>o.quaternion.setFromEuler(_lieE.set(x,y,z,'XZY')); for(let i=0;i<2;i++){ const s=i?1:-1; set(P.arm[i],i?-.1:-.05,s*(i?1.15:.3),s*(i?.3:.16)); set(P.el[i],i?1.45:.25,0,0); set(P.hand[i],0,0,0); set(P.leg[i],.03,s*.3,s*.06); set(P.kn[i],-.06,0,0); set(P.an[i],-.55,0,0); } }
 function seatApproach(s){ if(s.ap) return s.ap; const k=SEAT_KIND[s.kind], d=k.front?-.62:.7; return {x:s.x+Math.sin(s.yaw)*d, z:s.z+Math.cos(s.yaw)*d}; }
 // a pickable that stands for several seats (the tub's water and stone step = its four places): keep the seat I'm in,
 // otherwise the free one nearest the click; null when all are taken (other players, staff in the bath)

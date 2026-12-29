@@ -105,7 +105,7 @@ const BEDS=[], STANDS=[], NPC_DYN_PRE=[];
 const STAFF_WOOD=(()=>{ const w=(c,d,l,seed)=>new THREE.MeshStandardMaterial({map:ctex(256,512,grainDraw(c,d,l,seed,{lines:120})),roughness:.55}); return {frame:w('#b0814f','88,54,26','222,182,130',137),dark:w('#8d6238','66,40,18','176,132,84',139),
   tw:w('#6b4229','42,22,12','128,82,50',143),twP:w('#7a4e31','48,26,14','140,92,58',149)}; })();   // tw, twP: the dark wood of rooms 22 and 26, and its panels   // light cypress, shared with 18k-staff-rooms.js
 { const {frame,dark}=STAFF_WOOD,
-    cloth=new THREE.MeshStandardMaterial({color:0xefe8da,roughness:.95}), quilt=[0x71829a,0x9c8286,0x7d8a74].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.9})),
+    cloth=new THREE.MeshStandardMaterial({color:0xefe8da,roughness:.95}), QC=[0x71829a,0x9c8286,0x7d8a74], quilt=QC.map(c=>new THREE.MeshStandardMaterial({map:QUILT.cover(c),roughness:.95})),
     brass=new THREE.MeshStandardMaterial({color:0xb5945b,metalness:.8,roughness:.32});
   // one bed in its own group: local −z is the foot, the head board at z=+L/2; qi: the quilt's colour
   function bed(x,z,yaw,qi,W,L,cx=34.1){ const g=new THREE.Group(); g.position.set(x,0,z); g.rotation.y=yaw; scene.add(g);
@@ -113,11 +113,11 @@ const STAFF_WOOD=(()=>{ const w=(c,d,l,seed)=>new THREE.MeshStandardMaterial({ma
     box(W-.06,.12,L-.06,frame,0,.33,0,g);                                       // rails
     box(W-.06,.6,.035,frame,0,.66,L/2-.03,g); box(W-.2,.42,.012,dark,0,.68,L/2-.05,g);   // head board with a sunk panel
     box(W-.06,.26,.035,frame,0,.47,-(L/2-.03),g);                              // foot board
-    box(W-.12,.14,L-.14,cloth,0,.46,0,g);                                       // mattress
-    box(Math.min(.62,W-.3),.1,.34,cloth,0,.58,L/2-.28,g);     // pillow
-    // folded quilt at the foot; spread out over a sleeper up to the shoulders, the head left on the pillow
-    const fq=box(W-.1,.07,.6,quilt[qi],0,.565,-(L/2-.5),g);
-    const sq=box(W-.14,.37,L-.57,quilt[qi],0,.745,-.245,g); box(W-.12,.05,.16,cloth,0,.175,(L-.57)/2-.06,sq); sq.visible=false; BEDS.push({x,z,yaw,fq,sq,W,L,cx}); NPC_DYN_PRE.push(fq,sq);
+    QUILT.mesh(QUILT.slab(W-.1,.15,L-.12,{r:.045,wave:.003}),cloth,0,.455,0,g);                                       // mattress, its top at .53
+    // by day the quilt is folded at the foot and the pillow plump; at night there is the hollow of a head in it. The quilt itself: 15a-sleep.js
+    const fq=new THREE.Group(), sq=new THREE.Group(); g.add(fq,sq); sq.visible=false; const pw=Math.min(.58,W-.34);
+    QUILT.mesh(QUILT.folded(W-.2,.17,.5,3,x),quilt[qi],0,.528,-(L/2-.38),fq); QUILT.mesh(QUILT.pillow(pw,.13,.34),cloth,0,.59,L/2-.26,fq); QUILT.mesh(QUILT.pillow(pw,.13,.34,[0,0,.12,.07]),cloth,0,.585,L/2-.26,sq);
+    BEDS.push({x,z,yaw,fq,sq,W,L,cx,g,top:.53,col:QC[qi],ground:0,box:[-(W/2-.03),W/2-.03,.27,.53,-L/2,L/2,.04],lim:[-W/2-.05,W/2+.05,-L/2+.07,L/2-.06]}); NPC_DYN_PRE.push(fq,sq);
     OB(x-(Math.abs(Math.sin(yaw))>.5?L:W)/2,x+(Math.abs(Math.sin(yaw))>.5?L:W)/2,z-(Math.abs(Math.sin(yaw))>.5?W:L)/2,z+(Math.abs(Math.sin(yaw))>.5?W:L)/2); }
   // a bedside cabinet with framed panels: top with a moulded edge, a drawer and a door each in a raised frame, brass pulls, short tapered legs
   function stand(x,z,yaw,W2=.46){ const g=new THREE.Group(); g.position.set(x,0,z); g.rotation.y=yaw; scene.add(g);
@@ -158,9 +158,9 @@ const STAFF_WOOD=(()=>{ const w=(c,d,l,seed)=>new THREE.MeshStandardMaterial({ma
       const ids=[], z=front+s*(SH+.01+L/2), edge=front+s*D, Y=H+.03;
       for(const x of xs){ const b=new THREE.Group(); b.position.set(x,0,z); b.rotation.y=yaw; scene.add(b);
         // folded: mattress, quilt and pillow in a pile at the head
-        const fq=new THREE.Group(); b.add(fq); box(.86,.1,.56,cloth,0,Y+.05,L/2-.31,fq); box(.84,.11,.5,quilt[qi],0,Y+.155,L/2-.31,fq); box(.5,.09,.28,cloth,0,Y+.255,L/2-.29,fq);
-        const sq=new THREE.Group(); b.add(sq); box(FW,.05,L-.04,cloth,0,Y+.025,0,sq); box(.54,.09,.32,cloth,0,Y+.09,L/2-.2,sq); box(FW-.06,.37,L-.51,quilt[qi],0,.745,-.235,sq); box(FW-.04,.05,.16,cloth,0,.92,(L-.66)/2-.22,sq); sq.visible=false;
-        BEDS.push({x,z,yaw,fq,sq,W:FW,L,cx:x,ap:{x:at(x),z:edge+s*.4},sit:{x,z:edge-s*.14,yaw},...opt}); NPC_DYN_PRE.push(fq,sq); ids.push(BEDS.length-1); }
+        const fq=new THREE.Group(); b.add(fq); QUILT.mesh(QUILT.folded(.86,.15,.6,3,x),cloth,0,Y,L/2-.33,fq); QUILT.mesh(QUILT.folded(.82,.19,.52,4,x+1),quilt[qi],0,Y+.145,L/2-.33,fq); QUILT.mesh(QUILT.pillow(.52,.12,.3),cloth,0,Y+.385,L/2-.31,fq);
+        const sq=new THREE.Group(); b.add(sq); QUILT.mesh(QUILT.slab(FW,.07,L-.03,{r:.03,wave:.004}),cloth,0,Y+.03,0,sq); QUILT.mesh(QUILT.pillow(.54,.12,.34,[0,0,.12,.065]),cloth,0,Y+.115,L/2-.245,sq); sq.visible=false;
+        BEDS.push({x,z,yaw,fq,sq,W:FW,L,cx:x,g:b,top:Y+.06,col:QC[qi],ground:Y,box:[-FW/2,FW/2,Y-.03,Y+.06,-L/2,L/2,.03],lim:[-.69,.69,-L/2-.01,L/2],ap:{x:at(x),z:edge+s*.4},sit:{x,z:edge-s*.14,yaw},...opt}); NPC_DYN_PRE.push(fq,sq); ids.push(BEDS.length-1); }
       STANDS.push({x:xc,z:front+s*SH/2,yaw,cab:W,beds:ids,room,top:H+.315,lamps:xs.map(x=>(x-xc)*-s),lz:0,gz:.1,clock}); };
     for(const [room,front,back,qi] of [[26,15.6,23.6,1],[22,4.0,-4.0,0]]){ const s=Math.sign(back-front);
       platform(room,34.65,36.46,back,-s,[35.55],2,qi,x=>x-.2,s*.55,{});

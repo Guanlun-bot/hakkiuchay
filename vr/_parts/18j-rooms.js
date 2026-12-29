@@ -19,6 +19,7 @@
     s.moveTo(-a,-b); s.lineTo(a,-b); s.lineTo(a,b); s.lineTo(-a,b); s.closePath();
     const q=new THREE.ExtrudeGeometry(s,{depth:Math.max(.001,h-2*r),bevelEnabled:true,bevelThickness:r,bevelSize:r,bevelSegments:4}); q.rotateX(-Math.PI/2); q.translate(0,-(h-2*r)/2,0);
     const o=new THREE.Mesh(q,mt); o.position.set(x,y,z); g.add(o); return sh(o); }
+  const quiltM=c=>new THREE.MeshStandardMaterial({map:QUILT.cover(c),roughness:.96});
   // ---- woods: cypress for the floor and the guest room, a dark brownish red lacquer for the 紅眠床 (a shade off the house doors)
   const floorT=grain('#93683f','92,58,30','170,126,82',131,{planks:4,lines:70}), cypT=grain('#b0814f','88,54,26','222,182,130',137,{lines:120}), lacT=grain('#5e281f','30,8,6','136,66,50',139,{lines:110}), teakT=grain('#6b4427','34,18,8','142,98,60',149,{lines:130});
   const cyp=new THREE.MeshStandardMaterial({map:cypT,roughness:.55}), lac=new THREE.MeshStandardMaterial({map:lacT,roughness:.38}), teak=new THREE.MeshStandardMaterial({map:teakT,roughness:.45}), teakD=m(0x3a2416,.45),
@@ -126,12 +127,9 @@
       for(let j=0;j<nv;j++) for(let i=0;i<nu;i++){ const a=j*(nu+1)+i; idx.push(a,a+nu+1,a+1,a+1,a+nu+1,a+nu+2); } const q=new THREE.BufferGeometry(); q.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); q.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(pos.length/3*2),2)); q.setIndex(idx); q.computeVertexNormals(); g.add(new THREE.Mesh(q,net)); };
     drape(W/2-.05,1); drape(-(W/2-.05),-1); for(const sx of [-1,1]){ const h=new THREE.Mesh(new THREE.TorusGeometry(.03,.005,8,18,Math.PI*1.4),brass); h.position.set(sx*ix,BY+.72,D/2+.0); g.add(h); }
     // bedding: a thin cotton mattress, a pillow, one quilt folded at the back as it was done by day
-    soft(W-.16,.09,D-.16,.03,linen,0,BY+.045,0,g); { const q=soft(.34,.11,.56,.045,cotton,W/2-.34,BY+.14,-.05,g); q.rotation.set(0,.13,.05); }   // the head is at the window end; the pillow a little askew
-    // the quilt as it was left on getting up: spread over the bed, one corner thrown back so its plain lining shows
-    { const nu=46, nv=40, x0=-W/2+.12, x1=.42, z0=-D/2+.1, z1=D/2-.1, pos=[], uv=[], idx=[], fold=.52, S=Math.SQRT1_2; for(let j=0;j<=nv;j++) for(let i=0;i<=nu;i++){ const u=i/nu, v=j/nv; let x=x0+(x1-x0)*u, z=z0+(z1-z0)*v; const e=Math.min(u,1-u,v,1-v), puff=.045*Math.min(1,e*9)**.5; let y=BY+.095+puff+.012*Math.sin(x*9+z*4)*Math.min(1,e*6)+.009*Math.sin(z*17-x*6)*Math.min(1,e*6);
-          const d=((x-x1)+(z-z1))*S+fold; if(d>0){ x-=2*d*S; z-=2*d*S; y=BY+.095+.045+.055*Math.min(1,d*9)**.5+.02*Math.sin(Math.min(1,d/fold)*Math.PI)+.006*Math.sin(x*21+z*13); } pos.push(x,y,z); uv.push(u,v); }
-      for(let j=0;j<nv;j++) for(let i=0;i<nu;i++){ const a=j*(nu+1)+i; idx.push(a,a+nu+1,a+1,a+1,a+nu+1,a+nu+2); } const ge=new THREE.BufferGeometry(); ge.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); ge.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); ge.setIndex(idx); ge.computeVertexNormals();
-      const top=indigo.clone(), under=m(0xd9cdb2,.97); top.side=THREE.FrontSide; under.side=THREE.BackSide; for(const mt of [top,under]) g.add(sh(new THREE.Mesh(ge,mt))); }
+    QUILT.mesh(QUILT.slab(W-.16,.1,D-.16,{r:.03,wave:.003}),linen,0,BY+.045,0,g); QUILT.mesh(QUILT.pillow(.34,.13,.58),cotton,W/2-.34,BY+.14,-.05,g).rotation.set(0,.13,.03);   // the head is at the window end; the pillow a little askew
+    // the quilt as it was left on getting up: spread over the bed, one corner thrown back so its lining shows; the cloth settles by itself (03y)
+    { const q=new THREE.Group(); q.rotation.y=-Math.PI/2; g.add(q); QUILT.made(q,quiltM(0x3d4c62),{w:1.46,l:1.6,turn:1.16,skew:.42,top:BY+.095,zf:W/2-.13,ground:0,boxes:[[-D/2+.06,D/2-.06,BY-.1,BY+.095,-W/2+.06,W/2-.06,.03]],lim:[-D/2+.075,D/2-.075,-W/2+.1,W/2-.08]}); }
     OB(bx-D/2,bx+D/2,bz-W/2,bz+W/2);
     // 腳踏
     const fz=bz+.2, f=grp(bx+D/2+.24,fz,Math.PI/2); B(1.16,.035,.34,lac,0,.2,0,f); for(const sx of [-1,1]) for(const sz of [-1,1]) B(.05,.19,.05,lac,sx*.52,.095,sz*.13,f); B(1.0,.05,.02,lac,0,.15,.14,f); OB(bx+D/2+.07,bx+D/2+.41,fz-.58,fz+.58);
@@ -179,9 +177,10 @@
     const bed=(x,q)=>{ const g=grp(x,Z0+.05+BL/2); for(const sx of [-1,1]){ B(.06,1.02,.06,teakD,sx*(BW/2-.03),.51,-BL/2+.03,g); B(.06,.6,.06,teakD,sx*(BW/2-.03),.3,BL/2-.03,g); B(.035,.16,BL-.08,teak,sx*(BW/2-.03),.33,0,g); }
       B(BW-.1,.07,.045,teak,0,.98,-BL/2+.03,g); B(BW-.1,.06,.035,teak,0,.6,-BL/2+.03,g); for(let k=0;k<7;k++) B(.03,.33,.016,teak,-.39+k*.13,.785,-BL/2+.03,g);
       B(BW-.1,.06,.04,teak,0,.57,BL/2-.03,g); B(BW-.1,.16,.03,teak,0,.33,BL/2-.03,g); B(BW-.08,.03,BL-.1,cyp,0,.36,0,g);
-      soft(BW-.1,.13,BL-.12,.04,linen,0,H-.065,0,g); soft(.62,.11,.36,.045,cotton,0,H+.05,-BL/2+.3,g); soft(BW-.04,.07,1.28,.03,q,0,H+.03,.31,g); soft(BW-.03,.035,.26,.014,linen,0,H+.06,-.3,g);
+      QUILT.mesh(QUILT.slab(BW-.1,.14,BL-.12,{r:.04,wave:.003}),linen,0,H-.07,0,g); QUILT.mesh(QUILT.pillow(.62,.13,.36),cotton,0,H+.055,-BL/2+.3,g);
+      QUILT.made(g,q,{w:1.42,l:1.66,turn:1.38,top:H,zf:BL/2-.09,ground:0,boxes:[[-BW/2+.02,BW/2-.02,.25,H,-BL/2,BL/2,.04]],lim:[-BW/2-.09,BW/2+.09,-BL/2+.06,BL/2-.07]});
       OB(x-BW/2,x+BW/2,Z0,Z0+.05+BL); };
-    const dx=(BW+gap)/2; bed(xc-dx,indigo); bed(xc+dx,sage);
+    const dx=(BW+gap)/2; bed(xc-dx,quiltM(0x3d4c62)); bed(xc+dx,quiltM(0x6f7a66));
     const cg=grp(xc,Z0+.25); B(.48,.46,.4,teak,0,.31,0,cg); for(const sx of [-1,1]) for(const sz of [-1,1]) B(.035,.08,.035,teakD,sx*.2,.04,sz*.17,cg); B(.52,.025,.44,teakD,0,.552,0,cg); front(cg,.44,.14,0,.45,.2,teak,teakD); front(cg,.44,.26,0,.23,.2,teak,teakD); OB(xc-.26,xc+.26,Z0,Z0+.47);
     deskLamp(xc,.566,Z0+.19,1.3); for(const sx of [-1,1]) L([[0,0],[.025,0],[.042,.035],[.045,.06],[.043,.062],[.02,.075],[.008,.085],[0,.087]],porc,xc+sx*.17,.566,Z0+.34);
     const m0=(x,z,w,d)=>mat(x,z,w,d); m0(xc,Z0+1.42,.5,1.1);
@@ -323,8 +322,9 @@
     const n=5, mw=(W-.02)/n; for(let k=0;k<n;k++){ const o=new THREE.Mesh(new THREE.BoxGeometry(mw-.004,.03,D-.32),mM); o.position.set(N.x0+.02+mw*(k+.5),H+.015,Z0+.27+(D-.32)/2); o.receiveShadow=true; scene.add(o); }
     B(W,.03,.26,cyp,xc,H+.3,Z0+.14); B(W,.27,.02,cyp,xc,H+.15,Z0+.26); for(let k=0;k<=4;k++) B(.025,.27,.015,teak,N.x0+.03+(W-.04)*k/4,H+.15,Z0+.275);
     // one bed made up by the wall, two folded
-    const Y=H+.03; soft(.92,.07,1.6,.03,linen,N.x0+.62,Y+.035,Z0+1.12); soft(.5,.1,.28,.045,cotton,N.x0+.62,Y+.12,Z0+.5); soft(.96,.07,1.05,.03,indigo,N.x0+.62,Y+.1,Z0+1.36); soft(.97,.03,.2,.012,linen,N.x0+.62,Y+.128,Z0+.86);
-    [[N.x1-.75,sage],[N.x1-1.95,tea]].forEach(([x,mt])=>{ soft(.88,.09,.6,.04,linen,x,Y+.045,Z0+.64); soft(.86,.11,.54,.05,mt,x,Y+.145,Z0+.64); soft(.46,.09,.26,.04,cotton,x,Y+.24,Z0+.6); });
+    const Y=H+.03, gx=N.x0+.64; QUILT.mesh(QUILT.slab(.92,.08,1.7,{r:.03,wave:.004}),linen,gx,Y+.035,Z0+1.17,scene); QUILT.mesh(QUILT.pillow(.52,.12,.32),cotton,gx,Y+.125,Z0+.53,scene);
+    QUILT.made(scene,quiltM(0x3d4c62),{x:gx,z:Z0+1.17,w:1.22,l:1.5,turn:1.22,top:Y+.075,zf:.84,ground:Y,boxes:[[-.46,.46,Y-.05,Y+.075,-.85,.85,.03]],lim:[-.6,.7,-.85,.86]});
+    [[N.x1-.75,0x6f7a66],[N.x1-1.95,0x7a6a52]].forEach(([x,c],i)=>{ QUILT.mesh(QUILT.folded(.88,.14,.6,3,i+4),linen,x,Y,Z0+.65,scene).rotation.y=Math.PI; QUILT.mesh(QUILT.folded(.84,.19,.53,4,i+6),quiltM(c),x,Y+.135,Z0+.65,scene).rotation.y=Math.PI; QUILT.mesh(QUILT.pillow(.48,.12,.28),cotton,x,Y+.375,Z0+.62,scene); });
     OB(N.x0,N.x1,Z0,zf); deskLamp(xc+.45,H+.315,Z0+.13,1.1); L([[0,0],[.03,0],[.05,.05],[.04,.12],[.018,.16],[.022,.175]],m(0x6b4a34,.6),xc-.55,H+.315,Z0+.13);
     // step
     B(.9,.035,.3,cyp,xc+.7,.2,zf+.2); for(const sx of [-1,1]) B(.035,.19,.26,cyp,xc+.7+sx*.4,.095,zf+.2); OB(xc+.25,xc+1.15,zf+.05,zf+.35);

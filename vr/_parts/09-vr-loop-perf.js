@@ -46,7 +46,7 @@ function step(dt){
       poseLie(av,s);
       D.st.tools=teaTools(av.g,ME.seat,true);
       { const w=window.__petHand?.(av.g); if(w) D.st.pet=w; window.__birdHand?.(av.g,D.st); }
-      holdSmoke(av,D.st.smoke); poseFigure(av,D.st,D.want,dt); } }
+      holdSmoke(av,D.st.smoke); poseFigure(av,D.st,D.want,dt); restLie(av); } }
   marker.material.opacity=Math.max(0,marker.material.opacity-dt*1.2);
   if(hl.visible){ const t=(performance.now()-hl.userData.t0)/1000; hl.material.opacity=0.6+0.4*Math.sin(t*5); hlGlow.material.opacity=0.18+0.12*Math.sin(t*5); if(t>40){ hl.visible=hlGlow.visible=false; } }
   // lanterns sway
@@ -120,7 +120,7 @@ function step(dt){
       av.tag.position.y=1.95-.36*av.P.s.crouch+(st0?0:av.P.up); holdSmoke(av,D.st.smoke);
       // cloth and hair swing by their own weight on the few who are near; far away, one frame in six will do
       const far=(g.position.x-ME.x)**2+(g.position.z-ME.z)**2; D.st.stiff=far>100||swung>=(QUALITY.mode==='light'?2:6); if(!D.st.stiff) swung++;
-      av.lag=(av.lag||0)+dt; if(far<1600||av.lag>.1){ poseFigure(av,D.st,D.want,Math.min(.1,av.lag)); av.lag=0; } } }
+      av.lag=(av.lag||0)+dt; if(far<1600||av.lag>.1){ poseFigure(av,D.st,D.want,Math.min(.1,av.lag)); restLie(av); av.lag=0; } } }
   // seat cushions show occupancy
   presT+=dt; if(presT>0.12){ presT=0; pushPresence(); }
   tickExtras(dt); tickLights(dt);

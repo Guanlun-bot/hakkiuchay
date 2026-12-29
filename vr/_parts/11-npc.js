@@ -570,7 +570,7 @@ function npcMove(n,P,dt,go,w){ const g=n.g, H=n.hh||1, K=P.knees, E=P.elbows, m=
   g.rotation.y=n.vy; g.position.x=n.x+(n.jx||0); g.position.z=n.z+(n.jz||0);
   // a step up or down is climbed, not jumped
   if(n.lie||Math.abs(g.position.y-m.gy)>.9) m.gy=g.position.y; else m.gy+=(g.position.y-m.gy)*ez(9); g.position.y=m.gy;
-  if(n.lie){ m.fy=0; m.l=[0,0]; m.a=[0,0]; m.hx=m.hy=m.lean=m.turn=0; P.waist.rotation.set(0,0,0); P.head.rotation.set(0,0,0); P.F.position.x=0; for(let i=0;i<2;i++){ P.legs[i].rotation.set(0,0,0); K[i].rotation.x=-.12; P.ankles[i].rotation.x=0; E[i].rotation.x=.12; m.e[i]=.12; P.arms[i].rotation.y=P.arms[i].rotation.z=0; } if(n.blob) n.blob.visible=false; return; }
+  if(n.lie){ m.fy=0; m.lean=m.turn=m.hx=m.hy=0; if(n.blob) n.blob.visible=false; window.__sleep?.lie(n,P,dt,w); return; }   // in bed: 15a-sleep.js
   m.st+=((stand?1:0)-m.st)*ez(8); const c2=Math.cos(n.gph*Math.PI*4), s1=Math.sin(n.gph*Math.PI*2);
   if(stand){ const a=.29*n.gst/H, ft=[npcFoot(n.gph,a,go,n.gt),npcFoot((n.gph+.5)%1,a,go,n.gt)];
     // the hips are as high as the legs allow: lowest with the feet apart, highest passing over the standing foot
@@ -600,7 +600,7 @@ function npcMove(n,P,dt,go,w){ const g=n.g, H=n.hh||1, K=P.knees, E=P.elbows, m=
   // a blink every few seconds
   if(w>(n.blinkAt||0)+.13) { if(n.blinkAt!=null) for(const y of P.eyes) y.scale.y=.7; n.blinkAt=w+2+Math.random()*4; } else if(w>n.blinkAt) for(const y of P.eyes) y.scale.y=.08;
   if(n.blob){ n.blob.visible=stand&&!n.look; n.blob.position.x=m.sx; }
-  n._pe=null; n._kneel=false; n._ul=null; handsTick(n,P,dt); }
+  n._pe=null; n._kneel=false; n._ul=null; handsTick(n,P,dt); if(n._bed) window.__sleep.rise(n,P,dt,w); }
 // the soft dark patch under someone standing: the house's own shadows are not redrawn for people walking about
 for(const id in NPC){ const n=NPC[id], b=new THREE.Mesh(new THREE.PlaneGeometry(.62,.62),new THREE.MeshBasicMaterial({map:SOFT_TEX0(),color:0x000000,transparent:true,opacity:.34,depthWrite:false})); b.rotation.x=-Math.PI/2; b.position.y=.012; b.raycast=()=>{}; b.scale.setScalar(n.hh||1); n.g.add(b); n.blob=b; n.ioff=Math.random()*54; }
 const NPC_POSE={};

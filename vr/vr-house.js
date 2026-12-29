@@ -15,6 +15,8 @@ await __step('02b-incense-smoke');
 await __step('03-xuejiu-furniture');
 {% include_relative _parts/03z-teaware.js %}
 await __step('03z-teaware');
+{% include_relative _parts/03y-quilt.js %}
+await __step('03y-quilt');
 {% include_relative _parts/04-zhiliao.js %}
 await __step('04-zhiliao');
 {% include_relative _parts/04a-rainforest-tank.js %}
@@ -63,6 +65,8 @@ await __step('14a-laundry');
 await __step('14b-cinema-play');
 {% include_relative _parts/15-staff-pages.js %}
 await __step('15-staff-pages');
+{% include_relative _parts/15a-sleep.js %}
+await __step('15a-sleep');
 {% include_relative _parts/16-talk.js %}
 await __step('16-talk');
 {% include_relative _parts/16a-drama.js %}

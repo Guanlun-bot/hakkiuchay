@@ -193,9 +193,9 @@ ZL_ANIM.push(dt=>{ dt=dt||.016; const w=performance.now()/1000, k=Math.min(1,dt*
       g.fillStyle='#2a2018'; g.font='700 30px "Noto Serif TC",serif'; g.textAlign='center'; g.fillText(tv+'°',64,196-4); Th.tT.needsUpdate=true; }
     // a small note while you are in: the heat and how long; once at twelve minutes, a reminder to come out
     if(meIn){ if(!Sa.since){ Sa.since=performance.now(); Sa.reminded=false; } const sec=(performance.now()-Sa.since)/1000;
-      if(!Sa.hud){ Sa.hud=document.createElement('div'); Sa.hud.style.cssText='position:fixed;right:14px;bottom:120px;padding:6px 12px;background:#2a1a12e0;color:#f6e3cc;font:14px "Noto Serif TC",serif;border-radius:3px;z-index:28;pointer-events:none;border-left:3px solid #c0442a'; document.body.append(Sa.hud); }
+      if(!Sa.hud){ Sa.hud=document.createElement('div'); $('#handbar').append(Sa.hud); }
       const tx=NT('sauna.hud')+'　'+Math.round(Sa.T)+' °C　'+Math.floor(sec/60)+':'+String(Math.floor(sec%60)).padStart(2,'0'); if(Sa.hud.textContent!==tx) Sa.hud.textContent=tx; Sa.hud.style.display='block';
-      if(sec>720&&!Sa.reminded){ Sa.reminded=true; toast(NT('sauna.remind'),7000); } }
+      if(sec>720&&!Sa.reminded){ Sa.reminded=true; note(NT('sauna.remind'),7000); } }
     else { Sa.since=0; if(Sa.hud) Sa.hud.style.display='none'; } }
   // the plate by the noren
   const Sg=B0.sign; if(Sg&&(Sg.k===null||(Sg.t=(Sg.t||0)+dt)>1)){ Sg.t=0; const k=bathSlot(dayMin()); if(k!==Sg.k){ Sg.k=k; const g=Sg.cv.getContext('2d'); g.fillStyle='#d8bf94'; g.fillRect(0,0,96,256); g.strokeStyle='#6a5038'; g.lineWidth=5; g.strokeRect(4,4,88,248);

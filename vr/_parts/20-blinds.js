@@ -87,7 +87,7 @@ function buildBlinds(){ try{
   const wantOf=(i,b,t)=>{ const S=sched(i,t); return filmAt&&b.cine&&!(b.v&&b.at>filmAt)?1:b.v&&b.at>S.since?b.on:S.down; };
   let lastT=performance.now(); const wp=new THREE.Vector3();
   ZL_ANIM.push(()=>{ if(!BLINDS.length) return; const now=performance.now(), dt=Math.min(.25,(now-lastT)/1000); lastT=now; const film=!!(window.__cine&&window.__cine.S.p), wall=wallNow(); if(!film) filmAt=0; else if(!filmAt) filmAt=wall;
-    if(window.__entered) staffRoutes(); const round=asleepAt(tpMin(wall))?'down':'up'; if(lastRound&&round!==lastRound&&window.__entered) toast(NT('blind.npc',round==='up'?0:1),6000); lastRound=round;
+    if(window.__entered) staffRoutes(); const round=asleepAt(tpMin(wall))?'down':'up'; if(lastRound&&round!==lastRound&&window.__entered) note(NT('blind.npc',round==='up'?0:1),6000); lastRound=round;
     for(const [i,b] of BLINDS.entries()){ const want=wantOf(i,b,wall); if(b.k===want&&b.ok) continue; b.ok=true;
       b.k+=Math.sign(want-b.k)*Math.min(Math.abs(want-b.k),dt*.5);
       const yb=b.top-b.k*b.H, r=.012+.028*(1-b.k), len=Math.max(.02,b.chord(Math.min(b.top-.001,Math.max(-b.top+.001,yb))));

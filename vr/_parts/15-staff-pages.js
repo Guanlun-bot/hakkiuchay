@@ -156,7 +156,7 @@ ZL_ANIM.push(dt=>{ if(!window.__entered) return; dt=dt||.016; const w=performanc
   staffT+=dt; const tick=staffT>.5; if(tick) staffT=0;
   for(const C of BEDSIDE.clocks){ if(tick){ const hm=m%720; C.hh.rotation.z=-(hm/720)*Math.PI*2; C.mh.rotation.z=-((m%60)/60)*Math.PI*2; }
     const used=C.beds.some(bi=>sleeper(bi)), el=minsSince(m,C.kids?KIDS.wake:DAY.wake)*60;
-    if(used&&el<5&&C.rang!==T.day){ C.rang=T.day; C.ring=5; ringBell(C.x,C.z); if(Math.hypot(ME.x-C.x,ME.z-C.z)<6) toast(NT('alarm.ring'),3000); }
+    if(used&&el<5&&C.rang!==T.day){ C.rang=T.day; C.ring=5; ringBell(C.x,C.z); if(Math.hypot(ME.x-C.x,ME.z-C.z)<6) note(NT('alarm.ring'),3000); }
     if(C.ring>0){ C.ring-=dt; C.ham.rotation.z=Math.sin(w*80)*.5; C.body.position.x=Math.sin(w*95)*.003; C.body.rotation.z=Math.sin(w*60)*.04; } else if(C.ham.rotation.z){ C.ham.rotation.z=0; C.body.position.x=0; C.body.rotation.z=0; } } });
 window.__staff={STAFF,BEDS,STANDS,BEDSIDE,staffRoutes,DAY}; window.__staffPlan=staffPlan; window.__staffTL=staffTL; window.__staffPose=staffPose;
 /* ================= 阿妮、阿玲、阿睿、阿恩：作息、對話、呼喚 =================
@@ -297,19 +297,10 @@ window.__kidPlan=(n,m)=>{ if(kidAsleep(m)){ if(n.task!=='sleep'){ leaveSpot(n); 
 // ---- calling the pages
 const FOLLOW={last:{x:0,z:0,t:Date.now()}};
 function callKid(id){ const n=NPC[id]; if(!n) return;
-  if(n.follow){ n.follow=false; n.errand=false; n.teaRun=false; n.busyUntil=0; n.path=[]; n.act='idle'; if(n.sSi>=0) npcStand(n,SEATS[n.sSi].ap); n.task=null; say2(id,id+'.bye'); renderKidUI(); return; }
+  if(n.follow){ n.follow=false; n.errand=false; n.teaRun=false; n.busyUntil=0; n.path=[]; n.act='idle'; if(n.sSi>=0) npcStand(n,SEATS[n.sSi].ap); n.task=null; say2(id,id+'.bye'); return; }
   const woke=!!n.lie; leaveSpot(n); n.next=null; n.then=null; n.errand=false; n.task=null; n.follow=true; n.busyUntil=Infinity; n.carry=null; FOLLOW.last={x:ME.x,z:ME.z,t:Date.now()};
-  npcSay(id,String(NT(id+'.call',woke?1:0)||NT(id+'.call',0)).replace('{稱呼}',titleFill().稱呼)); renderKidUI(); }
-const kidUI=document.createElement('div'); kidUI.style.cssText='position:fixed;left:14px;bottom:132px;display:none;flex-direction:column;gap:5px;z-index:27';
-document.body.append(kidUI);
-function renderKidUI(){ const show=window.__entered; kidUI.style.display=show?'flex':'none'; if(!show) return;
-  const btn=(label,fn)=>{ const b=document.createElement('button'); b.type='button'; b.textContent=label; b.style.cssText='font:13px "Noto Serif TC",serif;padding:4px 10px;background:#f3ead8e8;color:#2a211a;border:1px solid #8a6a48;border-radius:2px;cursor:pointer;text-align:left'; b.onclick=e=>{ e.stopPropagation(); fn(); }; return b; };
-  kidUI.innerHTML=''; for(const [id,key] of [['fu','F'],['lai','R']]){ const n=NPC[id]; kidUI.append(btn(String(NT('kid.callL',n.follow?1:0)).replace('{名}',npcName(id))+'（'+key+'）',()=>callKid(id))); }
-  const L=NPC.lai; if(L.follow&&ME.seat>=0&&!L.teaRun) kidUI.append(btn(NT('lai.teaL'),teaRun)); }
-setInterval(renderKidUI,1200);
-addEventListener('keydown',e=>{ if(e.repeat||e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'||panel.classList.contains('open')||!window.__entered) return; const k=e.key.toLowerCase();
-  if(k==='f'){ e.preventDefault(); callKid('fu'); } else if(k==='r'){ e.preventDefault(); callKid('lai'); } });
-function teaRun(){ const n=NPC.lai; if(!n.follow) return; n.teaRun=true; say2('lai','lai.teaGo'); n.path=[]; npcGo(n,{x:10.4,z:-2.2},k=>{ npcFace(k,{x:10.4,z:-4.5}); k.act='load'; k.busyUntil=Infinity; setTimeout(()=>{ k.carry=null; k.teaBack=true; k.path=[]; },4000); }); renderKidUI(); }
+  npcSay(id,String(NT(id+'.call',woke?1:0)||NT(id+'.call',0)).replace('{稱呼}',titleFill().稱呼)); }
+function teaRun(){ const n=NPC.lai; if(!n.follow) return; n.teaRun=true; say2('lai','lai.teaGo'); n.path=[]; npcGo(n,{x:10.4,z:-2.2},k=>{ npcFace(k,{x:10.4,z:-4.5}); k.act='load'; k.busyUntil=Infinity; setTimeout(()=>{ k.carry=null; k.teaBack=true; k.path=[]; },4000); }); }
 // where the followers stand: a step behind, one each side; outside the bath or the toilets; at the pictures, on the front sofa
 const inBath=()=>ME.x>41.85&&ME.x<46.6&&ME.z>15.6&&ME.z<23.6, inWC2=()=>ME.x>7.7&&ME.x<11.9&&ME.z>15.2&&ME.z<CATR.wall, inWC=()=>ME.x>36.62&&ME.x<41.78&&ME.z>20.9&&ME.z<23.6||inWC2();
 ZL_ANIM.push(dt=>{ if(!window.__entered) return; const now=Date.now(); const ks=['fu','lai'].map(id=>NPC[id]).filter(n=>n.follow);

@@ -302,6 +302,32 @@ content:
         fields:
           - { name: key, label: 代號, type: string }
           - { name: label, label: 顯示文字, type: string }
+      - name: town
+        label: 選單「近況」鎮上的事（每天出現四則，照日期輪流）
+        type: object
+        list: true
+        fields:
+          - { name: key, label: 代號（程式用，新加的隨便取一個不重複的英文）, type: string }
+          - { name: when, label: 什麼時候出現（留空＝平常輪流；12-01..02-28＝每年這段時間；2027-03-01..2027-03-31＝只有那一年；農1-3..1-7＝農曆；週三 週六＝那幾天）, type: string }
+          - { name: title, label: 標題, type: string }
+          - { name: place, label: 地點, type: string }
+          - { name: body, label: 內容, type: text }
+      - name: jieqi
+        label: 二十四節氣的養生建議（日期自動算，順序和名稱請不要改）
+        type: object
+        list: true
+        fields:
+          - { name: name, label: 節氣, type: string }
+          - { name: sky, label: 這時候的斗安, type: text }
+          - { name: live, label: 起居, type: text }
+          - { name: eat, label: 飲食（蛋奶素，不用五辛和酒）, type: text }
+      - name: fests
+        label: 節日的介紹（名稱要和「國曆節日」「農曆節日」裡寫的一樣；日期在那兩筆改）
+        type: object
+        list: true
+        fields:
+          - { name: name, label: 節日, type: string }
+          - { name: body, label: 內容, type: text }
       - name: loading
         label: 進門載入時的小故事（一句一行，依序出現）
         type: object

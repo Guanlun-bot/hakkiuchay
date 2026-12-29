@@ -475,7 +475,11 @@ const KISSA={};
     { const r=new THREE.Mesh(new THREE.TorusGeometry(.095,.006,6,28,Math.PI),brass); r.position.set(-.2,L0+.19,0); r.rotation.y=Math.PI/2; Rt.add(r); }
     for(let i=0;i<6;i++) B(.035,.2-(i%3)*.02,.15,mat([0x6a1e22,0x2a3a5a,0x3a4a2a,0x5a3a1a,0x7a5a2a,0x2a2a2a][i],.6),.08+i*.04,L0+.1-(i%3)*.01,0,Rt);
     { const sh=G(0,L1,0,0,Rt); B(.36,.02,.06,WALD.H,0,.01,0,sh); Lt([[0,0],[.06,.02],[.08,.06],[.04,.1],[0,.1]],mat(0x7a5232,.6),0,.02,0,sh,12).scale.set(2,1,.45); for(const x of [-.06,.04]) Cy(.003,.003,.24,WALD.H,x,.2,0,sh,4); B(.1,.16,.002,cream,-.06,.22,0,sh); B(.08,.12,.002,cream,.04,.2,0,sh); }
-    { Cy(.045,.045,.014,brass,-.22,L2+.01,-.05,Rt,24); const f=new THREE.Mesh(new THREE.CircleGeometry(.038,24),mat(0xf4ecd8,.4)); f.rotation.x=-Math.PI/2; f.position.set(-.22,L2+.018,-.05); Rt.add(f); }
+    { Cy(.045,.045,.014,brass,-.22,L2+.01,-.05,Rt,24); const f=new THREE.Mesh(new THREE.CircleGeometry(.038,24),mat(0xf4ecd8,.4)); f.rotation.x=-Math.PI/2; f.position.set(-.22,L2+.018,-.05); Rt.add(f);
+      // a pocket watch: twelve marks and two hands, Taipei time
+      const wf=G(-.22,L2+.018,-.05,0,Rt), wm=mat(0x1a120c,.4); wf.rotation.x=-Math.PI/2; for(let k=0;k<12;k++){ const a=k*Math.PI/6, t=B(.0016,.006,.0006,wm,Math.sin(a)*.033,Math.cos(a)*.033,.0004,wf); t.rotation.z=-a; }
+      const hd=(len,wd,z)=>{ const p=G(0,0,z,0,wf); B(wd,len,.0006,wm,0,len/2-.003,0,p); return p; }, h1=hd(.02,.003,.001), h2=hd(.03,.002,.002);
+      ZL_DYN.push(h1,h2); ZL_ANIM.push(()=>{ const T=taipeiNow(); h1.rotation.z=-(T.min%720)/720*Math.PI*2; h2.rotation.z=-(T.min%60)/60*Math.PI*2; }); }
     Lt([[0,0],[.03,0],[.032,.02],[.018,.05],[.026,.09],[.02,.13],[0,.14]],mat(0x1a3a2a,.25),.18,L2,0,Rt,16);
     OB(30.2,33.34,14.46,14.92); }
   // the long-case clock between them: Taipei time on an enamel dial; the trunk is open behind a clear glass door, so the

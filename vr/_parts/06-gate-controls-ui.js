@@ -472,7 +472,7 @@ function act(h){ const u=h.object.userData; if(!ACTION_TYPES.has(u.type)&&VRT[u.
   case 'churujar': window.__catJar?.(); break;
   case 'koi': window.__koiAct?.(u,h); break;
   case 'pump': window.__pumpAct?.(); break;
-  case 'alarm': toast(String(NT('alarm.msg')).replace('{now}',hhmm(taipeiNow().min)).replace('{wake}',hhmm(DAY.wake)),4000); break;
+  case 'alarm': toast(String(NT('alarm.msg')).replace('{now}',hhmm(Math.floor(taipeiNow().min))).replace('{wake}',hhmm(DAY.wake)),4000); break;
   case 'cinescreen': case 'cinefridge': case 'cineswitch': if(window.__cineAct) window.__cineAct(u); break;
   case 'cooler': case 'popcorn': window.__coolerAct&&window.__coolerAct(u); break;
   case 'phone': case 'ledger': case 'abacus': case 'dbell': window.__zhangAct&&window.__zhangAct(u); break;

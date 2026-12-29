@@ -108,6 +108,7 @@ function buildBlinds(){ try{
 async function optimizeScene(){
   try{
   applyLighting();   // lights added after 06-gate-controls-ui.js (過廳, 正廳, the rooms' main lights…) take their brightness here
+  layBricks();   // 01-core.js
   scene.updateMatrixWorld(true); await __part(.02);
   findSills(); fitSeats(new Set(Object.values(NPC).map(n=>n.g)));   // while every piece is still its own mesh
   await __part(.1);

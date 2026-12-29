@@ -15,7 +15,7 @@ await p.route('**/*',async r=>{const u=r.request().url();
  if(u.includes('three.module.js'))return r.fulfill({body:three,contentType:'application/javascript'});
  if(u.includes('/vr/vr-house.js')){const res=await r.fetch();let t=await res.text();
   const rep=(a,c)=>{if(!t.includes(a))console.log('MISS',a);t=t.replace(a,c)};
-  rep('const ME={x:-4.9','const ME=window.__ME={x:-4.9'); rep('tickNPC(dt);','(window.__nn||tickNPC(dt));'); rep('const g=npcFigure(d.look); scene.add(g);','const g=npcFigure(d.look); scene.add(g); (window.__G=window.__G||[]).push(g);'); 
+  rep('const ME={x:-4.9','const ME=window.__ME={x:-4.9'); rep('tickNPC(dt);','(window.__nn||tickNPC(dt));'); rep('scene.add(g); NPC_DYN.push(g);','scene.add(g); NPC_DYN.push(g); (window.__G=window.__G||[]).push(g);'); 
   rep('const scene = new THREE.Scene();','const scene = window.__scene = new THREE.Scene();');
   rep("location.hash==='#night'?0:","window.__T!=null?window.__T:location.hash==='#night'?0:"); rep('function updateSky(){','window.__us=()=>updateSky();function updateSky(){');
   rep('function setView(mode){','window.__sv=m=>setView(m);function setView(mode){');

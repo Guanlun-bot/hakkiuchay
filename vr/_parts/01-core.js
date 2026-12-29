@@ -116,20 +116,26 @@ function speck(g,w,h,n,cols,a,r=[1,3]){ const R=rnd(n*7+w); for(let i=0;i<n;i++)
 const shade = (hex,f)=>{ const c=new THREE.Color(hex); c.offsetHSL(0,0,f); return '#'+c.getHexString(); };
 
 const T = {};
-T.brick = ctex(512,512,(g,w,h)=>{
-  g.fillStyle='#cfbfa9'; g.fillRect(0,0,w,h);
-  const random=rnd(11);
-  const colors=['#b26a50','#ab6149','#b87358','#a35a44','#bd7a5f'];
-  for(let row=0;row<12;row++){
-    for(let col=-1;col<4;col++){
-      const x=col*128+(row%2)*64,y=row*h/12;
-      g.fillStyle=shade(colors[Math.floor(random()*colors.length)],(random()-.5)*.075);
-      g.fillRect(x+1.5,y+1.5,125,h/12-3);
-      g.fillStyle='rgba(235,183,150,.22)'; g.fillRect(x+2,y+1.5,124,1);
-      g.fillStyle='rgba(78,45,34,.15)'; g.fillRect(x+2,y+h/12-2.5,124,1);
-    }
-  }
-  speck(g,w,h,8500,['#724839','#e3ad90','#765e50'],.20,[1,4]);
+/* 紅磚牆：一張 3.84 × 3.9 公尺的砌磚面，英式砌法（一皮順磚、一皮丁磚），磚長 24、高 6.5 公分（含灰縫）。
+   每塊磚的燒色、斑點、缺角都不同，灰縫凹進去（BRICK_N 是凹凸）。牆上怎麼鋪由 layBricks() 統一算，不看各片自己的 repeat */
+const BRICK={W:3.84,H:3.9,half:.12,rows:60};
+let BRICK_N=null;
+T.brick = ctex(...(QUALITY.mode==='light'?[1024,1024]:[2048,2048]),(g,w,h)=>{
+  const R=rnd(11), N=256, grain=()=>{ const a=new Float32Array(N*N); for(let i=0;i<a.length;i++) a[i]=R(); return a; }, A=grain(), B=grain();
+  const nz=(a,x,y)=>{ const x0=Math.floor(x), y0=Math.floor(y), fx=x-x0, fy=y-y0, i=x0&255, k=(x0+1)&255, r=(y0&255)*N, q=((y0+1)&255)*N; return (a[r+i]*(1-fx)+a[r+k]*fx)*(1-fy)+(a[q+i]*(1-fx)+a[q+k]*fx)*fy; };   // 週期 256 格，接縫對得上
+  const tone=['#b8654a','#ae5c43','#bf6d50','#a55a45','#c47659','#b26850','#9c5341'].map(c=>{ const n=parseInt(c.slice(1),16); return [n>>16,n>>8&255,n&255]; }), rows=[];
+  for(let r=0;r<BRICK.rows;r++){ const n=r%2?32:16; rows.push(Array.from({length:n},()=>{ const t=tone[Math.floor(R()*tone.length)], l=.93+R()*.14; return {c:t.map(v=>v*l),lift:.75+R()*.25,burn:R()<.1?(R()<.5?-1:1):0,dx:(R()-.5)*1.6,dy:(R()-.5)*1.2,p:R()*200}; })); }
+  const img=g.createImageData(w,h), D=img.data, Z=new Float32Array(w*h), mmX=BRICK.W*1000/w, mmY=BRICK.H*1000/h, rh=65, sm=v=>v<=0?0:v>=1?1:v*v*(3-2*v);
+  for(let y=0;y<h;y++){ const Y=(h-y-.5)*mmY, r=Math.min(BRICK.rows-1,Math.floor(Y/rh)), y0=Y-r*rh, len=r%2?120:240, off=r%2?60:0;
+    for(let x=0;x<w;x++){ const X=(x+.5)*mmX+off, c=Math.floor(X/len), b=rows[r][c%rows[r].length], x0=X-c*len, u=x/w*256, v=y/h*256, i=y*w+x;
+      const f=nz(A,u*4,v*4), m=nz(B,u*.5,v*.5), k=nz(B,u*1.5+b.p,v*3), e=Math.min(x0-b.dx,len-x0+b.dx,y0-b.dy,rh-y0+b.dy)-4.4-(nz(A,u*2,v*2)-.5)*3.4;
+      const s=sm(e/2.6), pit=A[((y*3&255)*N+(x*5+y&255))]>.985?1:0, wear=.94+.12*nz(A,u/32,v/32);   // wear：整片牆淡淡的深淺，像雨水和日曬
+      let q=(.86+.17*f+.13*k)*wear*(1-.28*pit); if(b.burn){ const t=b.burn>0?x0/len:1-x0/len; q*=1-.34*sm((t-.35)/.65); } q*=.86+.14*sm(e/9);
+      const j=(.74+.3*f)*(.9+.2*m)*wear*(e>-3?.86:1), o=i*4;
+      D[o]=b.c[0]*q*s+176*j*(1-s); D[o+1]=b.c[1]*q*s+156*j*(1-s); D[o+2]=b.c[2]*q*s+134*j*(1-s); D[o+3]=255;
+      Z[i]=s*(b.lift+.12*sm(e/8))+.16*f+.1*k*s-.35*pit*s; } }
+  g.putImageData(img,0,0);
+  BRICK_N=ctex(w,h,(g2)=>{ const im=g2.createImageData(w,h), E=im.data; for(let y=0;y<h;y++){ const up=(y+h-1)%h*w, dn=(y+1)%h*w, ro=y*w; for(let x=0;x<w;x++){ const nx=(Z[ro+(x+w-1)%w]-Z[ro+(x+1)%w])*.9, ny=(Z[dn+x]-Z[up+x])*.9, l=1/Math.sqrt(nx*nx+ny*ny+1), o=(ro+x)*4; E[o]=(nx*l*.5+.5)*255; E[o+1]=(ny*l*.5+.5)*255; E[o+2]=(l*.5+.5)*255; E[o+3]=255; } } g2.putImageData(im,0,0); },{color:false});
 });
 T.white = ctex(512,512,(g,w,h)=>{ g.fillStyle='#e8e2d4'; g.fillRect(0,0,w,h); const R=rnd(5);
   for(let i=0;i<60;i++){ const x=R()*w,y=R()*h,r=20+R()*90; const gr=g.createRadialGradient(x,y,0,x,y,r); gr.addColorStop(0,'rgba(150,135,110,.08)'); gr.addColorStop(1,'rgba(150,135,110,0)'); g.fillStyle=gr; g.fillRect(x-r,y-r,2*r,2*r);} speck(g,w,h,1500,['#b9ae98','#fffaf0'],.25); });
@@ -375,6 +381,36 @@ for(const sx of [-1,1]){
 // Projecting side bays frame the recessed central entrance.
 const entryWall=4.15, bayEdge=3.16, facadeTop=3.69;
 const stoneCourse=std(stonePaving,4,1,{color:0xa69d90});
+/* 砌磚：進門前（optimizeScene 一開始）把全宅的紅磚面和石牆腳依世界座標重新鋪過。同一個平面上連在一起的牆算一整面，從一頭鋪到另一頭，
+   磚都一樣大，窗上窗下、門邊、轉角都接得起來；為了讓兩頭剛好收在磚邊，整面最多伸縮不到百分之幾。新加的磚牆照常用 mBrick() 就好，參數不影響磚的大小 */
+function layBricks(){
+  const wallM=new THREE.MeshStandardMaterial({map:T.brick,normalMap:BRICK_N,normalScale:new THREE.Vector2(.9,.9),roughness:.94}), baseM=new THREE.MeshStandardMaterial({map:stonePaving,color:0xa69d90,roughness:.92});
+  const sets=[{is:m=>m===stoneCourse,mat:baseM,W:1.04,H:1.04,half:.26,out:.0025,L:[]},{is:m=>m.map&&m.map.source===T.brick.source,mat:wallM,W:BRICK.W,H:BRICK.H,half:BRICK.half,out:.003,L:[]}];
+  scene.updateMatrixWorld(true); scene.traverse(o=>{ if(o.isMesh&&!o.isInstancedMesh&&!Array.isArray(o.material)&&o.geometry.attributes.uv) for(const S of sets) if(S.is(o.material)) S.L.push(o); });
+  wallM.userData.laid=baseM.userData.laid=true;
+  const p=new THREE.Vector3(), n=new THREE.Vector3(), nm=new THREE.Matrix3();
+  const stone=[];
+  for(const S of sets){ const faces=[], planes=new Map(), runs=[];
+    for(const o of S.L){ const G=o.geometry, N4=(G.type==='BoxGeometry'||G.type==='PlaneGeometry')&&G.attributes.position.count%4===0&&G.attributes.position.count<=24?4:3, g=N4===3&&G.index?G.toNonIndexed():G.clone(), P=g.attributes.position, Q=g.attributes.normal, F=[]; nm.getNormalMatrix(o.matrixWorld); let flat=true;
+      for(let i=0;i<P.count&&flat;i+=N4){ const t={i,v:[]}; for(let k=0;k<N4;k++){ n.fromBufferAttribute(Q,i+k).applyMatrix3(nm).normalize(); const a=Math.abs(n.x)>.99?0:Math.abs(n.y)>.99?1:Math.abs(n.z)>.99?2:-1; if(a<0||k&&a!==t.a){ flat=false; break; } t.a=a; t.s=Math.sign(n.getComponent(a)); p.fromBufferAttribute(P,i+k).applyMatrix4(o.matrixWorld); t.v.push([a===0?p.z:p.x,a===1?p.z:p.y]); t.d=p.getComponent(a); }
+        if(flat) F.push(t); }
+      if(!flat){ if(S.mat===wallM){ const m=o.material.map, U=g.attributes.uv, c=new THREE.Vector2(); m.updateMatrix(); for(let i=0;i<U.count;i++){ c.fromBufferAttribute(U,i).applyMatrix3(m.matrix); U.setXY(i,c.x/4,c.y/5); } o.geometry=g; o.material=S.mat; } continue; }   // 圓的東西（灶、井）照原來的貼法，只把磚數換算過來（mBrick 的 1 是 4 塊磚、12 皮）
+      // 每片往外長 2 公釐、磚往前凸 3 公釐、石牆腳 2.5 公釐（外圈轉角磚蓋住石頭）：相鄰兩片疊在一起（花紋相同，看不出來），接縫才不會透出後面的白牆
+      const bb=new THREE.Box3().setFromBufferAttribute(P).applyMatrix4(o.matrixWorld), mid=bb.getCenter(new THREE.Vector3()), inv=o.matrixWorld.clone().invert();
+      for(const t of F) for(let k=0;k<N4;k++){ p.fromBufferAttribute(P,t.i+k).applyMatrix4(o.matrixWorld); for(let a=0;a<3;a++) p.setComponent(a,p.getComponent(a)+(a===t.a?t.s*S.out:Math.sign(p.getComponent(a)-mid.getComponent(a))*.002)); t.v[k]=[t.a===0?p.z:p.x,t.a===1?p.z:p.y]; p.applyMatrix4(inv); P.setXYZ(t.i+k,p.x,p.y,p.z); }
+      for(const t of F){ t.uv=g.attributes.uv; t.P=P; t.o3=o; t.inv=inv; t.lo=Math.min(...t.v.map(q=>q[0])); t.hi=Math.max(...t.v.map(q=>q[0])); if(t.a!==1){ const key=t.a+'|'+t.s; if(!planes.has(key)) planes.set(key,[]); planes.get(key).push(t); } faces.push(t); }
+      o.geometry=g; o.material=S.mat; }
+    // 院子轉角：石牆腳那一面上夾著一小條磚（隔壁牆的端頭），石牆腳的高度以下讓給石頭
+    if(S.mat===baseM) stone.push(...faces.filter(t=>t.a!==1)); else for(const t of faces) if(t.a!==1&&t.hi-t.lo<.36) for(const q of stone) if(q.a===t.a&&q.s===t.s&&Math.abs(q.d-t.d)<.02&&q.lo<t.lo+.02&&q.hi>t.hi-.02&&q.hi-q.lo>.5){ t.lift=.78; break; }
+    for(const L of planes.values()){ L.sort((a,b)=>a.d-b.d); let from=0; for(let i=1;i<=L.length;i++) if(i===L.length||L[i].d-L[i-1].d>.015){   // 差不到一公分半的算同一面
+        const W=L.slice(from,i).sort((a,b)=>a.lo-b.lo); from=i; let run=[], hi=-1e9; const close=()=>{ if(!run.length) return; const lo=run[0].lo, len=hi-lo, k=Math.max(1,Math.round(len/S.half))*S.half/len; runs.push({a:run[0].a,s:run[0].s,d:run[0].d,lo,hi,y0:Math.min(...run.map(t=>Math.min(...t.v.map(q=>q[1])))),y1:Math.max(...run.map(t=>Math.max(...t.v.map(q=>q[1]))))}); for(const t of run){ t.o=lo; t.k=len>.5?k:1; } run=[]; };
+        for(const t of W){ if(t.lo>hi+.02){ close(); hi=-1e9; } run.push(t); hi=Math.max(hi,t.hi); } close(); } }
+    // 夾在一整面牆中間的牆塊側面往牆裡縮 1.5 公分，不然每個接縫都會露出一條細直線
+    for(const q of faces) for(const r of runs){ const top=q.a===1, e=top&&r.a===2?1:0; if(r.a===q.a||(top?q.d<r.y0+.03||q.d>r.y1-.03:q.d<r.lo+.03||q.d>r.hi-.03)) continue;
+      for(let k=0;k<q.v.length;k++) if(Math.abs(q.v[k][e]-r.d)<.018&&(!top||q.v[k][1-e]>r.lo-.01&&q.v[k][1-e]<r.hi+.01)&&!(q.in>>(k*2+e)&1)){ q.in|=1<<(k*2+e); q.v[k][e]=r.d-r.s*.015; p.fromBufferAttribute(q.P,q.i+k).applyMatrix4(q.o3.matrixWorld); p.setComponent(r.a,q.v[k][e]); p.applyMatrix4(q.inv); q.P.setXYZ(q.i+k,p.x,p.y,p.z); } }
+    for(const t of faces) if(t.lift) for(const q of faces) if(q.o3===t.o3&&q.a!==t.a&&q.a!==1) for(let k=0;k<q.v.length;k++){ p.fromBufferAttribute(q.P,q.i+k).applyMatrix4(q.o3.matrixWorld); if(Math.abs(p.getComponent(t.a)-t.d)>.02) continue; p.setComponent(t.a,p.getComponent(t.a)-t.s*.02); q.v[k]=[q.a===0?p.z:p.x,p.y]; p.applyMatrix4(q.inv); q.P.setXYZ(q.i+k,p.x,p.y,p.z); }   // 端頭的側面縮進石牆腳裡
+    for(const t of faces) if(t.lift) for(let k=0;k<t.v.length;k++) if(t.v[k][1]<t.lift){ t.v[k][1]=t.lift; p.fromBufferAttribute(t.P,t.i+k).applyMatrix4(t.o3.matrixWorld); p.y=t.lift; p.applyMatrix4(t.inv); t.P.setXYZ(t.i+k,p.x,p.y,p.z); }
+    for(const t of faces) for(let k=0;k<t.v.length;k++) t.uv.setXY(t.i+k,(t.v[k][0]-(t.o||0))*(t.k||1)/S.W,t.v[k][1]/S.H); } }
 function facadePanel(left,right,bottom,top,z,material,parent=mainHall){
   box(right-left,top-bottom,.30,material,(left+right)/2,(bottom+top)/2,z,parent,BLOCK);
 }

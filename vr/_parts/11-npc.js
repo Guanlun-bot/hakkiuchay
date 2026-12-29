@@ -698,7 +698,7 @@ function tickNPC1(dt){ const now=performance.now(), nowMs=Date.now();
     if(n.id==='huo'){ n.act=n.act==='steam'&&NS.cake.st!==2?'cook':n.act; NPCP.lid.position.y=1.37+(NS.cake.st===2&&aR>1.1?.12:0)+(window.__lidUp||0); }
     // carrying in both hands (the tray, a dish, the basin): forearms level under it
     const hold=()=>{ aL=aR=-.05; eL=eR=1.45; };
-    if(n.id==='chun'){ const tray=n.toolG; tray.visible=n.carry==='cake'; if(tray.visible){ hold(); if(!tray.userData.cake){ const c=NPCP.cake.clone(); c.position.set(0,.02,0); c.visible=true; tray.add(c); tray.userData.cake=c; } } }
+    if(n.id==='chun'){ const tray=n.toolG; tray.visible=n.carry==='cake'; if(tray.visible){ hold(); if(!tray.userData.cake){ const c=NPCP.cake.clone(); c.position.set(0,.02,0); c.visible=true; tray.add(c); tray.userData.cake=c; } } const o=window.__teaTrayPose?.(n,dt); if(o!=null){ hold(); lean+=o.lean; headX+=o.head; } n.trayOut=o||null; }
     // tools come out only for the work they are for: the broom while sweeping (and the few steps between two spots of the
     // same sweeping), the can and shears in the garden, the duster while dusting, the book while reading or writing; never at
     // meals, in the bath, in bed or when called together
@@ -724,7 +724,7 @@ function tickNPC1(dt){ const now=performance.now(), nowMs=Date.now();
     // the guest is close and looking at this person: offer to talk
     if(n.g.visible&&dist<2.6){ const dot=((n.x-ME.x)*fx+(n.z-ME.z)*fz)/Math.max(.01,dist); if(dot>.8&&dist<bestD){ best=id; bestD=dist; } }
     npcProximity(n,dist,now); }
-  hintFor=best; if(best&&!panel.classList.contains('open')){ const t=NT('ui.hint').replace('{稱呼}',npcName(best))+(NT('ui.hint',1)&&!NPC[best].scene&&!NPC[best].ext?'　　'+NT('ui.hint',1):''); if(npcHint.textContent!==t) npcHint.textContent=t; npcHint.style.display=window.__dTalking&&window.__dTalking()?'none':'block'; } else npcHint.style.display='none';
+  hintFor=best; if(best&&!panel.classList.contains('open')){ const t=window.__teaTray?.hint(best)||NT('ui.hint').replace('{稱呼}',npcName(best))+(NT('ui.hint',1)&&!NPC[best].scene&&!NPC[best].ext?'　　'+NT('ui.hint',1):''); if(npcHint.textContent!==t) npcHint.textContent=t; npcHint.style.display=window.__dTalking&&window.__dTalking()?'none':'block'; } else npcHint.style.display='none';
   if(boxFor&&Math.hypot(ME.x-NPC[boxFor].x,ME.z-NPC[boxFor].z)>(npcBox._far||5)) closeChoices(); }
 // first plans, and where everyone stands at the start
 for(const id in NPC){ const n=NPC[id]; npcFace(n,{x:n.x-1,z:9.8}); n.busyUntil=Date.now()+1500+Math.random()*2000; }

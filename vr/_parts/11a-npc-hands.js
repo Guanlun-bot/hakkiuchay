@@ -188,7 +188,7 @@ function handsOf(n,o,w,go,talking,posed){ const now=performance.now(); if(n.lant
     if(n.carry==='pail'&&window.__pailHand) window.__pailHand(n);   // 18p-yard.js
     else if(n.carry==='kam'&&window.__kamHand) window.__kamHand(n);
     else if(n.carry==='basin'||n.propK) handsBasin(n);
-    else if((n.toolKind==='tray'&&n.toolG&&n.toolG.visible)||(n.tray&&n.tray.visible)) handsTray(n);
+    else if((n.toolKind==='tray'&&n.toolG&&n.toolG.visible)||(n.tray&&n.tray.visible)) { const o=n.trayOut; handsTray(n,1.012+(o?o.y:0),-.33-(o?o.z:0)); }   // held out to me: 18v-tea-tray.js
     else if(n.id==='cai'&&n.carry&&n.toolG&&n.toolG.visible){ if(n.polC!==n.carry){ n.polC=n.carry; n.polT=now; } if(now-n.polT<1500) handTo(n,1,{p:[-.06,1.455,-.24],n:[-.15,-1,0],g:[-1,0,-.3],sh:'grip',grip:true,pole:[.8,-1,-.2]}); }   // a hand to the pole as it is taken up; after that it lies on the shoulder by itself and the arms swing
     else if(n.pushing&&now<n.wait+200) handTo(n,1,{p:[.12,1.14,-.45],n:[0,0,-1],g:[-.1,1,-.15],sh:'flat'});
     else if(talking&&!posed) talkHands(n,w,say,handsTool(n));

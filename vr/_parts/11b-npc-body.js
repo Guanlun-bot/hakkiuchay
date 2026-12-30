@@ -6,7 +6,7 @@
    Folds are part of the surface too, so a belt or a pocket rides over them. A man's front is flat from the chest down.
    npcWear() dresses somebody from their look (NPCS); npcBare() is the plain body for the bath, made when first needed.
    Pieces on the same joint and of the same colour are sewn into one mesh. Nothing here is reshaped while they move:
-   sleeves and trouser legs turn on the joints, the skirt of a long top hangs in two halves from the hips (lapA, lapB). */
+   sleeves and trouser legs turn on the joints; skirts, the lower half of a long top and aprons hang and go with the legs (drape, skirtSet). */
 const lerpK=(K,x,i)=>{ let j=0; while(j<K.length-2&&x>K[j+1][0]) j++; const p=K[j], q=K[j+1], t=Math.max(0,Math.min(1,(x-p[0])/(q[0]-p[0]))), h=q[0]-p[0],
     m=(u,v)=>(v[i]-u[i])/(v[0]-u[0]), s=m(p,q), ease=v=>v*s<=0?0:Math.sign(s)*Math.min(Math.abs(v+s)/2,2.5*Math.abs(s),2.5*Math.abs(v)), a=j?ease(m(K[j-1],p)):s, b=j<K.length-2?ease(m(q,K[j+2])):s; return p[i]+t*(h*a+t*(3*(q[i]-p[i])-h*(2*a+b)+t*(2*(p[i]-q[i])+h*(a+b)))); };
 const sst=(x,a,b)=>{ const t=Math.max(0,Math.min(1,(x-a)/(b-a))); return t*t*(3-2*t); };
@@ -73,24 +73,39 @@ const LAP_SEG=[0,1,2,3].map(()=>[0,0,0,0,0,0,0]), _lv=new THREE.Vector3(), _lk=n
 function lapLegs(P){ for(let i=0;i<2;i++){ const L=P.legs[i], T=LAP_SEG[i], S=LAP_SEG[i+2]; T[0]=L.position.x; T[1]=L.position.y; T[2]=L.position.z; _lk.set(0,-.44,0).applyQuaternion(L.quaternion).add(L.position); _lv.set(0,-.4,0).applyQuaternion(P.knees[i].quaternion).applyQuaternion(L.quaternion).add(_lk);
     T[3]=S[0]=_lk.x; T[4]=S[1]=_lk.y; T[5]=S[2]=_lk.z; S[3]=_lv.x; S[4]=_lv.y; S[5]=_lv.z; T[6]=.1; S[6]=.094; } }
 function lapH(x,z){ let h=.587; for(const [x0,y0,z0,x1,y1,z1,R] of LAP_SEG){ const dx=x1-x0, dz=z1-z0, t=Math.max(0,Math.min(1,((x-x0)*dx+(z-z0)*dz)/(dx*dx+dz*dz))), u=Math.hypot(x-x0-dx*t,z-z0-dz*t), c=u<R*.75?Math.sqrt(R*R-u*u):R*.661-(u-R*.75)*.85; h=Math.max(h,y0+(y1-y0)*t+c); } return h; }
-function skirtSet(P,l,k,pose){ if(!P.skirt||!P.skirt.length) return; const z=pose==='zazen'?1:0, key=P.skKey, q=P.legs, h=P.knees, c0=z?q[0].quaternion.x+q[0].quaternion.z:l[0], c1=z?q[1].quaternion.x+q[1].quaternion.z:l[1], c2=z?h[0].quaternion.x+h[0].quaternion.y:k[0], c3=z?h[1].quaternion.x+h[1].quaternion.y:k[1];
-  if(key&&Math.abs(key[0]-c0)+Math.abs(key[1]-c1)+Math.abs(key[2]-c2)+Math.abs(key[3]-c3)<.004&&key[4]===z) return; P.skKey=[c0,c1,c2,c3,z]; if(z) lapLegs(P);
-  const sit=z?1:sst((c0+c1)/2,.55,1.15), sn=[Math.sin(c0),Math.sin(c1)], cs=[Math.cos(c0),Math.cos(c1)], sk=[Math.sin(c0+c2),Math.sin(c1+c3)], ck=[Math.cos(c0+c2),Math.cos(c1+c3)];
-  // where a leg is (forward is −z) at a height under the hip
-  const legZ=(i,h)=>{ const kh=SK_LEG*cs[i]; return h<kh?-h*sn[i]/Math.max(.3,cs[i]):-SK_LEG*sn[i]-(h-kh)*sk[i]/Math.max(.3,ck[i]); };
-  for(const S of P.skirt){ const R=S.rest, QE=S.qe, QS=S.qs, A=S.geo.attributes.position, a=A.array, n=R.length/3;
+/* The front and the back of the cloth are laid out apart. In front it goes over the thigh as far as the knee and from there straight down (or
+   along the shin, if that reaches further forward). Behind it hangs from the seat, is pushed out by a leg going back, and lies along the
+   calf of somebody kneeling. The sides are stretched between the two. In between the legs it goes with the one that reaches further out,
+   and no point comes closer to a leg than the leg is thick, so a knee cannot come through whatever they do. on: how far the cloth
+   follows the legs all round instead, the back lying under the thighs: 1 on a chair or in bed, 0 on their feet and kneeling. */
+function skirtSet(P,l,k,pose,on=0){ if(!P.skirt||!P.skirt.length) return; const z=pose==='zazen'?1:0, key=P.skKey, q=P.legs, h=P.knees, c0=z?q[0].quaternion.x+q[0].quaternion.z:l[0], c1=z?q[1].quaternion.x+q[1].quaternion.z:l[1], c2=z?h[0].quaternion.x+h[0].quaternion.y:k[0], c3=z?h[1].quaternion.x+h[1].quaternion.y:k[1];
+  if(key&&Math.abs(key[0]-c0)+Math.abs(key[1]-c1)+Math.abs(key[2]-c2)+Math.abs(key[3]-c3)+Math.abs(key[5]-on)<.004&&key[4]===z) return; P.skKey=[c0,c1,c2,c3,z,on]; if(z) lapLegs(P);
+  const {sin,cos,max,min}=Math, T=[c0,c1], U=[c0+c2,c1+c3], kf=T.map(a=>SK_LEG*sin(a)), kg=T.map(a=>SK_LEG*cos(a)), af=U.map((a,i)=>kf[i]+.4*sin(a)), ag=U.map((a,i)=>kg[i]+.4*cos(a));   // knees and ankles: how far forward, how far under the hips
+  const sh=v=>.05*max(-1,min(1,v/.1)), xF=sh(max(0,kf[0],af[0])-max(0,kf[1],af[1])), xB=sh(min(0,kf[1],af[1])-min(0,kf[0],af[0])), ground=max(kg[0]+.045,kg[1]+.045,ag[0]+.04,ag[1]+.04);
+  const fold=[0,1].map(i=>sst(min(T[i],0)-U[i],.5,1.2)), lift=T.map(a=>sst(a,.35,.8)), O=[0,0], A=[0,0], B=[0,0];
+  // along a leg turned a at the hip and b below the knee, r out from its middle (forward): [forward, under the hip]
+  const along=(d,r,a,b)=>{ const kn=sst(d,SK_LEG-.075,SK_LEG+.075), g=a*sst(d,-.03,.09)+(b-a)*kn, dt=min(max(0,d),SK_LEG), dk=max(0,d-SK_LEG); O[0]=dt*sin(a)+dk*sin(b)+r*cos(g); O[1]=min(0,d)+dt*cos(a)+dk*cos(b)-r*sin(g); };
+  // behind: down from the seat, r out, until it comes upon the calf
+  const behind=(d,r,i)=>{ const a=min(T[i],0)*sst(d,-.03,.09), b=U[i], sa=sin(a), ca=cos(a), sb=sin(b), cb=cos(b), m=sin(a-b); let e=9, w=0;
+    if(m>.05){ e=max(0,((-r*ca-kf[i])*-cb+(r*sa-kg[i])*sb-r)/m); const t=(e*sa-r*ca-kf[i])*sb+(e*ca+r*sa-kg[i])*cb; w=1-sst(t,.36,.47); if(d>e&&w>0){ const u=min(d-e,max(0,.43-t)), v=d-e-u; O[0]=e*sa-r*ca+u*sb; O[1]=e*ca+r*sa+u*cb+v; } }
+    const f=d*sa-r*ca, g=d*ca+r*sa; if(d>e&&w>0){ O[0]=f+(O[0]-f)*w; O[1]=g+(O[1]-g)*w; } else { O[0]=f; O[1]=g; } };
+  for(const S of P.skirt){ const R=S.rest, QE=S.qe, QS=S.qs, QP=S.qp, at=S.geo.attributes.position, a=at.array, n=R.length/3;
     for(let q=0;q<n;q++){ const x=R[q*3], y=R[q*3+1], zz=R[q*3+2], d=.88-y, e=QE[q], slit=QS[q]; let X=x, Y=y, Z=zz;
-      if(d>0&&sit<1){ const front=zz<0; for(let i=0;i<2;i++){ const u=Math.abs(x-(i?.08:-.08)), w=(1-sst(u,.075,.2))*sst(d,-.01,.05); if(w<=0) continue; const r=(SK_R(d,S.r)+e+.008)*(1-.2*sst(u,.02,.1)), c=legZ(i,d), t=c+(front?-r:r), side=(1-sst(Math.abs(zz),.0,.05))*(slit?1-sst(slit-y,0,.08):1);   // where the halves are still one, the side goes with the leg
-        if(front?t<Z:t>Z) Z+=(t-Z)*w*(1-side); if(side) Z+=c*w*side; } }
-      if(d>(z?-.05:-.03)&&sit>0){ let sx=0, sy=0, sz=0; const wr=sst(x,-.05,.05), nz=zz<0?Math.max(zz,-(.088+e)-.024*(1-sst(d,.1,.3))):Math.min(zz,.082+e);
-        if(z){ // cross-legged on a cushion: the cloth goes out over the knees and lies on them, the hem on the mat round about
-          const g=Math.hypot(x/.16,zz/.11)||1, ux=x/.16/g, uz=zz/.11/g, lim=1/Math.cbrt(Math.abs(ux/.475)**3+Math.abs(uz/(uz<0?.42:.17))**3), go=sst(d,-.05,.015), r=Math.min(lim+e,.135+Math.max(0,d)*1.05);
-          sx=x+(ux*r-x)*go; sz=zz+(uz*r-zz)*go; const h=lapH(sx,sz)+e+.004; sy=y+(h-y)*sst(d,-.04,.03); }
-        else for(let i=0;i<2;i++){ const w=i?wr:1-wr; if(w<=0) continue; const h=Math.max(0,d), kn=sst(d,SK_LEG-.075,SK_LEG+.075), hp=sst(d,-.03,.09), th=i?c1:c0, b=th*hp+(i?c3:c2)*kn, dt=Math.min(h,SK_LEG), dk=Math.max(0,h-SK_LEG);
-          sx+=w*x*(1+.13*sst(d,-.03,.05)*(1-sst(d,.12,.3))); sy+=w*(.88+Math.max(0,-d)-dt*cs[i]-dk*ck[i]-nz*Math.sin(b)); sz+=w*(-dt*sn[i]-dk*sk[i]+nz*Math.cos(b)); }
-        X+=(sx-X)*sit; Y+=(sy-Y)*sit; Z+=(sz-Z)*sit; }
+      if(z){ if(d>-.05){ // cross-legged on a cushion: the cloth goes out over the knees and lies on them, the hem on the mat round about
+        const g=Math.hypot(x/.16,zz/.11)||1, ux=x/.16/g, uz=zz/.11/g, lim=1/Math.cbrt(Math.abs(ux/.475)**3+Math.abs(uz/(uz<0?.42:.17))**3), go=sst(d,-.05,.015), r=min(lim+e,.135+max(0,d)*1.05);
+        X=x+(ux*r-x)*go; Z=zz+(uz*r-zz)*go; Y=y+(lapH(X,Z)+e+.004-y)*sst(d,-.04,.03); } }
+      else if(d>-.06){ const r=SK_R(d,S.r)+e+.008, top=sst(d,-.03,.03), cut=slit?sst(slit-y,0,.08):0, s0=sst(-zz,-.025,.025), front=s0+((QP[q]>0?1:0)-s0)*cut, u=Math.abs(x)-.08, ro=r-.009, round=ro*ro>u*u?Math.sqrt(ro*ro-u*u):0;
+        A[0]=A[1]=B[0]=B[1]=0; let cx=0, cy=0;
+        for(let i=0;i<2;i++){ const wf=sst(x,xF-.05,xF+.05), wb=sst(x,xB-.05,xB+.05), w0=i?wf:1-wf, w1=i?wb:1-wb;
+          if(front>0&&w0>0){ const o=max(min(-zz,r+.02*(1-lift[i])),round); along(d,o,max(T[i],0),max(U[i],0)); const w=max(sst(O[0]+zz,-.02,.02),lift[i])*top; A[0]+=w0*(-zz+(O[0]+zz)*w); A[1]+=w0*(d+(O[1]-d)*w); }
+          if(front<1&&w1>0){ const near=max(min(zz,r),round); behind(d,zz+(near-zz)*max(fold[i],zz<near?1:sst(-T[i],.05,.3)),i); const w=max(sst(-O[0]-zz,-.02,.02),fold[i])*top; B[0]+=w1*(-zz+(O[0]+zz)*w); B[1]+=w1*(d+(O[1]-d)*w); }
+          if(on>0){ const wr=sst(x,-.05,.05), w=i?wr:1-wr; if(w>0){ along(d,zz<0?max(min(-zz,r+.02),round):-max(min(zz,r),round),T[i],U[i]); cx+=w*(-zz+(O[0]+zz)*top); cy+=w*(d+(O[1]-d)*top); } } }
+        A[0]+=.016*max(lift[0],lift[1])*sst(d,-.06,-.015)*(1-sst(d,.05,.11));   // the crease at the hip stays full
+        for(const Q of [A,B]) if(Q[1]>ground){ const v=Q[1]-ground; Q[1]=ground+.02*(1-Math.exp(-v*4)); Q[0]+=(Q===A?.5:-.5)*v; }   // what is left over lies on the floor
+        const f=B[0]+(A[0]-B[0])*front, g=B[1]+(A[1]-B[1])*front, bent=max(on,sst(max(T[0],T[1]),.3,.8));
+        X=x*(1+(slit||QP[q]<2?.13:.03)*bent*sst(d,-.03,.05)*(1-sst(d,.3,.5)*(1-.5*bent))); Z=-(f+(cx-f)*on); Y=.88-(g+(cy-g)*on)-(QP[q]===2?.9*bent*max(0,Math.abs(x)-.125)*sst(d,.04,.2):0); }
       a[q*3]=X; a[q*3+1]=Y; a[q*3+2]=Z; }
-    A.needsUpdate=true; S.geo.computeVertexNormals(); } }
+    at.needsUpdate=true; S.geo.computeVertexNormals(); } }
 
 function npcWear(o,G){ const {F,R,arms,elbows,legs,knees,ankles}=G, sx=NPC_SH(o), col=(c,k=1)=>new THREE.Color(c).multiplyScalar(k), mm=new Map(), pile=new Map(), Pi=Math.PI;
   const cloth=(c,k=1,r=.9)=>{ const q=col(c,k), id=q.getHex()+'|'+r; let m=mm.get(id); if(!m){ m=new THREE.MeshStandardMaterial({color:q,roughness:r,side:THREE.DoubleSide,normalMap:CLOTH_N()}); m.normalScale.set(.28,.28); mm.set(id,m); } return m; };
@@ -110,7 +125,7 @@ function npcWear(o,G){ const {F,R,arms,elbows,legs,knees,ankles}=G, sx=NPC_SH(o)
   const stand=(m,h,r0,r1,open=0,lean=.006)=>{ const v3=new THREE.Vector3(); return sew(sheet(26,5,(u,v)=>{ const a=open+(Pi*2-open*2)*u, k=v<.75?v/.75:1, r=r0+(r1-r0)*k-(v>.9?.007:0); return v3.set(Math.sin(a)*r,1.404+h*k-(v>.9?.002:0)-.012*Math.cos(a)*(1-k*.4),-Math.cos(a)*r*.95+lean*(1-k)); },{round:!open,ru:1.5,rv:.3}),m); };
   // a piece that hangs and moves with the legs: from y0 down to y1, between two angles; slit: the height under which the side edges part
   const drape=(m,y0,y1,a0,a1,e,na,nv,{slit=0,TT=T,pleat=0,edge}={})=>{ const v3=new THREE.Vector3(), pt=(u,v,ee)=>{ const y=y0+(y1-y0)*v, k=slit&&y<slit?1-.045*sst(slit-y,0,.12):1, am=(a0+a1)/2, a=am+(a0+(a1-a0)*u-am)*k; v3.copy(TT.at(y,a,(typeof ee==='function'?ee(y):ee)+(pleat?pleat*sst(y0-y,.02,.2)*Math.sin(a*26):0))); v3.y=y; return v3; };
-    const add=(g,mt,x=0)=>{ if(!hang.has(mt)) hang.set(mt,[]); hang.get(mt).push({g,e:(typeof e==='number'?Math.max(0,e):0)+x,slit}); };
+    const add=(g,mt,x=0)=>{ if(!hang.has(mt)) hang.set(mt,[]); hang.get(mt).push({g,e:(typeof e==='number'?Math.max(0,e):0)+x,slit,side:!sk&&a1-a0<3?2:Math.cos((a0+a1)/2)>0?1:-1}); };
     add(sheet(na,nv,(u,v)=>pt(u,v,e),{ru:Math.abs(a1-a0)*.64,rv:Math.abs(y1-y0)*4}),m);
     // piping along the two sides (below the slit) and the hem
     if(edge){ const w=.007, vs=slit?Math.max(0,(y0-slit)/(y0-y1)):0; for(const s of [0,1]) add(sheet(2,nv,(u,v)=>pt(s?1-u*w/.16:u*w/.16,vs+(1-vs)*v,typeof e==='function'?y=>e(y)+.0045:e+.0045),{}),edge,.003); add(sheet(na,2,(u,v)=>pt(u,1-v*w/(y0-y1),typeof e==='function'?y=>e(y)+.0045:e+.0045),{}),edge,.003); } };
@@ -166,7 +181,7 @@ function npcWear(o,G){ const {F,R,arms,elbows,legs,knees,ankles}=G, sx=NPC_SH(o)
   if(o.wrap!=null&&!robe) for(const s of [0,1]) strip(cloth(o.wrap),v=>[.93-.12*v,.95+s*.13+.05*v],.012,.014,6);
   // a sleeveless layer over the rest: a waistcoat (V), a long one, a fisherman's vest with its pockets, a knitted one drawn over the head (shut)
   if(o.vest!=null){ const vm=cloth(o.vest), vd=cloth(o.vest,.82), vh=o.vhem||.82, ge=o.vshut?(y=>.0+.36*sst(y,1.23,1.41)):(y=>(o.vlong?.16:.02)+.36*sst(y,o.vlong?1.1:1.17,1.4)); if(!o.vlong) patch(vm,vh,1.42,y=>ge(y),y=>Pi*2-ge(y),.012,24,38,{tk:.008});
-    else { patch(vm,.93,1.42,y=>ge(y),y=>Pi*2-ge(y),.012,22,38,{tk:.006}); for(const [p,m] of [[G.lapB,Pi]]) patch(vm,vh,.94,m-1.6,m+1.6,.013,10,20,{p,dy:.88,tk:.006}); for(const s of [-1,1]) patch(vm,vh,.94,s*.17,s*1.58,.014,10,10,{p:G.lapA,dy:.88,tk:.006}); }
+    else { patch(vm,.93,1.42,y=>ge(y),y=>Pi*2-ge(y),.012,22,38,{tk:.006}); drape(vm,.94,vh,Pi-1.64,Pi+1.64,.013,20,12,{slit:.9}); for(const s of [-1,1]) drape(vm,.94,vh,s<0?-1.62:.17,s<0?-.17:1.62,.015,10,12,{slit:.9}); }
     for(const s of [-1,1]) strip(vd,v=>{ const y0=o.vlong?.94:o.vshut?1.215:vh, y=y0+(1.41-y0)*v; return [y,s*(ge(y)+.02)]; },o.vshut?.018:.012,.0155,22); if(o.vshut) ring(vd,vh-.002,vh+.045,.0135,4,38,{tk:.005}); else if(!o.vlong) for(let i=0;i<4;i++) dot(plain(col(o.vest,.5)),1.14-i*.08,.0,.016,.0065);
     if(o.vpock) for(const s of [-1,1]) for(const [y0,y1,a0,a1] of [[.88,.99,.32,1.05],[1.16,1.25,.42,.92]]){ patch(vd,y0,y1,s*a0,s*a1,.02,6,8,{tk:.008}); patch(vm,y1-.022,y1+.006,s*(a0-.03),s*(a1+.03),.0235,4,8,{tk:.004}); } }
   // dungarees: a bib and straps of the same stuff as the trousers
@@ -175,7 +190,7 @@ function npcWear(o,G){ const {F,R,arms,elbows,legs,knees,ankles}=G, sx=NPC_SH(o)
   // the front laid over to the right, piped, with a knot at the neck and one under the arm
   if(o.lap){ const lm=cloth(o.lap); strip(lm,v=>[1.405-.155*Math.pow(v,1.5),.02+1.3*v],.008,.0045,22); stand(cloth(o.top,.97),.042,.056,.05,.09); { const v3=new THREE.Vector3(); sew(sheet(26,6,(u,v)=>{ const a=.09+(Pi*2-.18)*u, b=v*Pi*2; return v3.set(Math.sin(a)*(.0505+Math.cos(b)*.0028),1.4455+Math.sin(b)*.0028-.012*Math.cos(a)*.6,-Math.cos(a)*(.048+Math.cos(b)*.0028)); }),lm); } for(const [y,a] of [[1.398,.1],[1.335,.72],[1.262,1.2]]) dot(lm,y,a,.007,.0055); }
   if(o.long){ // the lower half of a long top: two halves slit at the sides, each hanging from the hips
-    for(const [p,m] of [[G.lapA,0],[G.lapB,Pi]]) patch(top,.5,.895,m-1.62,m+1.62,.008,12,18,{p,dy:.88,tk:.006}); }
+    for(const m of [0,Pi]) drape(top,.895,.5,m-1.66,m+1.66,m?.006:.009,22,14,{slit:.86}); }
   if(o.belt){ const bm=plain(o.belt||0x2f2620,.55), y=.935; ring(bm,y-.018,y+.018,.003,4,36,{plainly:true,tk:.006}); patch(plain(0xb8a676,.35,.6),y-.015,y+.015,-.12,.12,.008,3,4,{plainly:true}); }
   if(blouse) ring(cloth(o.top,.82),.795,.842,.001,6,88,{tk:.008,bulge:(y,a)=>.0012*Math.sin(a*44)});
   if(o.crew||o.loose||(!chestIn&&!o.hood&&!o.track&&!o.chef&&!o.tang&&!o.hijab&&!o.lap&&o.wrap==null&&o.collar==null&&!o.roll)) { const v3=new THREE.Vector3(); sew(sheet(26,7,(u,v)=>{ const a=u*Pi*2, b=v*Pi*2, t=at(1.423-.005*Math.max(0,Math.cos(a)),a,.0025); return v3.set(t.x+Math.sin(a)*Math.cos(b)*.0045,t.y+Math.sin(b)*.0065,t.z-Math.cos(a)*Math.cos(b)*.0045); },{round:true}),dk); }
@@ -186,10 +201,10 @@ function npcWear(o,G){ const {F,R,arms,elbows,legs,knees,ankles}=G, sx=NPC_SH(o)
     sew(sheet(28,12,(u,v)=>{ const a=u*Pi*2, b=v*Pi*2, k=.5-.5*Math.cos(a), r=.013+.03*k*k, d=.052+.012*k+.03*k*k; return v3.set(Math.sin(a)*(d+.014+Math.cos(b)*r),1.418-.022*(1-k)-.02*k*k+Math.sin(b)*r*(.9+.35*k),-Math.cos(a)*(d+Math.cos(b)*r)); },{round:true,ru:2}),hm);
     sew(sheet(16,10,(u,v)=>{ const a=(u-.5)*2.6, t=Math.sin(v*Pi), y=1.41-.15*v*(1-.25*Math.abs(u-.5)*2), q=at(y,Pi+a*.62*(1-.45*v),.004+.034*t*Math.cos(a*.6)); return v3.copy(q); },{ru:1}),hm);
     patch(cloth(o.top,.88),.875,1.02,y=>-.95+.5*sst(y,.93,1.02),y=>.95-.5*sst(y,.93,1.02),.009,10,14); for(const s of [-1,1]) strip(plain(0xf2f0ea),v=>[1.385-.13*v,s*(.3-.06*v)],.006,.009,6); }
-  if(o.bib){ const bm=cloth(o.bib), bd=cloth(o.bib,.8); patch(bm,.93,1.29,y=>-.95+.38*sst(y,1.02,1.27),y=>.95-.38*sst(y,1.02,1.27),.0085,16,16); if(sk) drape(bm,.94,.5,-1.25,1.25,.018,20,16,{TT:trunkOf(o,{fold:.7,ease:.1,flare:Math.max(.14,robe?sk.flare+.02:sk.flare||0)})}); else patch(bm,.5,.94,-1.25,1.25,.018,16,20,{p:G.lapA,dy:.88});
-    ring(bd,.93,.952,.013,4,34,{tk:.006}); for(const s of [-1,1]) strip(bm,v=>[1.28+.135*v,s*(.5+.35*v+.5*v*v)],.02,.009,8); if(!sk) patch(bd,.62,.74,.2,.95,.0225,6,8,{p:G.lapA,dy:.88});
+  if(o.bib){ const bm=cloth(o.bib), bd=cloth(o.bib,.8); patch(bm,.93,1.29,y=>-.95+.38*sst(y,1.02,1.27),y=>.95-.38*sst(y,1.02,1.27),.0085,16,16); if(sk) drape(bm,.94,.5,-1.25,1.25,.018,20,16,{TT:trunkOf(o,{fold:.7,ease:.1,flare:Math.max(.14,robe?sk.flare+.02:sk.flare||0)})}); else drape(bm,.94,.5,-1.25,1.25,.018,20,16);
+    ring(bd,.93,.952,.013,4,34,{tk:.006}); for(const s of [-1,1]) strip(bm,v=>[1.28+.135*v,s*(.5+.35*v+.5*v*v)],.02,.009,8); if(!sk) drape(bd,.74,.62,.2,.95,.0225,8,6);
     for(const s of [-1,1]){ const v=at(.94,Pi,.02).clone(); const g=new THREE.SphereGeometry(1,10,8); g.scale(.036,.017,.008); put(g,bd,s*.032,v.y+.004,v.z,F,0,0,s*.25); const t=new THREE.BoxGeometry(.014,.17,.004); put(t,bd,s*.018,v.y-.09,v.z+.004,F,-.06,0,s*.1); } }
-  if(o.apron){ const am=cloth(o.apron), ad=cloth(o.apron,.8); ring(ad,.945,.985,.01,4,34,{tk:.006}); if(sk) drape(am,.94,.5,-1.2,1.2,.016,20,16,{TT:trunkOf(o,{fold:.7,ease:.1,flare:Math.max(.08,robe?sk.flare+.02:sk.flare||0)})}); else patch(am,.47,.94,-1.2,1.2,.017,16,20,{p:G.lapA,dy:.88}); ring(am,.885,.95,.01,5,34,{tk:.006}); const v=at(.96,.35,.02).clone(); put(new THREE.BoxGeometry(.012,.15,.004),ad,v.x,v.y-.07,v.z-.003,F,0,-.3,.12); put(new THREE.BoxGeometry(.012,.12,.004),ad,v.x+.02,v.y-.055,v.z-.001,F,0,-.3,-.1);
+  if(o.apron){ const am=cloth(o.apron), ad=cloth(o.apron,.8); ring(ad,.945,.985,.01,4,34,{tk:.006}); if(sk) drape(am,.94,.5,-1.2,1.2,.016,20,16,{TT:trunkOf(o,{fold:.7,ease:.1,flare:Math.max(.08,robe?sk.flare+.02:sk.flare||0)})}); else drape(am,.94,.47,-1.2,1.2,.017,20,16); ring(am,.885,.95,.01,5,34,{tk:.006}); const v=at(.96,.35,.02).clone(); put(new THREE.BoxGeometry(.012,.15,.004),ad,v.x,v.y-.07,v.z-.003,F,0,-.3,.12); put(new THREE.BoxGeometry(.012,.12,.004),ad,v.x+.02,v.y-.055,v.z-.001,F,0,-.3,-.1);
     if(!sk){ const c=at(1.0,1.45,.02).clone(); put(new THREE.BoxGeometry(.05,.15,.012),cloth(0xf1ede2),c.x+.004,.85,c.z-.02,F,0,-1.35,.05); } }
   if(o.waistcloth){ const wm=cloth(o.waistcloth); ring(wm,.9,1.0,.014,10,36,{tk:.012,bulge:(y,a)=>.0055*crease(y*150+Math.sin(a*2)*1.7)}); const v=at(.95,-.75,.024).clone(); { const g=new THREE.SphereGeometry(.024,10,8); g.scale(1.1,.9,.7); put(g,wm,v.x,v.y,v.z); } for(const k of [0,1]) patch(wm,.74+k*.045,.95,-.86+k*.12,-.7+k*.12,.022,8,5); }
   if(o.strap){ const pm=cloth(o.strap); strip(pm,v=>[1.4-.56*v,-.95+2.15*v-.25*Math.sin(v*Pi)],.015,.007,22); strip(pm,v=>[1.4-.56*v,Pi+.95-2.0*v],.015,.007,22); const v=at(.8,1.2,.018).clone(); put(new THREE.BoxGeometry(.075,.145,.014),plain(0x23262c,.4),v.x,.79,v.z,F,0,-1.1,.04); }
@@ -217,8 +232,8 @@ function npcWear(o,G){ const {F,R,arms,elbows,legs,knees,ankles}=G, sx=NPC_SH(o)
   // ---- sew together what hangs on the same joint in the same stuff
   const out=[]; for(const [p,by] of pile) for(const [m,L] of by){ const k=new THREE.Mesh(L.length>1?sewn(L):L[0],m); k.castShadow=true; p.add(k); out.push(k); }
   const shoes=out.filter(k=>ankles.includes(k.parent)||(o.boot&&knees.includes(k.parent)&&k.material!==low));
-  for(const [m,L] of hang){ const n=L.reduce((a,q)=>a+q.g.attributes.position.count,0), qe=new Float32Array(n), qs=new Float32Array(n); let v=0; for(const q of L){ const c=q.g.attributes.position.count; qe.fill(q.e,v,v+c); qs.fill(q.slit,v,v+c); v+=c; }
-    const geo=L.length>1?sewn(L.map(q=>q.g)):L[0].g, k=new THREE.Mesh(geo,m); k.castShadow=true; k.frustumCulled=false; R.add(k); out.push(k); skirts.push({geo,rest:geo.attributes.position.array.slice(),qe,qs,r:o.bareleg||o.shorts?.057:Math.max(.062,.066*(o.leg||1))}); }
+  for(const [m,L] of hang){ const n=L.reduce((a,q)=>a+q.g.attributes.position.count,0), qe=new Float32Array(n), qs=new Float32Array(n), qp=new Int8Array(n); /* the piece: 1 in front or all round, 2 an apron, −1 behind */ let v=0; for(const q of L){ const c=q.g.attributes.position.count; qe.fill(q.e,v,v+c); qs.fill(q.slit,v,v+c); qp.fill(q.side,v,v+c); v+=c; }
+    const geo=L.length>1?sewn(L.map(q=>q.g)):L[0].g, k=new THREE.Mesh(geo,m); k.castShadow=true; k.frustumCulled=false; R.add(k); out.push(k); skirts.push({geo,rest:geo.attributes.position.array.slice(),qe,qs,qp,r:o.bareleg||o.shorts?.057:Math.max(.062,.066*(o.leg||1))}); }
   return {out,shoes,skirts,bust:o.bust||0,front:T.front(1.2)+(o.blazer||o.puffer||o.cardi!=null||o.vest!=null||o.obi?.02:.006)}; }
 function sewn(L){ let n=0, c=0; for(const g of L){ n+=g.attributes.position.count; c+=g.index.count; } const P=new Float32Array(n*3), N=new Float32Array(n*3), U=new Float32Array(n*2), I=new Uint16Array(c); let v=0, i=0;
   for(const g of L){ P.set(g.attributes.position.array,v*3); N.set(g.attributes.normal.array,v*3); U.set(g.attributes.uv.array,v*2); const a=g.index.array; for(let k=0;k<a.length;k++) I[i+k]=a[k]+v; i+=a.length; v+=g.attributes.position.count; g.dispose(); }

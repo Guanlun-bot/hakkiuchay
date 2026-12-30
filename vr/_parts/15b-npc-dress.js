@@ -9,7 +9,7 @@
   const wakeOf=n=>n.kid?KIDS.wake:DAY.wake;
   function sewSet(n,k,key,o){ const P=n.g.userData.parts, old=P.sets[k], worn=P.on===old, W=P.wear({...NPC_PLAIN,...o,feet:1}); W.key=key; for(const e of [...W.out,...W.feet]) e.userData={type:'npc',id:n.id};
     P.sets[k]=W; if(worn&&old){ P.on=null; npcPutOn(n,k); } else npcShow(n);
-    if(old){ for(const e of [...old.out,...old.feet]){ e.removeFromParent(); e.geometry.dispose(); } for(const l of [old.lapA,old.lapB]) if(l) l.removeFromParent(); }
+    if(old){ for(const e of [...old.out,...old.feet]){ e.removeFromParent(); e.geometry.dispose(); } }
     if(ready) late.push(...W.out,...W.feet); }
   // are they in their night things now? after the bath, or once it is their bedtime, until they get up
   function nightOn(n,m){ const wake=wakeOf(n), e=minsSince(m,wake); if(n.kid) return e>=minsSince(KIDS.sleep,wake);

@@ -234,14 +234,14 @@ function npcFigure(o){ const g=new THREE.Group(), R=new THREE.Group(), waistP=ne
   const arms=[], elbows=[], hands=[]; for(const sx of [-1,1]){ const p=joint(F,sx*NPC_SH(o),1.36), e=joint(p,0,-.25), hd=npcHand(hands.length,skin,o.fem?.92:1.02); e.add(hd); hands.push(hd); arms.push(p); elbows.push(e); }
   const G={F,R,arms,elbows,legs,knees,ankles,head,skin};
   // one set of clothes on this body; several can be ready, one is worn (npcPutOn)
-  const wear=w=>{ const q={...o,...w}, long=q.long||q.vlong, lapA=long||q.bib||q.apron?joint(R,0,.88):null, lapB=long?joint(R,0,.88):null; if(lapA) lapA.k=long?-.1:q.bib?-.14:-.24;   // k: how much closer it lies on the lap of someone seated
-    const W=npcWear(q,{...G,lapA,lapB}); W.lapA=lapA; W.lapB=lapB; W.o=q; W.feet=q.feet?npcFeet(q,G):[]; return W; }, W=wear();
+  const wear=w=>{ const q={...o,...w};
+    const W=npcWear(q,G); W.o=q; W.feet=q.feet?npcFeet(q,G):[]; return W; }, W=wear();
   const Wd=o.w||1; R.scale.set((o.thin?.92:o.wide?1.08:1)*Wd,H,(o.thin?.92:1)*Wd);
-  g.userData.parts={front:W.front,bust:W.bust,shoes:W.shoes,skirt:W.skirts,on:W,sets:{day:W},wear,F:R,U:F,waist:waistP,lapA:W.lapA,lapB:W.lapB,eyes,brows,lips,mouthO,tail,legs,knees,ankles,arms,elbows,hands,head,extra,under,htow,bare:null,sewBare:()=>npcBare(o,G),skin}; return g; }
+  g.userData.parts={front:W.front,bust:W.bust,shoes:W.shoes,skirt:W.skirts,on:W,sets:{day:W},wear,F:R,U:F,waist:waistP,eyes,brows,lips,mouthO,tail,legs,knees,ankles,arms,elbows,hands,head,extra,under,htow,bare:null,sewBare:()=>npcBare(o,G),skin}; return g; }
 // which of the sets ready on this body is seen: the one worn, unless they are in the bath; hats and the like are for the day
 function npcShow(n){ const P=n.g.userData.parts, bare=!!n.look; for(const k in P.sets) { for(const e of P.sets[k].out) e.visible=!bare&&P.sets[k]===P.on; for(const e of P.sets[k].feet) e.visible=!bare&&!!n._abed&&P.sets[k]===P.on; } for(const e of P.extra) e.visible=!bare&&!n._abed&&P.on!==P.sets.night; for(const e of P.under) e.visible=bare; }
 // into another of the sets (15b-npc-dress.js says when)
-function npcPutOn(n,k){ const P=n.g.userData.parts, W=P.sets[k]; if(!W||P.on===W) return; P.on=W; P.front=W.front; P.bust=W.bust; P.shoes=W.shoes; P.skirt=W.skirts; P.skKey=null; P.lapA=W.lapA; P.lapB=W.lapB; npcShow(n); }
+function npcPutOn(n,k){ const P=n.g.userData.parts, W=P.sets[k]; if(!W||P.on===W) return; P.on=W; P.front=W.front; P.bust=W.bust; P.shoes=W.shoes; P.skirt=W.skirts; P.skKey=null; npcShow(n); }
 // the bath look: the clothes are put away and a towel goes on over the plain body; 'soak' puts another, small one on the head
 function npcBathLook(n,mode){ const P=n.g.userData.parts; if((n.look||null)===(mode||null)) return; n.look=mode; const bare=!!mode;
   if(bare&&!P.bare){ P.bare=P.sewBare(); for(const e of P.bare) e.userData={type:'npc',id:n.id}; }
@@ -570,7 +570,7 @@ function npcFoot(p,a,go,gt){ let f,up,tip; const S=.58; if(p<S){ const u=p/S, e=
 // the feet are (thigh .44, shin .40, ankle .045 off the floor), so stooping bends the knees and the soles stay on the floor
 const NT1=.44, NT2=.4, NTA=.046;
 // a skirt, a gown: the cloth follows the legs (skirtSet, 11b-npc-body.js); far away only four times a second
-function npcSkirt(n,P,dt,l,k){ if(!P.skirt.length||n.look) return; if(Math.hypot(ME.x-n.x,ME.z-n.z)>16&&(n._sk=(n._sk||0)+dt)<.25) return; n._sk=0; skirtSet(P,l,k,n.pose); }
+function npcSkirt(n,P,dt,l,k,on){ if(!P.skirt.length||n.look) return; if(Math.hypot(ME.x-n.x,ME.z-n.z)>16&&(n._sk=(n._sk||0)+dt)<.25) return; n._sk=0; skirtSet(P,l,k,n.pose,on); }
 function npcMove(n,P,dt,go,w){ const g=n.g, H=n.hh||1, K=P.knees, E=P.elbows, m=n._m||(n._m={fy:0,l:[0,0],a:[0,0],z:[0,0],e:[.12,.12],av:[0,0],ev:[0,0],hx:0,hy:0,lean:0,turn:0,sx:0,gy:g.position.y,st:1}), ez=r=>1-Math.exp(-dt*r);
   const fy=P.F.position.y, seat=P.legs[0].rotation.x>.5||n._kneel||!!n.pose||n.lie, stand=!seat;
   const arm=n._quick?30:n.pose||!go?8.5:20; n._quick=false;
@@ -598,10 +598,9 @@ function npcMove(n,P,dt,go,w){ const g=n.g, H=n.hh||1, K=P.knees, E=P.elbows, m=
       if(n._long) kn=-.06; else if(!n._kneel){ if(hip<.5) kn=-Math.max(0,hip*.2); else { const kneeY=m.fy+.88*H-.44*H*Math.cos(hip), r=(kneeY-(n._floor||0)-.03)/(.44*H), a=r>=1?0:r<=0?Math.PI/2:Math.acos(r); kn=Math.min(0,Math.max(-2.4,a-hip)); } }
       K[i].rotation.x+=(kn-K[i].rotation.x)*ez(9); P.ankles[i].rotation.x+=((n._kneel?-.7:Math.max(-.5,Math.min(.5,-(hip+K[i].rotation.x))))-P.ankles[i].rotation.x)*ez(9); } }
   if(n.pose==='zazen'||n.zz) window.__zazenLegs(n,P,dt,w);
-  P.F.position.y=m.fy; // what hangs in front goes with the thigh further forward, what hangs behind with the one further back
-  npcSkirt(n,P,dt,m.l,[K[0].rotation.x,K[1].rotation.x]);
+  P.F.position.y=m.fy;
+  { const k=[K[0].rotation.x,K[1].rotation.x]; npcSkirt(n,P,dt,m.l,k,(1-m.st)*sst((m.l[0]+m.l[1])/2,.55,1.15)*sst((m.l[0]+m.l[1]+k[0]+k[1])/2,-1.2,-.7)); }   // sitting, not squatting or kneeling: the back of it lies under the thighs
   if(n.look&&P.bare){ const a=(P.legs[0].rotation.x+P.legs[1].rotation.x)/2, s=a>.75&&!!n.pose; P.bare.lap.visible=s; P.bare.low.visible=!s; P.bare.lap.rotation.x=a; if(!s) P.bare.low.swing(P.legs[0].rotation.x,P.legs[1].rotation.x); }   // the bath towel, over the lap of someone seated; it gives as they walk
-  const lap=(a,k)=>a+k*Math.max(0,a-.5); if(P.lapA) P.lapA.rotation.x=Math.max(0,Math.min(1.7,lap(Math.max(m.l[0],m.l[1])-.1*go,P.lapA.k))); if(P.lapB) P.lapB.rotation.x=Math.max(-.6,Math.min(1.7,lap(Math.min(m.l[0],m.l[1])+.1*go,.15)));
   // the trunk: a lean, a turn against the hips with each step, a breath
   const br=Math.sin(n.walkPh)*.008*(1-go); m.lean+=((n._ul??n._lean??0)-m.lean)*ez(n._ul!=null?3.5:7); m.turn+=((n._turn||0)-m.turn)*ez(7);
   P.waist.rotation.x=-m.lean+br; P.waist.rotation.y=m.turn+Math.cos(n.gph*Math.PI*2)*.085*go; P.waist.rotation.z=(go>.05?s1*.018*go:0)-m.sx*.9;

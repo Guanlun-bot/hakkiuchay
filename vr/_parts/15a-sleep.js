@@ -32,11 +32,10 @@ const SLEEP=(()=>{
     const br=Math.sin(w*1.5+(n.ioff||0)*3); P.waist.rotation.set(-.35*a*(1-c)+(S.roll?-.1:-.02)*c+br*.004,0,0);
     for(let i=0;i<2;i++){ const sx=i?1:-1, A=S.arms[i], L=S.legs[i], sit=a*(1-c); P.arms[i].rotation.order='XZY'; P.arms[i].rotation.set(A[0]*c+.3*sit,sx*A[2]*c,sx*A[1]*c); P.elbows[i].rotation.x=.12*(1-a)+.75*sit+A[3]*c; P.hands[i].rotation.set(0,0,0);
       P.legs[i].rotation.order='XZY'; P.legs[i].rotation.set(1.5*sit+L[0]*c,sx*(S.roll?0:.25)*c,sx*L[1]*c); P.knees[i].rotation.x=-1.45*sit+L[2]*c; P.ankles[i].rotation.x=(S.roll?-.5:-1)*c; }
-    for(const l of [P.lapA,P.lapB]) if(l) l.rotation.x=1.4*a*(1-c);
     P.head.position.z=S.hz*c; P.head.rotation.set(-.12*a*(1-c)-S.hx*c,S.hy*c,0); if(P.tail) P.tail.rotation.set(.5*c,0,(S.roll?0:1.3)*c);
     const shut=c>.7; for(const y of P.eyes) y.scale.set(shut?1.9:1,shut?.13:.7,.5); n.blinkAt=w+2;
     if(n._m){ const m=n._m; for(let i=0;i<2;i++){ m.l[i]=P.legs[i].rotation.x; m.a[i]=P.arms[i].rotation.x; m.e[i]=P.elbows[i].rotation.x; m.z[i]=P.arms[i].rotation.z; m.av[i]=m.ev[i]=0; } }
-    skirtSet(P,P.legs.map(o=>o.rotation.x),P.knees.map(o=>o.rotation.x)); }   // the hem of a 浴衣 goes with the legs
+    skirtSet(P,P.legs.map(o=>o.rotation.x),P.knees.map(o=>o.rotation.x),null,a); }   // the hem of a 浴衣 goes with the legs
   const near=(n,r=10)=>n.g.visible&&window.__entered&&Math.hypot(ME.x-n.x,ME.z-n.z)<r;
   // called by npcMove (11) while n.lie, with the figure still where it stood in the last frame
   const hips=(n,v,q)=>{ n.g.updateMatrixWorld(true); const k=n.g.userData.parts.F.position.y; q.copy(n.g.quaternion); return v.set(0,.88*H(n)+k,0).applyQuaternion(q).add(n.g.position); };

@@ -227,6 +227,7 @@ function build(look,color,{arms=false,towel=false}={}){ color=Col(color).lerp(Co
         r=o.one?hip+ex+(tw?.0112:.0012)+fl*u+(o.pants?.012*ss(u,0,.12):0):o.snug||o.tuck?hip+ex+.004+fl*u+pl:hip-.028+.022*ss(u,.12,.3)+(fl+.012)*u+pl, a=i/NA*TAU; rest.push(Math.sin(a)*r,y,Math.cos(a)*r*(dz+.03*u)*lerp(K(y,Math.cos(a)<0?1:2),o.pants?1.12:1,ss(u,o.pants?0:.1,o.pants?.3:1))); }
       for(let j=0;j<NR;j++) for(let i=0;i<NA;i++){ if(o.slit===1&&j>7&&(i===12||i===35)) continue; if(o.slit===2&&(j>5?[11,12,35,36]:j>1?[12,35]:[]).includes(i)) continue; const p=j*(NA+1)+i, q=p+NA+1; idx.push(p,q,p+1,p+1,q,q+1); }
       const ge=new THREE.BufferGeometry(); ge.setAttribute('position',new THREE.Float32BufferAttribute(rest,3)); ge.setIndex(idx); ge.computeVertexNormals(); const k=new THREE.Mesh(ge,m); k.castShadow=true; soft(k,{hem:o.dress?.92:hem<.7?.92:Math.min(.92,hem+.02)});
+      if(bare) for(const l of P.leg){ leg(new THREE.CylinderGeometry(.052,.05,.28,16),m,0,-.14,0,l); leg(new THREE.SphereGeometry(.052,16,10),m,0,0,0,l); }   // the top of the thigh is skirt too, where it folds up against the waist
       const wr=p=>{ const w=new THREE.Group(); w.visible=false; p.add(w); P.wrap.push(w); return w; }; for(let i=0;i<2;i++){ const a=wr(P.leg[i]); leg(new THREE.CylinderGeometry(.092,.076,.42,18),m,0,-.21,0,a); leg(new THREE.SphereGeometry(.076,16,12),m,0,-.42,0,a); if(Y1<.25) leg(new THREE.CylinderGeometry(.076,.066,.3,18),m,0,-.15,0,wr(P.kn[i])); }
       add(new THREE.SphereGeometry(1,24,14),m,0,.875,-.1,wr(H)).scale.set(.24*(1+(bk-1)*.8),.075,.2); }
     // kneeling down to bow, the hips are bent and the trunk no longer covers them
@@ -550,8 +551,11 @@ function reachOut(r,y,dx,dz){ const ux=r[3]-r[0], uy=r[4]-r[1], uz=r[5]-r[2], q0
 // the legs as four tapering rods, [from x y z, to x y z, thickness at both ends], in the hips' frame
 const RODS=[0,1,2,3].map(()=>new Float32Array(8));
 function rods(P){ for(let i=0;i<2;i++){ const a=RODS[i*2], b=RODS[i*2+1], A=lm[i].elements, B=km[i].elements, r=P.legR; a[0]=A[12]; a[1]=A[13]; a[2]=A[14]; a[3]=b[0]=B[12]; a[4]=b[1]=B[13]; a[5]=b[2]=B[14]; a[6]=r[0]; a[7]=r[1]; b[3]=B[12]-B[4]*.4; b[4]=B[13]-B[5]*.4; b[5]=B[14]-B[6]*.4; b[6]=r[2]; b[7]=r[3]; } }
+/* Last of all, no point is left inside a leg: seated, the cloth lies round thighs, knees and shins; on their feet, over a thigh that is lifted (squatting, running) */
+function clearLegs(c,seat){ const {x,rep,rest,hem}=c, ex=(c.under?.028:.016)+(seat?.007:0); for(let j=0;j<4;j++){ const r=RODS[j], up=seat?1:j%2?0:ss(r[2]-r[5],.2,.32); if(up<=0) continue; const dx=r[3]-r[0], dy=r[4]-r[1], dz=r[5]-r[2], L=dx*dx+dy*dy+dz*dz;
+    for(let i=0;i<rep.length;i++){ const a=i*3; if(rep[i]!==i||rest[a+1]>hem) continue; const q=clamp(((x[a]-r[0])*dx+(x[a+1]-r[1])*dy+(x[a+2]-r[2])*dz)/L,0,1), X=x[a]-r[0]-dx*q, Y=x[a+1]-r[1]-dy*q, Z=x[a+2]-r[2]-dz*q, R=r[6]+(r[7]-r[6])*q+ex, d=Math.hypot(X,Y,Z); if(d>=R||d<1e-5||!seat&&Y<0) continue; const k=(R/d-1)*up; x[a]+=X*k; x[a+1]+=Y*k; x[a+2]+=Z*k; } } }
 function fall(P,st,dt,seat,wrap){ const S=P.s, M=S.m, list=P.soft.filter(c=>c.at||!wrap); if(!wrap) rods(P); else for(const r of RODS) r[6]=r[7]=0;
-  if(st.stiff){ for(const c of list){ c.x.set(c.t); c.p.set(c.t); c.on=false; } P.rods=null; return; }
+  if(st.stiff){ for(const c of list){ c.x.set(c.t); if(!c.at){ clearLegs(c,seat); for(let i=0;i<c.rep.length;i++){ const r=c.rep[i]; if(r!==i) for(let a=0;a<3;a++) c.x[i*3+a]=c.x[r*3+a]; } } c.p.set(c.x); c.on=false; } P.rods=null; return; }
   const n=clamp(Math.ceil(dt/.0125),1,6), h=dt/n, was=P.rods||RODS.map(r=>r.slice()), now=P.rods=RODS.map(r=>r.slice()), rod=RODS, T=P.trunk, fy=P.F.position.y;
   for(const c of list) if(!c.on){ c.on=true; c.x.set(c.t); c.p.set(c.t); c.b=c.t.slice(); }
   for(let u=1;u<=n;u++){ const f=u/n; for(let i=0;i<4;i++) for(let j=0;j<8;j++) rod[i][j]=was[i][j]+(now[i][j]-was[i][j])*f; const ca=Math.cos(M.dy/n), sa=-Math.sin(M.dy/n);
@@ -565,7 +569,7 @@ function fall(P,st,dt,seat,wrap){ const S=P.s, M=S.m, list=P.soft.filter(c=>c.at
           if(!seat&&x[a+1]<.008) x[a+1]=.008; } };
       const its=sl?6:5; for(let it=0;it<its;it++){ pins(); for(let j=0;j<l.length;j++){ const A=e[j*2], B=e[j*2+1], a=A*3, q=B*3, wa=1-hold[A], wb=1-hold[B], w=wa+wb; if(w<.01) continue; const X=x[q]-x[a], Y=x[q+1]-x[a+1], Z=x[q+2]-x[a+2], d=Math.sqrt(X*X+Y*Y+Z*Z)||1e-6, L=l[j]; let k=d-L; if(k<0) k*=sl?.3:k>-L*.25?.06:.35; k/=d*w; x[a]+=X*k*wa; x[a+1]+=Y*k*wa; x[a+2]+=Z*k*wa; x[q]-=X*k*wb; x[q+1]-=Y*k*wb; x[q+2]-=Z*k*wb; } if(!(seat&&!sl)&&it>its-3) lie(); }
       if(c.under){ const y=c.under.x, m=c.under.k.geometry.attributes.normal.array, r=c.under.rest; for(let i=0;i<N;i++){ const j=c.map[i]; if(j<0||rep[i]!==i) continue; const a=i*3, q=j*3, sg=m[q]*r[q]+m[q+2]*r[q+2]<0?-1:1, d=((x[a]-y[q])*m[q]+(x[a+1]-y[q+1])*m[q+1]+(x[a+2]-y[q+2])*m[q+2])*sg; if(d<.012){ const k=(.012-d)*sg; x[a]+=m[q]*k; x[a+1]+=m[q+1]*k; x[a+2]+=m[q+2]*k; } } }
-      pins(); } }
+      pins(); if(!sl) clearLegs(c,seat); } }
   for(const c of list){ for(let i=0;i<c.rep.length;i++){ const r=c.rep[i]; if(r!==i) for(let a=0;a<3;a++){ c.x[i*3+a]=c.x[r*3+a]; } } c.b.set(c.t); if(!isFinite(c.x[c.x.length-1])||!isFinite(c.x[1])) c.on=false; } }
 
 /* ---------- food: made to be held, and to get smaller. left: 1 whole … 0 gone. The bitten side shows the inside */

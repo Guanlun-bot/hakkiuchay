@@ -67,10 +67,10 @@ const _prints=new Map(); function clothPrint(p){ const id=JSON.stringify(p); if(
    On their feet the cloth hangs straight down and a leg going forward or back pushes it out; seated it runs along the
    thighs and falls again from the knee. l, k: how far the hips and knees are turned, left and right. */
 const SK_LEG=.44, SK_R=(d,g)=>d<.1?.083:d<.44?Math.max(g,.083-.02*(d-.1)/.34):g;
-// how high the crossed legs are under a point: the thighs out to the knees and the shins folded in front, where they are just now
+// how high the crossed legs are under a point: the thighs out to the knees, the shins folded in front and the feet at the end of them, where they are just now
 // (body heights: the hip at .88, the mat about .575)
 const LAP_SEG=[0,1,2,3].map(()=>[0,0,0,0,0,0,0]), _lv=new THREE.Vector3(), _lk=new THREE.Vector3();
-function lapLegs(P){ for(let i=0;i<2;i++){ const L=P.legs[i], T=LAP_SEG[i], S=LAP_SEG[i+2]; T[0]=L.position.x; T[1]=L.position.y; T[2]=L.position.z; _lk.set(0,-.44,0).applyQuaternion(L.quaternion).add(L.position); _lv.set(0,-.4,0).applyQuaternion(P.knees[i].quaternion).applyQuaternion(L.quaternion).add(_lk);
+function lapLegs(P){ for(let i=0;i<2;i++){ const L=P.legs[i], T=LAP_SEG[i], S=LAP_SEG[i+2]; T[0]=L.position.x; T[1]=L.position.y; T[2]=L.position.z; _lk.set(0,-.44,0).applyQuaternion(L.quaternion).add(L.position); _lv.set(0,-.54,0).applyQuaternion(P.knees[i].quaternion).applyQuaternion(L.quaternion).add(_lk);
     T[3]=S[0]=_lk.x; T[4]=S[1]=_lk.y; T[5]=S[2]=_lk.z; S[3]=_lv.x; S[4]=_lv.y; S[5]=_lv.z; T[6]=.1; S[6]=.094; } }
 function lapH(x,z){ let h=.587; for(const [x0,y0,z0,x1,y1,z1,R] of LAP_SEG){ const dx=x1-x0, dz=z1-z0, t=Math.max(0,Math.min(1,((x-x0)*dx+(z-z0)*dz)/(dx*dx+dz*dz))), u=Math.hypot(x-x0-dx*t,z-z0-dz*t), c=u<R*.75?Math.sqrt(R*R-u*u):R*.661-(u-R*.75)*.85; h=Math.max(h,y0+(y1-y0)*t+c); } return h; }
 /* The front and the back of the cloth are laid out apart. In front it goes over the thigh as far as the knee and from there straight down (or

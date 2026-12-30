@@ -18,7 +18,7 @@
 #npcbox kbd,#dbar kbd,#dact kbd{font:calc(14px*var(--ui)) "Noto Serif TC",serif;color:var(--ink-edge);margin-right:7px}
 #npcbox{position:fixed;right:0;bottom:calc(118px*var(--ui));width:min(calc(440px*var(--ui)),46vw);max-height:56vh;overflow:auto;scrollbar-width:thin;scrollbar-color:#6b6055 transparent;z-index:31;animation:inkin .35s;text-shadow:var(--ink-sh);padding:40px max(2vw,16px) 40px 60px;background:linear-gradient(to left,rgba(var(--ink-c),.88),rgba(var(--ink-c),.76) 66%,rgba(var(--ink-c),0));-webkit-mask-image:linear-gradient(transparent,#000 38px,#000 calc(100% - 38px),transparent);mask-image:linear-gradient(transparent,#000 38px,#000 calc(100% - 38px),transparent)}
 #npcbox button{display:flex;align-items:baseline;gap:10px;width:100%;text-align:left;font:calc(17px*var(--ui))/1.6 "Noto Serif TC","Songti TC",serif;padding:7px 12px 7px 14px;background:transparent;color:var(--hud-ink);border:0;border-left:2px solid transparent;text-shadow:inherit;cursor:pointer;transition:border-color .15s,color .15s}
-#npcbox button:hover,#npcbox button:focus-visible{border-left-color:#c9484e;color:#fff;background:linear-gradient(90deg,rgba(201,72,78,.2),rgba(201,72,78,0));outline:0}
+#npcbox button:hover,#npcbox button.sel,#npcbox button:focus-visible{border-left-color:#c9484e;color:#fff;background:linear-gradient(90deg,rgba(201,72,78,.2),rgba(201,72,78,0));outline:0}
 #npcbox i{font-style:normal;font-size:calc(14px*var(--ui));margin-left:auto;white-space:nowrap;opacity:.75}
 #npcbox.songs{bottom:40px;width:max-content;max-width:calc(260px*var(--ui))}   /* a list to choose from while looking at the stage: small, in the corner */
 #npcbox.songs button{font-size:calc(14px*var(--ui));line-height:1.5;gap:8px;padding:3px 14px 3px 10px}
@@ -49,10 +49,10 @@ function convStart(id,face){ if(CONV&&CONV.id===id) return; CONV={id,t0:performa
 function talkFace(n){ if(!n||VIEW.mode!=='walk') return; const dx=n.x-ME.x, dz=n.z-ME.z, d=Math.hypot(dx,dz); if(d<.3) return; const half=Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov/2))*camera.aspect);
   ME.targetYaw=Math.atan2(-dx,-dz)-Math.atan(.2*Math.tan(half)); ME.targetPitch=Math.max(-.5,Math.min(.4,Math.atan2(n.g.position.y+(n.seated||n.sSi>=0||n.pose?1.0:1.4)*(n.hh||1)-ME.eye,Math.max(.8,d)))); }
 // only the keys that do something now: E while they are still speaking
-function talkKeys(){ const w=nSplit('tk.bar'), k=dBar.querySelector('.k'), h=[...(CONV.idle||!CONV.said?[]:[['E',NT('tk.next')]]),['F',w[0]],['Esc',w[1]]].map(([a,b])=>`<span><kbd>${a}</kbd>${esc(b)}</span>`).join(''); if(k&&dBar.keys!==h||k&&!k.firstChild) k.innerHTML=dBar.keys=h; }
+function talkKeys(){ const w=nSplit('tk.bar'), k=dBar.querySelector('.k'), h=[...(CONV.idle||!CONV.said?[]:[['E',NT('tk.next')]]),...(NPC[CONV.id].ext?[]:[['F',w[0]]]),...(npcBox._list&&!CONV.act&&locked()?[[NT('tk.wheel',0),NT('tk.wheel',1)]]:[]),['Esc',w[1]]].map(([a,b])=>`<span><kbd>${a}</kbd>${esc(b)}</span>`).join(''); if(k&&dBar.keys!==h||k&&!k.firstChild) k.innerHTML=dBar.keys=h; }
 window.__dWith=()=>CONV&&CONV.id;
 function convEnd(){ if(!CONV) return; CONV=null; document.body.classList.remove('dtalk'); closeChoices(); const n=performance.now(); subUntil=Math.min(subUntil,n+400); }
-window.__dOpen=id=>{ const n=NPC[id]; if(n&&mDist(n)<4.5&&!n.ext&&!n.scene) convStart(id); };
+window.__dOpen=id=>{ const n=NPC[id]; if(n&&mDist(n)<4.5&&(!n.ext||n.menu)&&!n.scene) convStart(id); };   // n.menu: somebody from outside who has a talk of their own (16e)
 window.__dLine=(id,text)=>{ if(ST&&ST.ph!=='set'&&NPC[id]&&!NPC[id].scene&&mDist(ST.C.at)<ST.C.faint+2&&!(CONV&&CONV.id===id)) return true;   // a scene is on: small talk around it is not shown
   if(!CONV||(id!==CONV.id&&id!=='me')) return false; const l=dBar.querySelector('.l'); if(l) l.innerHTML=`<b>${esc(id==='me'?youName():npcName(id))}</b>${esc(text)}`; CONV.idle=0; CONV.said=true; return true; };
 // what you choose is answered at once: words still waiting to be said are dropped
@@ -62,7 +62,7 @@ const npcOnTheWay=n=>n.errand||n.lead||n.lie||(n.act==='walk'&&n.path.length>0&&
 // E on somebody: in a scene it is walking in on them; in a talk it hurries the line along
 window.__dTalk=id=>{ const n=NPC[id]; if(CONV&&CONV.id===id&&CONV.work){ workStep(); return true; } if(ST&&n.scene&&ST.C.chat) window.__chatDone(ST);   // small talk among themselves makes way for you
   if(ST&&n.scene&&ST.C.cast.includes(id)){ if(ST.ph==='play') sceneBreak(); return true; }
-  if(DU&&n.scene) duoEnd(); if(CONV&&CONV.id===id){ subUntil=0; return true; } if(!n.ext&&!n.lie&&!n.look) convStart(id,true); return false; };
+  if(DU&&n.scene) duoEnd(); if(CONV&&CONV.id===id){ subUntil=0; return true; } if((!n.ext||n.menu)&&!n.lie&&!n.look) convStart(id,true); return false; };
 // the first words: what they saw of you, if they saw you listening; word that has reached them
 window.__dGreet=id=>{ if(DR.say[id]){ const t=NT('say.'+DR.say[id]+'.'+id); delete DR.say[id]; drSave(); if(t){ npcSay(id,t); return true; } } for(const k in SCN) if(SCN[k].wit===id&&DR.seen[k]===1&&DR.done[k]){ DR.seen[k]=2; drSave(); askSay('seen.'+k,id,null); return true; } return false; };
 // more to talk about, above the everyday things
@@ -104,6 +104,11 @@ addEventListener('keydown',e=>{ if(window.__storyOn&&window.__storyOn()) return;
   if(k==='f'&&(CONV||hintFor)){ const id=CONV?CONV.id:hintFor; if(CONV&&CONV.act&&npcBox._list===CONV.act){ eat(); closeChoices(); CONV.act=null; talkMenu(id); return; } if(!NPC[id].scene&&!NPC[id].ext){ eat(); actOpen(id); } return; }
   if(CONV){ if(k==='escape'){ eat(); convEnd(); } else if(k==='e'&&CONV.work){ eat(); workStep(); } else if(k==='e'&&!hintFor){ eat(); subUntil=0; } return; }
   if(k==='e'&&ST&&ST.ph==='play'&&ST.line&&!hintFor&&mDist(ST.C.at)<ST.C.clear+1){ eat(); sceneBreak(); } },true);
+// with the mouse held by the screen there is no pointer to click with: the wheel goes through the answers, a click takes the one marked
+let dSel=null; const dMark=()=>{ const L=npcBox._list, on=!!CONV&&!CONV.act&&!!L&&locked(); if(!on){ if(dSel&&dSel.b) dSel.b.classList.remove('sel'); dSel=null; return null; } if(!dSel||dSel.L!==L) dSel={L,i:0,t:performance.now(),b:null};
+  const b=npcBox.children[dSel.i]; if(b!==dSel.b){ if(dSel.b) dSel.b.classList.remove('sel'); if(b){ b.classList.add('sel'); b.scrollIntoView({block:'nearest'}); } dSel.b=b; } return dSel; };
+addEventListener('wheel',e=>{ if(e.buttons&2||!dMark()) return; e.preventDefault(); e.stopImmediatePropagation(); const now=performance.now(); if(!e.deltaY||now-(dSel.w||0)<70) return; dSel.w=now; const N=dSel.L.length; dSel.i=(dSel.i+(e.deltaY>0?1:-1)+N)%N; dMark(); },{capture:true,passive:false});
+addEventListener('pointerdown',e=>{ if(e.button||!dMark()) return; e.preventDefault(); e.stopImmediatePropagation(); if(performance.now()-dSel.t>250&&dSel.b) dSel.b.click(); },true);
 // ================= every frame
 const _cv=new THREE.Vector3();
 function cueAt(el,n){ const H=n.g.position.y+1.62*(n.hh||1)*(n.pose||n.seated||n.sSi>=0?.78:1); camera.getWorldPosition(_cv); const cx=_cv.x, cz=_cv.z, dx=n.x-cx, dz=n.z-cz, d=Math.hypot(dx,dz)||1; _cv.set(n.x-dz/d*.24,H,n.z+dx/d*.24).project(camera); if(_cv.z>1){ el.style.display='none'; return; }
@@ -113,7 +118,7 @@ function dimText(t,c){ if(c>.8) return esc(t); let o='', h=7; for(const ch of t)
 let dSceneTxt='', saidT=0;
 window.__dUi=dt=>{ const now=performance.now(); let bar=false;
   // talking
-  if(CONV){ const n=NPC[CONV.id], busy=panel.classList.contains('open'); if(!n||n.lie||n.look||n.scene||mDist(n)>4.2||busy||!n.g.visible) convEnd();
+  dMark(); if(CONV){ const n=NPC[CONV.id], busy=panel.classList.contains('open'); if(!n||n.lie||n.look||n.scene||mDist(n)>4.2||busy||!n.g.visible) convEnd();
     else { bar=true; talkKeys(); n.talk=Math.max(n.talk,now+600); const acts=!!CONV.act&&npcBox._list===CONV.act; dAct.style.display=acts?'grid':'none'; if(CONV.act&&!acts) CONV.act=null;
       if(CONV.still){ const S=CONV.still; if(Math.hypot(ME.x-S.x,ME.z-S.z)>.5) CONV.still=null; else if(now-S.t>5000){ CONV.still=null; S.rep(); } }
       const t=NT('cue.'+CONV.id+'.'+moodOf(CONV.id)); if(dCue.dataset.t!==t){ dCue.dataset.t=t; dCue.textContent=t; } if(t) cueAt(dCue,n); else dCue.style.display='none';

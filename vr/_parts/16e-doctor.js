@@ -66,16 +66,17 @@
   const labels=(key,fs)=>{ const L=String(NT(key,0)||'').split(/[,，]/); return fs.map((g,i)=>[g?L[i]||'':'',g]).filter(o=>o[0]&&o[1]); };
   // whoever is asked something goes on listening: the same choices again after the answer
   const menuWu=(list,up)=>npcChoices('wu',list.map(([t,g,sub])=>[t,sub?g:()=>{ g(); n.talk=performance.now()+9000; menuWu(list,up); }]).concat(up?[[NT('ui.back'),up]]:[]));
-  const now3=()=>phase()==='counter'&&n.act!=='walk'&&window.__herbPlan&&window.__herbNow?window.__herbNow():null;
+  const now3=()=>phase()==='counter'&&!n.away&&Math.abs(n.x-HERB.x0)<1.8&&n.z<HERB.edge&&window.__herbPlan&&window.__herbNow?window.__herbNow():null;
   function topWu(){ const T=taipeiNow(), say=k=>()=>sayK('wu',k), at=now3(), sub=f=>Object.assign(f,{sub:1});
-    const herbs=()=>menuWu(labels('ui.wu2',[()=>npcSay('wu',NT('wu.rx.'+(1+dayNo(T.day)%8))),()=>npcSay('wu',NT('herb.w'+menuWeek()+'.'+T.dow)),()=>run('wu.brew'),()=>sayK('wu','wu.season.'+season())]),topWu);
-    const people=()=>menuWu(NPCS.filter(d=>!d.ext&&NT('wu.ppl.'+d.id,0)).map(d=>[npcName(d.id),say('wu.ppl.'+d.id)]),chat);
+    const herbs=()=>menuWu(labels('ui.wu2',[()=>run('wu.rx'),()=>npcSay('wu',NT('herb.w'+menuWeek()+'.'+T.dow)),()=>run('wu.brew'),()=>sayK('wu','wu.season.'+season())]),topWu);
+    const people=()=>{ sayK('wu','wu.who'); menuWu(NPCS.filter(d=>!d.ext&&NT('wu.ppl.'+d.id,0)).map(d=>[npcName(d.id),say('wu.ppl.'+d.id)]),chat); };
     const chat=()=>menuWu(labels('ui.wu3',[counter()?()=>tellStory('wu'):null,()=>run('wu.clinic'),()=>run('wu.why'),sub(people)]).map(([t,g])=>[t,g,g.sub]),topWu);
-    const sick=()=>menuWu(labels('ui.wu4',[()=>{ TURN.ask=!TURN.ask; sayK('wu',TURN.ask?'wu.ask':'wu.ask.2'); },...['sleep','eyes','belly','neck','cold'].map(k=>say('wu.sick.'+k))]),topWu);
+    const sick=()=>{ sayK('wu','wu.where'); menuWu(labels('ui.wu4',[()=>{ TURN.ask=!TURN.ask; sayK('wu',TURN.ask?'wu.ask':'wu.ask.2'); },...['sleep','eyes','belly','neck','cold'].map(k=>say('wu.sick.'+k))]),topWu); };
     // at the chest: what she is doing now, and what the herb in her hands is for
     menuWu(labels('ui.wu',[at?()=>{ const h=now3()||at; run('wu.do.'+h.k,{藥:h.herb,人:h.who}); }:null,at&&at.note?()=>{ const h=now3()||at; npcSay('wu',h.herb+'。'+h.note); }:null,sub(herbs),sub(chat),sub(sick)]).map(([t,g])=>[t,g,g.sub])); }
-  window.__npcTalk2=id=>{ if(id!=='wu') return talk0?talk0(id):false; const f=phase();
-    if(f==='gate'&&!counter()) npcSay('wu',String(NT('wu.gate',1)).replace(/\{稱呼\}/g,titleFill().稱呼)); else sayK('wu','wu.'+(f==='off'||f==='leave'?(comes(clock().k+1)?'leave':'leaveOff'):f==='meal'?(DINE_SEAT.wu==null?'full':clock().m<HAND?'lunch':'meal'):f)); topWu(); return true; };
+  n.menu=topWu;   // she talks as the people of the house do: the bar at the foot, the answers at the right (16b)
+  window.__npcTalk2=id=>{ if(id!=='wu') return talk0?talk0(id):false; const f=phase(), at=now3();
+    if(at){ const t=npcLine('wu.hi.'+at.k,{...titleFill(),藥:at.herb,人:at.who}); if(t) npcSay('wu',t); else sayK('wu','wu.counter'); } else if(f==='gate'&&!counter()) npcSay('wu',String(NT('wu.gate',1)).replace(/\{稱呼\}/g,titleFill().稱呼)); else sayK('wu','wu.'+(f==='off'||f==='leave'?(comes(clock().k+1)?'leave':'leaveOff'):f==='meal'?(DINE_SEAT.wu==null?'full':clock().m<HAND?'lunch':'meal'):f)); topWu(); return true; };
   for(const b of ['yu','huo','xu','chun','shui','cai','li','he','fu','lai']) PAIRS.push({a:'wu',b,next:0,i:0,gap:15});   // seldom: each of them who passes the counter would stop her work
   window.__doctor={n,DOC,phase,left}; }
 // {% endraw %}

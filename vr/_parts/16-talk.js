@@ -39,7 +39,7 @@ const ORDERS={
 function teaFetch(id){ if(id==='chun'&&window.__teaTray) return window.__teaTray.ask();   // 18v-tea-tray.js
   errandSay(id); const back=()=>nearMe(1.0); doErrand(NPC[id],[{to:P(10.4,-2.2),face:P(10.4,-4.5),act:'load',dur:5000},{to:back,face:()=>ME,dur:6000,on:m=>sayK(m.id,id==='lai'?'lai.tea':'chun.served')}]); }
 // ---- the menu
-function talkMenu(id){ const n=NPC[id], back=[NT('ui.back'),()=>talkMenu(id)], say=k=>npcSay(id,npcLine(k)), c=NS.cake.st;
+function talkMenu(id){ if(NPC[id].menu) return NPC[id].menu(); const n=NPC[id], back=[NT('ui.back'),()=>talkMenu(id)], say=k=>npcSay(id,npcLine(k)), c=NS.cake.st;
   const chat=[[NT('ui.today2'),()=>sayK(id,'g.'+id+'.'+slotOf(taipeiNow().min))],[NT('ui.weather'),()=>{ const w=wxOf(); w?sayK(id,'w.'+id+'.'+w):sayK(id,'g.'+id+'.'+slotOf(taipeiNow().min)); }],[NT('ui.story'),()=>tellStory(id)]];
   chat.push([NT('ui.boss'),()=>sayK(id,'b.'+id)]);
   if(id==='li') chat.push(['家鄉在哪裡？',()=>say2('li','li.home')]); if(id==='he') chat.push([NT('he.chatL'),()=>say2('he','he.chat')]); if(id==='fu') chat.push([NT('fu.bookL'),()=>say2('fu','fu.book')]); if(id==='lai') chat.push([NT('lai.askL'),()=>say2('lai','lai.ask')]);

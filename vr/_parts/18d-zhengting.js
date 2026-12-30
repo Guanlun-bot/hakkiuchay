@@ -709,6 +709,7 @@ window.__ZT=ZT; window.__inZT=p=>p.x>-13.8&&p.x<-5.8&&p.z>4.68&&p.z<14.92;
   const INCK=[{c:0x3a2a1e,s:0xc4ccd8},{c:0x8a5a3a,s:0xd6d6d8},{c:0x6a3a2a,s:0xd0d4d0},{c:0xb8a888,s:0xdde2e6},{c:0x5a5030,s:0xd2d8cc},{c:0x6a7040,s:0xd4d6c8}];
   const incNames=()=>(Array.isArray(VRD.incense)&&VRD.incense.length?VRD.incense.map(t=>t&&t.name).filter(Boolean):['沉香','檀香','降真香','龍腦','柏子香','艾草']);   // the same list as the 學鳩齋 censer (back office incense)
   const incDur=()=>Math.max(60,(+String(NT('ft.incMin',0)).trim()||25)*60);
+  window.__incDur=incDur; window.__incK=i=>INCK[i%INCK.length];
   ZL_ANIM.push(dt=>{ dt=Math.min(dt||.016,.1); const t=performance.now()/1000, k=lv(), night=1-SKY_DAY;
     if(t>lampCheck){ lampCheck=t+5; const man=HOUSE.zlamp&&Date.now()-HOUSE.zlamp.at<3*3600e3?HOUSE.zlamp.v:null; CANDLE.on=(ZT.forceLamp!=null?ZT.forceLamp:man!=null?man:ZT.ls===2||lampsLit())?1:0; }
     lsStep(dt,t);
@@ -742,9 +743,10 @@ window.__ZT=ZT; window.__inZT=p=>p.x>-13.8&&p.x<-5.8&&p.z>4.68&&p.z<14.92;
 
   /* ---------- clicks ---------- */
   window.__fotangAct=(u)=>{ switch(u.k){
-    case 'inc': { const lit=HOUSE.inc||0; if(lit&&Date.now()-lit<incDur()*1000) return toast(String(NT('ft.inc',1)).replace('{香}',incNames()[HOUSE.incK|0]||''),3000);
+    case 'inc': case 'rminc': { const [kt,kk]=u.k==='inc'?['inc','incK']:['binc','bincK'], lit=HOUSE[kt]||0;   // rminc: the bronze censer in the 書房 (18j)
+      if(lit&&Date.now()-lit<incDur()*1000) return toast(String(NT('ft.inc',1)).replace('{香}',incNames()[HOUSE[kk]|0]||''),3000);
       const names=incNames(), body=openPanel(NT('ft.incPick',0)||'上香',`<p class="meta">${esc(NT('ft.incPick',1)||'')}</p><p>${names.map((n,i)=>`<button type="button" data-k="${i}" style="margin:.2em .4em .2em 0">${esc(n)}</button>`).join('')}</p>`);
-      body.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{ const k=+b.dataset.k; closePanel(); hAct({inc:Date.now(),incK:k}); toast(String(NT('ft.inc',0)).replace('{香}',names[k]||''),3000); try{ noiseBurst(.25,2400,3,.03); }catch{} }); return; }
+      body.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{ const k=+b.dataset.k; closePanel(); hAct({[kt]:Date.now(),[kk]:k}); toast(String(NT('ft.inc',0)).replace('{香}',names[k]||''),3000); try{ noiseBurst(.25,2400,3,.03); }catch{} }); return; }
     case 'paint': { if(BAI.sis.includes(ME.seat)) return BAI.bow(); const v=VRT.ftpaint; if(v) showText(v.title||'',vrParas(v.body)); return; }
     case 'hua': toast(NT('ft.orchid',0)||'白瓷盆裡的蝴蝶蘭，白瓣淡紅唇心。來哥每週澆一次水、擦葉子。',5000); return;
     case 'water': toast(NT('ft.water',0),4000); return;

@@ -143,6 +143,7 @@ collections:
               - { name: shorin, label: "和室長牆上的屏風畫（佔滿整面牆，約 1.72:1）", widget: image, required: false }
               - { name: dizang, label: "正廳的地藏菩薩畫（直幅，約 0.72:1）", widget: image, required: false }
               - { name: damo, label: "禪堂的達摩像掛軸（含裱邊，直幅，約 0.49:1；留空用原圖）", widget: image, required: false }
+              - { name: puxian, label: "書房書桌後方的普賢菩薩像（直幅，約 0.53:1）", widget: image, required: false }
           - name: texts
             label: 點擊物件跳出的說明
             widget: list

@@ -41,10 +41,10 @@
     addGlassDoor('dguest',19.6-ZR.wallX,zc,-Math.PI/2,w,ZR.door.h,ZR.wallT); addGlassDoor('dparent',19.6+ZR.wallX,zc,Math.PI/2,w,ZR.door.h,ZR.wallT); }
   // ---- a milk-glass pendant on a cord, and a small bedside or desk lamp
   const glowM=(k=.55)=>new THREE.MeshStandardMaterial({color:0xf6ead2,emissive:0xffd9a0,emissiveIntensity:k,roughness:.6,side:THREE.DoubleSide});
-  function lamp(x,y,z,power,dist,mat){ const light=new THREE.PointLight(0xffe2bc,0,dist,1.65); light.position.set(x,y,z); scene.add(light); const f={light,power,on:true}; fixtures.push(f); LAMPS.push({f,mat}); }
+  function lamp(x,y,z,power,dist,mat){ const light=new THREE.PointLight(0xffe2bc,0,dist,1.65); light.position.set(x,y,z); scene.add(light); const f={light,power,on:true}; fixtures.push(f); LAMPS.push({f,mat}); return light; }
   function pendant(x,z,top=roofUnder(z)){ const g=grp(x,z), y=2.55, gm=glowM(); C(.004,.004,top-y,ink,0,(top+y)/2,0,g,6); C(.03,.045,.07,brass,0,y+.02,0,g);
     L([[.045,0],[.1,-.03],[.17,-.09],[.2,-.15],[.19,-.2],[.12,-.235],[0,-.245]],gm,0,y,0,g,30); lamp(x,y-.32,z,4.2,6,gm); }
-  function deskLamp(x,y,z,p=1.1){ const g=grp(x,z,0,y), gm=glowM(); L([[0,0],[.075,0],[.078,.012],[.03,.025],[.012,.05],[.012,.24],[0,.25]],brass,0,0,0,g); L([[.05,.36],[.075,.33],[.125,.235],[.13,.225]],gm,0,0,0,g,26); lamp(x,y+.2,z,p,3,gm); }
+  function deskLamp(x,y,z,p=1.1){ const g=grp(x,z,0,y), gm=glowM(); L([[0,0],[.075,0],[.078,.012],[.03,.025],[.012,.05],[.012,.24],[0,.25]],brass,0,0,0,g); L([[.05,.36],[.075,.33],[.125,.235],[.13,.225]],gm,0,0,0,g,26); handLamp(0,g,{lights:[lamp(x,y+.2,z,p,3,gm)]}); }
   const fluted=(H,r=.026)=>[[0,0],[r*1.25,0],[r*1.25,.05],[r*.75,.07],[r*1.15,.11],[r,.15],[r,H*.5-.05],[r*1.25,H*.5-.03],[r*1.25,H*.5+.03],[r,H*.5+.05],[r,H-.12],[r*1.2,H-.09],[r*1.2,H],[0,H]];
   // framed door / drawer front, facing local +z
   function front(g,w,h,x,y,z,wd,dk,pull='ring'){ B(w,h,.016,dk,x,y,z,g); B(w-.02,h-.02,.02,wd,x,y,z+.002,g); if(h>.3){ B(w-.13,h-.13,.022,dk,x,y,z+.003,g); B(w-.15,h-.15,.024,wd,x,y,z+.004,g); }
@@ -205,7 +205,7 @@
   { const x=G.x0+.27, z=2.72, g=grp(x,z,Math.PI/2); B(1.0,.36,.42,teak,0,.24,0,g); for(const sx of [-1,1]) for(const sz of [-1,1]) B(.05,.07,.05,teakD,sx*.44,.035,sz*.16,g); B(1.04,.025,.46,teakD,0,.43,0,g); front(g,.94,.28,0,.24,.212,teak,teakD); OB(x-.23,x+.23,z-.52,z+.52);
     B(1.1,.07,.025,teak,0,1.62,-.24,g); for(let k=0;k<5;k++){ const p=C(.01,.014,.09,teakD,-.44+k*.22,1.62,-.19,g,8); p.rotation.x=Math.PI/2-.25; } }
   // a night light by the door, low on the wall, for getting up in the dark
-  { const gm=glowM(.4), x=G.x0+.03, z=-1.42; B(.03,.13,.1,teakD,x-.01,.36,z); B(.012,.09,.07,gm,x+.012,.36,z); lamp(x+.12,.36,z,.35,2.2,gm); }
+  { const gm=glowM(.4), x=G.x0+.03, z=-1.42; const a=B(.03,.13,.1,teakD,x-.01,.36,z), b=B(.012,.09,.07,gm,x+.012,.36,z); handLamp(5,[a,b],{lights:[lamp(x+.12,.36,z,.35,2.2,gm)]}); }
 
   /* ---------------- 明間：起居廳 ---------------- */
   // the family's own sitting room between the two bedrooms. The tile floor stays, and so does a clear way from the court door to both rooms:
@@ -261,7 +261,7 @@
     const press=(v,lo,hi)=>v<-lo?-lo+(v+lo)*.02:v>hi?hi+(v-hi)*.02:v; for(let i=0;i<pos.length;i+=3){ pos[i]=press(pos[i],w[0],w[1]); pos[i+2]=press(pos[i+2],w[2],w[3]); }
     const q=new THREE.BufferGeometry(); q.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); q.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(pos.length/3*2),2)); q.setIndex(idx); q.computeVertexNormals(); g.add(sh(new THREE.Mesh(q,m(0x4a6340,.7,{side:THREE.DoubleSide})))); OB(x-.22,x+.22,z-.22,z+.22); }
   // a standing lamp with a linen shade
-  function floorLamp(x,z){ const g=grp(x,z), gm=glowM(.5); L([[0,0],[.14,0],[.145,.02],[.05,.04],[.018,.07],[.014,.7],[.022,.73],[.014,.76],[.012,1.36],[0,1.37]],teakD,0,0,0,g,24); L([[.12,1.62],[.21,1.3]],gm,0,0,0,g,30); lamp(x,1.4,z,1.6,4,gm); OB(x-.14,x+.14,z-.14,z+.14); }
+  function floorLamp(x,z){ const g=grp(x,z), gm=glowM(.5); L([[0,0],[.14,0],[.145,.02],[.05,.04],[.018,.07],[.014,.7],[.022,.73],[.014,.76],[.012,1.36],[0,1.37]],teakD,0,0,0,g,24); L([[.12,1.62],[.21,1.3]],gm,0,0,0,g,30); handLamp(2,g,{lights:[lamp(x,1.4,z,1.6,4,gm)]}); OB(x-.14,x+.14,z-.14,z+.14); }
   // an open bookcase; the books are thin boxes in a few faded cloth colours
   function bookcase(x,z,yaw,W,H,seed){ const D=.32, g=grp(x,z,yaw), R=rnd(seed), n=5, cols=[0x5b4636,0x7a6a4e,0x48543f,0x3e4a5c,0x8a7f68,0x6b3d32,0xb3a88c].map(c=>m(c,.85)); for(const e of [-1,1]) B(.035,H,D,teak,e*(W/2-.018),H/2,0,g); B(W,H,.015,teakD,0,H/2,-D/2+.01,g); B(W+.05,.035,D+.04,teakD,0,H+.01,0,g); B(W,.08,D,teakD,0,.04,0,g);
     const st=(H-.1)/n; for(let k=0;k<n;k++){ const y=.09+k*st; B(W-.06,.024,D-.02,teak,0,y,0,g); let bx=-W/2+.06; const stop=W/2-.07-(k===1||k===3?.3:.04); while(bx<stop){ const w=.02+R()*.024, h=st*(.58+R()*.24); B(w,h,.17+R()*.05,cols[Math.floor(R()*cols.length)],bx+w/2,y+.012+h/2,-.01,g); bx+=w+.0015; }
@@ -448,6 +448,6 @@
       const l=HB.len*(1-el/dur)+.004, K=window.__incK(HOUSE.bincK|0); HB.st.scale.y=l; HB.st.position.y=HB.y+l/2; HB.gl.position.y=HB.y+l; HB.stM.color.setHex(K.c); HB.sm.tint.setHex(K.s); HB.glM.color.setRGB(1,.38+.1*Math.sin(performance.now()/330),.12); HB.q.localToWorld(HB.v.set(0,HB.y+l+.002,0)); HB.sm.move(0,HB.v.x,HB.v.y,HB.v.z); }); }
   // things with a few words to say (texts in the back office)
   hit(.7,.5,1.1,-9.45,.99,2.98,0,{type:'rmmac'}); hit(.7,.1,.8,-9.45,.78,2.1,0,{type:'rmsutra'}); hit(.44,.98,2.1,-7.95,.49,2.6,0,{type:'rmcase'}); hit(.3,.3,.6,-7.95,1.13,1.9,0,{type:'rmcase'}); hit(.4,.62,.44,-7.95,1.29,3.34,0,{type:'rmcase'}); hit(.24,.28,.26,-8.01,1.12,2.6,0,{type:'fotang',k:'rminc',aim:()=>NT('ft.aim.inc',0)}); hit(1.6,.4,2.1,-12.93,2.2,-2.86,0,{type:'rmbed'}); hit(.58,2.1,4.02,HM.x1-.3,1.05,-1.9,0,{type:'rmward'}); hit(.5,1.25,1.2,-10.13,.63,-2.86,0,{type:'rmferry'});
-  hit(4.6,.3,.3,14.56,.62,Z0+.14,0,{type:'rmpuji'}); hit(.5,1.55,.5,N.x0+.3,.78,-1.42,0,{type:'rmbasin'}); hit(.5,.12,.4,14.05,.78,Z1-.42,0,{type:'rmbook'}); hit(1.62,.98,.06,19.6,2,Z0+.05,0,{type:'rmpaint'}); hit(.42,1.2,1.15,17.25,.6,2.45,0,{type:'rmradio'}); hit(.5,1.2,.5,(G.x0+G.x1)/2,.6,Z0+.25,0,{type:'rmnight'});
+  hit(4.6,.3,.3,14.56,.62,Z0+.14,0,{type:'rmpuji'}); hit(.5,1.55,.5,N.x0+.3,.78,-1.42,0,{type:'rmbasin'}); hit(.5,.12,.4,14.05,.78,Z1-.42,0,{type:'rmbook'}); hit(1.62,.98,.06,19.6,2,Z0+.05,0,{type:'rmpaint'}); hit(.42,1.2,1.15,17.25,.6,2.45,0,{type:'rmradio'}); hit(.5,.58,.5,(G.x0+G.x1)/2,.29,Z0+.25,0,{type:'rmnight'});
 }
 // {% endraw %}

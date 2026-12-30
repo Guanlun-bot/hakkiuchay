@@ -66,7 +66,7 @@ var ZHANG={x0:18.0,x1:22.17,gx0:17.03,z0:21.85,z1:22.38,gate:null,top:.86,si:-1,
     const tip=new THREE.Mesh(new THREE.ConeGeometry(.007,.03,8),M2(0x1a1612,.6)); tip.rotation.z=Math.PI/2; tip.position.set(.155,.016,.07); g.add(tip);
     g.traverse(o=>{ if(o.isMesh){ o.userData=tag; pickables.push(o); } }); }
   // the banker's lamp: brass foot and stem, a green cased-glass shade, a pull chain
-  { const g=new THREE.Group(); g.position.set(20.3,Y,22.24); scene.add(g); const tag=T('dlamp');
+  { const g=new THREE.Group(); g.position.set(20.3,Y,22.24); scene.add(g);
     const ft=new THREE.Mesh(new THREE.CylinderGeometry(.075,.085,.025,24),brass); ft.position.y=.012; g.add(ft); const st=new THREE.Mesh(new THREE.CylinderGeometry(.009,.009,.3,10),brass); st.position.y=.17; g.add(st);
     box(.02,.02,.06,brass,0,.32,-.02,g);
     const shadeM=M2(0x1f6b3e,.18,{emissive:0x0e3a20,emissiveIntensity:0}), inner=new THREE.MeshBasicMaterial({color:0x3a3a30,side:THREE.BackSide});
@@ -76,7 +76,7 @@ var ZHANG={x0:18.0,x1:22.17,gx0:17.03,z0:21.85,z1:22.38,gate:null,top:.86,si:-1,
     const bulb=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.28,8),new THREE.MeshBasicMaterial({color:0x5a5040})); bulb.rotation.z=Math.PI/2; bulb.position.set(0,.31,-.02); g.add(bulb);
     const ch=new THREE.Mesh(new THREE.CylinderGeometry(.0015,.0015,.12,4),brass); ch.position.set(.09,.24,.02); g.add(ch); const kn=new THREE.Mesh(new THREE.SphereGeometry(.008,8,6),brass); kn.position.set(.09,.18,.02); g.add(kn);
     const lt=new THREE.PointLight(0xffd9a0,0,2.6,2); lt.position.set(0,.26,0); g.add(lt);
-    g.traverse(o=>{ if(o.isMesh){ o.userData=tag; pickables.push(o); } }); Z.lamp={shadeM,bulb,lt}; }
+    Z.lamp={shadeM,bulb,lt,on:false}; Z.lamp.H=handLamp(4,g,{lights:[lt],auto:()=>Z.lamp.on}); }
   // the service bell, at the front edge for guests
   { const g=new THREE.Group(); g.position.set(20.0,Y,21.97); scene.add(g); const tag=T('dbell');
     const b=new THREE.Mesh(new THREE.CylinderGeometry(.045,.05,.014,20),black); b.position.y=.007; g.add(b);
@@ -244,7 +244,7 @@ ZL_ANIM.push(dt=>{ const Z=ZHANG, n=NPC.xu, at=n&&n.sSi===Z.si, T=taipeiNow();
   if(Z.gate){ const gx=(Z.gx0+Z.x0)/2, gz=Z.z0+.2, near=p=>p&&Math.abs(p.x-gx)<.75&&Math.abs(p.z-gz)<.85; let want=near(ME); if(!want) for(const id in NPC){ if(near(NPC[id])){ want=true; break; } } if(!want) for(const [,o] of others){ if(o.p&&near(o.p)){ want=true; break; } }
     Z.gate.a+=((want?1.45:0)-Z.gate.a)*Math.min(1,(dt||.016)*5); Z.gate.pv.rotation.y=-Z.gate.a; }
   if(Z.hands){ Z.hands.h.rotation.z=-(T.min%720)/720*Math.PI*2; Z.hands.m.rotation.z=-(T.min%60)/60*Math.PI*2; Z.hands.pend.rotation.z=Math.sin(performance.now()/1000*Math.PI)*.22; }
-  if(Z.lamp){ const on=at||ME.seat===Z.si||SKY_DAY<.35; Z.lamp.lt.intensity=on?1.1:0; Z.lamp.shadeM.emissiveIntensity=on?.35:0; Z.lamp.bulb.material.color.setHex(on?0xfff2c8:0x5a5040); }
+  if(Z.lamp){ Z.lamp.on=!!(at||ME.seat===Z.si||SKY_DAY<.35); const on=Z.lamp.H.s??Z.lamp.on; Z.lamp.lt.intensity=on?1.1:0; Z.lamp.shadeM.emissiveIntensity=on?.35:0; Z.lamp.bulb.material.color.setHex(on?0xfff2c8:0x5a5040); }
   if(at&&Math.hypot(ME.x-n.x,ME.z-n.z)<4&&Math.random()<dt/25){ try{ for(let i=0;i<5;i++) noiseBurst(.03,3000+i*170,8,.035,i*.11); }catch{} } });
 // 小穎 brings drinks and snacks into the cinema: sit down in the cinema and after a little while she comes with a tray
 // to your seat and asks what you would like (any of the twenty drinks, or popcorn); then not again for fifteen minutes

@@ -205,6 +205,14 @@ function updateSky(){
 updateSky();
 setInterval(updateSky,30000);
 const fixtures=[];
+/* Every table lamp, wall lamp and floor lamp has a switch of its own: where it is built it is put on this list, and
+   20b-light-plan.js gives each its switch (a box to click on, its own copy of what glows) and keeps its state for everyone.
+   kind: which name it goes by (lt.one.n: 0 檯燈, 1 壁燈, 2 立燈, 3 床頭燈, 4 銀行燈, 5 夜燈); objs: its meshes or groups.
+   o.lights: the point lights it gives (one shared by two lamps goes by the mean of both); o.own: [power, reach] of a light it only
+   gives when lit by hand in a dark room, for lamps that otherwise just glow; o.also: glows apart from it; o.off: out until
+   someone lights it; o.glow: how bright its shade is when lit by hand, if its material is dark at that hour; o.auto: whether it is lit of itself. */
+const HAND_LAMPS=[];
+function handLamp(kind,objs,o={}){ const H={kind,objs:[].concat(objs),s:null,k:0,...o}; HAND_LAMPS.push(H); return H; }
 const lampPaper=new THREE.MeshStandardMaterial({color:0xe8d6b5,emissive:0xffa75e,roughness:.9});
 const lanternSilk=new THREE.MeshStandardMaterial({color:0x9c3428,emissive:0xff6c32,roughness:.83});
 /* Red lanterns (燈籠) in pairs at every door that opens onto a court or the street: round, ribbed silk between black
@@ -226,7 +234,8 @@ const LAMP_GLOW_TEX=(()=>{ const c=document.createElement('canvas'); c.width=c.h
 const LAMP_HALO_GEO=new THREE.PlaneGeometry(1.5,1.5), LAMP_POOL_GEO=new THREE.PlaneGeometry(3.2,2.4);
 const LAMP_HALO_MAT=new THREE.MeshBasicMaterial({map:LAMP_GLOW_TEX,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false});
 const LAMP_POOL_MAT=new THREE.MeshBasicMaterial({map:LAMP_GLOW_TEX,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});
-function wallLamp(x,y,z,nx,nz,lit){ const g=new THREE.Group(); g.position.set(x,y,z); g.rotation.y=Math.atan2(nx,nz); scene.add(g); LANTERNS.push(g);
+const WALL_LAMPS=[];
+function wallLamp(x,y,z,nx,nz,lit){ const mats=[LAMP_GLASS,LAMP_FLAME,LAMP_HALO_MAT,LAMP_POOL_MAT].map(m=>m.clone()), [glassM,flameM,haloM,poolM]=mats; const g=new THREE.Group(); g.position.set(x,y,z); g.rotation.y=Math.atan2(nx,nz); scene.add(g); LANTERNS.push(g);
   const B=LAMP_BRONZE, lathe=(pts,m,seg=24)=>{ const k=new THREE.Mesh(new THREE.LatheGeometry(pts.map(([r,h])=>new THREE.Vector2(r,h)),seg),m); k.castShadow=true; g.add(k); return k; };
   // back plate with a shell top, and the scrolled arm reaching out and up to the lamp
   box(.11,.3,.025,B,0,-.06,.012,g); const shell=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.025,16,1,false,-Math.PI/2,Math.PI),B); shell.rotation.x=Math.PI/2; shell.position.set(0,.09,.012); g.add(shell);
@@ -236,17 +245,18 @@ function wallLamp(x,y,z,nx,nz,lit){ const g=new THREE.Group(); g.position.set(x,
   const L=new THREE.Group(); L.position.set(0,-.13,.26); g.add(L); const put=m=>{ g.remove(m); L.add(m); return m; };
   // the lamp: a cup, the tulip glass between bronze ribs, a scalloped roof in two tiers and a finial
   put(lathe([[0,0],[.035,0],[.05,.02],[.065,.05],[.07,.06],[0,.06]],B));
-  put(lathe([[.06,.06],[.072,.12],[.088,.2],[.1,.25],[.104,.27]],LAMP_GLASS,20));
+  put(lathe([[.06,.06],[.072,.12],[.088,.2],[.1,.25],[.104,.27]],glassM,20));
   for(let i=0;i<6;i++){ const a=i*Math.PI/3, rib=new THREE.Mesh(new THREE.CylinderGeometry(.006,.006,.21,5),B); rib.position.set(Math.sin(a)*.085,.165,Math.cos(a)*.085); rib.rotation.set(Math.cos(a)*.17,0,-Math.sin(a)*.17); L.add(rib); }
-  const fl=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,.06,10),LAMP_FLAME); fl.position.y=.1; L.add(fl); const tip=new THREE.Mesh(new THREE.SphereGeometry(.022,10,8),LAMP_FLAME); tip.scale.y=1.5; tip.position.y=.15; L.add(tip);
+  const fl=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,.06,10),flameM); fl.position.y=.1; L.add(fl); const tip=new THREE.Mesh(new THREE.SphereGeometry(.022,10,8),flameM); tip.scale.y=1.5; tip.position.y=.15; L.add(tip);
   put(lathe([[.0,.27],[.135,.27],[.14,.285],[.12,.3],[.1,.33],[.06,.355],[.05,.37],[0,.37]],B,24));
   for(let i=0;i<12;i++){ const a=i*Math.PI/6, sc=new THREE.Mesh(new THREE.SphereGeometry(.02,8,6,0,Math.PI*2,0,Math.PI/2),B); sc.rotation.x=Math.PI; sc.position.set(Math.sin(a)*.13,.275,Math.cos(a)*.13); L.add(sc); }
   put(lathe([[0,.37],[.055,.37],[.06,.39],[.04,.42],[.025,.43],[0,.43]],B,16));
   const fin=new THREE.Mesh(new THREE.ConeGeometry(.015,.06,10),B); fin.position.y=.47; L.add(fin); const kn=new THREE.Mesh(new THREE.SphereGeometry(.016,10,8),B); kn.position.y=.44; L.add(kn);
   // its light, painted rather than computed so every lamp in the house is equally bright wherever you stand:
   // a warm halo on the wall round it and a soft pool on the ground below
-  const halo=new THREE.Mesh(LAMP_HALO_GEO,LAMP_HALO_MAT); halo.position.set(0,-.05,.02); halo.renderOrder=2; g.add(halo);
-  const pool=new THREE.Mesh(LAMP_POOL_GEO,LAMP_POOL_MAT); pool.rotation.x=-Math.PI/2; pool.position.set(x+nx*1.1,.025,z+nz*1.1); pool.rotation.z=Math.atan2(nx,nz); pool.renderOrder=2; scene.add(pool); LANTERNS.push(pool);
+  const halo=new THREE.Mesh(LAMP_HALO_GEO,haloM); halo.position.set(0,-.05,.02); halo.renderOrder=2; g.add(halo);
+  const pool=new THREE.Mesh(LAMP_POOL_GEO,poolM); pool.rotation.x=-Math.PI/2; pool.position.set(x+nx*1.1,.025,z+nz*1.1); pool.rotation.z=Math.atan2(nx,nz); pool.renderOrder=2; scene.add(pool); LANTERNS.push(pool);
+  WALL_LAMPS.push({mats,k:-1,H:handLamp(1,L,{out:true})});
   return g; }
 // for one building: a lamp over each of the two windows beside the door, on the face at local z = sg·4.30
 function doorLamps(g,cx,sg,lit,y=2.8){ g.updateMatrixWorld(true);
@@ -260,7 +270,10 @@ function doorLamps(g,cx,sg,lit,y=2.8){ g.updateMatrixWorld(true);
   doorLamps(axialHalls[0].hall,hc,1,false); doorLamps(axialHalls[1].hall,hc,1,false); doorLamps(axialHalls[1].hall,hc,-1,false);
   doorLamps(gateHall,hc,1,false); doorLamps(gateHall,hc,-1,false); }
 function lanternStep(dt,t){ const k=SKY_DAY<.35?1:SKY_DAY<.6?(.6-SKY_DAY)/.25:0;
-  LANTERN_RED.emissiveIntensity=.95*k; LANTERN_RIB.emissiveIntensity=.7*k; LAMP_GLASS.emissiveIntensity=.9*k; LAMP_GLASS.opacity=.45+.35*k; LAMP_FLAME.emissiveIntensity=2.2*k; LAMP_HALO_MAT.opacity=.55*k; LAMP_POOL_MAT.opacity=.42*k; LAMP_HALO_MAT.visible=LAMP_POOL_MAT.visible=k>0; for(const L of LANTERN_LIGHTS) L.intensity=1.8*k;
+  LANTERN_RED.emissiveIntensity=.95*k; LANTERN_RIB.emissiveIntensity=.7*k; WALL_LAMPS.auto=k;
+  for(const W of WALL_LAMPS){ const t=W.H.s==null?k:W.H.s, q=W.k<0?t:W.k+Math.max(-dt*5,Math.min(dt*5,t-W.k)), see=q>0||k>0; if(q===W.k&&W.see===see) continue; W.k=q; W.see=see; const [a,b,c,d]=W.mats;   // each by its own switch, or else by the dusk
+    a.emissiveIntensity=.9*q; a.opacity=.45+.35*q; b.emissiveIntensity=2.2*q; c.opacity=.55*q; d.opacity=.42*q; c.visible=d.visible=see; }
+  for(const L of LANTERN_LIGHTS) L.intensity=1.8*k;
   const dx=Math.cos(WIND.dir), dz=Math.sin(WIND.dir);
   for(const l of LANTERN_SIM){ const v=windAt(t,l.ph), th=Math.min(.5,.009*v*v), g=9.8/l.len, wob=1+.25*Math.sin(t*2.6+l.ph*2);
     // the angle the wind would hold it at, about each axis: wind toward +x swings it about −z, toward +z about +x
@@ -271,7 +284,7 @@ const bronze=new THREE.MeshStandardMaterial({color:0x745434,metalness:.44,roughn
 function softLight(x,y,z,power,distance){
   const light=new THREE.PointLight(0xffe2bc,0,distance,1.65);
   light.position.set(x,y,z); scene.add(light);
-  fixtures.push({light,power});
+  fixtures.push({light,power}); return light;
 }
 // A two-tier bronze chandelier with crystal drops.
 const chandelier=new THREE.Group();
@@ -312,19 +325,19 @@ softLight(0,2.62,0,40,14);
 // even light for both halves of the room, plus a soft fill everywhere
 softLight(-4.6,3.3,.6,24,11); softLight(4.6,3.3,-.6,24,11);
 { const fill=new THREE.AmbientLight(0xffe6c8,0); scene.add(fill); fixtures.push({light:fill,power:.9}); }
-// small wall sconces (glowing shades only)
-function sconce(x,y,z,ry){ const g=new THREE.Group(); g.position.set(x,y,z); g.rotation.y=ry; scene.add(g);
+// small wall sconces (glowing shades only; `lights`: those that stand for its light, else a small one of its own when lit by hand)
+function sconce(x,y,z,ry,lights){ const g=new THREE.Group(); g.position.set(x,y,z); g.rotation.y=ry; scene.add(g);
   box(.08,.16,.02,bronze,0,0,.01,g); const arm=box(.02,.02,.12,bronze,0,-.02,.07,g);
-  const shade=cylinder(.05,.075,.13,lampPaper,0,.04,.14,g); cylinder(.02,.02,.02,bronze,0,-.03,.14,g); }
+  const shade=cylinder(.05,.075,.13,lampPaper,0,.04,.14,g); cylinder(.02,.02,.02,bronze,0,-.03,.14,g); handLamp(1,g,lights?{lights}:{own:[1.4,4]}); }
 for(const x of [-5.18,-3.3,3.3,5.18]) sconce(x,3.3,-3.98,0);
 for(const z of [-1.6,.8]) sconce(-7.34,3.4,z,Math.PI/2);
 for(const z of [-1.6,1.4]) sconce(7.34,3.3,z,-Math.PI/2);
 var floorShade=null;
 const floorLampX=2.5, floorLampZ=-1.95;
 { const b=new THREE.Mesh(new THREE.SphereGeometry(.17,24,10,0,Math.PI*2,0,Math.PI/2),new THREE.MeshStandardMaterial({color:0x1c1b1a,roughness:.45,metalness:.2})); b.scale.y=.55; b.position.set(floorLampX,0,floorLampZ); scene.add(b);
-  cylinder(.012,.012,1.35,b.material,floorLampX,.7,floorLampZ);
-  const sh=pleatedShade(.09,.27,.3,new THREE.MeshStandardMaterial({color:0xf6f1e6,roughness:.9,side:THREE.DoubleSide,emissive:0xffd9a8,emissiveIntensity:.7})); sh.position.set(floorLampX,1.45,floorLampZ); scene.add(sh); floorShade=sh; }
-softLight(floorLampX,1.25,floorLampZ,8,4.8);
+  const pole=cylinder(.012,.012,1.35,b.material,floorLampX,.7,floorLampZ);
+  const sh=pleatedShade(.09,.27,.3,new THREE.MeshStandardMaterial({color:0xf6f1e6,roughness:.9,side:THREE.DoubleSide,emissive:0xffd9a8,emissiveIntensity:.7})); sh.position.set(floorLampX,1.45,floorLampZ); scene.add(sh); floorShade=sh;
+  handLamp(2,[b,pole,sh],{lights:[softLight(floorLampX,1.25,floorLampZ,8,4.8)]}); }
 const lightLevel=$('#lightLevel'), lightValue=$('#lightValue');
 const savedLight=LS.get('hk-light');
 if(savedLight!==null && /^\d{1,3}$/.test(savedLight)) lightLevel.value=savedLight;

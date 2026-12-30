@@ -325,15 +325,14 @@ function classicCup(parent,x,y,z,{saucer=true,coffee=true,scale=1}={}){
   if(coffee){ const c=new THREE.Mesh(new THREE.CircleGeometry(.04,24),new THREE.MeshStandardMaterial({color:0x6a4426,roughness:.35})); c.rotation.x=-Math.PI/2; c.position.y=cy+.066; g.add(c); }
   return g; }
 function deskLamp(lx,lz){
-  const y=.82, li=LAMPS.length, pick={type:'lamp',li}, glow=shadePaper.clone();
-  const base=new THREE.Mesh(new THREE.SphereGeometry(.075,24,10,0,Math.PI*2,0,Math.PI/2),lampBlack); base.scale.y=.7; base.position.set(lx,y,lz); base.userData=pick; scene.add(base);
-  cylinder(.006,.006,.3,lampBlack,lx,y+.19,lz).userData=pick;
-  const shade=pleatedShade(.045,.135,.16,glow); shade.position.set(lx,y+.36,lz); shade.userData=pick; scene.add(shade);
-  const hit=new THREE.Mesh(new THREE.CylinderGeometry(.16,.16,.48,10),new THREE.MeshBasicMaterial({visible:false})); hit.position.set(lx,y+.24,lz); hit.userData=pick; scene.add(hit); pickables.push(hit);
+  const y=.82, glow=shadePaper.clone();
+  const base=new THREE.Mesh(new THREE.SphereGeometry(.075,24,10,0,Math.PI*2,0,Math.PI/2),lampBlack); base.scale.y=.7; base.position.set(lx,y,lz); scene.add(base);
+  const stem=cylinder(.006,.006,.3,lampBlack,lx,y+.19,lz);
+  const shade=pleatedShade(.045,.135,.16,glow); shade.position.set(lx,y+.36,lz); scene.add(shade);
   const light=new THREE.PointLight(0xffce8e,0,1.6,2);
   const f={light,power:1.4,on:true}; fixtures.push(f); LAMPS.push({f,mat:glow});
   light.position.set(lx,y+.3,lz);
-  scene.add(light);
+  scene.add(light); handLamp(0,[base,stem,shade],{lights:[light]});
 }
 // 文房四寶, an ashtray with a burning cigarette and a coffee cup; local +z is the sitter's side
 const SMOKES=[], CENSERS=[], TRAYS=[];   // TRAYS: every ashtray, {x, y (the table's top), z} in the house

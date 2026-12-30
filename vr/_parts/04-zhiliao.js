@@ -524,7 +524,7 @@ const IRORI_SEATS=[];
 for(const [x,z] of [[ZP.left-.3,JR.tat.z0+.3]]){ const g=furn(x,z,0); g.position.y=IY; const paperGlow=new THREE.MeshStandardMaterial({color:0xf3ead6,emissive:0xffc88a,emissiveIntensity:.6,roughness:.95,side:THREE.DoubleSide});
   for(const sx of [-1,1]) for(const sz of [-1,1]) box(.025,.72,.025,M.woodDark,sx*.15,.36,sz*.15,g);
   for(const [px,pz,ry] of [[0,.15,0],[0,-.15,0],[.15,0,Math.PI/2],[-.15,0,Math.PI/2]]){ const p=new THREE.Mesh(new THREE.PlaneGeometry(.29,.56),paperGlow); p.position.set(px,.41,pz); p.rotation.y=ry; g.add(p); }
-  box(.34,.03,.34,M.woodDark,0,.015,0,g); LAMPS.push({f:{on:true},mat:paperGlow}); softLight(x,IY+.5,z,1.8,2.8); OB(x-.2,x+.2,z-.2,z+.2); }
+  box(.34,.03,.34,M.woodDark,0,.015,0,g); LAMPS.push({f:{on:true},mat:paperGlow}); handLamp(2,g,{lights:[softLight(x,IY+.5,z,1.8,2.8)]}); OB(x-.2,x+.2,z-.2,z+.2); }
 { const wx=ZR.wallX+ZR.wallT/2+.02, iy=1.5,   // the 土間 side of the partition, either side of the door
      board=new THREE.MeshStandardMaterial({color:0xc29a62,roughness:.6}), sb=new THREE.MeshStandardMaterial({color:0x6a3a1e,roughness:.45}), str=new THREE.MeshStandardMaterial({color:0xd8d0b8});
   const yq=new THREE.Group(); yq.position.set(wx,iy,21.04); yq.rotation.y=Math.PI/2; scene.add(yq); const ypick={type:'inst',k:'yq'};
@@ -803,13 +803,11 @@ await __step('zl1');
   // the rainforest tank in the upper half of b3–b5 is built in 04a-rainforest-tank.js
 }
 // pleated floor lamps by the two tables (no hanging lamps)
-const FLOOR_LAMPS=[];
 function pleatFloorLamp(x,z){ const b=new THREE.Mesh(new THREE.SphereGeometry(.16,24,10,0,Math.PI*2,0,Math.PI/2),new THREE.MeshStandardMaterial({color:0x1c1b1a,roughness:.45,metalness:.2})); b.scale.y=.5; b.position.set(x,0,z); scene.add(b);
-  cylinder(.012,.012,1.35,b.material,x,.7,z);
+  const pole=cylinder(.012,.012,1.35,b.material,x,.7,z);
   const glow=new THREE.MeshStandardMaterial({color:0xf6f1e6,roughness:.9,side:THREE.DoubleSide,emissive:0xffd9a8,emissiveIntensity:.7});
-  const light=new THREE.PointLight(0xffe2bc,0,3.6,1.65); light.position.set(x,1.25,z); scene.add(light); const fx={light,power:3,on:false}; fixtures.push(fx); LAMPS.push({f:fx,mat:glow});   /* switched by hand */
-  const i=FLOOR_LAMPS.length, pick={type:'floorlamp',i}; FLOOR_LAMPS.push({fx,key:'FL'+i});
-  const sh=pleatedShade(.09,.26,.3,glow); sh.position.set(x,1.45,z); scene.add(sh); sh.traverse(o=>{ if(o.isMesh){ o.userData=pick; pickables.push(o); } }); OB(x-.2,x+.2,z-.2,z+.2); }
+  const light=new THREE.PointLight(0xffe2bc,0,3.6,1.65); light.position.set(x,1.25,z); scene.add(light); const fx={light,power:3,on:true}; fixtures.push(fx); LAMPS.push({f:fx,mat:glow});
+  const sh=pleatedShade(.09,.26,.3,glow); sh.position.set(x,1.45,z); scene.add(sh); handLamp(2,[b,pole,sh],{lights:[light],off:true}); OB(x-.2,x+.2,z-.2,z+.2); }
 pleatFloorLamp(-6.62,22.78);
 const fireplace={on:false,light:null,flames:[],glow:null};
 
@@ -990,8 +988,6 @@ function swState(key){ let best=myDoors[key]?{o:myDoors[key][0],at:myDoors[key][
   for(const [,o] of others){ const r=o.p&&o.p.dr&&o.p.dr[key]; if(Array.isArray(r)&&r.length===2&&typeof r[1]==='number'&&(!best||r[1]>best.at)) best={o:!!r[0],at:r[1]}; }
   return best&&best.at>doorRule().since?best.o:false; }   // out again at lights-out and at getting-up, like every lamp (20b)
 function flipSwitch(key,on,msg){ myDoors={...myDoors,[key]:[on?1:0,Date.now()]}; pushPresence(); toast(msg); }
-function toggleFloorLamp(i){ const L=FLOOR_LAMPS[i]; if(L) flipSwitch(L.key,!L.fx.on,L.fx.on?'關掉立燈。':'打開立燈。'); }
-ZL_ANIM.push(()=>{ let ch=false; for(const L of FLOOR_LAMPS){ const w=swState(L.key); if(L.fx.on!==w){ L.fx.on=w; ch=true; } } if(ch) applyLighting(); });
 const VIV_STEPS=[0,0.35,0.7,1];
 const VIV_NAMES=['關掉雨林燈管。','雨林燈管亮度：微亮（35%）。','雨林燈管亮度：中亮（70%）。','雨林燈管亮度：最亮（100%）。'];
 function vivLevel(){ let best=myDoors.V?{v:Number(myDoors.V[0])||0,at:myDoors.V[1]}:null;
@@ -1085,7 +1081,7 @@ ZL_ANIM.push(()=>{ const want=vivLevel(); if(VIV.lights.length&&want!==VIV.level
 
 // ---- the tea room's wall lanterns: antique-bronze, oval back plate, a scrolled arm curling over the top, and a six-sided
 //      frosted-glass lantern flaring toward its roof, with a curled bracket and drop finial underneath
-function lanternSconce(x,y,z,ry){ const g=new THREE.Group(); g.position.set(x,y,z); g.rotation.y=ry; scene.add(g);
+function lanternSconce(x,y,z,ry,lights){ const g=new THREE.Group(); g.position.set(x,y,z); g.rotation.y=ry; scene.add(g);
   const br=new THREE.MeshStandardMaterial({color:0x6b5333,metalness:.55,roughness:.42});
   const glass=new THREE.MeshStandardMaterial({color:0xf3e2bc,emissive:0xffc77a,emissiveIntensity:.8,roughness:.5,side:THREE.DoubleSide}); LAMPS.push({f:{on:true},mat:glass});
   const tube=(pts,r=.007)=>{ const m=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p))),28,r,6),br); g.add(m); return m; };
@@ -1106,12 +1102,12 @@ function lanternSconce(x,y,z,ry){ const g=new THREE.Group(); g.position.set(x,y,
   const drop=new THREE.Mesh(new THREE.SphereGeometry(.016,10,8),br); drop.position.set(0,-.11,cz); g.add(drop);
   for(const sd of [-1,1]) tube([[sd*.05,-.06,cz],[sd*.075,-.09,cz],[sd*.07,-.12,cz],[sd*.05,-.115,cz]],.004);
   const bulb=new THREE.Mesh(new THREE.SphereGeometry(.018,10,8),new THREE.MeshBasicMaterial({color:0xffe2a8})); bulb.position.set(0,.02,cz); g.add(bulb);
-  return g; }
+  handLamp(1,g,{lights}); return g; }
 
 // ---- wall sconces like the study's, where the light is thin: the hall's side walls either side of the octagonal windows,
 //      and the tea room's front wall either side of the window
-for(const sx of [-1,1]){ const x=sx*(ZR.wallX-ZR.wallT/2); sconce(x,2.05,23.05,sx>0?-Math.PI/2:Math.PI/2); softLight(x-sx*.35,2.0,19.9,1.4,4.6); }
-for(const x of [-3.62,-6.3]) lanternSconce(x,2.05,ZP.front+.01,0); softLight(-4.95,2.0,ZP.front+.4,1.4,3.6);
+for(const sx of [-1,1]){ const x=sx*(ZR.wallX-ZR.wallT/2); sconce(x,2.05,23.05,sx>0?-Math.PI/2:Math.PI/2,[softLight(x-sx*.35,2.0,19.9,1.4,4.6)]); }
+{ const lights=[softLight(-4.95,2.0,ZP.front+.4,1.4,3.6)]; for(const x of [-3.62,-6.3]) lanternSconce(x,2.05,ZP.front+.01,0,lights); }
 
 // which room a point is in: inside 知了間 the hall, the washitsu (left) and the tea room (right) each count as their own
 function roomOf(p){ const z=zoneOf(p); if(z!=='N'||p.z<15.6||p.z>ZP.back+.5) return z; return 'N'+(p.x>ZR.wallX?'L':p.x<-ZR.wallX?'R':'M'); }

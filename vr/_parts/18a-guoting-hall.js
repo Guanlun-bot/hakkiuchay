@@ -122,17 +122,17 @@ const KISSA={};
     Lt([[0,0],[.08,0],[.085,.015],[.05,.03],[.02,.05],[.014,.2],[.022,.22],[.012,.3],[0,.3]],brass,0,0,0,g,20);
     Lt([[.2,.27],[.19,.3],[.13,.4],[.06,.45],[.02,.46],[0,.46]],tulipM,0,0,0,g,28);
     const rim=new THREE.Mesh(new THREE.TorusGeometry(.2,.006,6,32),brass); rim.rotation.x=Math.PI/2; rim.position.y=.27; g.add(rim);
-    Sp(.03,bulb,0,.33,0,g); softLight(x,y+.35,z,3.5,3.5); return g; }
+    Sp(.03,bulb,0,.33,0,g); handLamp(0,g,{lights:[softLight(x,y+.35,z,3.5,3.5)]}); return g; }
   // a wall light: an oval bronze plate, a scrolled arm, a frosted tulip opening up (lit by the room's fills, not its own)
   function sconce(x,y,z,ry){ const g=G(x,y,z,ry); const pl=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,.02,20),bronze); pl.rotation.x=Math.PI/2; pl.scale.set(1,1,1.6); pl.position.z=.01; g.add(pl);
     tube([[0,-.02,.015],[0,-.06,.08],[0,-.02,.16],[0,.04,.18]],.009,bronze,g,14,6); tube([[0,-.06,.08],[0,-.11,.07],[0,-.1,.04]],.006,bronze,g,8,5);
-    tulip(g,0,.05,.18,.85); return g; }
+    tulip(g,0,.05,.18,.85); handLamp(1,g,{own:[1.6,3.5]}); return g; }
   function floorLamp(x,z,shadeCol){ const g=G(x,0,z);
     for(let i=0;i<3;i++){ const a=i/3*Math.PI*2+.5; tube([[0,.14,0],[Math.cos(a)*.1,.08,Math.sin(a)*.1],[Math.cos(a)*.19,.02,Math.sin(a)*.19],[Math.cos(a)*.22,.035,Math.sin(a)*.22]],.012,brass,g,16,6); }
     Lt([[0,.12],[.04,.12],[.045,.16],[.02,.2],[.016,.7],[.035,.74],[.016,.78],[.014,1.3],[.03,1.33],[0,1.34]],brass,0,0,0,g,16);
     Lt([[.24,1.3],[.235,1.33],[.16,1.52],[.1,1.56],[0,1.56]],shadeSilk(shadeCol),0,0,0,g,32);
     const fringe=mat(0x8a5a3a,.8); for(let i=0;i<36;i++){ const a=i/36*Math.PI*2; Cy(.003,.003,.07,fringe,Math.cos(a)*.238,1.265,Math.sin(a)*.238,g,4); }
-    softLight(x,1.42,z,3.8,4.5); return g; }
+    handLamp(2,g,{lights:[softLight(x,1.42,z,3.8,4.5)]}); return g; }
   function rug(x,z,w,d,draw){ const m=new THREE.MeshStandardMaterial({map:textCanvas(512,Math.round(512*d/w),draw),roughness:.97}); const o=new THREE.Mesh(new THREE.PlaneGeometry(w,d),m); o.rotation.x=-Math.PI/2; o.position.set(x,.014,z); o.receiveShadow=true; o.userData={type:'floor'}; scene.add(o); pickables.push(o); return o; }
   const persian=(field,border,ink)=>(c,w,h)=>{ c.fillStyle=border; c.fillRect(0,0,w,h); const b=Math.min(w,h)*.11; c.fillStyle=field; c.fillRect(b,b,w-2*b,h-2*b);
     c.strokeStyle=ink; c.lineWidth=3; c.strokeRect(b*.35,b*.35,w-b*.7,h-b*.7); c.strokeRect(b-4,b-4,w-2*b+8,h-2*b+8);

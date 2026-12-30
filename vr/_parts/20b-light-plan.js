@@ -30,10 +30,42 @@ function planWant(P,day){ const hand=planHand(P); if(hand!=null) return hand?1-.
 // is this room lit just now (for the switch and the panel)
 const planLit=id=>{ const P=LPLAN[id]; if(!P) return false; const h=planHand(P); return h!=null?!!h:P.want>.05; };
 // switch rooms by hand: on 1, off 0, null back to the hours
-function planSet(ids,v){ const at=Date.now(), s=Object.assign({},HOUSE.lsw||{}); for(const id of Object.keys(s)) if(!LPLAN[id]||!(Array.isArray(s[id])&&s[id][1]>LPLAN[id].since)) delete s[id];
-  for(const id of ids){ if(v==null) delete s[id]; else s[id]=[v?1:0,at]; } hAct({lsw:s}); }
+function planSet(ids,v){ const at=Date.now(), o=lonePlain(ids), s=Object.assign({},HOUSE.lsw||{}); for(const id of Object.keys(s)) if(!LPLAN[id]||!(Array.isArray(s[id])&&s[id][1]>LPLAN[id].since)) delete s[id];
+  for(const id of ids){ if(v==null) delete s[id]; else s[id]=[v?1:0,at]; } hAct({lsw:s,lone:o}); }
 const roomName=id=>HT2('lt.r.'+id)||LPLAN[id]&&LPLAN[id].name||id;
 function planToggle(id){ if(!LPLAN[id]) return; const on=!planLit(id); planSet([id],on?1:0); toast(HT2('lt.sw',on?0:1).replace('{房}',roomName(id)),2000); }
+
+/* ---- one lamp by itself: every table lamp, wall lamp and floor lamp (HAND_LAMPS, 02) has its own switch ----
+   Click the lamp: on or off for everyone (HOUSE.lone, [state, when] by the lamp's place), even in a dark room or by day, until
+   lights-out or getting-up comes round or the room's own switch is used after it. The lamps on the outside walls go by the dusk instead of
+   a room (OUTSIDE), and look after their own glow in 02. H.s: 1 lit by hand, 0 put out by hand, null the hours decide; H.k: how far it is up. */
+const OUTSIDE={id:'out',k:1,since:0}, LAMP_HS=new Map(), LAMP_PART=new Map();   // light → its lamps; mesh → its lamp
+for(const [k,v] of Object.entries({'lt.one':['{燈}開了。','{燈}關了。'],'lt.one.aim':['開{燈}','關{燈}'],'lt.one.n':['檯燈,壁燈,立燈,床頭燈,銀行燈,夜燈','']})) if(!NPC_TXT[k]) NPC_TXT[k]=v;
+// the room of something close to a wall, or of someone standing there: the edges of the 廂房 and the 和室 lie a little outside what roomOf counts as theirs
+const roomNear=(x,z)=>{ const at=(a,b)=>{ const r=roomOf({x:a,z:b}); return LPLAN[r]?r:null; }; let r=at(x,z); for(const d of [.25,.55,.9]) for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1],[-1,-1],[1,1],[-1,1],[1,-1]]) r=r||at(x+a*d,z+b*d); return r; };
+const roomMine=()=>planRoomAt()||(ME.z<4.35||ME.z>15.25?roomNear(ME.x,ME.z):null);   // between those two lines are the courts
+const lampName=H=>HT2('lt.one.n').split(/[,，、]/)[H.kind]||HT2('lt.lamp');
+const lampHand=H=>{ const h=HOUSE.lone&&HOUSE.lone[H.key]; if(!Array.isArray(h)||!(h[1]>H.P.since)) return null; const r=HOUSE.lsw&&HOUSE.lsw[H.P.id]; return Array.isArray(r)&&r[1]>h[1]?null:h[0]?1:0; };
+const lampUp=H=>{ const s=lampHand(H); return s!=null?!!s:H.out?WALL_LAMPS.auto>.05:!H.off&&planLit(H.P.id)&&(!H.auto||H.auto()); };
+// what is still in force, without the lamps of these rooms: their switch has just been used
+function lonePlain(ids=[]){ const o={}; for(const H of HAND_LAMPS) if(lampHand(H)!=null&&!ids.includes(H.P.id)) o[H.key]=HOUSE.lone[H.key]; return o; }
+window.__lampTap=i=>{ const H=HAND_LAMPS[i]; if(!H) return; const on=!lampUp(H); hAct({lone:Object.assign(lonePlain(),{[H.key]:[on?1:0,Date.now()]})}); toast(HT2('lt.one',on?0:1).replace('{燈}',lampName(H)),1600); };
+{ const box=new THREE.Box3(), part=new THREE.Box3(), c=new THREE.Vector3(), s=new THREE.Vector3(), HITM=new THREE.MeshBasicMaterial({visible:false}), used=new Set(), ray0=THREE.Mesh.prototype.raycast;
+  scene.updateMatrixWorld(true);
+  for(const H of HAND_LAMPS){ box.makeEmpty(); for(const o of H.objs) box.union(part.setFromObject(o)); box.getCenter(c); box.getSize(s);
+    const id=H.out?null:roomNear(c.x,c.z); H.P=id?LPLAN[id]:OUTSIDE; H.at=c.clone();
+    let key='abcdef'[H.kind]+c.x.toFixed(1)+','+c.z.toFixed(1); while(used.has(key)) key+='+'; used.add(key); H.key=key;
+    // the light it only gives when lit by hand; hidden like all the house's lights, which the pool (20) stands in for
+    if(H.own){ const l=softLight(c.x,c.y,c.z,...H.own); l.visible=false; l.userData.byHand=true; H.lights=[l]; }
+    for(const l of H.lights||[]) LAMP_HS.set(l,[...(LAMP_HS.get(l)||[]),H]);
+    const u={type:'handlamp',i:HAND_LAMPS.indexOf(H),aim:()=>HT2('lt.one.aim',lampUp(H)?1:0).replace('{燈}',lampName(H))};
+    for(const o of H.objs) o.traverse(m=>{ if(!m.isMesh) return; LAMP_PART.set(m,H); m.userData={}; const i=pickables.indexOf(m); if(i>=0) pickables.splice(i,1); }); for(const o of H.also||[]) LAMP_PART.set(o,H);
+    const hit=new THREE.Mesh(new THREE.BoxGeometry(Math.max(.16,s.x+.05),Math.max(.16,s.y+.05),Math.max(.16,s.z+.05)),HITM); hit.position.copy(c); hit.userData=u;
+    // only from the same room (or from outside, for those on the outside walls) and from near by: never through a wall
+    hit.raycast=function(r,out){ if(VIEW.mode!=='walk'||Math.hypot(ME.x-H.at.x,ME.z-H.at.z)>7) return; const here=roomMine(); if(H.P===OUTSIDE?here:here!==H.P.id) return; ray0.call(this,r,out); };
+    scene.add(hit); pickables.push(hit); }
+  for(const W of WALL_LAMPS) ZL_LIVE.push(...W.mats); applyLighting(); }
+function lampStep(dt){ for(const H of HAND_LAMPS){ H.s=lampHand(H); const t=H.s??(H.off?0:H.P.k); H.k+=Math.max(-dt*5,Math.min(dt*5,t-H.k)); } }
 
 /* ---- which lights are lamps ---- */
 const LAMP_OF=new Map();   // light → {P, f, day}
@@ -42,26 +74,23 @@ const LAMP_OF=new Map();   // light → {P, f, day}
   const extra=new Set([...DINE.lamps,ZHANG.lamp&&ZHANG.lamp.lt,ZT.MAIN,...BATH.lights.map(l=>l[0])]);
   scene.updateMatrixWorld(true); const v=new THREE.Vector3();
   scene.traverse(o=>{ if(!o.isPointLight||LIGHT_POOL.includes(o)||not.has(o)) return; const f=fx.get(o); if(!f&&!extra.has(o)&&!(o.intensity>0)&&o.userData.lbl!=='吊燈') return;
-    v.setFromMatrixPosition(o.matrixWorld); const id=planRoom(v.x,v.z); if(!id) return; const L={P:LPLAN[id],f:f||null,day:0,y:v.y}; LAMP_OF.set(o,L); L.P.main.push(L); });
+    v.setFromMatrixPosition(o.matrixWorld); const id=planRoom(v.x,v.z); if(!id) return; const L={P:LPLAN[id],f:f||null,day:0,y:v.y,H:LAMP_HS.get(o)||null,own:!!o.userData.byHand}; LAMP_OF.set(o,L); L.P.main.push(L); });
   // the room's daylight comes from where its main lights are
   for(const id in LPLAN){ const P=LPLAN[id]; if(id==='W2Wa'){ P.main=[]; continue; } if(id==='H-zt'){ const L=LAMP_OF.get(ZT.MAIN); if(L) L.day=16; continue; }
-    const top=Math.max(0,...P.main.map(L=>L.f&&L.y>1.6?L.f.power:0)); for(const L of P.main) if(L.f&&L.y>1.6&&L.f.power>=top*.5) L.day=L.f.power*.45; } }
+    const top=Math.max(0,...P.main.map(L=>L.f&&!L.own&&L.y>1.6?L.f.power:0)); for(const L of P.main) if(L.f&&!L.own&&L.y>1.6&&L.f.power>=top*.5) L.day=L.f.power*.45; } }
 window.__lampRoom=l=>{ const L=LAMP_OF.get(l); return L?L.P.id:null; };
 const DAY_TINT=kelvin(5600), planTint=new THREE.Color();
 // what the light pool (20-blinds.js) gives each lamp now: its strength, and its colour between lamplight and daylight
-function lampKof(L){ const f=L.f; if(f&&f.solo) return f.solo>L.P.since?Math.max(L.P.k,1):L.P.k; return L.P.k; }
+function lampKof(L){ if(!L.H) return L.P.k; let k=0; for(const H of L.H) k+=L.own?(H.s===1?Math.max(0,H.k-L.P.k):0):H.k; return k/L.H.length; }
 window.__planLight=l=>{ const L=LAMP_OF.get(l); if(!L) return l.intensity; const g=LGAIN[L.P.id]||[1,1]; L.a=l.intensity*Math.max(0,lampKof(L))*g[0]; L.b=L.day*(l.userData.dayK??1)*L.P.sun*g[1]; return L.a+L.b; };
 window.__planTint=(l,c)=>{ const L=LAMP_OF.get(l); return L&&L.b>0?planTint.copy(c).lerp(DAY_TINT,L.b/(L.a+L.b)):c; };
 // the altar's own lights (18d): as its scene has them, off only by the room's switch
 window.__altarK=()=>{ const P=LPLAN['H-zt']; return P.k<0?1:planHand(P)!=null?Math.min(1,P.k*(P.k>.5?2:1)):1; };
 window.__planK=id=>{ const P=LPLAN[id]; return P&&P.k>=0?P.k:1; };
-// one lamp switched by hand (a table lamp, a floor lamp): it lights even in a dark room, until the room's hours change
-window.__lampTap=l=>{ const P=(LAMP_OF.get(l.f.light)||{}).P, lit=l.f.on&&(!P||P.k>.05||l.f.solo>P.since); l.f.on=!lit; l.f.solo=lit?0:Date.now(); applyLighting(); };
-for(const L of FLOOR_LAMPS) L.fx.solo=Infinity;
 
-/* ---- the lamps' glowing parts: each room gets its own copy of the material, as bright as its room ---- */
+/* ---- the lamps' glowing parts: each room gets its own copy of the material, as bright as its room; a lamp with a switch, one to itself ---- */
 const GLOWS=[], BLIND_LIT=[];
-{ const byMat=new Map(LAMPS.map(l=>[l.mat,l.f])), made=new Map(), v=new THREE.Vector3();
+{ const made=new Map(), v=new THREE.Vector3();
   const warm=m=>{ if(m.isMeshStandardMaterial){ if(m.emissiveMap) return m.emissiveIntensity>=.5&&m.emissiveIntensity<=.6;   /* paper shades drawn with a picture: the lamps of the 正廳 and the 過廳 */
     if(!m.emissive) return false; const e=m.emissive.getHex(THREE.SRGBColorSpace), r=e>>16, g=e>>8&255, b=e&255; const c=m.color.getHex(THREE.SRGBColorSpace); if(e===0x5a3c1c) return true; return r>=250&&g>=0xa8&&g<=0xee&&b>=0x50&&b<=0xd4&&(c>>16)>0xc0&&(c>>8&255)>0x90; }
     if(m.isMeshBasicMaterial&&!m.map&&!m.transparent){ const c=m.color.getHex(THREE.SRGBColorSpace), r=c>>16, g=c>>8&255, b=c&255; return r===255&&g>=0xd8&&b>=0x98&&b<0xf8; }
@@ -69,11 +98,12 @@ const GLOWS=[], BLIND_LIT=[];
     return false; };
   scene.traverse(o=>{ if(!o.isMesh||Array.isArray(o.material)) return; const m=o.material;
     if(m.clippingPlanes&&m.emissiveMap&&m.emissiveIntensity===.32){ if(!BLIND_LIT.find(b=>b.m===m)){ v.setFromMatrixPosition(o.matrixWorld); const rs=new Set(); for(const [a,b] of [[0,0],[.8,0],[-.8,0],[0,.8],[0,-.8]]){ const r=roomOf({x:v.x+a,z:v.z+b}); if(LPLAN[r]) rs.add(LPLAN[r]); } BLIND_LIT.push({m,rs:[...rs]}); } return; }
-    if(!warm(m)) return; v.setFromMatrixPosition(o.matrixWorld); const id=planRoom(v.x,v.z); if(!id||id==='W2Wa') return; if(m.emissiveMap&&!HALLS.has(id)) return;
-    const key=m.uuid+id; let c=made.get(key); if(!c){ c=m.clone(); made.set(key,c); ZL_LIVE.push(c); const f=byMat.get(m), L=f&&f.light&&LAMP_OF.get(f.light); GLOWS.push({m,c,P:LPLAN[id],L:L||null,k:-1}); }
+    const H=LAMP_PART.get(o); if(H&&!H.out&&(warm(m)||m.isMeshStandardMaterial&&m.emissive.getHex()&&m.emissive.g>=m.emissive.b)&&(H.kind!==4)){ const key=m.uuid+H.key; let c=made.get(key); if(!c){ c=m.clone(); made.set(key,c); ZL_LIVE.push(c); GLOWS.push({m,c,P:H.P,H}); } o.material=c; return; }
+    if(H||!warm(m)) return; v.setFromMatrixPosition(o.matrixWorld); const id=planRoom(v.x,v.z); if(!id||id==='W2Wa') return; if(m.emissiveMap&&!HALLS.has(id)) return;
+    const key=m.uuid+id; let c=made.get(key); if(!c){ c=m.clone(); made.set(key,c); ZL_LIVE.push(c); GLOWS.push({m,c,P:LPLAN[id]}); }
     o.material=c; }); }
-function glowStep(){ for(const G of GLOWS){ const k=Math.max(0,G.L?lampKof(G.L):G.P.k), {m,c}=G;
-    if(m.isMeshStandardMaterial){ const t=window.__roomK(G.P.id); c.emissive.copy(m.emissive); if(t&&!m.emissiveMap) c.emissive.copy(t); c.emissiveIntensity=m.emissiveIntensity*k*Math.min(1.5,__roomMul(G.P.id)); c.opacity=m.opacity; }
+function glowStep(){ for(const G of GLOWS){ const k=Math.max(0,G.H?G.H.k:G.P.k), {m,c}=G;
+    if(m.isMeshStandardMaterial){ const t=window.__roomK(G.P.id); c.emissive.copy(m.emissive); if(t&&!m.emissiveMap) c.emissive.copy(t); c.emissiveIntensity=(G.H&&G.H.glow&&G.H.s===1?G.H.glow:m.emissiveIntensity)*k*Math.min(1.5,__roomMul(G.P.id)); c.opacity=m.opacity; }
     else if(m.transparent) c.opacity=m.opacity*k; else c.color.copy(m.color).multiplyScalar(.3+.7*k); }
   for(const B of BLIND_LIT){ let k=SKY_DAY; for(const P of B.rs) k=Math.max(k,P.k*.8); B.m.emissiveIntensity=.02+.3*k; } }
 // spot lights that belong to a room (the mirror of the washroom); the 正廳's own take __planK in 18d
@@ -84,7 +114,7 @@ const PLAN_SPOTS=[]; scene.traverse(o=>{ if(o.isSpotLight&&o.intensity>0){ const
   ZL_ANIM.push(dt=>{ dt=Math.min(dt||.016,.1); const now=performance.now(), day=Math.min(1,Math.max(0,SKY_DAY)), slow=now>at; if(slow) at=now+500;
     for(const id in LPLAN){ const P=LPLAN[id]; if(slow||P.k<0){ const H=planHours(P); P.night=H.night; P.since=H.since; } P.want=planWant(P,day); P.sun=day;
       if(P.k<0) P.k=P.want; else P.k+=Math.max(-dt*1.6,Math.min(dt*1.6,P.want-P.k)); }
-    glowStep(); for(const S of PLAN_SPOTS) S.o.intensity=S.b*S.P.k*__roomMul(S.P.id);
+    if(slow){ const H=planHours(OUTSIDE); OUTSIDE.since=H.since; } lampStep(dt); glowStep(); for(const S of PLAN_SPOTS) S.o.intensity=S.b*S.P.k*__roomMul(S.P.id);
     // the light that has no direction follows the room you stand in: less of the sky indoors, almost none in a dark room at night
     const P=VIEW.mode!=='plan'&&LPLAN[planRoomAt()], lit=P?Math.max(day,P.k):1, e=Math.min(1,dt*2.5), mul=P?(.25+.75*Math.min(1.6,__roomMul(P.id)))*(P.id==='H-zt'?ZT.amb??1:1):1;   // the room's own brightness (18f) reaches this too
     sky+=((P?(P.id[0]==='N'?.65:1)*(1.15-.15*lit)*(1+((LGAIN[P.id]||[])[2]-1||0)*day):1)-sky)*e; fk+=((P?.62+.38*lit:1)-fk)*e;
@@ -118,7 +148,7 @@ addEventListener('keydown',e=>{ if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||/^(
 window.__litRooms=()=>Object.keys(LPLAN).filter(planLit).length;
 const tuneOf=id=>()=>{ const R=roomSet(id)||{}; return [R.v!=null?R.v:100,R.k||houseK()]; }, roomVal=id=>planHand(LPLAN[id])==null?'':HT2('lt.state');
 PANES.light=pane=>{ const all=Object.keys(LPLAN), done=()=>bRender(), hands=all.map(id=>planHand(LPLAN[id])), wing=HT2('lt.wing').split(/[,，]/), put=(el,v)=>{ el.value=v; el.dispatchEvent(new Event('input')); }, rng=el=>[+el.min,+el.max,+el.step||1];
-  const g=grp(pane,HT2('lt.all')); seg(g,'',[[HT2('lt.auto'),hands.every(h=>h==null),()=>{ planSet(all,null); done(); }],[HT2('lt.allBtn',0),hands.every(h=>h===1),()=>{ planSet(all,1); done(); }],[HT2('lt.allBtn',1),hands.every(h=>h===0),()=>{ planSet(all,0); done(); }]]);
+  const g=grp(pane,HT2('lt.all')); seg(g,'',[[HT2('lt.auto'),hands.every(h=>h==null),()=>{ planSet([...all,OUTSIDE.id],null); done(); }],[HT2('lt.allBtn',0),hands.every(h=>h===1),()=>{ planSet(all,1); done(); }],[HT2('lt.allBtn',1),hands.every(h=>h===0),()=>{ planSet(all,0); done(); }]]);
   // the house's own two sliders are those of the corner of the screen
   let mine=null; tunePair(g,rng(lightLevel),rng(ctemp),()=>[+lightLevel.value,houseK()],(k,v)=>{ put(k==='v'?lightLevel:ctemp,v); mine&&mine(); });
   para(pane,`<p class="meta">${esc(HT2('lt.hours').replace('{熄}',hhmm(DAY.sleep%1440)).replace('{起}',hhmm(DAY.wake)))}</p>`);
@@ -132,5 +162,5 @@ PANES.room=(pane,id)=>{ const g=grp(pane), on=planLit(id), hand=planHand(LPLAN[i
   const acts=blk(pane,'',[[HT2('lt.auto'),()=>{ planSet([id],null); bRender(); }],[HT2('lt.tuneBack'),()=>{ roomTune(id,null); bRender(); }]]), [a,b]=acts.querySelectorAll('button'); a.hidden=hand==null; b.hidden=!roomTuned(id);
   tunePair(g,LT_V,LT_K,tuneOf(id),(k,v)=>{ roomTune(id,k,v); b.hidden=!roomTuned(id); });
   nav(grp(pane),HT2('lt.fine'),'','lamps',id); };
-window.__lightPlan={LPLAN,LGAIN,GLOWS,LAMP_OF,planSet,planLit,planHand,BLIND_LIT};
+window.__lightPlan={HAND_LAMPS,lampUp,LPLAN,LGAIN,GLOWS,LAMP_OF,planSet,planLit,planHand,BLIND_LIT};
 // {% endraw %}

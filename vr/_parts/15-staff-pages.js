@@ -135,8 +135,7 @@ const BEDSIDE={lamps:[],clocks:[]};
       const gl=new THREE.Mesh(new THREE.PlaneGeometry(.75,.75),new THREE.MeshBasicMaterial({map:SOFT_TEX,color:0xffb060,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}));
       const wp=W2(lx,St.gz??.17); gl.position.set(wp.x,top+.38,wp.z); gl.rotation.y=St.yaw+Math.PI; scene.add(gl);
       const pool=new THREE.Mesh(new THREE.CircleGeometry(.3,20),gl.material.clone()); pool.rotation.x=-Math.PI/2; pool.position.set(p.x,top+.003,p.z); scene.add(pool);
-      g.traverse(o=>{ if(o.isMesh) o.userData={type:'bedlamp'}; pickables.push(o); });
-      BEDSIDE.lamps.push({bi,shM,gl,pool,k:0}); NPC_DYN.push(g,gl,pool); }
+      const L={bi,shM,gl,pool,k:0,on:false}; L.H=handLamp(3,g,{also:[gl,pool],own:[1,3],auto:()=>L.on}); BEDSIDE.lamps.push(L); NPC_DYN.push(g,gl,pool); }
     // the clock faces the room: a round brass case, a cream dial, two bells and the hammer between them, two feet
     const g=new THREE.Group(); const p=W2(St.clock||0,-.02); g.position.set(p.x,top,p.z); g.rotation.y=St.yaw; scene.add(g); const body=new THREE.Group(); body.position.y=.12; g.add(body); const pk={type:'alarm',i:si};
     const cs=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.045,24),brassM); cs.rotation.x=Math.PI/2; body.add(cs);
@@ -157,7 +156,7 @@ ZL_ANIM.push(dt=>{ if(!window.__entered) return; dt=dt||.016; const w=performanc
   for(const id in NPC){ const n=NPC[id]; if(n.basin) n.basin.visible=n.carry==='basin'&&!n.pose; }
   const sleeper=bi=>{ for(const id in NPC){ const n=NPC[id]; if(STAFF.bed[id]===bi) return n; } return null; };
   const quietA=asleepAt(m), quietK=kidAsleep(m);   // the bedside lamps go out with all the others, at lights-out
-  for(const L of BEDSIDE.lamps){ const n=sleeper(L.bi), on=!!(n&&n.atBed&&!n.follow)&&!(n&&n.kid?quietK:quietA)&&!(n&&n.task==='nap'); L.k+=((on?1:0)-L.k)*Math.min(1,dt*3); L.shM.emissiveIntensity=L.k*1.4; L.gl.material.opacity=L.k*.42; L.pool.material.opacity=L.k*.5; }
+  for(const L of BEDSIDE.lamps){ const n=sleeper(L.bi); L.on=!!(n&&n.atBed&&!n.follow)&&!(n&&n.kid?quietK:quietA)&&!(n&&n.task==='nap'); L.k+=((L.H.s??(L.on?1:0))-L.k)*Math.min(1,dt*3); L.shM.emissiveIntensity=L.k*1.4; L.gl.material.opacity=L.k*.42; L.pool.material.opacity=L.k*.5; }
   staffT+=dt; const tick=staffT>.5; if(tick) staffT=0;
   // the dial is on the clock's -z side, so clockwise is a positive turn
   for(const C of BEDSIDE.clocks){ if(tick){ const hm=m%720; C.hh.rotation.z=hm/720*Math.PI*2; C.mh.rotation.z=(m%60)/60*Math.PI*2; }

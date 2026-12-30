@@ -37,7 +37,7 @@ ZL_ANIM.push(()=>{ if(spotVer===LSET.ver||!window.__houseReady) return; spotVer=
     S.l.target.position.set(S.l.position.x+Math.sin(yaw)*Math.cos(pit)*len,S.l.position.y+Math.sin(pit)*len,S.l.position.z+Math.cos(yaw)*Math.cos(pit)*len); S.l.target.updateMatrixWorld();
     S.l.color.copy(R&&R.k?kcol(R.k):S.c0); } });
 // the rooms that have lights, with names from the places (or lt.r.<id> in the back office)
-function lightRooms(){ const ids=new Map(); for(const l of VLIGHTS){ const r=lampRoom(l); if(!ids.has(r)) ids.set(r,[]); ids.get(r).push(l); }
+function lightRooms(){ const ids=new Map(); for(const l of VLIGHTS){ if(l.userData.byHand) continue; const r=lampRoom(l); if(!ids.has(r)) ids.set(r,[]); ids.get(r).push(l); }
   for(const S of spotsList()) if(!ids.has(S.room)) ids.set(S.room,[]);
   const names={}; for(const p of PLACES){ const r=roomOf({x:p.x,z:p.z}); if(!names[r]) names[r]=plName(p.id); }
   return [...ids.entries()].map(([id,ls])=>({id,ls,name:HT2('lt.r.'+id)||names[id]||id})).sort((a,b)=>a.name.localeCompare(b.name,'zh-Hant')); }

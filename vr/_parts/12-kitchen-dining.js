@@ -780,7 +780,7 @@ for(const sp of (NPCP.steam||[])) sp.material.map=SOFT_TEX;
         const rl2=new THREE.PointLight(0xff9a30,0,3.4,1.8); rl2.position.set((xg+X1i)/2,1.0,Z1i-.6); scene.add(rl2);
         BATH.sauna={rl,rl2,T:28,x0:xg+.05,x1:X1i,z0:SZ+.05,z1:Z1i,since:0,reminded:false,k:0}; }
       const lampM=mat(0xfff4e4,.5,{emissive:0xffd9a8,emissiveIntensity:.9,side:THREE.DoubleSide}); BATH.sauna.lampM=lampM;
-      for(const [x,z] of [[xg+.1,SZ+.8],[X1i-.02,SZ+.8]]){ const lamp=new THREE.Mesh(new THREE.SphereGeometry(.09,14,10,0,Math.PI),lampM); lamp.rotation.y=x<45?Math.PI/2:-Math.PI/2; lamp.position.set(x,2.25,z); scene.add(lamp); }
+      for(const [x,z] of [[xg+.1,SZ+.8],[X1i-.02,SZ+.8]]){ const lamp=new THREE.Mesh(new THREE.SphereGeometry(.09,14,10,0,Math.PI),lampM); lamp.rotation.y=x<45?Math.PI/2:-Math.PI/2; lamp.position.set(x,2.25,z); scene.add(lamp); handLamp(1,lamp,{own:[1.2,3]}); }
       B(.3,.012,.3,mat(0x3a3028,.6),(xg+X1i)/2,CYb-.006,SZ+.6); for(let i=0;i<6;i++) B(.3,.004,.02,hgrain,(xg+X1i)/2,CYb-.012,SZ+.47+i*.05);
       // the thermometer by the door shows the heat
       { const cv=document.createElement('canvas'); cv.width=128; cv.height=200; const tT=new THREE.CanvasTexture(cv); tT.colorSpace=THREE.SRGBColorSpace;

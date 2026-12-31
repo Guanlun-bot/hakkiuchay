@@ -143,6 +143,10 @@ await __step('18la-guoshui');
 await __step('18m-music');
 {% include_relative _parts/18n-kitchen-pro.js %}
 await __step('18n-kitchen-pro');
+{% include_relative _parts/18na-dog.js %}
+await __step('18na-dog');
+{% include_relative _parts/18nb-doghouse.js %}
+await __step('18nb-doghouse');
 {% include_relative _parts/18n-cats.js %}
 await __step('18n-cats');
 {% include_relative _parts/18o-cooking.js %}

@@ -590,6 +590,33 @@ texts:
   - key: churunone
     title: 附近沒有貓
     body: 貓還沒走過來。
+  - key: dog1
+    title: 烏豆
+    body: 黑色的土狗，立耳、鐮刀尾。一圈一圈地巡宅子，巡累了就趴在大門邊。
+  - key: dogpet
+    title: 摸狗的頭
+    body: 瞇起眼睛，尾巴搖個不停。
+  - key: dogback
+    title: 摸狗的背
+    body: 抬起頭，往你手上靠。
+  - key: dogrump
+    title: 摸狗的尾巴根
+    body: 整個屁股都在搖。
+  - key: dogpaw
+    title: 摸狗的腳
+    body: 把腳抽回去，又放下來。
+  - key: dogtail
+    title: 摸狗的尾巴
+    body: 回頭看了你一眼。
+  - key: dogsleep
+    title: 摸睡著的狗
+    body: 耳朵動了一下，繼續睡。
+  - key: dogbelly
+    title: 摸狗的肚子
+    body: 後腿在空中蹬了兩下。
+  - key: dogshy
+    title: 狗走開了
+    body: 站起來抖一抖，巡牠的去了。
   - key: rmmac
     title: 頭家的 Mac
     body: 白天處理事情、寫文章都在這一台。同一張長桌的另一頭留給抄經。

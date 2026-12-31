@@ -333,7 +333,7 @@ for(const x of [9.18,10.58]){ const l=SZ-.05-za, c=(za+SZ-.05)/2; B(.1,CY,l,wall
         hit('gsbowl',S*6,.2,.28,x0+S*3,.12,z); for(const k of [1.2,4.6]){ ROOM.feed.push(stand(x0+S*k,z-.72,x0+S*k,z,.12)); ROOM.bowls.push(stand(x0+S*k,z-.5,x0+S*k,z,.12,'wipe')); } OB(x0,x0+S*6,zq-.2,zq);
         // 罐頭：照作息裡「餵貓」的時間（阿恩，後台 plan.lai），兩分鐘後六碗都有，貓一隻一隻吃完，趕在「洗貓碗換水」以前
         const T=Object.values(typeof DPLAN!=='undefined'?DPLAN:{}).flat().filter(e=>e.k==='餵貓').map(e=>e.at+2), since=()=>{ const t=taipeiNow().min; return Math.min(999,...T.map(a=>(t-a+1440)%1440)); }; let nx=0, was=false; const full=i=>{ const q=since(); return q<9+i; };
-        ZL_ANIM.push(()=>{ const n=performance.now(); if(n<nx) return; nx=n+2000; WET.forEach((w,i)=>w.visible=full(i)); const on=since()<8; if(on&&!was&&window.__CATS) for(const c of window.__CATS.cats) if(c.st==='rest') c.until=Math.min(c.until,c.t+Math.random()*70); was=on; });
+        ZL_ANIM.push(()=>{ const n=performance.now(); if(n<nx) return; nx=n+2000; WET.forEach((w,i)=>w.visible=full(i)); const on=since()<8; if(on&&!was&&window.__CATS) for(const c of window.__CATS.cats) if(c.st==='rest'&&!c.dog) c.until=Math.min(c.until,c.t+Math.random()*70); was=on; });
         for(let i=0;i<6;i++){ const x=x0+S*(i+.5)+.069; spot(x,z-.48,0,null,[],['eat'],0,{sec:22,far:1,bias:c=>c.kind===i?(full(i)?-45:0):30}); }
         // 飲水機：白瓷的，水從上面的小碟滿出來，流回底下的盤子。放在左牆，離碗和砂盆都遠一點
         const x=xa+.15, fz=-.46; L([[0,0],[.12,0],[.135,.02],[.14,.075],[.128,.08],[.12,.045],[0,.04]],white,x,0,fz,scene,32); disc(.122,m(0xa9c0c2,.05,{transparent:true,opacity:.75}),x,.066,fz); L([[.05,.04],[.036,.1],[.03,.15],[.07,.175],[.074,.186],[.066,.184],[0,.172]],white,x,0,fz,scene,28); disc(.066,m(0xb9cfd0,.04,{transparent:true,opacity:.8}),x,.1835,fz);

@@ -86,8 +86,10 @@ const DOG_SPEC={ key:'-dog', HS:1, EYE:[.0091,.3050,.1663], eyeYaw:.60, eyePitch
     {x:35.7,z:13.6,yaw:.6,poses:['stand'],sec:7,act:'sniff'},
     {x:48.9,z:17.5,yaw:.1,poses:['stand'],sec:7,act:'sniff'},
     {x:50.8,z:12.3,yaw:1.9,poses:['sphinx','loaf'],sec:60},   // 大門邊趴一下
-    {x:51.42,z:14.68,yaw:3.14,poses:['stand'],sec:6,act:'drink'},   // 狗屋前的水碗
+    {x:52.16,z:16.77,yaw:1.57,poses:['stand'],sec:6,act:'drink'},   // 圍牆邊的水盆
     {x:52.14,z:15,yaw:-1.57,poses:['loaf','curl','side','loaf','sphinx'],sec:190,den:1},   // 巡完了，進狗屋睡（18nb-doghouse.js）
+    {x:52.16,z:16.35,yaw:1.57,poses:['stand'],sec:40,act:'eat',meal:'eat'},   // 飼料盆：有人餵才來，不排在圈裡
+    {x:51.35,z:17.55,yaw:2.3,poses:['sit'],sec:25,meal:'wait'},   // 貞姨在盛飯，坐在旁邊等
   ],
   TEXT:[['dog1','小黑','黑色的土狗，立耳、鐮刀尾。一圈一圈地巡宅子，碰到貓和雞就想玩，累了回狗屋睡。'],['dogpet','摸狗的頭','瞇起眼睛，尾巴搖個不停。'],['dogback','摸狗的背','抬起頭，往你手上靠。'],['dogrump','摸狗的尾巴根','整個屁股都在搖。'],['dogpaw','摸狗的腳','把腳抽回去，又放下來。'],['dogtail','摸狗的尾巴','回頭看了你一眼。'],['dogsleep','摸睡著的狗','耳朵動了一下，繼續睡。'],['dogbelly','摸狗的肚子','後腿在空中蹬了兩下。'],['dogshy','狗走開了','站起來抖一抖，巡牠的去了。']] };
 // {% endraw %}

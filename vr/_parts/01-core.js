@@ -28,8 +28,8 @@ const __load=(()=>{ let mine={}; try{ mine=JSON.parse(localStorage.getItem('hk-l
   const tell=(f,k)=>{ const next=[...LOAD.keys()].find(q=>!gone.has(q)); try{ window.__loadStep&&window.__loadStep(Math.min(1,(done+(next?cost(next)*f:0))/all),k); }catch{} };
   const breathe=async must=>{ if(!must&&performance.now()-drawn<40) return;   // a hidden tab draws nothing: do not wait for it there
     await (document.hidden?new Promise(r=>{ const c=new MessageChannel(); c.port1.onmessage=r; c.port2.postMessage(0); }):Promise.race([new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0))),new Promise(r=>setTimeout(r,120))])); drawn=performance.now(); };
-  return {async step(k){ const t=performance.now(); took[k]=Math.round(t-t0); t0=t; if(!gone.has(k)){ gone.add(k); if(LOAD.has(k)) done+=cost(k); } tell(0,k); await breathe(); },
-    async part(f){ tell(Math.max(0,Math.min(1,f)),''); await breathe(); }, took, end(){ try{ localStorage.setItem('hk-load',JSON.stringify(took)); }catch{} }}; })();
+  return {async step(k){ window.__cool?.(k); const t=performance.now(); took[k]=Math.round(t-t0); t0=t; if(!gone.has(k)){ gone.add(k); if(LOAD.has(k)) done+=cost(k); } tell(0,k); await window.__sweep?.(); await breathe(); window.__swept?.(); },
+    async part(f){ tell(Math.max(0,Math.min(1,f)),''); await window.__sweep?.(); await breathe(); window.__swept?.(); }, took, end(){ try{ localStorage.setItem('hk-load',JSON.stringify(took)); }catch{} }}; })();
 const __step=__load.step, __part=__load.part; window.__loadTook=__load.took;
 // ---- back-office data (vr/data.json, made by Jekyll from _data/vr.yml); empty when there is none
 // a phone has no keys: 「按 E 或點圓凳」 reads 「點圓凳」 there
@@ -54,6 +54,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const LS = { get(k){ try{return localStorage.getItem(k)}catch{return null} }, set(k,v){ try{localStorage.setItem(k,v)}catch{} } };
 // a phone or a tablet (index.html decides): the same house, with smaller pictures, fewer lamps and hairs, and its own controls (17d-phone.js)
 const POCKET = !!window.__phone;
+const LITE = POCKET&&!!window.__lite&&localStorage.getItem('hk-quality')!=='best';   // this phone once ran out of room (index.html): smaller pictures, no shadows, half the leaves
 const S = POCKET?.5:1;           // texture scale
 function hash(s){ let h=2166136261; for (const ch of String(s)) h=Math.imul(h^ch.codePointAt(0),16777619); return h>>>0; }
 function rnd(seed){ let s=seed>>>0||1; return ()=>{ s^=s<<13; s^=s>>>17; s^=s<<5; return ((s>>>0)%100000)/100000; }; }
@@ -76,9 +77,9 @@ const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true, po
 // on from there. px: points to a CSS pixel, from low to full. lamps: how many light the house at once; every shader is written for that number, so
 // it is settled here, before the first one is made, and a change waits for the next visit.
 const QUALITY=(()=>{ const D=devicePixelRatio||1, gl=renderer.getContext(), w=gl.getExtension('WEBGL_debug_renderer_info'), here=[gl.getParameter(w?w.UNMASKED_RENDERER_WEBGL:gl.RENDERER),screen.width,screen.height,D].join('|');
-  const Q={mode:LS.get('hk-quality'),low:Math.min(D,1.5),full:Math.min(D,2),k:1,lamps:7}; if(!['best','light'].includes(Q.mode)) Q.mode='auto'; if(POCKET){ Q.low=Math.min(D,1.25); Q.full=Math.min(D,1.75); Q.lamps=5; }
+  const Q={mode:LS.get('hk-quality'),low:Math.min(D,1.5),full:Math.min(D,2),k:1,lamps:7}; if(!['best','light'].includes(Q.mode)) Q.mode='auto'; if(POCKET){ Q.low=Math.min(D,1.25); Q.full=Math.min(D,1.75); Q.lamps=5; if(LITE) Q.low=Q.full=Math.min(D,1); }
   let was={}; try{ was=JSON.parse(LS.get('hk-quality-auto')||'{}')||{}; }catch{} if(was.here!==here) was={};
-  Q.last={here,px:+was.px>Q.low?Q.full:Q.low,k:Math.max(.3,Math.min(1,+was.k||1)),lamps:POCKET?5:+was.lamps===12?12:7};
+  Q.last={here,px:+was.px>Q.low?Q.full:Q.low,k:Math.max(.3,Math.min(1,+was.k||1)),lamps:LITE?3:POCKET?5:+was.lamps===12?12:7};
   Q.keep=o=>{ const n={...Q.last,...o}; if(Object.keys(n).every(k=>n[k]===Q.last[k])) return; Q.last=n; LS.set('hk-quality-auto',JSON.stringify(n)); };
   Q.start=()=>Q.mode==='best'?{px:Q.full,k:1,lamps:POCKET?7:12}:Q.mode==='light'?{px:Q.low,k:1,lamps:5}:Q.last;
   Q.lamps=Q.start().lamps; renderer.setPixelRatio(Q.start().px); return Q; })();
@@ -102,7 +103,7 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = NIGHT ? 1.05 : 1.0;
 const MAXANI = Math.min(POCKET?4:99,renderer.capabilities.getMaxAnisotropy());
-if(POCKET) renderer.capabilities.maxTextureSize=Math.min(1024,renderer.capabilities.maxTextureSize);   // three.js makes any larger picture this size as it hands it to the card
+if(POCKET) renderer.capabilities.maxTextureSize=Math.min(LITE?512:768,renderer.capabilities.maxTextureSize);   // three.js makes any larger picture this size as it hands it to the card
 
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(NIGHT?0x1a2236:0xd8d7d0, 500, 24000);
@@ -114,10 +115,10 @@ await __step('data');
 /* ---------------- procedural textures ---------------- */
 // a canvas to draw a picture on. On a phone the big ones are made smaller, with the pen scaled to match, so whoever draws (then or later) goes on
 // counting in w and h; not where the drawing sets single pixels
-function drawnOn(w,h,draw,most){ const c=document.createElement('canvas'), big=Math.max(w,h), k=POCKET&&big>most&&!/ImageData|etTransform|\.canvas/.test(draw)?Math.max(.4,most/big):1;
+function drawnOn(w,h,draw,most){ if(LITE) most*=.67; const c=document.createElement('canvas'), big=Math.max(w,h), k=POCKET&&big>most&&!/ImageData|etTransform|\.canvas/.test(draw)?Math.max(.3,most/big):1;
   c.width=Math.round(w*k); c.height=Math.round(h*k); const g=c.getContext('2d'); if(k<1) g.scale(c.width/w,c.height/h); draw(g,w,h); return c; }
 function ctex(w,h,draw,{rep=[1,1],color=true}={}){
-  const c=drawnOn(w,h,draw,512), t=new THREE.CanvasTexture(c); if(color) t.colorSpace=THREE.SRGBColorSpace;
+  const c=drawnOn(w,h,draw,384), t=new THREE.CanvasTexture(c); if(color) t.colorSpace=THREE.SRGBColorSpace;
   t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(rep[0],rep[1]); t.anisotropy=MAXANI; return t;
 }
 function speck(g,w,h,n,cols,a,r=[1,3]){ const R=rnd(n*7+w); for(let i=0;i<n;i++){ g.globalAlpha=a*R(); g.fillStyle=cols[Math.floor(R()*cols.length)]; const s=r[0]+R()*(r[1]-r[0]); g.fillRect(R()*w,R()*h,s,s);} g.globalAlpha=1; }
@@ -222,7 +223,7 @@ const M = {
 /* ---------------- helpers ---------------- */
 const pickables = [];
 function box(w,h,d,mat,x,y,z,parent=scene,pick=null){ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat); m.position.set(x,y,z); parent.add(m); if(pick){ m.userData=pick; pickables.push(m);} return m; }
-function textCanvas(w,h,draw){ const t=new THREE.CanvasTexture(drawnOn(w,h,draw,640)); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=MAXANI; return t; }
+function textCanvas(w,h,draw){ const t=new THREE.CanvasTexture(drawnOn(w,h,draw,512)); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=MAXANI; return t; }
 function vtext(g,str,x,y,fs,maxY,step=1.08){ g.textAlign='center'; g.textBaseline='top'; for(const ch of str){ if(y+fs>maxY) break; if(/[ー─—\-–]/.test(ch)){ g.save(); g.translate(x,y+fs/2); g.rotate(Math.PI/2); g.textBaseline='middle'; g.fillText(ch,0,0); g.restore(); } else if(/[（(〈《「『【]/.test(ch)||/[）)〉》」』】]/.test(ch)){ g.save(); g.translate(x,y+fs/2); g.rotate(Math.PI/2); g.textBaseline='middle'; g.fillText(ch,0,0); g.restore(); } else g.fillText(ch,x,y); y+=fs*step; } return y; }
 const F = (w,s)=>`${w} ${s}px "Noto Serif TC","Songti TC",serif`;
 

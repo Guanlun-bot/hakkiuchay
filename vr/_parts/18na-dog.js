@@ -45,6 +45,25 @@ const DOG_SPEC={ key:'-dog', HS:1, EYE:[.0091,.3050,.1663], eyeYaw:.60, eyePitch
       arch:pose({K:[0,.314,.110],kd:[0,16,0],t:[56,14,0,0],o:[.4],e:[14]}),
       butt:pose({H:[0,.228,-.128],hd:[0,-10,0],N:[0,.192,.080],nd:[0,2,0],K:[0,.272,.124],kd:[0,6,0],fl:[.031,0,.106,66,0],fr:[-.031,0,.098,66,0],t:[64,12,0,0],o:[.4],e:[14]}),
       beg:pose({kd:[0,14,0]},SIT), lick:pose({},SIT) }; },
+  glide:.26, toe:true,
+  /* 狗的步態（貓的在 18n-cats.js）：背平、頭抬著；踩著的腿像一根直柱子，從前面擺到後面，腳背跟著腿斜；抬起來的時候手腕、腳踝往後收，腳掌垂著，落地前才伸直。
+     run 0 走（四拍：左後、左前、右後、右前）1 小跑（對角兩拍，兩拍之間身體彈起來）；gal 快跑。走和跑之間不停在半路，由 18n-cats.js 的 c.gr、c.gg 切換 */
+  stride:(v,run,gal)=>{ const L=(a,b,t)=>a+(b-a)*t, w=.14+Math.min(v,.9)*.38, t=.26+Math.min(v,1.6)*.31, g=.36+Math.min(v,2.8)*.33; return L(L(w,t,run),g,gal); },
+  gait(P,OFF,ph,step,run,gal,turn){ const TAU=Math.PI*2, L=(a,b,t)=>a+(b-a)*t, ss=(a,b,v)=>{ const t=Math.max(0,Math.min(1,(v-a)/(b-a))); return t*t*(3-2*t); };
+    const duty=L(L(.62,.44,run),.30,gal), off={bl:0,fl:L(L(.22,.5,run),.46,gal),br:L(.5,.13,gal),fr:L(L(.72,1,run),.59,gal)}, tr=step*duty, k0=Math.min(1,step/.22), w=1-gal;
+    for(const k of ['fl','fr','bl','br']){ const u=(ph+off[k])%1, o=OFF[k], f=k[0]==='f', z0=P[o+2]; let z,y=0,an;
+      const A=f?62:58, B=f?114:112, E=(a,b,t)=>L(82,L(a,b,t),k0);   // 剛踩下和快離地時腳背的角度
+      if(u<duty){ const q=u/duty; z=tr*(.5-q); an=E(A,B,q); y=.006*ss(.86,1,q)*k0; }
+      else { const q=(u-duty)/(1-duty), e=q-Math.sin(TAU*q)/TAU*.75; z=tr*(e-.5); const up=Math.pow(Math.sin(Math.PI*Math.pow(q,.80)),1.25), h=f?L(.022,.046,Math.max(run,gal)):L(.017,.036,Math.max(run,gal)); y=(up*h+.006*(1-ss(0,.25,q)))*k0;
+        const fold=(f?L(40,62,Math.max(run,gal)):L(8,26,Math.max(run,gal)))*Math.sin(Math.PI*Math.pow(q,.72)); an=E(B,A,ss(.12,.95,q))+fold*k0; }
+      P[o+2]=z0+(f?.006:.014)+z; P[o+1]+=y; P[o+3]=an; P[o]*=L(.78,.62,Math.max(run*.6,gal)); }
+    const s1=Math.sin(ph*TAU), c1=Math.cos(ph*TAU), sf=Math.sin((ph+.22)*TAU), wk=(1-run)*w, tt=run*w;
+    // 走：骨盆輕輕左右擺，前腳踩下時頭點一下；小跑：一拍一彈，背和頭都穩
+    P[OFF.H]+=.004*s1*wk; P[OFF.hd]+=(3.2*wk+1.6*tt)*c1; P[OFF.hd+2]+=(3.4*wk+1.2*tt)*s1; P[OFF.N]+=.003*sf*wk; P[OFF.nd+2]+=2.6*sf*wk;
+    const bw=Math.cos((ph-.31)*TAU*2), bf=Math.cos((ph+.22-.31)*TAU*2), bt=Math.cos((ph-.47)*TAU*2);
+    P[OFF.H+1]+=(.0022*bw-.003)*wk*k0+(.0060*bt-.005)*tt; P[OFF.N+1]+=(.0026*bf-.002)*wk*k0+(.0056*bt-.004)*tt; P[OFF.K+1]+=(-.004+.0050*Math.cos((ph+.10)*TAU*2))*wk*k0+(.0030*bt+.002)*tt; P[OFF.K+2]+=.004*wk+.012*tt; P[OFF.kd+1]+=(1.8*Math.cos((ph+.04)*TAU*2)-3)*wk-3*tt; P[OFF.t]+=(2.5*bw)*wk+(5*bt-4)*tt; P[OFF.t+3]+=1.6*s1*wk;
+    if(gal>.01){ const f=Math.cos((ph-.93)*TAU), h=Math.sin((ph-.05)*TAU); P[OFF.hd+1]+=(2+17*f)*gal; P[OFF.nd+1]+=(-2-11*f)*gal; P[OFF.H+2]+=.022*f*gal; P[OFF.N+2]-=.012*f*gal; P[OFF.H+1]+=(.011*h-.010)*gal; P[OFF.N+1]+=(-.013*h-.008)*gal; P[OFF.K+1]+=(-.010-.005*h)*gal; P[OFF.K+2]+=.022*gal; P[OFF.t]+=(-14-7*f)*gal; }
+    P[OFF.nd]+=turn*10; P[OFF.N]+=turn*.007; P[OFF.K]+=turn*.024; P[OFF.kd]+=turn*20; P[OFF.hd]-=turn*7; P[OFF.t+2]-=turn*8; },
   // 不去的地方 [x0,x1,z0,z1]：正廳（佛堂）、灶腳、和室的暗門、宅後的貓門；和室的榻榻米另外看 TATAMI
   NO:[[-15,-5.9,5.2,14.6],[36.5,47,-5,4.2],[5.9,8.1,18,23.2],[8.5,14,23.2,27]],
   // 巡一圈的站，照順序走：yaw 臉朝哪（弧度，0 是 +z、1.57 是 +x 大門那邊），poses 停下來的姿勢，sec 大約幾秒，act 先做什麼
@@ -67,8 +86,8 @@ const DOG_SPEC={ key:'-dog', HS:1, EYE:[.0091,.3050,.1663], eyeYaw:.60, eyePitch
     {x:35.7,z:13.6,yaw:.6,poses:['stand'],sec:7,act:'sniff'},
     {x:48.9,z:17.5,yaw:.1,poses:['stand'],sec:7,act:'sniff'},
     {x:50.8,z:12.3,yaw:1.9,poses:['sphinx','loaf'],sec:60},   // 大門邊趴一下
-    {x:51.42,z:14.65,yaw:3.14,poses:['stand'],sec:6,act:'drink'},   // 狗屋前的水碗
-    {x:52.10,z:15,yaw:-1.57,poses:['loaf','curl','side','loaf','sphinx'],sec:190,den:1},   // 巡完了，進狗屋睡（18nb-doghouse.js）
+    {x:51.42,z:14.68,yaw:3.14,poses:['stand'],sec:6,act:'drink'},   // 狗屋前的水碗
+    {x:52.14,z:15,yaw:-1.57,poses:['loaf','curl','side','loaf','sphinx'],sec:190,den:1},   // 巡完了，進狗屋睡（18nb-doghouse.js）
   ],
   TEXT:[['dog1','小黑','黑色的土狗，立耳、鐮刀尾。一圈一圈地巡宅子，碰到貓和雞就想玩，累了回狗屋睡。'],['dogpet','摸狗的頭','瞇起眼睛，尾巴搖個不停。'],['dogback','摸狗的背','抬起頭，往你手上靠。'],['dogrump','摸狗的尾巴根','整個屁股都在搖。'],['dogpaw','摸狗的腳','把腳抽回去，又放下來。'],['dogtail','摸狗的尾巴','回頭看了你一眼。'],['dogsleep','摸睡著的狗','耳朵動了一下，繼續睡。'],['dogbelly','摸狗的肚子','後腿在空中蹬了兩下。'],['dogshy','狗走開了','站起來抖一抖，巡牠的去了。']] };
 // {% endraw %}

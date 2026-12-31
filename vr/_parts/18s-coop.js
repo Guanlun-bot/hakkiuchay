@@ -7,7 +7,7 @@ for(const [key,title,body] of [
   ['fwcoop','五徳居','雞舍。上層住雞，下層兩個拱門是鵝睡的地方，飼料和水都放在裡面。古人說雞有五德：文、武、勇、仁、信。早上貞姨開門放牠們出來，天黑以前自己會回去。'],
   ['fwnest','產蛋箱','三格鋪稻草的產蛋箱，開在靠大門這一側，掀開蓋子就撿得到。貞姨早上撿一次，送到灶腳給鴻師。']]) if(!VRT[key]||!String(VRT[key].body||'').trim()) VRT[key]={key,title,body};
 // 雞鵝和雞舍的頂點：{名字:{…常數, P,M,N,U,K,I}}
-const FOWLBIN=fetch('fowl.bin?v=1').then(r=>{ if(!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(b=>{ const n=new DataView(b).getUint32(0,true), H=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n))), out={}; let o=0;
+const FOWLBIN=fetch('fowl.bin?v=2').then(r=>{ if(!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(b=>{ const n=new DataView(b).getUint32(0,true), H=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n))), out={}; let o=0;
   const take=(T,k)=>{ const a=new T(b,4+n+o,k); o+=Math.ceil(a.byteLength/4)*4; return a; };
   for(const h of H){ o=h.o; h.P=take(Int16Array,h.v*3); if(h.bird) h.M=take(Int16Array,h.v*3); h.N=take(Int8Array,h.v*4); h.U=take(Uint16Array,h.v*2); h.K=take(Uint8Array,h.v*4); h.I=take(Uint16Array,h.i); out[h.name]=h; } return out; });
 FOWLBIN.catch(e=>console.warn('fowl',e)); LATE.push(FOWLBIN.catch(()=>{}));
@@ -44,6 +44,7 @@ const COOP=(()=>{
   const geo=h=>{ const g=new THREE.BufferGeometry(), n=h.v, P=new Float32Array(n*3), U=new Float32Array(n*2), C=new Uint16Array(n*3), N=new Int8Array(n*4); for(let i=0;i<n*3;i++) P[i]=h.P[i]*h.s/32767; for(let i=0;i<n*2;i++) U[i]=h.U[i]*h.us/65535; for(let i=0;i<n;i++) for(let k=0;k<3;k++){ C[i*3+k]=lin[h.K[i*4+k]]; N[i*4+k]=h.N[i*4+k]; }
     g.setAttribute('position',new THREE.BufferAttribute(P,3)); g.setAttribute('uv',new THREE.BufferAttribute(U,2)); g.setAttribute('color',new THREE.BufferAttribute(C,3,true)); g.setAttribute('normal',new THREE.BufferAttribute(N,4,true)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(h.I),1)); return g; };
   const mesh={}, made=FOWLBIN.then(G=>{ for(const k of ['still','open','shut','eggs','lidup','liddown']){ const m=mesh[k]=new THREE.Mesh(geo(G['coop.'+k]),MAT); m.castShadow=m.receiveShadow=true; m.userData={type:/lid|egg/.test(k)?'fwnest':'fwcoop'}; root.add(m); if(k!=='eggs') pickables.push(m); }
+    { const m=new THREE.Mesh(geo(G['coop.den']),MAT); m.castShadow=m.receiveShadow=true; m.userData={type:'dogden'}; root.add(m); pickables.push(m); }   // 小黑的狗屋（18nb-doghouse.js）
     for(const k of ['basket','straw','pan']) hand[k]=geo(G['coop.'+k]); set(); }); LATE.push(made.catch(()=>{}));
   const hand={}, held=k=>g=>{ made.then(()=>{ const m=new THREE.Mesh(hand[k],MAT); m.castShadow=true; m.raycast=()=>{}; g.add(m); }); };
   let state=''; function set(){ if(!mesh.eggs) return; const o=isOpen(), n=eggs(), up=yu.act==='eggs'||yu.act==='straw'&&yu.fp&&yu.fp.nest, s=[o,n,up].join(); if(s===state) return; state=s; mesh.open.visible=o; mesh.shut.visible=!o; mesh.lidup.visible=!!up; mesh.liddown.visible=!up; mesh.eggs.visible=n>0; mesh.eggs.geometry.setDrawRange(0,mesh.eggs.geometry.index.count/8*n); }

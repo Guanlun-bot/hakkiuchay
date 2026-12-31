@@ -20,7 +20,7 @@ window.HK_WARDROBE=({stage,get})=>{
   function size(){ if(!R) return; const w=stage.clientWidth, h=stage.clientHeight; if(w&&h) R.setSize(w,h,false); }
   function refresh(){ if(!T3||!R) return; const {look,color}=get(), k=JSON.stringify(look)+color; if(k===key) return; key=k; const old=fig; fig=make(look,color,{},old?0:30); if(old){ fig.s.ph=old.s.ph; fig.s.v=old.s.v; scene.remove(old.g); VF.dispose(old); } scene.add(fig.g); }
   function frame(now){ if(!on) return; raf=requestAnimationFrame(frame); if(document.hidden) return; const dt=Math.min(.05,(now-last)/1000||.016); last=now;
-    const e=1-Math.exp(-dt*7), to=walking||!fig?SHOT.wear:lift(fig,SHOT[tab]); shot[0]+=(to[0]-shot[0])*e; shot[1]+=(to[1]-shot[1])*e; turn+=(turnTo-turn)*e; aim(cam,shot,stage.clientWidth/Math.max(1,stage.clientHeight));
+    const e=1-Math.exp(-dt*7), to=walking||!fig?SHOT.wear:lift(fig,SHOT[tab]||SHOT.wear); shot[0]+=(to[0]-shot[0])*e; shot[1]+=(to[1]-shot[1])*e; turn+=(turnTo-turn)*e; aim(cam,shot,stage.clientWidth/Math.max(1,stage.clientHeight));
     if(fig){ fig.g.rotation.y=turn; VF.tick(fig,{posture:get().look.p,vf:walking?1.45:0},dt); R.render(scene,cam); } drawThumbs(); }
   // ---- the small pictures: drawn a few at a time, kept until what they show changes
   function setupT(){ if(tR) return; tR=new T3.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true}); tR.setPixelRatio(1); tR.setSize(200,260,false); tScene=new T3.Scene(); lights(tScene); tCam=new T3.PerspectiveCamera(); }

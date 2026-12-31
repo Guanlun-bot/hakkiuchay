@@ -149,7 +149,7 @@ const WCMUSIC=(()=>{ let ac=null, out=null, t0=0, nextAt=0, vol=0, step=0;
     // a soft run of water: filtered noise, heard only in the bathroom
     { const nb=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate), d=nb.getChannelData(0); let b1=0; for(let i=0;i<d.length;i++){ b1=.97*b1+.03*(Math.random()*2-1); d[i]=b1*3; }
       const src=ac.createBufferSource(); src.buffer=nb; src.loop=true; const bp=ac.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=900; bp.Q.value=.6; water=ac.createGain(); water.gain.value=0; src.connect(bp).connect(water).connect(ac.destination); src.start(); }
-    const resume=()=>{ if(ac.state==='suspended') ac.resume(); }; addEventListener('pointerdown',resume); addEventListener('keydown',resume); resume(); }
+    const resume=()=>{ if(ac.state==='suspended') ac.resume(); }; addEventListener('pointerdown',resume); addEventListener('pointerup',resume); addEventListener('keydown',resume); resume(); }
   const hz=m=>440*Math.pow(2,(m-69)/12);
   // D major pentatonic, slow: a chord every eight seconds, two or three soft piano notes between
   const CH=[[50,57,62,66],[47,54,59,62],[43,50,55,59],[45,52,57,61]], MEL=[74,76,78,81,83,86];

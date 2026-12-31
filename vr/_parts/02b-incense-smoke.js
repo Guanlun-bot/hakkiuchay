@@ -8,7 +8,7 @@
      .on (burning), .tint (colour), .move(i,x,y,z). Lit, it climbs from the ember; put out, the last of it drifts off.
    One mesh and one draw a censer, nothing worked out or drawn for a censer far off or put out. On 省力 the tube has fewer points. */
 const PLUME=(()=>{ const LIFE=5.2, FAR=13, all=[], eye=new THREE.Vector3(), buf=new THREE.Vector2(), uPx={value:.001}, uL={value:1};
-  const fine=()=>QUALITY.mode==='light'?[68,7]:[104,10];   // rings along a thread, points round it
+  const fine=()=>QUALITY.mode==='light'||POCKET?[68,7]:[104,10];   // rings along a thread, points round it
   const vs=`attribute vec3 mid,nrm; attribute vec3 inf; uniform float uPx; varying vec3 vN,vV; varying vec3 vI;
     void main(){ vec4 c=viewMatrix*vec4(mid,1.); vec3 o=position-mid; float r=length(o)+1e-6, w=uPx*max(.05,-c.z), k=max(1.,w/r);   // never thinner than the picture can show; paler instead
       vec4 p=viewMatrix*vec4(mid+o*k,1.); vN=mat3(viewMatrix)*nrm; vV=p.xyz; vI=vec3(inf.x/k*smoothstep(.12,.5,-p.z),inf.yz); gl_Position=projectionMatrix*p; }`;

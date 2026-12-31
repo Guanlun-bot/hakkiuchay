@@ -83,6 +83,9 @@ const BATCH=(()=>{
   function divide(by,size,list){ const out=[]; for(const b of by.values()){ let n=0; for(const x of b[list]) n+=size(x); if(n<SPLIT){ out.push(b); continue; }
       const sq=new Map(); for(const x of b[list]){ const q=sq.get(x.sq); if(q) q.push(x); else sq.set(x.sq,[x]); }
       const rest=[]; for(const [k,l] of sq){ if(l.length<2||k==='L') rest.push(...l); else out.push({...b,[list]:l}); } if(rest.length) out.push({...b,[list]:rest}); } return out; }
+  // a phone lets go of its own copy of what never moves once the card has it, and asks for it back in the one case it is wanted again (part)
+  const gl=renderer.getContext(), lend=g=>{ if(POCKET) for(const k in g.attributes) g.attributes[k].onUpload(function(){ if(!this.array.length) return; this.lent=[gl.getParameter(gl.ARRAY_BUFFER_BINDING),this.array.length]; this.array=new this.array.constructor(0); }); };
+  const whole=a=>{ if(!a.lent) return a.array; const o=new a.array.constructor(a.lent[1]); gl.bindBuffer(gl.COPY_READ_BUFFER,a.lent[0]); gl.getBufferSubData(gl.COPY_READ_BUFFER,0,o); gl.bindBuffer(gl.COPY_READ_BUFFER,null); return o; };
   const tris=g=>(g.index?g.index.count:g.attributes.position.count)/3;
   // see-through batches: each piece's stretch of the index, laid out again from far to near when the eye has moved
   const sorted=[], eye=new THREE.Vector3();
@@ -97,13 +100,13 @@ const BATCH=(()=>{
   function fixed(list){ const by=new Map(), left=[];
     for(const e of list){ const l=lookOf(e.m); if(!l||(l.tex&&!e.g.attributes.uv)){ left.push(e); continue; }
       const k=[l.key,+e.cast,+e.recv,e.ro,e.mask].join('#'); let b=by.get(k); if(!b) by.set(k,b={l,e,parts:[]}); const r=matRow(e.m); if(!r.row) r.row=rows++; b.parts.push({g:e.g,r,mat:r.i,uv:lookOf(e.m).uv,row:r.row,sq:square(sized(e.g))}); }
-    for(const {l,e,parts} of divide(by,x=>tris(x.g),'parts')){ const geo=weld(parts,l.tex,true); geo.computeBoundingSphere(); geo.computeBoundingBox(); const b=mesh(geo,wear(l.key,e.m,l.uv),e); for(const p of parts) (p.r.still=p.r.still||new Set()).add(b); if(l.sort) sortable(b,parts,parts.map(p=>p.g.boundingBox.getCenter(new THREE.Vector3()))); }
+    for(const {l,e,parts} of divide(by,x=>tris(x.g),'parts')){ const geo=weld(parts,l.tex,true); geo.computeBoundingSphere(); geo.computeBoundingBox(); lend(geo); const b=mesh(geo,wear(l.key,e.m,l.uv),e); for(const p of parts) (p.r.still=p.r.still||new Set()).add(b); if(l.sort) sortable(b,parts,parts.map(p=>p.g.boundingBox.getCenter(new THREE.Vector3()))); }
     fill(); return left; }
 
   // a material of things that never move has changed its picture (a scroll that arrived late, say): cut them out of their batches, to be drawn by themselves
   function part(r){ const d=M.image.data; for(let i=0;i<12;i++) d[r.row*12+i]=0; M.needsUpdate=true;
-    for(const b of r.still){ const g=b.geometry, bi=g.attributes.bi.array, I=g.index.array, at=new Map(), from=[], idx=[]; for(let i=0;i<I.length;i++){ const v=I[i]; if(bi[v*2]!==r.i) continue; let k=at.get(v); if(k===undefined){ at.set(v,k=from.length); from.push(v); } idx.push(k); }
-      const o=new THREE.BufferGeometry(), back=r.uv0?r.uv0.clone().invert():null; for(const [n,s] of [['position',3],['normal',3],['uv',2]]){ const a=g.attributes[n]?g.attributes[n].array:g.userData[n]; if(!a) continue; const q=new Float32Array(from.length*s); from.forEach((v,i)=>{ for(let j=0;j<s;j++) q[i*s+j]=a[v*s+j]; }); o.setAttribute(n,new THREE.BufferAttribute(q,s)); }
+    for(const b of r.still){ const g=b.geometry, bi=whole(g.attributes.bi), I=g.index.array, at=new Map(), from=[], idx=[]; for(let i=0;i<I.length;i++){ const v=I[i]; if(bi[v*2]!==r.i) continue; let k=at.get(v); if(k===undefined){ at.set(v,k=from.length); from.push(v); } idx.push(k); }
+      const o=new THREE.BufferGeometry(), back=r.uv0?r.uv0.clone().invert():null; for(const [n,s] of [['position',3],['normal',3],['uv',2]]){ const a=g.attributes[n]?whole(g.attributes[n]):g.userData[n]; if(!a) continue; const q=new Float32Array(from.length*s); from.forEach((v,i)=>{ for(let j=0;j<s;j++) q[i*s+j]=a[v*s+j]; }); o.setAttribute(n,new THREE.BufferAttribute(q,s)); }
       if(back&&o.attributes.uv) o.attributes.uv.applyMatrix3(back); o.setIndex(idx); const m=new THREE.Mesh(o,r.m); m.castShadow=b.castShadow; m.receiveShadow=b.receiveShadow; m.renderOrder=b.renderOrder; m.layers.mask=b.layers.mask; m.matrixAutoUpdate=false; m.name='batch'; m.raycast=()=>{}; scene.add(m); }
     r.still=null; }
 

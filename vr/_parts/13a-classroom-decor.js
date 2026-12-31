@@ -26,7 +26,7 @@
 
   /* ---------------- the papers, all on one picture ---------------- */
   const KAI='"Kaiti TC","BiauKai","STKaiti","KaiTi","DFKai-SB","TW-Kai","Noto Serif TC","Noto Serif CJK TC",serif', INK='#1f1c1a', PEN='#3b4a63', RED='#b23a2c';
-  const A=2048, R={}; const cv=document.createElement('canvas'); cv.width=cv.height=A; const q=cv.getContext('2d');
+  const A=2048, R={}; const cv=document.createElement('canvas'); cv.width=cv.height=A*S; const q=cv.getContext('2d'); q.scale(S,S);
   const PT=new THREE.CanvasTexture(cv); PT.colorSpace=THREE.SRGBColorSpace; PT.anisotropy=MAXANI; const PAPER=new THREE.MeshStandardMaterial({map:PT,roughness:.92,side:THREE.DoubleSide});
   for(let i=0;i<6;i++) R['s'+i]=[i*341+2,2,332,470];
   Object.assign(R,{plan:[1022,482,500,340],train:[1532,482,512,340],hill:[1022,832,500,340],math:[2,992,640,450],now:[652,992,332,470],b0:[2,1472,250,350],b1:[262,1472,250,350],globe:[1024,1536,1024,512]});
@@ -80,7 +80,7 @@
 
   /* ---------------- 東牆：斗安鄉掛圖、晾著的字 ---------------- */
   const east=(z,y=0)=>G(X1-.014,y,z,-Math.PI/2);
-  { const W=1640, H=1500, mc=document.createElement('canvas'); mc.width=W; mc.height=H; const c=mc.getContext('2d'), mt=new THREE.CanvasTexture(mc); mt.colorSpace=THREE.SRGBColorSpace; mt.anisotropy=MAXANI; const im=new Image();
+  { const W=1640, H=1500, mc=document.createElement('canvas'); mc.width=W*S; mc.height=H*S; const c=mc.getContext('2d'), mt=new THREE.CanvasTexture(mc); mt.colorSpace=THREE.SRGBColorSpace; mt.anisotropy=MAXANI; c.scale(S,S); const im=new Image();
     // where each name stands on the picture (kilometres, as in vr/douan: x from −3.4 over 11.3, y over 10), its size and kind
     const AT=[[5.05,5.2,56],[2.75,5.25,42],[1.0,5.38,42],[2.0,6.62,36],[5.5,6.62,40],[7.0,5.08,40],[6.6,5.55,36],[7.0,7.52,36],[-1.7,6.05,36],[7.1,8.3,38],[4.7,7.36,30,'w'],[1.6,7.7,42,'w'],[7.72,2.4,40,'v'],[-2.5,1.9,54,'v'],[6.0,7.98,38,'h']];
     const draw=()=>{ c.fillStyle='#e9dfc3'; c.fillRect(0,0,W,H); const mx=52, mw=W-104, my=70, mh=H-122; if(im.complete&&im.naturalWidth) c.drawImage(im,mx,my,mw,mh); c.strokeStyle='#4b3c2a'; c.lineWidth=6; c.strokeRect(mx,my,mw,mh); c.lineWidth=2; c.strokeRect(mx-10,my-10,mw+20,mh+20);

@@ -10,7 +10,7 @@
     inter:{cove:0xffb070,ci:.15,sc:.07,pt:.06,st:.5}, night:{cove:0xc06a30,ci:.05,sc:.012,pt:.01,st:1} };
   // shared: the film (u,ti,sb), playing, where, and the room (lt scene, lv level 0–2, 1 in the middle; sh is no longer used); v orders the changes
   const S={u:'',ti:'',sb:'',p:false,t:0,at:performance.now(),lt:'welcome',lv:1,sh:false,v:0,id:''};
-  const L={stars:localStorage.getItem('cineStars')!=='0',vol:+(localStorage.getItem('cineVol')||.8),mute:false,subs:localStorage.getItem('cineSubs')!=='0',err:'',loaded:'',cues:[],cue:-1,near:false,inRoom:false,want:false,blocked:false,fs:false,hud:localStorage.getItem('cineHud')!=='0'};
+  const L={stars:localStorage.getItem('cineStars')!=='0',vol:+(localStorage.getItem('cineVol')||.8),mute:false,subs:localStorage.getItem('cineSubs')!=='0',err:'',loaded:'',cues:[],cue:-1,near:false,inRoom:false,want:false,blocked:false,fs:false,hud:(localStorage.getItem('cineHud')??(POCKET?'0':'1'))!=='0'};
   const pos=()=>S.t+(S.p?(performance.now()-S.at)/1000:0);
   const send=(d,to)=>{ try{ return !!(NET.bcast&&NET.bcast(Object.assign({k:'cine'},d),to)); }catch{ return false; } };
   const pack=()=>({o:'st',u:S.u,ti:S.ti,sb:S.sb,p:S.p,t:+pos().toFixed(2),lt:S.lt,lv:S.lv,sh:S.sh,v:S.v,id:S.id});
@@ -33,7 +33,8 @@
         const s=R.SPK[k]; p.positionX.value=s.x; p.positionY.value=s.y; p.positionZ.value=s.z; sp.connect(p,i); p.connect(gm); }); gm.connect(ac.destination); }
     if(ac.state==='suspended') ac.resume(); }catch(e){ console.warn(e); } }
   const gesture=()=>{ L.blocked=false; if(ac){ if(ac.state==='suspended') ac.resume(); } else if(S.u&&L.near) unlockAudio(); };
-  addEventListener('pointerdown',gesture,{passive:true}); addEventListener('keydown',gesture,{passive:true});
+  addEventListener('pointerdown',gesture,{passive:true}); if(POCKET) addEventListener('pointerup',gesture,{passive:true});   // lifting a finger is what a phone takes for a wish to hear something
+  addEventListener('keydown',gesture,{passive:true});
   function sync(force){ if(S.u!==L.loaded){ L.loaded=S.u; L.err=''; L.cues=[]; L.cue=-1; drawSub(''); if(S.u){ vid.src=S.u; vid.load(); } else { vid.pause(); vid.removeAttribute('src'); vid.load(); }
       if(S.sb) fetch(S.sb).then(r=>r.ok?r.text():'').then(t=>{ if(L.loaded===S.u) L.cues=parseSubs(t); }).catch(()=>{}); }
     if(force&&S.u&&vid.readyState>=1&&L.near){ const p=pos(); if(Math.abs(vid.currentTime-p)>.35) try{ vid.currentTime=Math.min(p,(vid.duration||1e9)-.05); }catch{} } }
@@ -203,9 +204,9 @@ const POPCORN={pops:null,kettle:null};
     // the popcorn: a full case, a mound of kernels piled up to the kettle, white and butter-yellow, each a lumpy little cloud
     { const corn=M2(0xffffff,.85), geo=new THREE.IcosahedronGeometry(.016,1); const P=geo.attributes.position;
       for(let i=0;i<P.count;i++){ const x=P.getX(i), y=P.getY(i), z=P.getZ(i), f=1+.35*Math.sin(x*400)*Math.cos(z*380+y*250); P.setXYZ(i,x*f,y*f*.9,z*f); } geo.computeVertexNormals();
-      const N=1900, im=new THREE.InstancedMesh(geo,corn,N), m=new THREE.Matrix4(), q=new THREE.Quaternion(), e=new THREE.Euler(), sc=new THREE.Vector3(), pos=new THREE.Vector3(), col=new THREE.Color();
+      const N=POCKET?420:1900, im=new THREE.InstancedMesh(geo,corn,N), m=new THREE.Matrix4(), q=new THREE.Quaternion(), e=new THREE.Euler(), sc=new THREE.Vector3(), pos=new THREE.Vector3(), col=new THREE.Color();
       for(let i=0;i<N;i++){ const x=(Math.random()-.5)*.58, z=(Math.random()-.5)*.46, r=Math.hypot(x/.29,z/.23), top=.06+.26*Math.max(0,1-r*r)*(.8+.2*Math.random());
-        pos.set(x,.91+Math.random()*top,z); e.set(Math.random()*6.3,Math.random()*6.3,Math.random()*6.3); q.setFromEuler(e); const s2=.8+Math.random()*.6; sc.set(s2,s2*(.8+Math.random()*.3),s2);
+        pos.set(x,.91+Math.random()*top,z); e.set(Math.random()*6.3,Math.random()*6.3,Math.random()*6.3); q.setFromEuler(e); const s2=(.8+Math.random()*.6)*(POCKET?1.6:1); sc.set(s2,s2*(.8+Math.random()*.3),s2);
         m.compose(pos,q,sc); im.setMatrixAt(i,m); col.setHex(Math.random()<.7?0xfbf3dc:0xf3d98a).multiplyScalar(.92+Math.random()*.1); im.setColorAt(i,col); }
       im.instanceMatrix.needsUpdate=true; if(im.instanceColor) im.instanceColor.needsUpdate=true; g.add(im); }
     const corn=M2(0xf6e7b8,.8);

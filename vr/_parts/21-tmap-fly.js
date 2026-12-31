@@ -86,10 +86,10 @@ window.__tmap=TMAP;
 ME.fly=false; ME.fy=0;
 const FLY={last:0,up:false,down:false};
 const setFly=on=>{ if(!!on===ME.fly) return;
-  if(on){ if(ME.seat>=0) standUp(); ME.fly=true; ME.fy=(ME.eye||floorY(ME.x,ME.z)+1.6)+.4; ME.jv=0; ME.jy=0; if(ME.crouch) ME.crouch=false; toast(NT('fly.on'),5000); }
+  if(on){ if(ME.seat>=0) standUp(); ME.fly=true; ME.fy=(ME.eye||floorY(ME.x,ME.z)+1.6)+.4; ME.jv=0; ME.jy=0; if(ME.crouch) ME.crouch=false; toast(POCKET?NT('fly.on').split('：')[0]:NT('fly.on'),5000); }
   else { if(!walkable(ME.x,ME.z)){ toast(NT('fly.nofloor'),3500); return; } ME.fly=false; ME.eb=ME.fy; toast(NT('fly.off'),2000); }
   pushPresence(true); };
-window.__setFly=setFly;
+window.__setFly=setFly; window.__flyKey=(k,on)=>{ FLY[k]=on; };
 addEventListener('keydown',e=>{ if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT'||e.target.tagName==='TEXTAREA') return; if(!window.__entered) return;
   if(e.key===' '){ const now=e.timeStamp||performance.now(); if(!e.repeat&&now-FLY.last<320){ FLY.last=0; FLY.up=false; setFly(!ME.fly); e.preventDefault(); e.stopImmediatePropagation(); return; } if(!e.repeat) FLY.last=now;
     if(ME.fly){ FLY.up=true; e.preventDefault(); e.stopImmediatePropagation(); } return; }

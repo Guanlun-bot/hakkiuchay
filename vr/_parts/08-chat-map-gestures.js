@@ -6,8 +6,11 @@ const HUD_TXT={'net.in':'房間 {房}・現在 {數} 人','net.join':'{名} 進�
   'chat.all':'全齋','chat.jin':'同進','chat.ph':'說點什麼，Enter 送出，Esc 取消','chat.btn':'聊天 (Enter)',
   'place.xjz':'學鳩齋','place.zlj':'知了間','place.zt':'正廳','place.j3':'第三進','place.nt':'南廳','place.j2':'第二進','place.gt':'過廳','place.j1':'第一進','place.qt':'前庭',
   'help.btn':'? 操作說明 (H)','help.title':'操作說明','help.keys':'Tab 選單｜WASD 移動｜Shift 奔跑｜空白鍵 跳躍｜Z 蹲下｜E 互動・入座｜V 第三人稱｜右鍵＋滾輪 放大｜左鍵 互動・揮拳｜M 麥克風｜C 抽菸｜Q 吃一口・喝一口｜T 把手上的東西遞給旁邊的人｜U 放下手上的東西｜G 動作・表情（再按一次 G 換到表情）｜N 全鄉地圖（點地方可傳送）｜空白鍵連按兩下 飛行（空白鍵上升、Z 下降）｜H 操作說明｜Enter 聊天｜Esc 釋放滑鼠',
-  'smoke.cig':'紙菸','smoke.pipe':'菸斗','smoke.cigar':'雪茄','smoke.longpipe':'旱菸桿','smoke.outTray':'菸捻熄在菸灰缸裡。','smoke.outTin':'菸捻熄，收進隨身的菸灰盒。','smoke.outPipe':'菸斗熄了。','emote.btn':'動作・表情 (G)','emote.bow':'作揖','emote.behind':'負手','emote.think':'沉思','emote.clap':'撫掌','plan.title':'宅院平面圖','plan.tip':'點一間房間，單獨看那一間。','plan.tipRoom':'拖曳轉動，滾輪縮放，← → 換房間，Esc 看全宅。','plan.whole':'看全宅','plan.top':'回到正上方','plan.walk':'回到行走','plan.go':'過去這裡','plan.on':'開燈','plan.off':'關燈','plan.prev':'‹ 上一間','plan.next':'下一間 ›','plan.who':'現在在這裡的人','plan.none':'沒有人','plan.you':'你','plan.shut':'那裡走不進去。','plan.in':'放大','plan.out':'縮小','map.title':'宅院平面・點一下就過去','map.close':'關閉','map.tea':'茶席','map.books':'書櫃','hud.join':'進來了','hud.leave':'離開了'};
-const HT=k=>(window.HK_LOOK&&window.HK_LOOK.labels[k])||HUD_TXT[k]||'';
+  'smoke.cig':'紙菸','smoke.pipe':'菸斗','smoke.cigar':'雪茄','smoke.longpipe':'旱菸桿','smoke.outTray':'菸捻熄在菸灰缸裡。','smoke.outTin':'菸捻熄，收進隨身的菸灰盒。','smoke.outPipe':'菸斗熄了。','emote.btn':'動作・表情 (G)','emote.bow':'作揖','emote.behind':'負手','emote.think':'沉思','emote.clap':'撫掌','plan.title':'宅院平面圖','plan.tip':'點一間房間，單獨看那一間。','plan.tipRoom':'拖曳轉動，滾輪縮放，← → 換房間，Esc 看全宅。','plan.whole':'看全宅','plan.top':'回到正上方','plan.walk':'回到行走','plan.go':'過去這裡','plan.on':'開燈','plan.off':'關燈','plan.prev':'‹ 上一間','plan.next':'下一間 ›','plan.who':'現在在這裡的人','plan.none':'沒有人','plan.you':'你','plan.shut':'那裡走不進去。','plan.in':'放大','plan.out':'縮小','map.title':'宅院平面・點一下就過去','map.close':'關閉','map.tea':'茶席','map.books':'書櫃','pk.go':'去哪裡','pk.chat':'聊天','pk.say':'說點什麼','pk.send':'送出','pk.up':'起身','pk.talk':'交談','pk.jump':'跳一下','pk.crouch':'蹲下','pk.at':'直接到','pk.walk':'走過去','pk.folk':'找人','pk.map':'地圖','pk.tmap':'斗安鄉全圖','pk.fly':'飛行','pk.flyUp':'升','pk.flyDown':'降','pk.lost':'畫面中斷了，點一下重新載入',
+  'pk.land':'降落','pk.see':'看{物}','pk.hello':'左手推著走，右手滑著看；點地板走過去，點人或東西就是用它','pk.keys':'左下推桿 走路，推到底是跑｜畫面滑動 轉頭看｜點地板 走過去｜點人、點東西 說話、使用、入座｜右下按鈕 做眼前這件事｜兩指張開 放大｜去哪裡 到別的房間、找人｜選單 › 自己 動作、跳、蹲、換衣服',
+  'hud.join':'進來了','hud.leave':'離開了'};
+const HT=k=>noKey((window.HK_LOOK&&window.HK_LOOK.labels[k])||HUD_TXT[k]||'');
+function noKey(t){ return POCKET?t.replace(/\s*[（(](Enter|Tab|[A-Z])[）)]/g,''):t; }   // a phone has no keys to name
 const chatUI=(()=>{ const css=document.createElement('style'); css.textContent=`
 #chatwrap{zoom:var(--ui);position:fixed;left:14px;bottom:calc(var(--blh,120px) + 22px);width:min(380px,calc(100vw - 28px));z-index:7;background:var(--hud-bg);color:var(--hud-ink);border-radius:4px;box-shadow:var(--hud-sh);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);font:14px/1.6 "Noto Serif TC",serif;transition:opacity .2s,transform .2s;opacity:0;transform:translateY(8px);pointer-events:none}
 #chatwrap.typing{opacity:1;transform:none;pointer-events:auto}
@@ -27,12 +30,12 @@ const chatUI=(()=>{ const css=document.createElement('style'); css.textContent=`
 #chatbox input{width:100%;box-sizing:border-box;padding:6px 10px;border:1px solid var(--hud-rule);background:transparent;font:15px "Noto Serif TC",serif;color:var(--hud-ink);outline:none;border-radius:4px}
 #netdiag{position:fixed;right:12px;top:90px;z-index:8;background:rgba(20,18,16,.86);color:#e8e2d6;font:12px/1.6 ui-monospace,monospace;padding:8px 10px;max-width:360px;white-space:pre;display:none}`; document.head.appendChild(css);
   const wrap=document.createElement('div'); wrap.id='chatwrap';
-  wrap.innerHTML=`<div class="ch"><button data-c="all" class="on">${esc(HT('chat.all'))}</button><button data-c="jin">${esc(HT('chat.jin'))}</button></div><div id="chatlog"></div><div id="chatbox"><input maxlength="120" placeholder="${esc(HT('chat.ph'))}"></div>`;
+  wrap.innerHTML=`<div class="ch"><button data-c="all" class="on">${esc(HT('chat.all'))}</button><button data-c="jin">${esc(HT('chat.jin'))}</button></div><div id="chatlog"></div><div id="chatbox"><input maxlength="120" placeholder="${esc(HT(POCKET?'pk.say':'chat.ph'))}" enterkeyhint="send"></div>`;
   document.body.appendChild(wrap);
   const log=wrap.querySelector('#chatlog'), box=wrap.querySelector('#chatbox');
   const diag=document.createElement('div'); diag.id='netdiag'; document.body.appendChild(diag);
   const inp=box.querySelector('input');
-  inp.addEventListener('keydown',e=>{ e.stopPropagation(); if(e.key==='Enter'){ const t=inp.value.trim(); if(t) sendChat(t); inp.value=''; closeChat(); } else if(e.key==='Escape'){ inp.value=''; closeChat(); } });
+  inp.addEventListener('keydown',e=>{ e.stopPropagation(); if(e.isComposing) return; if(e.key==='Enter'){ const t=inp.value.trim(); if(t) sendChat(t); inp.value=''; closeChat(); } else if(e.key==='Escape'){ inp.value=''; closeChat(); } });
   // Enter brings the chat up with the box to type in, Enter again (or Esc) puts it away. Otherwise only a line just said shows, for a while (LINE_MS)
   const st={chan:'all'}; wrap.addEventListener('pointerdown',e=>{ if(e.target!==inp) e.preventDefault(); });
   wrap.querySelector('.ch').onclick=e=>{ const b=e.target.closest('button'); if(!b) return; st.chan=b.dataset.c; wrap.querySelectorAll('.ch button').forEach(x=>x.classList.toggle('on',x===b)); filterChat(); inp.focus(); };
@@ -82,7 +85,7 @@ const helpUI=(()=>{ const css=document.createElement('style'); css.textContent=`
 #hud-tr.mmoff .mm{display:none}
 `; document.head.appendChild(css);
   const box=document.createElement('div'); box.id='helpbox'; document.body.appendChild(box);
-  const render=()=>{ box.innerHTML=`<div class="w"><h3>${esc(HT('help.title'))}</h3><dl>${HT('help.keys').split('｜').map(p=>{ const m=p.match(/^(.+?)\s+(\S.*)$/)||[p,p,'']; return `<dt><kbd>${esc(m[1])}</kbd></dt><dd>${esc(m[2])}</dd>`; }).join('')}</dl></div>`; };
+  const render=()=>{ box.innerHTML=`<div class="w"><h3>${esc(HT('help.title'))}</h3><dl>${HT(POCKET?'pk.keys':'help.keys').split('｜').map(p=>{ const m=p.match(/^(.+?)\s+(\S.*)$/)||[p,p,'']; return `<dt><kbd>${esc(m[1])}</kbd></dt><dd>${esc(m[2])}</dd>`; }).join('')}</dl></div>`; };
   box.onclick=()=>box.classList.remove('on');
   function toggle(on){ render(); on=on??!box.classList.contains('on'); box.classList.toggle('on',on); if(on&&document.pointerLockElement===canvas) document.exitPointerLock(); }
   return {toggle}; })();
@@ -97,7 +100,7 @@ HPLAN.labels=[['place.xjz',0,0],['place.zlj',0,19.6],['place.zt',-9.8,9.8],['pla
 // follows you, 正廳 up; drawn into a texture a few times a second and copied to a little canvas with the people on top.
 // Click it for the whole compound, click there to go.
 const mapUI=(()=>{ const tr=$('#hud-tr'), W=112, H=237, DPR=2.5; tr.innerHTML=`<canvas width="${W*DPR}" height="${H*DPR}" style="width:${W}px;height:${H}px;display:block"></canvas><div class="mr"></div>`; const c=tr.querySelector('canvas'), g=c.getContext('2d');
-  if(LS.get('hk-map')==='off') tr.classList.add('mmoff');
+  if(POCKET||LS.get('hk-map')==='off') tr.classList.add('mmoff');
   /* the small map is the plan view itself (宅院平面: walls cut at 2.35 m, the even plan light, no haze), seen whole from
      straight above, upright like the plan view: the 正廳 (south) at the top, the gate (north) at the bottom */
   const mr=tr.querySelector('.mr'), cam=new THREE.PerspectiveCamera(30,W/H,1,200), C={x:19.6,z:9.8}, SPAN_X=72, SPAN_Z=34;
@@ -130,7 +133,7 @@ const mapUI=(()=>{ const tr=$('#hud-tr'), W=112, H=237, DPR=2.5; tr.innerHTML=`<
   function tick(dt){ if(!window.__entered) return; const away=typeof TWP!=='undefined'&&TWP.fieldOut(ME.x,ME.z)>60, hide=tr.classList.contains('mmoff')||VIEW.mode==='plan'||away; tr.style.visibility=VIEW.mode==='plan'||away?'hidden':''; if(hide) return;   /* far out in the township the house's plan means nothing: N shows the whole map */
     t+=dt; mt+=dt; if(!base){ t=0; shootAll(); } else if(strip<0){ if(t>60){ t=0; strip=0; wait=0; } } else if(++wait>=5){ wait=0; shoot(strip); if(++strip===STRIPS) strip=-1; } if(base&&mt>.1){ mt=0; marks(); const n=placeHere(); if(mr.textContent!==n) mr.textContent=n; } }
   function toggle(){ tr.classList.toggle('mmoff'); LS.set('hk-map',tr.classList.contains('mmoff')?'off':'on'); }
-  return {tick,toggle,teleport,ready(){ if(!base) shootAll(); }}; })();
+  return {tick,toggle,teleport,ready(){ if(!base&&!POCKET) shootAll(); }}; })();
 ZL_ANIM.push(dt=>mapUI.tick(dt||.016));
 addEventListener('keydown',e=>{ if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT'||e.repeat) return; const k=e.key.toLowerCase();
   if(k==='h'){ e.preventDefault(); helpUI.toggle(); } else if(k==='n'){ e.preventDefault(); mapUI.toggle(); } else if(k==='escape'){ $('#helpbox')?.classList.remove('on'); } });

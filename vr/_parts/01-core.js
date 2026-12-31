@@ -22,7 +22,7 @@ const LOAD=new Map(Object.entries({
   '18f-light-panel':2, '18g-chantang':5, '18gk-koi':5, '18h-viet-garden':685, '18i-macaws':155, '18j-rooms':125, '18k-staff-rooms':70,
   '18l-nanting':175, '18la-guoshui':380, '18m-music':45, '18n-kitchen-pro':10, '18n-cats':10, '18o-cooking':20, '18p-yard':25, '18q-chores':2, '18qa-bar':10, '18qc-herb-work':5,
   '18r-rain':10, '18s-coop':15, '18t-fowl':10, '18u-tea-company':2, '18v-tea-tray':2, '18z-township':2, '19-land':150, '19a-zhang-phone':10, '19b-smoking':5, '19c-mac':10, '19y-batch':2, '20-blinds':365, '20a-solid':145, '20b-light-plan':15,
-  '20c-occlude':2, '20d-sharp':2, '21-tmap-fly':2, '21a-household-sync':1, 'fonts':100, 'writing':900, 'pictures':300, 'merge':2000, 'shaders':3000, 'upload':1800, 'first':900}));
+  '20c-occlude':2, '20d-sharp':2, '21-tmap-fly':2, '21a-household-sync':1, '21b-phone':2, 'fonts':100, 'writing':900, 'pictures':300, 'merge':2000, 'shaders':3000, 'upload':1800, 'first':900}));
 const __load=(()=>{ let mine={}; try{ mine=JSON.parse(localStorage.getItem('hk-load')||'{}')||{}; }catch{} const took={}, gone=new Set(); let t0=performance.now(), done=0, drawn=t0;
   const cost=k=>Math.max(1,+mine[k]>0?+mine[k]:LOAD.get(k)??60); let all=0; for(const k of LOAD.keys()) all+=cost(k);
   const tell=(f,k)=>{ const next=[...LOAD.keys()].find(q=>!gone.has(q)); try{ window.__loadStep&&window.__loadStep(Math.min(1,(done+(next?cost(next)*f:0))/all),k); }catch{} };
@@ -32,7 +32,9 @@ const __load=(()=>{ let mine={}; try{ mine=JSON.parse(localStorage.getItem('hk-l
     async part(f){ tell(Math.max(0,Math.min(1,f)),''); await breathe(); }, took, end(){ try{ localStorage.setItem('hk-load',JSON.stringify(took)); }catch{} }}; })();
 const __step=__load.step, __part=__load.part; window.__loadTook=__load.took;
 // ---- back-office data (vr/data.json, made by Jekyll from _data/vr.yml); empty when there is none
-const VRD=await (async()=>{ try{ const c=new AbortController(), t=setTimeout(()=>c.abort(),2500); const r=await fetch('data.json',{signal:c.signal}); clearTimeout(t); if(!r.ok) return {}; const j=await r.json(); return j&&typeof j==='object'?j:{}; }catch{ return {}; } })();
+// a phone has no keys: 「按 E 或點圓凳」 reads 「點圓凳」 there
+function keyless(o){ if(o&&typeof o==='object') for(const k in o){ if(typeof o[k]==='string') o[k]=o[k].replace(/按 (?:[A-Z]|Tab|Enter) (?:或)?/g,''); else keyless(o[k]); } }
+const VRD=await (async()=>{ try{ const c=new AbortController(), t=setTimeout(()=>c.abort(),2500); const r=await fetch('data.json',{signal:c.signal}); clearTimeout(t); if(!r.ok) return {}; const j=await r.json(); if(window.__phone) keyless(j); return j&&typeof j==='object'?j:{}; }catch{ return {}; } })();
 const VRT={}; for(const e of (Array.isArray(VRD.texts)?VRD.texts:[])) if(e&&e.key) VRT[e.key]=e;
 const vrParas=t=>String(t||'').trim().split(/\n\s*\n/).map(p=>'<p style="line-height:2">'+p.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])).replace(/\n/g,'<br>')+'</p>').join('');
 function vrTex(key,fallback,aspect){ const url=VRD.images&&VRD.images[key]; const tex=new THREE.TextureLoader().load(url||fallback,t=>{ if(!url) return; const a=t.image.width/t.image.height; if(a>aspect){ t.repeat.set(aspect/a,1); t.offset.set((1-aspect/a)/2,0); } else { t.repeat.set(1,a/aspect); t.offset.set(0,(1-a/aspect)/2); } t.needsUpdate=true; }); tex.colorSpace=THREE.SRGBColorSpace; return tex; }
@@ -50,7 +52,9 @@ const POSTS = D.posts;
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS = { get(k){ try{return localStorage.getItem(k)}catch{return null} }, set(k,v){ try{localStorage.setItem(k,v)}catch{} } };
-const S = 1;                     // texture scale
+// a phone or a tablet (index.html decides): the same house, with smaller pictures, fewer lamps and hairs, and its own controls (17d-phone.js)
+const POCKET = !!window.__phone;
+const S = POCKET?.5:1;           // texture scale
 function hash(s){ let h=2166136261; for (const ch of String(s)) h=Math.imul(h^ch.codePointAt(0),16777619); return h>>>0; }
 function rnd(seed){ let s=seed>>>0||1; return ()=>{ s^=s<<13; s^=s>>>17; s^=s<<5; return ((s>>>0)%100000)/100000; }; }
 
@@ -72,11 +76,11 @@ const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true, po
 // on from there. px: points to a CSS pixel, from low to full. lamps: how many light the house at once; every shader is written for that number, so
 // it is settled here, before the first one is made, and a change waits for the next visit.
 const QUALITY=(()=>{ const D=devicePixelRatio||1, gl=renderer.getContext(), w=gl.getExtension('WEBGL_debug_renderer_info'), here=[gl.getParameter(w?w.UNMASKED_RENDERER_WEBGL:gl.RENDERER),screen.width,screen.height,D].join('|');
-  const Q={mode:LS.get('hk-quality'),low:Math.min(D,1.5),full:Math.min(D,2),k:1,lamps:7}; if(!['best','light'].includes(Q.mode)) Q.mode='auto';
+  const Q={mode:LS.get('hk-quality'),low:Math.min(D,1.5),full:Math.min(D,2),k:1,lamps:7}; if(!['best','light'].includes(Q.mode)) Q.mode='auto'; if(POCKET){ Q.low=Math.min(D,1.25); Q.full=Math.min(D,1.75); Q.lamps=5; }
   let was={}; try{ was=JSON.parse(LS.get('hk-quality-auto')||'{}')||{}; }catch{} if(was.here!==here) was={};
-  Q.last={here,px:+was.px>Q.low?Q.full:Q.low,k:Math.max(.3,Math.min(1,+was.k||1)),lamps:+was.lamps===12?12:7};
+  Q.last={here,px:+was.px>Q.low?Q.full:Q.low,k:Math.max(.3,Math.min(1,+was.k||1)),lamps:POCKET?5:+was.lamps===12?12:7};
   Q.keep=o=>{ const n={...Q.last,...o}; if(Object.keys(n).every(k=>n[k]===Q.last[k])) return; Q.last=n; LS.set('hk-quality-auto',JSON.stringify(n)); };
-  Q.start=()=>Q.mode==='best'?{px:Q.full,k:1,lamps:12}:Q.mode==='light'?{px:Q.low,k:1,lamps:5}:Q.last;
+  Q.start=()=>Q.mode==='best'?{px:Q.full,k:1,lamps:POCKET?7:12}:Q.mode==='light'?{px:Q.low,k:1,lamps:5}:Q.last;
   Q.lamps=Q.start().lamps; renderer.setPixelRatio(Q.start().px); return Q; })();
 // points (rain, steam, stars) are sized in pixels of the screen; when the picture is drawn smaller and enlarged (20d-sharp.js) they shrink with it
 const PX_SCALE={value:1};
@@ -97,7 +101,8 @@ renderer.setSize(innerWidth, innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = NIGHT ? 1.05 : 1.0;
-const MAXANI = renderer.capabilities.getMaxAnisotropy();
+const MAXANI = Math.min(POCKET?4:99,renderer.capabilities.getMaxAnisotropy());
+if(POCKET) renderer.capabilities.maxTextureSize=Math.min(1024,renderer.capabilities.maxTextureSize);   // three.js makes any larger picture this size as it hands it to the card
 
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(NIGHT?0x1a2236:0xd8d7d0, 500, 24000);
@@ -107,9 +112,12 @@ const rig = new THREE.Group(); rig.add(camera); scene.add(rig);
 
 await __step('data');
 /* ---------------- procedural textures ---------------- */
+// a canvas to draw a picture on. On a phone the big ones are made smaller, with the pen scaled to match, so whoever draws (then or later) goes on
+// counting in w and h; not where the drawing sets single pixels
+function drawnOn(w,h,draw,most){ const c=document.createElement('canvas'), big=Math.max(w,h), k=POCKET&&big>most&&!/ImageData|etTransform|\.canvas/.test(draw)?Math.max(.4,most/big):1;
+  c.width=Math.round(w*k); c.height=Math.round(h*k); const g=c.getContext('2d'); if(k<1) g.scale(c.width/w,c.height/h); draw(g,w,h); return c; }
 function ctex(w,h,draw,{rep=[1,1],color=true}={}){
-  const c=document.createElement('canvas'); c.width=w; c.height=h; const g=c.getContext('2d'); draw(g,w,h);
-  const t=new THREE.CanvasTexture(c); if(color) t.colorSpace=THREE.SRGBColorSpace;
+  const c=drawnOn(w,h,draw,512), t=new THREE.CanvasTexture(c); if(color) t.colorSpace=THREE.SRGBColorSpace;
   t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(rep[0],rep[1]); t.anisotropy=MAXANI; return t;
 }
 function speck(g,w,h,n,cols,a,r=[1,3]){ const R=rnd(n*7+w); for(let i=0;i<n;i++){ g.globalAlpha=a*R(); g.fillStyle=cols[Math.floor(R()*cols.length)]; const s=r[0]+R()*(r[1]-r[0]); g.fillRect(R()*w,R()*h,s,s);} g.globalAlpha=1; }
@@ -120,7 +128,7 @@ const T = {};
    每塊磚的燒色、斑點、缺角都不同，灰縫凹進去（BRICK_N 是凹凸）。牆上怎麼鋪由 layBricks() 統一算，不看各片自己的 repeat */
 const BRICK={W:3.84,H:3.9,half:.12,rows:60};
 let BRICK_N=null;
-T.brick = ctex(...(QUALITY.mode==='light'?[1024,1024]:[2048,2048]),(g,w,h)=>{
+T.brick = ctex(...(QUALITY.mode==='light'||POCKET?[1024,1024]:[2048,2048]),(g,w,h)=>{
   const R=rnd(11), N=256, grain=()=>{ const a=new Float32Array(N*N); for(let i=0;i<a.length;i++) a[i]=R(); return a; }, A=grain(), B=grain();
   const nz=(a,x,y)=>{ const x0=Math.floor(x), y0=Math.floor(y), fx=x-x0, fy=y-y0, i=x0&255, k=(x0+1)&255, r=(y0&255)*N, q=((y0+1)&255)*N; return (a[r+i]*(1-fx)+a[r+k]*fx)*(1-fy)+(a[q+i]*(1-fx)+a[q+k]*fx)*fy; };   // 週期 256 格，接縫對得上
   const tone=['#b8654a','#ae5c43','#bf6d50','#a55a45','#c47659','#b26850','#9c5341'].map(c=>{ const n=parseInt(c.slice(1),16); return [n>>16,n>>8&255,n&255]; }), rows=[];
@@ -214,7 +222,7 @@ const M = {
 /* ---------------- helpers ---------------- */
 const pickables = [];
 function box(w,h,d,mat,x,y,z,parent=scene,pick=null){ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat); m.position.set(x,y,z); parent.add(m); if(pick){ m.userData=pick; pickables.push(m);} return m; }
-function textCanvas(w,h,draw){ const c=document.createElement('canvas'); c.width=w; c.height=h; draw(c.getContext('2d'),w,h); const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=MAXANI; return t; }
+function textCanvas(w,h,draw){ const t=new THREE.CanvasTexture(drawnOn(w,h,draw,640)); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=MAXANI; return t; }
 function vtext(g,str,x,y,fs,maxY,step=1.08){ g.textAlign='center'; g.textBaseline='top'; for(const ch of str){ if(y+fs>maxY) break; if(/[ー─—\-–]/.test(ch)){ g.save(); g.translate(x,y+fs/2); g.rotate(Math.PI/2); g.textBaseline='middle'; g.fillText(ch,0,0); g.restore(); } else if(/[（(〈《「『【]/.test(ch)||/[）)〉》」』】]/.test(ch)){ g.save(); g.translate(x,y+fs/2); g.rotate(Math.PI/2); g.textBaseline='middle'; g.fillText(ch,0,0); g.restore(); } else g.fillText(ch,x,y); y+=fs*step; } return y; }
 const F = (w,s)=>`${w} ${s}px "Noto Serif TC","Songti TC",serif`;
 
@@ -266,7 +274,7 @@ const stonePaving = ctex(512,512,(g,w,h)=>{
 /* 石磚地：一張 2.4 公尺見方的圖裡有 32 塊不同的石磚（各長 60、寬 30 公分）。花崗石的麻點、手鑿的坑、磨圓的邊角，每塊高低斜度差一點點，縫裡是泥沙和青苔。
    地面照常做成一片平面、材質用 stoneFloorM；進門前 laySlabs() 依世界座標換成一塊塊石磚，每塊隨機挑一種、隨機轉向，所以看不出重複，相鄰的幾片也對得上縫 */
 let SLAB_N=null;
-const SLAB=ctex(...(QUALITY.mode==='light'?[1024,1024]:[2048,2048]),(g,w,h)=>{
+const SLAB=ctex(...(QUALITY.mode==='light'||POCKET?[1024,1024]:[2048,2048]),(g,w,h)=>{
   const R=rnd(53), N=256, grain=()=>{ const a=new Float32Array(N*N); for(let i=0;i<a.length;i++) a[i]=R(); return a; }, A=grain(), B=grain();
   const nz=(a,x,y)=>{ const x0=Math.floor(x), y0=Math.floor(y), fx=x-x0, fy=y-y0, i=x0&255, k=(x0+1)&255, r=(y0&255)*N, q=((y0+1)&255)*N; return (a[r+i]*(1-fx)+a[r+k]*fx)*(1-fy)+(a[q+i]*(1-fx)+a[q+k]*fx)*fy; };
   const tone=['#a39a8c','#9a9184','#aba294','#91897d','#a0968a','#a69d90','#968e82'].map(c=>{ const n=parseInt(c.slice(1),16); return [n>>16,n>>8&255,n&255]; });

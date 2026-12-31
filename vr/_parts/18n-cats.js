@@ -219,7 +219,7 @@ const CAT=(()=>{
     function detail(dist,many=1){ if(!G) return; const g=G[dist<5?0:1]; if(body.geometry!==g) body.geometry=g; const f=thick(dist)*many, n=Math.round(HAIR*f/500)*500; hair.visible=n>0; if(hair.geometry.instanceCount!==n) hair.geometry.instanceCount=n; U.uWide.value=.00020/Math.sqrt(Math.max(f,.05)); U.uBare.value=n?.85*(1-Math.sqrt(Math.min(1,f))):1; const wh=face.userData.wh; wh.visible=dist<4; wh.material.opacity=.55*Math.min(1,.55/dist); }
     if(ready) fill(); else waiting.push(fill);
     return {K,kind,root,body,hair,face,cur,X,draw,detail,shadow:sh,U,bones,tongue}; }
-  const thick=d=>d<.9?1:d<9?Math.max(.05,Math.pow(.9/d,1.25)):0;   // 離多遠畫幾成的毛
+  const thick=d=>(POCKET?.4:1)*(d<.9?1:d<9?Math.max(.05,Math.pow(.9/d,1.25)):0);   // 離多遠畫幾成的毛
   let SHM=null; function shadowM(){ if(SHM) return SHM; const c=document.createElement('canvas'); c.width=c.height=64; const g=c.getContext('2d'), q=g.createRadialGradient(32,32,2,32,32,31); q.addColorStop(0,'rgba(0,0,0,.62)'); q.addColorStop(.45,'rgba(0,0,0,.36)'); q.addColorStop(1,'rgba(0,0,0,0)'); g.fillStyle=q; g.fillRect(0,0,64,64); return SHM=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}); }
 
   /* 走路：phase 0–1 一個循環，step 一個循環走多遠。慢走四拍（左後、左前、右後、右前），小跑對角兩拍，快跑先後腳一起蹬、再換前腳，背一弓一伸。

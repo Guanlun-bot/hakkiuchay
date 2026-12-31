@@ -80,7 +80,10 @@ const OCC=(()=>{
       if(jump){ it.hid=false; it.miss=0; it.due=frame; if(it.wait) it.void=true; }   // carried somewhere else: begin again
       if(it.hid){ if(!fr.intersectsBox(it.box)){ it.hid=false; it.miss=0; } }
       { const d=it.box.isEmpty()?9:it.box.distanceToPoint(eye); it.ring=d<1.5?0:d<4?1:d<8?2:d<14?3:d<24?4:d<40?5:6; }
-      it.skip=it.hid&&!(turning&&it.part); if(it.skip) O.hidden++; } }
+      it.skip=it.hid&&!(turning&&it.part)||POCKET&&tiny(it); if(it.skip) O.hidden++; } }
+
+  // a phone leaves out what is small for its distance: a cup across the court, the plants and furniture two courts away
+  function tiny(it){ if(it.ring<3||it.box.isEmpty()) return false; const d=it.box.distanceToPoint(eye); if(!ME.fly&&d>16&&it.box.max.y<4.2) return true; return it.box.getSize(pt).length()-1<d*(d>26?.35:.06); }
 
   function inside(B){ for(let i=0;i<8;i++){ pt.set(i&1?B.max.x:B.min.x,i&2?B.max.y:B.min.y,i&4?B.max.z:B.min.z); if(!fr.containsPoint(pt)) return false; } return true; }
   function ask(){ const S=renderer.state; let open=false; O.asked=0;

@@ -32,7 +32,8 @@ html.phone #handbar>div{background:none;padding:0;display:flex;flex-wrap:wrap;ga
 html.phone #handbar>div.hide,html.phone #handbar>#foodbar:not(.on){display:none}
 html.phone #evs{top:calc(64px + var(--st));right:calc(12px + var(--sr));max-width:min(420px,78vw)}
 html.phone #evs div{padding:7px 12px 7px 22px;font-size:15px}
-html.phone #npcsub{bottom:calc(112px + var(--sb));width:auto;max-width:min(560px,92vw);padding:8px 26px;font-size:16.5px}
+html.phone body:is(.planview,:has(#panel.open),:has(#tmap.on)) #npcsub{visibility:hidden}
+html.phone #npcsub{bottom:calc(112px + var(--sb));width:max-content;max-width:min(560px,92vw);padding:8px 26px;font-size:16.5px}
 @media (orientation:portrait){ html.phone #npcsub{bottom:calc(196px + var(--sb))} }
 html.phone #timer{top:calc(64px + var(--st))}
 html.phone #timer .clk{font-size:26px}html.phone #timer button{min-height:40px}

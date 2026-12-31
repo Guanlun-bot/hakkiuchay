@@ -183,7 +183,7 @@ PANES.home=pane=>{ const T=taipeiNow(), C=calInfo(), wd='日一二三四五六'[
   const M=nextMeal(), left=readLeft(), s=doorsShut(), names=HT2('h.sec').split(/[,，]/), sec=i=>{ const d=para(pane,`<h4>${esc(names[i]||'')}</h4><div></div>`); d.className='sec4'; return d.lastChild; }, to=(g,p,v)=>nav(g,bName(p),v||'',p), away=(g,p,v,fn)=>nav(g,bName(p),v,()=>{ closePanel(); fn(); });
   const a=sec(0); to(a,'light',HF('h.v.light',{間:window.__litRooms()},0)); to(a,'doors',s?HF('h.v.doors',{關:s},0):HT2('h.v.doors',1)); to(a,'sky',WX.label);
   const b=sec(1); to(b,'staff',HOUSE.gather?HT2('h.v.gather'):''); to(b,'food',`${MEALN[M.k]} ${hhmm(M.at)}`); to(b,'lead',NPC.xu.lead?HT2('h.v.lead'):''); to(b,'fun',showLine());
-  const c=sec(2); to(c,'group',groupNews()||'J'); away(c,'map','N',()=>window.__tmap.show()); to(c,'books'); to(c,'plan',left?HF('h.m.readLeft',{分:left},0):remNext()); to(c,'me',myName);
+  const c=sec(2); to(c,'group',groupNews()||(POCKET?'':'J')); away(c,'map',POCKET?'':'N',()=>window.__tmap.show()); to(c,'books'); to(c,'plan',left?HF('h.m.readLeft',{分:left},0):remNext()); to(c,'me',myName);
   const d=sec(3); to(d,'news',jqOf(dayNum(T.day)).n); to(d,'here',$('#pc').textContent); to(d,'set'); };
 
 /* ---- 帶路 ---- */

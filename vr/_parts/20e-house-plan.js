@@ -54,11 +54,12 @@ body.planview #npchint,body.planview #aim{display:none!important}
   document.body.append(box); const q=s=>box.querySelector(s), G=q('g'), hole=q('mask path'), ink=q('.ink'), btn=a=>q(`[data-a="${a}"]`);
   for(const r of R){ r.p=G.appendChild(document.createElementNS(NS,'path')); } for(const r of R){ r.t=G.appendChild(document.createElementNS(NS,'text')); }
   const put=(el,t)=>{ if(el.textContent!==t) el.textContent=t; };
-  const on=()=>VIEW.mode==='plan', cardW=()=>cur?q('.card').offsetWidth:0;
+  const on=()=>VIEW.mode==='plan', tall=()=>POCKET&&innerWidth<innerHeight, cardW=()=>cur&&!tall()?q('.card').offsetWidth:0, cardH=()=>cur&&tall()?q('.card').offsetHeight:0;
   // where the camera must be for a piece of the house to fill the part of the screen that is free
-  function aim(r){ const W=innerWidth, H=innerHeight, l=r?40:34, rt=W-(r?cardW()+40:34), t=r?86:96, b=H-(r?84:84), ppm=Math.min((rt-l)/(r?r.x1-r.x0+.5:68.4),(b-t)/(r?r.z1-r.z0+.5:29.2)), k=r||WHOLE;
+  function aim(r){ const W=innerWidth, H=innerHeight, e=POCKET?14:34, l=r?e+6:e, rt=W-(r?cardW()+e+6:e), t=r?86:96, b=H-84-cardH(), lx=r?r.x1-r.x0+.5:68.4, lz=r?r.z1-r.z0+.5:29.2, ppm=Math.min((rt-l)/(tall()?lz:lx),(b-t)/(tall()?lx:lz)), k=r||WHOLE;
     return {x:(k.x0+k.x1)/2,z:(k.z0+k.z1)/2,r:H/2/(ppm*Math.tan(THREE.MathUtils.degToRad(FOV/2)))+CUT,ox:(l+rt)/2-W/2,oy:(t+b)/2-H/2}; }
-  function fly(now){ const a=aim(cur); fit=a.r; const th=Math.PI+2*Math.PI*Math.round((VIEW.theta-Math.PI)/(2*Math.PI)); anim={t:now?1:0,f:{x:VIEW.target.x,z:VIEW.target.z,r:VIEW.r,ox,oy,th:VIEW.theta,ph:VIEW.phi},a:{...a,th,ph:.001}}; if(matchMedia('(prefers-reduced-motion:reduce)').matches) anim.t=1; }
+  const north=()=>tall()?Math.PI/2:Math.PI;   // upright, the phone sees the house lengthwise, its gate below
+  function fly(now){ const a=aim(cur); fit=a.r; const t0=north(), th=t0+2*Math.PI*Math.round((VIEW.theta-t0)/(2*Math.PI)); anim={t:now?1:0,f:{x:VIEW.target.x,z:VIEW.target.z,r:VIEW.r,ox,oy,th:VIEW.theta,ph:VIEW.phi},a:{...a,th,ph:.001}}; if(matchMedia('(prefers-reduced-motion:reduce)').matches) anim.t=1; }
   function step(dt){ if(!anim) return; anim.t=Math.min(1,anim.t+dt/.55); const u=anim.t, e=u<.5?4*u*u*u:1-(-2*u+2)**3/2, m=k=>anim.f[k]+(anim.a[k]-anim.f[k])*e;
     VIEW.target.set(m('x'),0,m('z')); ox=m('ox'); oy=m('oy'); if(!anim.zoomed) VIEW.r=Math.exp(Math.log(anim.f.r)+(Math.log(anim.a.r)-Math.log(anim.f.r))*e); if(!anim.turned){ VIEW.theta=m('th'); VIEW.phi=m('ph'); } if(u>=1) anim=null; }
   function lens(){ camera.fov=targetFov=FOV; camera.setViewOffset(innerWidth,innerHeight,-ox,-oy,innerWidth,innerHeight); }
@@ -71,7 +72,7 @@ body.planview #npchint,body.planview #aim{display:none!important}
     const fs=14.5*(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ui'))||1);
     for(const r of R){ r.L=outline(r); r.p.setAttribute('d',path(r.L)); r.p.setAttribute('class','r'+(r===over?' o':'')+(r===cur?' c':''));
       const xs=r.L.map(p=>p[0]), ys=r.L.map(p=>p[1]), x0=Math.min(...xs), x1=Math.max(...xs), y0=Math.min(...ys), y1=Math.max(...ys), n=name(r), up=x1-x0<n.length*fs*1.12&&y1-y0>x1-x0;
-      const R0=innerWidth-cardW(), X=Math.max(60,Math.min(R0-60,(Math.max(0,x0)+Math.min(R0,x1))/2)), Y=Math.max(90,Math.min(innerHeight-80,(Math.max(0,y0)+Math.min(innerHeight,y1))/2));
+      const R0=innerWidth-cardW(), X=Math.max(60,Math.min(R0-60,(Math.max(0,x0)+Math.min(R0,x1))/2)), Y=Math.max(90,Math.min(innerHeight-80-cardH(),(Math.max(0,y0)+Math.min(innerHeight,y1))/2));
       r.t.setAttribute('class',r===over&&r!==cur?'o':'');
       if(up){ r.t.replaceChildren(...[...n].map((c,i)=>{ const t=document.createElementNS(NS,'tspan'); t.textContent=c; t.setAttribute('x',X.toFixed(1)); t.setAttribute('y',(Y+(i-(n.length-1)/2)*fs*1.15).toFixed(1)); return t; })); } else { r.t.textContent=n; r.t.setAttribute('x',X.toFixed(1)); r.t.setAttribute('y',Y.toFixed(1)); } }
     hole.setAttribute('d',cur?path(cur.L):R.map(r=>path(r.L)).join('')); ink.setAttribute('opacity',cur?.95:.93); }
@@ -95,13 +96,13 @@ body.planview #npchint,body.planview #aim{display:none!important}
   ZL_ANIM.push(dt=>{ if(!on()) return; step(Math.min(dt||.016,.1)); lens(); applyCamera(); rig.updateMatrixWorld(true); camera.matrixWorldInverse.copy(camera.matrixWorld).invert(); draw(); if((slow+=dt||.016)>.5){ slow=0; card(); } });
   return {
     open(){ for(const [a,k] of [['top','top'],['whole','whole'],['walk','walk'],['go','go'],['prev','prev'],['next','next']]) put(btn(a),HT('plan.'+k)); btn('in').ariaLabel=HT('plan.in'); btn('out').ariaLabel=HT('plan.out'); put(q('.hd h2'),HT('plan.title')); put(q('.card h4'),HT('plan.who'));
-      document.body.classList.add('planview'); ox=oy=0; drawn=''; VIEW.theta=Math.PI; VIEW.phi=.001; show(null); fly(true); },
+      document.body.classList.add('planview'); ox=oy=0; drawn=''; VIEW.theta=north(); VIEW.phi=.001; show(null); fly(true); },
     close(){ if(!document.body.classList.contains('planview')) return; document.body.classList.remove('planview'); cur=over=anim=null; box.classList.remove('one'); camera.clearViewOffset(); camera.fov=targetFov=baseFov; camera.updateProjectionMatrix(); canvas.style.cursor=''; },
     hover(x,y){ const r=hit(x,y); over=r===cur?null:r; canvas.style.cursor=over?'pointer':'grab'; return true; },
     // true: the click was for the plan; in the room that is looked at it goes on to the thing under it
     click(x,y){ const r=hit(x,y); if(r&&r===cur) return false; if(r) show(r); return true; },
     // turning or zooming while the camera is on its way: it still goes to the room, but no longer sets that
     zoom(f){ if(anim){ if(!anim.zoomed) VIEW.r=anim.a.r; anim.zoomed=true; } VIEW.r=Math.max(fit*.35,Math.min(fit*1.5,VIEW.r*f)); }, turn(){ if(anim) anim.turned=true; }, PHI:.95,
-    show:id=>show(byId[id]), folk, sees:(x,z)=>!cur||inRoom(cur,x,z), at:()=>cur&&cur.id }; })();
+    show:id=>show(byId[id]), enter:id=>enter(byId[id]), folk, sees:(x,z)=>!cur||inRoom(cur,x,z), at:()=>cur&&cur.id }; })();
 window.__hplan=HPL;
 // {% endraw %}

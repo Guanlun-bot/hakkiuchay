@@ -301,7 +301,7 @@ await (async function(){
         for(const [f,y,s,r,n] of [[.18,.58,.12,.2,60],[.36,.5,0,.2,60],[.56,.45,-.22,.17,46],[.66,.43,.1,.17,46]]) cloud(V3(...P0(f,y,s)),r,.07,n,.095,1);
         for(let i=0;i<9;i++){ const pts=[]; let a=a0+(i-4)*.05; const end=.17+rnd()*.12, drift=(i-4)*.05+(rnd()-.5)*.12; for(let q=0;q<=7;q++){ const f=q/7, p=main.at(a+drift*f*1.5+Math.sin(q*1.9+i)*.035,.63-(.63-end)*f,.008); pts.push([p.x,p.y,p.z]); } limb(pts,.017+rnd()*.008,.005,smoothBarkM,scene,5); }
         for(let i=0;i<6;i++){ const p=P0(.3+rnd()*.35,.38,(rnd()-.5)*.3), l=.16+rnd()*.24; limb([p,[p[0]+.01,p[1]-l*.5,p[2]],[p[0],p[1]-l,p[2]+.01]],.004,.002,smoothBarkM,scene,4); } }
-      GL.forEach((L,k)=>{ if(!L.length) return; const m=new THREE.Mesh(mergeGeos(L),TN[k]); m.castShadow=m.receiveShadow=true; m.userData=t; scene.add(m); L.forEach(g=>g.dispose()); });
+      GL.forEach((L,k)=>{ if(!L.length) return; const m=new THREE.Mesh(mergeGeos(L),TN[k]); m.castShadow=m.receiveShadow=true; m.userData=t; scene.add(m); L.length=0; });   // let go of the little planes: seventy thousand of them
       // one red-leaved maple would be foreign here; a few ferns and sweet flags stay at the waterline
       for(const [x,z,s] of [[16.62,13.95,.55],[15.5,13.5,.5],[17.3,13.62,.4]]) fernClump(x,P.wy+.12,z,s);
       return {main}; }
@@ -330,7 +330,7 @@ await (async function(){
     lathe([[0,0],[.025,.01],[.04,.035],[.03,.05]],M(0xf0b8c8,.5),17.55,P.wy+.01,12.2,null,scene,8);
 
     /* ---- 池後的背景：疏竹兩叢（牆角一叢低的、過廳那側一叢高的）；每叢併成兩個網格（竿、葉） */
-    const bakeGeos=(geos,mat,p,cast=true)=>{ const m=new THREE.Mesh(mergeGeos(geos),mat); m.castShadow=cast; m.receiveShadow=true; p.add(m); for(const g of geos) g.dispose(); return m; };
+    const bakeGeos=(geos,mat,p,cast=true)=>{ const m=new THREE.Mesh(mergeGeos(geos),mat); m.castShadow=cast; m.receiveShadow=true; p.add(m); geos.length=0; return m; };
     function backdrop(){
 
       {
@@ -640,7 +640,7 @@ await (async function(){
     const mass=(key,x,y,z,rx,ry,n,s)=>{ for(let i=0;i<n;i++){ const d=dir(), q=.62+.38*rnd(), nn=d.clone().add(V3(rnd()-.5,rnd()-.3,rnd()-.5).multiplyScalar(.9)).normalize(); quad(key,V3(x+d.x*rx*q,y+d.y*ry*q,z+d.z*rx*q),nn,s*(.75+rnd()*.5)); } };
     const blooms=(key,x,y,z,rx,ry,n,s)=>{ for(let i=0;i<n;i++){ const d=dir(); quad(key,V3(x+d.x*rx*1.04,y+d.y*ry*1.04,z+d.z*rx*1.04),d.clone().add(V3(0,.25,0)).normalize(),s*(.85+rnd()*.3)); } };
     const MON={hyd:m=>m>=5&&m<=8,cam:m=>m>=11||m<=3,mai:m=>m===1||m===2,white:m=>m>=9||m<=1,fruit:m=>m>=8};
-    const bake=()=>{ for(const k in G){ const m=new THREE.Mesh(mergeGeos(G[k]),MT[k]); m.castShadow=!['sod','hib','cam','mai','peri','white','hyd'].includes(k); m.receiveShadow=true; scene.add(m); G[k].forEach(g=>g.dispose()); if(MON[k]){ ZL_DYN.push(m); const set=()=>{ m.visible=MON[k](month()); }; set(); let tt=0; ZL_ANIM.push(dt=>{ if((tt+=dt)>600){ tt=0; set(); } }); } } };
+    const bake=()=>{ for(const k in G){ const m=new THREE.Mesh(mergeGeos(G[k]),MT[k]); m.castShadow=!['sod','hib','cam','mai','peri','white','hyd'].includes(k); m.receiveShadow=true; scene.add(m); G[k].length=0; if(MON[k]){ ZL_DYN.push(m); const set=()=>{ m.visible=MON[k](month()); }; set(); let tt=0; ZL_ANIM.push(dt=>{ if((tt+=dt)>600){ tt=0; set(); } }); } } };
     const touch=(x,y,z,r,h,k)=>{ const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,8),HIT); m.position.set(x,y,z); m.userData=tag(k); scene.add(m); pickables.push(m); ZL_DYN.push(m); };
     const HIT=new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false});
     return {MT,mass,blooms,quad,bake,put,MON,touch}; })();

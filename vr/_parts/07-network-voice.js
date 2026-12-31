@@ -332,7 +332,7 @@ async function cfRoom(){
   }
   function voiceUI(){
     voiceButton.disabled=closed;
-    voiceButton.textContent=micEnabled?'離開語音 (M)':'加入語音 (M)';
+    voiceButton.textContent=noKey(micEnabled?'離開語音 (M)':'加入語音 (M)');
     muteButton.hidden=!micEnabled;
     muteButton.textContent=micMuted?'解除靜音':'靜音';
     const vcCount=[...peers.values()].filter(v=>v.micActive).length;
@@ -496,7 +496,7 @@ async function localRoom(){
   }
   function voiceUI(){
     voiceButton.disabled=closed;
-    voiceButton.textContent=micEnabled?'離開語音 (M)':'加入語音 (M)';
+    voiceButton.textContent=noKey(micEnabled?'離開語音 (M)':'加入語音 (M)');
     muteButton.hidden=!micEnabled;
     muteButton.textContent=micMuted?'解除靜音':'靜音';
     const vcCount=[...peers.values()].filter(v=>v.micActive).length;

@@ -7,10 +7,11 @@ function step(dt){
   // keyboard
   let mx=0,mz=0; if(keys.has('w')||keys.has('arrowup')) mz-=1; if(keys.has('s')||keys.has('arrowdown')) mz+=1; if(keys.has('a')) mx-=1; if(keys.has('d')) mx+=1;
   if(keys.has('arrowleft')) ME.yaw+=dt*1.8; if(keys.has('arrowright')) ME.yaw-=dt*1.8;
-  const sprinting=keys.has('shift');
-  if(mx||mz){ const len=Math.hypot(mx,mz)||1; const nx=mx/len, nz=mz/len; const sp=ME.fly?(sprinting?60:14)*dt:(ME.crouch?1.1:sprinting?4.4:2.2)*dt*FOOD.speed()*sillPace(ME.x,ME.z); const s=Math.sin(ME.yaw), c=Math.cos(ME.yaw); const dx=(nx*c+nz*s)*sp, dz=(-nx*s+nz*c)*sp; if(ME.fly){ ME.x+=dx; ME.z+=dz; } else tryMove(dx,dz); }
+  const stick=ME.stick; if(stick){ mx=stick.x; mz=stick.z; }   // a thumb on the glass (21b-phone.js)
+  const sprinting=stick?stick.run:keys.has('shift');
+  if(mx||mz){ const len=Math.hypot(mx,mz)||1; const nx=mx/len, nz=mz/len; const sp=ME.fly?(sprinting?60:14)*dt:(ME.crouch?1.1:sprinting?4.4:2.2)*dt*FOOD.speed()*sillPace(ME.x,ME.z)*(stick?stick.k:1); const s=Math.sin(ME.yaw), c=Math.cos(ME.yaw); const dx=(nx*c+nz*s)*sp, dz=(-nx*s+nz*c)*sp; if(ME.fly){ ME.x+=dx; ME.z+=dz; } else tryMove(dx,dz); }
   else if(ME.path.length){ const t=ME.path[0]; const dx=t.x-ME.x, dz=t.z-ME.z, d=Math.hypot(dx,dz); const sp=(ME.crouch?1.2:2.4)*dt*FOOD.speed()*sillPace(ME.x,ME.z);
-    const want=Math.atan2(-dx,-dz); if(d>0.4 && !ME.faceTo){ let dy=want-ME.yaw; dy=Math.atan2(Math.sin(dy),Math.cos(dy)); ME.yaw+=dy*Math.min(1,dt*3.2); }
+    const want=Math.atan2(-dx,-dz); if(d>0.4 && !ME.faceTo && !(ME.looked>performance.now())){ let dy=want-ME.yaw; dy=Math.atan2(Math.sin(dy),Math.cos(dy)); ME.yaw+=dy*Math.min(1,dt*3.2); }
     if(d<=sp){ ME.x=t.x; ME.z=t.z; ME.path.shift(); if(!ME.path.length){ if(ME.faceTo){ const f=ME.faceTo; ME.targetYaw=Math.atan2(-(f.x-ME.x),-(f.z-ME.z)); ME.targetPitch=Math.atan2(f.y-ME.eye,Math.hypot(f.x-ME.x,f.z-ME.z)); ME.faceTo=null; } const a=ME.afterArrive; ME.afterArrive=null; a&&a(); } }
     else if(ME.fly){ const f=Math.min(d,sp*6); ME.x+=dx/d*f; ME.z+=dz/d*f; } else { const ok=tryMove(dx/d*sp,dz/d*sp,true); if(!ok){ ME.path=[]; ME.afterArrive=null; } } }
   ME.vx=dt>0?(ME.x-prevX)/dt:0; ME.vz=dt>0?(ME.z-prevZ)/dt:0;
@@ -122,7 +123,7 @@ function step(dt){
       D.st.tools=teaTools(g,st0||tw?s:-1,false,p); window.__birdOn?.(oid,g,D.st);
       av.tag.position.y=1.95-.36*av.P.s.crouch+(st0?0:av.P.up); holdSmoke(av,D.st.smoke);
       // cloth and hair swing by their own weight on the few who are near; far away, one frame in six will do
-      const far=(g.position.x-ME.x)**2+(g.position.z-ME.z)**2; D.st.stiff=far>100||swung>=(QUALITY.mode==='light'?2:6); if(!D.st.stiff) swung++;
+      const far=(g.position.x-ME.x)**2+(g.position.z-ME.z)**2; D.st.stiff=far>100||swung>=(QUALITY.mode==='light'||POCKET?2:6); if(!D.st.stiff) swung++;
       av.lag=(av.lag||0)+dt; if(far<1600||av.lag>.1){ poseFigure(av,D.st,D.want,Math.min(.1,av.lag)); restLie(av); av.lag=0; } } }
   // seat cushions show occupancy
   presT+=dt; if(presT>0.12){ presT=0; pushPresence(); }

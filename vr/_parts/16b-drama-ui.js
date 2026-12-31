@@ -47,7 +47,7 @@ window.__dTalking=()=>!!CONV||!!(window.__storyOn&&window.__storyOn());
 function convStart(id,face){ if(CONV&&CONV.id===id) return; CONV={id,t0:performance.now(),idle:0,x:ME.x,z:ME.z}; dBar.dataset.s=''; dBar.innerHTML=`<div class="l"></div><div class="k"></div>`; document.body.classList.add('dtalk'); if(face) talkFace(NPC[id]); }
 // you spoke to them: your eyes go to them, and they stand a little left of the middle, clear of the answers; moving the mouse takes over at once
 function talkFace(n){ if(!n||VIEW.mode!=='walk') return; const dx=n.x-ME.x, dz=n.z-ME.z, d=Math.hypot(dx,dz); if(d<.3) return; const half=Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov/2))*camera.aspect);
-  ME.targetYaw=Math.atan2(-dx,-dz)-Math.atan(.2*Math.tan(half)); ME.targetPitch=Math.max(-.5,Math.min(.4,Math.atan2(n.g.position.y+(n.seated||n.sSi>=0||n.pose?1.0:1.4)*(n.hh||1)-ME.eye,Math.max(.8,d)))); }
+  ME.targetYaw=Math.atan2(-dx,-dz)-(POCKET&&camera.aspect<1?0:Math.atan(.2*Math.tan(half))); ME.targetPitch=(POCKET?camera.aspect<1?-.3:-.12:0)+Math.max(-.5,Math.min(.4,Math.atan2(n.g.position.y+(n.seated||n.sSi>=0||n.pose?1.0:1.4)*(n.hh||1)-ME.eye,Math.max(.8,d)))); }
 // only the keys that do something now: E while they are still speaking
 function talkKeys(){ const w=nSplit('tk.bar'), k=dBar.querySelector('.k'), h=[...(CONV.idle||!CONV.said?[]:[['E',NT('tk.next')]]),...(NPC[CONV.id].ext?[]:[['F',w[0]]]),...(npcBox._list&&!CONV.act&&locked()?[[NT('tk.wheel',0),NT('tk.wheel',1)]]:[]),['Esc',w[1]]].map(([a,b])=>`<span><kbd>${a}</kbd>${esc(b)}</span>`).join(''); if(k&&dBar.keys!==h||k&&!k.firstChild) k.innerHTML=dBar.keys=h; }
 window.__dWith=()=>CONV&&CONV.id;

@@ -183,7 +183,7 @@ function unlockRecAudio(){ if(!needGesture||!recEff||recEff.t<0) return; needGes
   if(isFinite(audio.duration)&&audio.duration>1&&off>=audio.duration-0.5) off=off%audio.duration;
   try{ if(audio.readyState>=1) audio.currentTime=Math.max(0,off); }catch{}
   audio.play().catch(()=>{ needGesture=true; }); }
-addEventListener('pointerdown',unlockRecAudio);
+addEventListener('pointerdown',unlockRecAudio); if(POCKET) addEventListener('pointerup',unlockRecAudio);
 addEventListener('keydown',unlockRecAudio);
 function showRecord(){ const eff=effectiveRec(); const now=eff&&eff.t>=0&&MUSIC[eff.t];
   const list=MUSIC.length?`<ul class="list menu">${MUSIC.map((m,i)=>`<li data-m="${i}"><div><div class="bt">${esc(m.t)}</div>${m.a?`<div class="ba">${esc(m.a)}</div>`:''}</div><span class="ba">${now&&eff.t===i?'播放中':'放這張'}</span></li>`).join('')}</ul>`:'<p style="line-height:2">唱片架還是空的。把音檔傳給 Claude，就會放上唱片架。</p>';
@@ -404,7 +404,7 @@ document.addEventListener('mousemove',e=>{
 document.addEventListener('pointerlockerror',()=>toast('滑鼠鎖定不可用，可拖曳轉動視角'));
 let drag=null;
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
-canvas.addEventListener('pointerdown',e=>{ canvas.focus();
+canvas.addEventListener('pointerdown',e=>{ if(POCKET) return;   /* fingers: 21b-phone.js */ canvas.focus();
   if(e.pointerType==='mouse'&&e.button===2&&VIEW.mode==='walk'&&window.__entered){
     isRightMouseDown=true;
     if(locked()&&myDrink>=0&&!(mySip&&(Date.now()-mySip.a)<2000)) takeSip();
@@ -415,9 +415,9 @@ canvas.addEventListener('pointerdown',e=>{ canvas.focus();
     if(ctrlMode==='fps'&&canvas.requestPointerLock){ try{ canvas.requestPointerLock()?.catch(()=>{}); return; }catch{} }
   }
   drag={id:e.pointerId,x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,t:performance.now()}; canvas.setPointerCapture(e.pointerId); });
-canvas.addEventListener('pointermove',e=>{ if(locked()) return; if(!drag||drag.id!==e.pointerId) { hover(e); return; } const dx=e.clientX-drag.x, dy=e.clientY-drag.y; drag.x=e.clientX; drag.y=e.clientY; if(VIEW.mode==='plan'){ planDrag(dx,dy); return; } const k=0.0042; ME.yaw+=dx*k; ME.pitch=Math.max(-1.25,Math.min(1.2,ME.pitch+dy*k)); });
-canvas.addEventListener('pointerup',e=>{ if(e.button===2) isRightMouseDown=false; if(!drag||drag.id!==e.pointerId) return; const moved=Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy); const dt=performance.now()-drag.t; drag=null; if(moved<8&&dt<600) click(e.clientX,e.clientY); });
-canvas.addEventListener('pointercancel',()=>{ drag=null; isRightMouseDown=false; });
+canvas.addEventListener('pointermove',e=>{ if(POCKET||locked()) return; if(!drag||drag.id!==e.pointerId) { hover(e); return; } const dx=e.clientX-drag.x, dy=e.clientY-drag.y; drag.x=e.clientX; drag.y=e.clientY; if(VIEW.mode==='plan'){ planDrag(dx,dy); return; } const k=0.0042; ME.yaw+=dx*k; ME.pitch=Math.max(-1.25,Math.min(1.2,ME.pitch+dy*k)); });
+canvas.addEventListener('pointerup',e=>{ if(POCKET) return; if(e.button===2) isRightMouseDown=false; if(!drag||drag.id!==e.pointerId) return; const moved=Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy); const dt=performance.now()-drag.t; drag=null; if(moved<8&&dt<600) click(e.clientX,e.clientY); });
+canvas.addEventListener('pointercancel',()=>{ if(POCKET) return; drag=null; isRightMouseDown=false; });
 const ray=new THREE.Raycaster(); const ndc=new THREE.Vector2();
 function pickAt(cx,cy){ ndc.set(cx/innerWidth*2-1,-(cy/innerHeight)*2+1); ray.setFromCamera(ndc,camera); ray.far=40; const h=ray.intersectObjects(pickables,false)[0]; return h||null; }
 const aimAction=document.getElementById('aim-action');

@@ -75,6 +75,7 @@ function buildBlinds(){ try{
       const head=new THREE.Mesh(headG,headM); head.position.set(0,top-.02,.03); head.userData=pk; f.add(head); pickables.push(head); }
     BLINDS.push({g,plane,rolls,slats:slatsA,top,H,chord,k:0,on:0,v:0,id:'',at:0,cine:Math.abs(c.x-(19.6-ZR.wallX))<.3&&c.z>15.6&&c.z<23.6,bath:c.x>41.6&&c.x<46.9&&c.z>15.1&&c.z<23.9});
     ZL_DYN.push(g); }
+  solids.length=near.length=0; for(const M of [BS,BX,CELLS]) M.clear();   // or the thousands of pieces merged away later would be kept alive from here
   }catch(e){ console.warn('blinds',e); } }
 { const send=(d,to)=>{ try{ return !!(NET.bcast&&NET.bcast(Object.assign({k:'blind'},d),to)); }catch{ return false; } };
   // the household's round: at getting-up time 貞姨 (east side) and 阿翔 (west side) roll every blind up, at lights-out

@@ -33,7 +33,8 @@ PANES.here=pane=>{ const list=para(pane,''), acts=blk(pane,'',[['',()=>$('#voice
   list.className='grp who'; show(); const t=setInterval(()=>{ if(list.isConnected) show(); else clearInterval(t); },500); };
 
 PANES.me=pane=>{ const g=grp(pane); nav(g,HT('hud.name'),myName,away(showName)); nav(g,HT('hud.smoke'),'',away(toggleSmoke)); nav(g,HT('emote.btn'),'',away(()=>capUI.toggleEmotes(true)));
-  const third=()=>{ toggleThirdPerson(); bRender(); }; nav(g,HT('hud.third'),'',third,null,[VIEW.thirdPerson,third]); };
+  const third=()=>{ toggleThirdPerson(); bRender(); }; nav(g,HT('hud.third'),'',third,null,[VIEW.thirdPerson,third]);
+  if(POCKET){ const low=()=>{ toggleCrouch(); bRender(); }, fly=()=>{ closeMenu(); window.__setFly(!ME.fly); }; nav(g,HT('pk.jump'),'',away(doJump)); nav(g,HT('pk.crouch'),'',low,null,[!!ME.crouch,low]); nav(g,HT('pk.fly'),'',fly,null,[ME.fly,fly]); } };   // what the keys do on a computer
 
 // how large the writing on the screen is: three steps, and a little more by itself in a tall window
 const UISIZE={k:Math.max(0,Math.min(2,Number(LS.get('hk-ui-size')??1)||0)),
@@ -45,6 +46,6 @@ function pickOne(pane,title,sel){ const g=grp(pane,title); for(const o of sel.op
 PNAME.set=()=>HT('hud.settings');
 PANES.set=pane=>{ const g=grp(pane,HT('hud.quality')); for(const m in QNAME){ const on=QUALITY.mode===m; nav(g,HT(QNAME[m]),on?'✓':'',()=>{ FPS.choose(m); bRender(); if(QUALITY.start().lamps!==LIGHT_POOL.length) toast(HT('hud.qNext'),5000); }).firstChild.setAttribute('aria-pressed',on); }
   { const s=grp(pane,HT('hud.size')); [0,1,2].forEach(i=>nav(s,HT('hud.size'+i),UISIZE.k===i?'✓':'',()=>{ UISIZE.set(i); bRender(); }).firstChild.setAttribute('aria-pressed',UISIZE.k===i)); }
-  pickOne(pane,HT('hud.audio'),$('#audio-mode')); pickOne(pane,HT('hud.mouse'),$('#ctrl-mode')); nav(grp(pane),HT('help.btn'),'',away(()=>helpUI.toggle(true))); };
+  pickOne(pane,HT('hud.audio'),$('#audio-mode')); if(!POCKET) pickOne(pane,HT('hud.mouse'),$('#ctrl-mode')); nav(grp(pane),HT('help.btn'),'',away(()=>helpUI.toggle(true))); };
 { const st=document.createElement('style'); st.textContent='.bp .who .p{display:flex;align-items:baseline;gap:10px;padding:10px 0;border-bottom:1px solid var(--rule);font-size:15.5px}.bp .who .p:last-child{border-bottom:0}.bp .who .dot{width:9px;height:9px;border-radius:50%;flex:none}.bp .who .st{all:unset;margin-left:auto;font-size:14px;color:var(--ink-soft)}.bp button:disabled{opacity:.5;cursor:default}.bp [hidden]{display:none!important}'; document.head.append(st); }
 // {% endraw %}

@@ -60,6 +60,7 @@ window.__enterHouse=enterHouse; window.__houseReady=true; enterHouse();
 // in the house, still behind the screen: until six frames running come at an even pace, five seconds at the most
 { const t0=performance.now(); let best=1e9, even=0; while(even<6&&performance.now()-t0<5000&&!document.hidden){ const t=performance.now(); await frames(1,1500); const d=performance.now()-t; best=Math.min(best,d); even=d<Math.max(45,best*1.6)?even+1:0; await __part(.4+.6*Math.min(1,even/6)); } }
 await __step('first'); __load.end(); window.__loadDone?.();
-toast('點畫面鎖定視角・滑鼠轉頭・右鍵+滾輪放大・左鍵互動/揮拳・V 第三人稱・W A S D 移動・Shift 跑・空白鍵跳・Z 蹲・M 麥克風・C 抽菸・Q 吃喝・Enter 聊天'+(myName==='訪客'?'・按「名字・裝扮」讓同伴認得你':''),9000);
+if(POCKET){ const n=+LS.get('hk-phone-seen')||0; if(n<3){ LS.set('hk-phone-seen',String(n+1)); toast(HT('pk.hello'),9000); } }
+else toast('點畫面鎖定視角・滑鼠轉頭・右鍵+滾輪放大・左鍵互動/揮拳・V 第三人稱・W A S D 移動・Shift 跑・空白鍵跳・Z 蹲・M 麥克風・C 抽菸・Q 吃喝・Enter 聊天'+(myName==='訪客'?'・按「名字・裝扮」讓同伴認得你':''),9000);
 if(location.hash==='#plan') setTimeout(()=>setView('plan'),50); if(location.hash==='#entry') setTimeout(()=>setView('entry'),50);
 // {% endraw %}

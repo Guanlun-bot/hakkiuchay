@@ -104,7 +104,7 @@ scene.add(daylight,daylight.target,ambientSky);
 renderer.shadowMap.enabled=true; renderer.shadowMap.autoUpdate=false; renderer.shadowMap.needsUpdate=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 daylight.castShadow=true;
-daylight.shadow.mapSize.set(2048,2048);
+daylight.shadow.mapSize.setScalar(POCKET?1024:2048);
 Object.assign(daylight.shadow.camera,{left:-38,right:38,top:38,bottom:-38,near:1,far:110});
 daylight.shadow.camera.updateProjectionMatrix();
 daylight.shadow.normalBias=.035;

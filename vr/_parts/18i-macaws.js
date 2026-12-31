@@ -167,7 +167,7 @@ const MACAW=(()=>{
     const blink=v=>{ for(const l of lids) l.visible=v; };
     // 離多遠用多細的羽毛；看不到時翅膀和尾巴先不算，看得到的那一格再補上
     const coats=[]; body.traverse(o=>{ if(o.userData.lod) coats.push(o); }); let lod=0, bare=false;
-    const detail=d=>{ const l=d>(lod?6.5:7.5)?1:0, b=d>(bare?11:12.5); if(l!==lod){ lod=l; for(const m of coats){ m.geometry=m.userData.lod[l]; m.count=m.userData.n[l]; } } if(b!==bare){ bare=b; for(const o of tiny) o.visible=!b; } };
+    const detail=d=>{ const l=POCKET||d>(lod?6.5:7.5)?1:0, b=d>(bare?11:12.5); if(l!==lod){ lod=l; for(const m of coats){ m.geometry=m.userData.lod[l]; m.count=m.userData.n[l]; } } if(b!==bare){ bare=b; for(const o of tiny) o.visible=!b; } };
     const unseen=v=>{ idle=v; }, hid=()=>!!wm.__occ?.skip;
     wing(-1,0,0,0,0); wing(1,0,0,0,0); fan(0,0,0); stance(.9,1);
     return {K,ud:t,root,body,head,jaw,wing,fan,stance,turn,blink,detail,unseen,hid}; }

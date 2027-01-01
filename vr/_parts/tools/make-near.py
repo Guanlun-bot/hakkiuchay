@@ -150,6 +150,7 @@ J['bridge'] = [round(gx(ba[1]), 1), round(gz(ba[0]), 1), round(gx(bb[1]), 1), ro
 inn = lambda x, y, m=8: x0 + m < gx(y) < x0 + S * (nx - 1) - m and z0 + m < gz(x) < z0 + S * (nz - 1) - m
 here = lambda p, m=8: x0 + m < p[0] < x0 + S * (nx - 1) - m and z0 + m < p[1] < z0 + S * (nz - 1) - m
 for k in ('houses', 'aprons', 'stops', 'signs'): J[k] = [q for q in WAYS[k] if here(q)]   # 角度是正面方向 [cos 北, sin 東]
+for k in ('pads', 'dit', 'lamps', 'marks'): J[k] = [q for q in WAYS[k] if here(q[1:] if k == 'marks' else q)]
 J['cuts'] = [q for q in WAYS['cuts'] if here(q, -20)]; J['poles'] = [r for r in ([p for p in l if here(p)] for l in WAYS['poles']) if r]
 J['trees'] = [[round(gx(t[1]), 1), round(gz(t[0]), 1), round(t[2] * 1000, 1), t[3]] for t in D['trees'] if inn(t[0], t[1]) and offroad([gx(t[1]), gz(t[0])])]
 J['bamboo'] = [[round(gx(a[1]), 1), round(gz(a[0]), 1), round(gx(b[1]), 1), round(gz(b[0]), 1)] for a, b in [(q[0], q[1]) if isinstance(q[0], list) else ((q[0], q[1]), (q[0], q[1])) for q in D['bamboo']] if inn(a[0], a[1]) and inn(b[0], b[1])]
@@ -157,12 +158,12 @@ J['pv'] = [[round(gx(p[1]), 1), round(gz(p[0]), 1)] for p in D.get('pv', []) if 
 FT = STRtree([Point(h[0], h[1]).buffer(math.hypot(h[4], h[5]) / 2 + 3) for h in WAYS['houses']])
 from shapely import box   # 光電板不跨在路上、不壓到房子
 J['pv'] = [p for p in J['pv'] if not any(len(t.query(box(p[0] - 3.5, p[1] - 19, p[0] + 3.5, p[1] + 19), predicate='intersects')) for t in (WG, FT))]
-J['kinds'] = LU + ['yard']; json.dump(J, open(os.path.join(OUT, 'near.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
+J['kinds'] = LU + ['yard'];  json.dump(J, open(os.path.join(OUT, 'near.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
 ki = nd.map_coordinates(np.arange(NY * NX).reshape(NY, NX), P2, order=0, mode='nearest'); kind = lu.ravel()[ki]
 kind = np.where((Hh > .5) & ~np.isin(kind, [LU.index(q) for q in ('hill', 'mtn', 'tea', 'hdry', 'vterr')]), LU.index('hill'), kind)
 LU = LU + ['yard']; kx, kz = np.meshgrid(x0 + 10 * np.arange((nx + 1) // 2), z0 + 10 * np.arange((nz + 1) // 2), indexing='ij'); k2 = kind[::2, ::2].copy()
 from shapely import points   # 房子四周是院子空地，不是水田
-cell = FT.query(points(kx.ravel(), kz.ravel()), predicate='intersects')[0]; m = np.zeros(k2.size, bool); m[cell] = True; m = nd.binary_closing(m.reshape(k2.shape), iterations=2) | m.reshape(k2.shape)
+cell = FT.query(points(kx.ravel(), kz.ravel()), predicate='intersects')[0]; m = np.zeros(k2.size, bool); m[cell] = True; from shapely import Polygon; TF = STRtree([Polygon(np.array(f[0]).reshape(-1, 2)) for f in WAYS['faces'] if f[1] != 'farm']); m[TF.query(points(kx.ravel(), kz.ravel()), predicate='intersects')[0]] = True; m = m.reshape(k2.shape) #nd.binary_closing(m.reshape(k2.shape), iterations=2) | m.reshape(k2.shape)
 k2[m & np.isin(k2, [LU.index(q) for q in ('canal', 'spring', 'terrace', 'tannan', 'minor', 'east', 'dry', 'pine', 'vterr', 'hdry', 'tea')])] = LU.index('yard')
 h16 = np.round(H * 100).clip(-32000, 32000).astype('<i2')
 with open(os.path.join(OUT, 'near.bin'), 'wb') as f: f.write(h16.tobytes()); f.write(k2.astype('u1').tobytes())

@@ -14,15 +14,21 @@ for h in H:
     c, s = math.cos(h[3]), math.sin(h[3]); w, d = h[4] / 2, h[5] / 2; fp.append(Polygon([(h[0] + c * v - s * u, h[1] + s * v + c * u) for v, u in ((d, w), (d, -w), (-d, -w), (-d, w))]))
 HT = STRtree(fp); ROAD = [(LineString(l[3]), l[1]) for l in W['lines'] if l[0] != 'trail' and len(l[3]) > 1]; RT = STRtree([r[0] for r in ROAD])
 shops = {}; bld = []; miss = []
+# 店原來在哪一棟（推定圖的位置），就跟著那一棟搬到新的街廓；棟的順序和推定圖相同
+D = json.load(open(os.path.join(ROOT, 'vr/douan/data.json'))); O = []
+for b in D['buildings']:
+    if b[6] == '學鳩齋': continue
+    a = math.atan2(math.cos(b[3]), -math.sin(b[3])); c, s = math.cos(a), math.sin(a); w, d, x, z = b[4] * 500, b[5] * 500, gx(b[1]), gz(b[0]); O.append(Polygon([(x + c * v - s * u, z + s * v + c * u) for v, u in ((d, w), (d, -w), (-d, -w), (-d, w))]))
+OT = STRtree(O)
 for cat, ch, name, mx, my, e in F:
     x, z = gx(my), gz(mx)
     if e.get('w') and not e.get('camp'):   # 新蓋的：整塊基地，前面 lot 是停車場
         w, d, lot = e['w'] * 1000, e['d'] * 1000, e['lot'] * 1000; a = math.atan2(math.cos(e['a']), -math.sin(e['a'])); a = math.atan2(-math.sin(e['a']), math.cos(e['a']))
         bld.append([x, z, a, w, d, lot, name, e['c'], cat]); continue
     if not (cat in '商醫農' or '菸酒' in name) or SKIP.search(name) or cat == '農' and not re.search('農會|藥|茶|米廠|機|植物醫院|魚市', name): continue
-    i = min(HT.query(Point(x, z).buffer(30)), key=lambda i: fp[i].distance(Point(x, z)) + math.hypot(H[i][0] - x, H[i][1] - z) * .05 + (8 if H[i][2] in ('tem', 'ch', 'shed') else 0), default=None)
-    if i is None or fp[i].distance(Point(x, z)) > 24: miss.append(name); continue
-    h = H[i]; u = (x - h[0]) * -math.sin(h[3]) + (z - h[1]) * math.cos(h[3]); shops.setdefault(i, []).append([u, cat, ch, name])
+    i = min(OT.query(Point(x, z).buffer(30)), key=lambda i: O[i].distance(Point(x, z)) + O[i].centroid.distance(Point(x, z)) * .05 + (8 if H[i][2] in ('tem', 'ch', 'shed') else 0), default=None)
+    if i is None or O[i].distance(Point(x, z)) > 24: miss.append(name); continue
+    h = H[i]; u = (x - O[i].centroid.x) * -math.sin(h[3]) + (z - O[i].centroid.y) * math.cos(h[3]); shops.setdefault(i, []).append([u, cat, ch, name])
 out = []; n = 0
 for i, L in shops.items():
     h = H[i]; w = h[4]; L.sort(); k = max(1, min(len(L), int(w // 3.6))); L = sorted(L, key=lambda q: not CHAIN.search(q[3]))[:k]; L.sort(); m = len(L)
@@ -30,6 +36,17 @@ for i, L in shops.items():
     for j, (u, cat, ch, name) in enumerate(L):
         u = max(-w / 2 + ww / 2 + .1, min(w / 2 - ww / 2 - .1, u if m == 1 else (j + .5 - m / 2) * w / m)); row.append([round(-u, 1), round(ww, 1), ch, name]); n += 1
     out.append([h[:6], row])
+# 臨大路、臨街的房子一間一間都是店：店號和行業記號碼，網頁再從後台的 road.names 湊出來
+import random; RS = random.Random(23); BIGR = [(LineString(l[3]), l[1], l[0]) for l in W['lines'] if l[0] in ('p', 'c', 'x', 'st', 'main') and len(l[3]) > 1]; BT = STRtree([b[0] for b in BIGR]); g0 = n
+for i, h in enumerate(H):
+    if i in shops or h[2] not in ('shop', 'row', 'farm'): continue
+    f = Point(h[0] + math.cos(h[3]) * h[5] / 2, h[1] + math.sin(h[3]) * h[5] / 2); q = [j for j in BT.query(f.buffer(8)) if BIGR[j][0].distance(f) < BIGR[j][1] / 2 + 4.6]
+    lane = not q
+    if h[2] == 'farm' and (lane or RS.random() > .3): continue   # 庄頭路邊的透天，三成開店
+    if lane and h[2] != 'shop' and RS.random() > .1 or lane and RS.random() > .3: continue
+    m = max(1, round(h[4] / 6)); w = h[4] / m; row = [[round(-((j + .5 - m / 2) * w), 1), round(w * .92, 1), '店', '~%d,%d' % (RS.randrange(997), RS.randrange(997))] for j in range(m) if RS.random() < (.86 if not lane else .6)]
+    if row: out.append([h[:6], row]); n += len(row)
+print('補一般小店', n - g0)
 # 新蓋的店面：往外挪到不壓房子和路為止
 used = []
 for b in bld:
@@ -54,7 +71,7 @@ bld = [b[:8] + [b[9]] for b in bld if len(b) > 10]
 T['furn'] = {k: [p for p in v if k == 'rail' or not any(q.distance(Point(p[0], p[1])) < 2.5 for q in used)] for k, v in T['furn'].items()}; T['elec'] = [p for p in T['elec'] if not any(q.distance(Point(p[0], p[1])) < 2 for q in used)]; T['park'] = [p for p in T['park'] if not any(q.distance(Point(p[0], p[1])) < 2.5 for q in used)]
 J = {'shops': out, 'bld': bld, **T}; p = os.path.join(ROOT, 'vr/douan/life.json'); json.dump(J, open(p, 'w'), ensure_ascii=False, separators=(',', ':'))
 print('招牌', n, '棟', len(out), '新蓋', len(bld), [b[6] for b in bld], '放不下', miss, os.path.getsize(p))
-# 推定圖要畫的：彎過的農路、補上的房子（單位公里）
+# 推定圖要畫的：重排過的路、全部的房子（單位公里；前面 n0 棟的順序和推定圖相同）
 mx = lambda x, z: [round((z - 9.8) / 1000 + 6.5, 4), round(7.84 - (x - 19) / 1000, 4)]
-E = {'farm': [[mx(*q) for q in l[3]] for l in W['lines'] if l[0] == 'farm'], 'houses': [[*mx(h[0], h[1]), round(h[4] / 1000, 4), round(h[5] / 1000, 4), round(math.atan2(-math.cos(h[3]), math.sin(h[3])) + math.pi / 2, 2), {'shed': 2, 'row': 1, 'shop': 1}.get(h[2], 0)] for h in H[W['n0']:]]}
-p = os.path.join(ROOT, 'vr/douan/map-extra.js'); open(p, 'w').write('window.MAPX=' + json.dumps(E, separators=(',', ':')) + ';\n'); print('推定圖補充', len(E['farm']), len(E['houses']), os.path.getsize(p))
+E = {'n0': W['n0'], 'roads': [[l[0], l[1], [mx(*q) for q in l[3]], l[2] or 0] for l in W['lines'] if l[0] not in ('path', 'trail', 'stair') or l[0] == 'path' and LineString(l[3]).length > 25], 'houses': [[*mx(h[0], h[1]), round(h[4] / 1000, 4), round(h[5] / 1000, 4), round(math.atan2(-math.cos(h[3]), math.sin(h[3])) + math.pi / 2, 2), {'shed': 2, 'row': 1, 'shop': 1}.get(h[2], 0)] for h in H]}
+p = os.path.join(ROOT, 'vr/douan/map-extra.js'); open(p, 'w').write('window.MAPX=' + json.dumps(E, separators=(',', ':')) + ';\n'); print('推定圖補充', len(E['roads']), len(E['houses']), os.path.getsize(p))

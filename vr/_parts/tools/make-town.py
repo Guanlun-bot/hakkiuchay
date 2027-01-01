@@ -134,7 +134,7 @@ for p in ponds:
         q = Point(p[:2]); d, j = min([(RGEO[j].distance(q) - RL[j][1] / 2, j) for j in RTR.query(q.buffer(p[2] + 20))] + [(99, 0)])
         if d < p[2] + 4: f = RGEO[j].interpolate(RGEO[j].project(q)); v = np.array([p[0] - f.x, p[1] - f.y]); v /= np.hypot(*v) or 1; p[0], p[1] = [round(float(a + b * (p[2] + 4.5 - d)), 1) for a, b in zip(p[:2], v)]
     q = Point(p[:2]); p[2] = round(max(4., min([p[2]] + [RGEO[j].distance(q) - RL[j][1] / 2 - 4 for j in RTR.query(q.buffer(p[2] + 20))])), 1)   # 還擠就縮小
-    c, d, k = around([p[:2]], p[2] + 14); y = float(np.median(H[c][d < p[2]])); H[c] = np.where(d < p[2], y - .9, np.maximum(H[c], np.where(d < p[2] + 8, y + .1, -99))); p.append(round(y - .25, 2))
+    c, d, k = around([p[:2]], p[2] + 14); R_ = max(p[2], float(d.min()) + .1); y = float(np.median(H[c][d < R_])); H[c] = np.where(d < R_, y - .9, np.maximum(H[c], np.where(d < p[2] + 8, y + .1, -99))); p.append(round(y - .25, 2))
 lake = (kind == LU.index('pond')); LY = float(np.median(WW[(lu == LU.index('pond')) & wet])) - E0; near_lake = nd.binary_dilation(lake, iterations=2) & ~lake
 H[lake] = np.minimum(H[lake], LY - .8); H[near_lake] = np.maximum(H[near_lake], LY + .25)
 H = np.where(H + E0 < 0, np.minimum(H, -E0 - 1.2), H)
@@ -191,7 +191,7 @@ d, ix = nd.distance_transform_edt(m, return_indices=True); print('交界高差 %
 # ---- 房子、樹
 inn = lambda x, y, m=14: x0 + m < gx(y) < x0 + S * (nx - 1) - m and z0 + m < gz(x) < z0 + S * (nz - 1) - m and not (NR[0] + 8 < gx(y) < NR[1] - 8 and NR[2] + 8 < gz(x) < NR[3] - 8)
 here = lambda p, m=14: x0 + m < p[0] < x0 + S * (nx - 1) - m and z0 + m < p[1] < z0 + S * (nz - 1) - m and not (NR[0] + 8 < p[0] < NR[1] - 8 and NR[2] + 8 < p[1] < NR[3] - 8)
-houses, aprons, stops, signs = [[q for q in WAYS[k] if here(q)] for k in ('houses', 'aprons', 'stops', 'signs')]; cuts = WAYS['cuts']; poles = [r for r in ([p for p in l if here(p)] for l in WAYS['poles']) if r]
+houses, aprons, stops, signs = [[q for q in WAYS[k] if here(q)] for k in ('houses', 'aprons', 'stops', 'signs')]; more = {k: [q for q in WAYS[k] if here(q[1:] if k == 'marks' else q)] for k in ('pads', 'dit', 'lamps', 'marks')}; cuts = WAYS['cuts']; poles = [r for r in ([p for p in l if here(p)] for l in WAYS['poles']) if r]
 # 平交道：路和平地上的鐵道交會的地方，兩邊立交叉標誌、警示燈和柵欄，前面六十公尺立警告標誌
 from shapely import LineString, STRtree
 RG2 = [LineString([a[:2], b[:2]]) for r in rail for a, b in zip(r['P'], r['P'][1:]) if a[3] == 0 and b[3] == 0]; RT = STRtree(RG2); nx0 = len(signs); xing = []; HT2 = STRtree([Point(h[0], h[1]).buffer(min(h[4], h[5]) / 2) for h in houses])
@@ -210,16 +210,16 @@ for k, w, _, P in lines:
                 if o is None: continue
                 signs.append([round(a.x - v[1] * o, 1), round(a.y + v[0] * o, 1), round(math.atan2(v[1], v[0]), 3), kk, [round(w, 1)] if kk == 'X' else 'x'])
 print('平交道的標誌', len(signs) - nx0)
-from shapely import points   # 房子四周是院子空地，不是水田
-FT = STRtree([Point(h[0], h[1]).buffer(math.hypot(h[4], h[5]) / 2 + 3) for h in WAYS['houses']]); m = np.zeros(kind.size, bool); m[FT.query(points(GX.ravel(), GZ.ravel()), predicate='intersects')[0]] = True; m = nd.binary_closing(m.reshape(kind.shape), iterations=2) | m.reshape(kind.shape)
+from shapely import points, Polygon   # 房子四周是院子空地，不是水田
+FT = STRtree([Point(h[0], h[1]).buffer(math.hypot(h[4], h[5]) / 2 + 3) for h in WAYS['houses']]); m = np.zeros(kind.size, bool); m[FT.query(points(GX.ravel(), GZ.ravel()), predicate='intersects')[0]] = True; m = m.reshape(kind.shape); TF = STRtree([Polygon(np.array(f[0]).reshape(-1, 2)) for f in WAYS['faces'] if f[1] != 'farm']); t_ = np.zeros(kind.size, bool); t_[TF.query(points(GX.ravel(), GZ.ravel()), predicate='intersects')[0]] = True; m |= t_.reshape(kind.shape)
 kind[m & np.isin(kind, [LU.index(q) for q in ('canal', 'spring', 'terrace', 'tannan', 'minor', 'east', 'dry', 'pine', 'vterr', 'hdry', 'tea')])] = len(LU)
 trees = [[round(gx(t[1]), 1), round(gz(t[0]), 1), round(t[2] * 1000, 1), t[3]] for t in D['trees'] if inn(t[0], t[1]) and offroad([gx(t[1]), gz(t[0])])]
 bamboo = [[round(gx(t[1]), 1), round(gz(t[0]), 1), round(t[2] * 1000, 1)] for t in D['bamboo'] if inn(t[0], t[1]) and offroad([gx(t[1]), gz(t[0])])]
 pv = [[round(gx(p[1]), 1), round(gz(p[0]), 1)] for p in D['pv'] if inn(p[0], p[1], 20)]
 from shapely import box   # 光電板不跨在路上、不壓到房子
 pv = [p for p in pv if not any(len(t.query(box(p[0] - 3.5, p[1] - 19, p[0] + 3.5, p[1] + 19), predicate='intersects')) for t in (WG, FT))]
-J = {'x0': x0, 'z0': z0, 's': S, 'nx': nx, 'nz': nz, 'unit': .05, 'rivers': rivers, 'ponds': ponds, 'lake': round(LY, 2), 'lines': lines, 'spans': spans, 'rail': rail, 'xing': xing, 'stations': stations, 'houses': houses, 'aprons': aprons, 'stops': stops, 'signs': signs, 'cuts': cuts, 'poles': poles, 'trees': trees, 'bamboo': bamboo, 'pv': pv}
-js = json.dumps(J, ensure_ascii=False, separators=(',', ':')).encode(); js += b' ' * (-(len(js) + 4) % 4); h = np.round(H / .05).clip(-32000, 32000).astype('<i2'); dl = h.copy(); dl[:, 1:] = h[:, 1:] - h[:, :-1]
+J = {'x0': x0, 'z0': z0, 's': S, 'nx': nx, 'nz': nz, 'unit': .05, 'rivers': rivers, 'ponds': ponds, 'lake': round(LY, 2), 'lines': lines, 'spans': spans, 'rail': rail, 'xing': xing, 'stations': stations, 'houses': houses, 'aprons': aprons, 'stops': stops, 'signs': signs, 'cuts': cuts, 'poles': poles, 'trees': trees, 'bamboo': bamboo, 'pv': pv, **more}
+js = json.dumps(J, allow_nan=False, ensure_ascii=False, separators=(',', ':')).encode(); js += b' ' * (-(len(js) + 4) % 4); h = np.round(H / .05).clip(-32000, 32000).astype('<i2'); dl = h.copy(); dl[:, 1:] = h[:, 1:] - h[:, :-1]
 raw = struct.pack('<I', len(js)) + js + dl.tobytes() + kind.astype('u1').tobytes()
 with open(os.path.join(OUT, 'town.bin'), 'wb') as f: f.write(gzip.compress(raw, 9, mtime=0))
 print('town', H.shape, {k: len(J[k]) for k in ('rivers', 'lines', 'spans', 'houses', 'trees', 'bamboo', 'pv')}, 'JSON', len(js), '壓縮後', os.path.getsize(os.path.join(OUT, 'town.bin')))

@@ -96,6 +96,7 @@
 | `19f-signs.js` | 街上的招牌怎麼畫：現實有的連鎖店照現實招牌（底色、字樣、標誌用程式畫），其他用台灣常見的配色；改字用後台 `road.shops` |
 | `19g-street.js` | 店招掛上去、2026 年新蓋的店面和加油站、紅綠燈、斑馬線、白線路邊停的車、路上的車、火車、平交道、路燈照在地上的光；讀 `vr/douan/life.json`（`tools/shops-export.mjs` → `tools/make-life.py`） |
 | `19h-grass.js` | 走到哪長到哪的草、稻樁、綠肥、溪床的石頭和芒草 |
+| `19i-forest.js` | 山上整片的闊葉林、竹林、檳榔；走到哪算到哪 |
 | `19a-zhang-phone.js` | 帳房與電話 |
 | `19b-smoking.js` | 菸灰缸，和許總管抽菸 |
 | `19c-mac.js` | 許總管的 Mac 桌電：螢幕、打字 |

@@ -1,0 +1,29 @@
+// {% raw %}
+/* ================= 山上的樹林 =================
+   台灣的淺山是一整片闊葉林，樹冠一頂接一頂，看不到地面；山腳一叢一叢的竹林，靠村子的坡地種檳榔。
+   地面是林地（hill、mtn、wind）的地方都長滿：近的（約 250 公尺內）是有葉子的樹和林下的灌木，遠的是一團一團的樹冠，
+   再遠由 19-land.js 的地面顏色接手。樹的位置用座標算，不存檔，走到哪算到哪，每格畫面只做一點點。 */
+if(TWP.J&&window.__NEAR?.crown){ const {crown,spireG,palmG,tm,tint,hazeM}=window.__NEAR, {vnoise,hash2}=window.__LAND, WY=window.__WAYS, Y=TWP.heightAt, KS=TWP.J.kinds;
+  const WOOD=new Set(['hill','mtn','wind']), R0=LITE?90:POCKET?120:250, R1=LITE?500:POCKET?900:2300, S0=POCKET?10.5:8, S1=POCKET?19:12.5, C0=64, C1=320, SB=POCKET?0:5, RB=75;
+  const m4=new THREE.Matrix4(), q=new THREE.Quaternion(), v=new THREE.Vector3(), s=new THREE.Vector3(), E=new THREE.Euler(), eye={value:new THREE.Vector3()}, root=new THREE.Group(); scene.add(root); ZL_DYN.push(root);
+  /* 遠近交接：近的樹往外縮到沒有，遠的樹冠同時長出來，不會跳 */
+  const fade=(m,base,a,b)=>{ m.onBeforeCompile=sh=>{ base&&base(sh); sh.uniforms.uEye=eye; sh.vertexShader='uniform vec3 uEye;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>\n { float fd=distance(instanceMatrix[3].xz,uEye.xz); transformed*=smoothstep(${a.toFixed(1)},${b.toFixed(1)},fd); }`); }; m.customProgramCacheKey=()=>'forest'+a+','+b; return m; };
+  const near=fade(tm.clone(),tm.onBeforeCompile,R0+10,R0-16), low=fade(tm.clone(),tm.onBeforeCompile,RB,RB-12), far=fade(new THREE.MeshLambertMaterial({vertexColors:true}),hazeM.onBeforeCompile,R0-22,R0+6);
+  const blob=(()=>{ const g=new THREE.IcosahedronGeometry(1,0), p=g.attributes.position, N=[], K=[]; for(let i=0;i<p.count;i++){ const x=p.getX(i), y=p.getY(i), z=p.getZ(i), k=.82+.36*vnoise(x*2.1+5,z*2.1+y*1.7+9); N.push(x,y*.8+.35,z); const c=.34+.66*Math.max(0,Math.min(1,(y+.75)/1.5)); K.push(c,c,c); p.setXYZ(i,x*k,y*k,z*k); } g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(K,3)); g.deleteAttribute('uv'); return g; })();
+  const G={leaf:crown(0,POCKET?6:14,.52,11), bam:spireG(POCKET?10:18,7,true), palm:palmG(), bush:crown(0,8,.6,23)};
+  /* 一棵：種類照一片一片的雜訊分，顏色是相思樹的灰綠、樟樹的深綠、血桐的黃綠、白匏子的灰白 */
+  const TONE=[[0x33502a,0x4f6f33],[0x2c4a26,0x456a30],[0x4b6a30,0x7c9440],[0x3d5a30,0x62803c],[0x6c7f55,0x8f9f72]];
+  const tree=(i,j,S)=>{ const r=hash2(i*.731+1.7,j*.517+3.1), r2=hash2(j*.913+5.3,i*.377+.7), x=(i+.5+(r-.5)*.9)*S, z=(j+.5+(r2-.5)*.9)*S; if(TWP.fieldOut(x,z)<4) return null; const k=KS[TWP.kindAt(x,z)], wood=WOOD.has(k); if(!wood&&!(k==='scrub'&&r<.16&&vnoise(x*.03,z*.03)>.5)) return null; const r3=hash2(i*1.31,j*2.17), b=vnoise(x*.011+20,z*.011), y=Y(x,z), t=k==='wind'?'leaf':b>.72&&y<260?'bam':k==='hill'&&b<.2&&y<160?'palm':'leaf';
+    const big=S*(.56+.3*r3), gap=WY.roadGap(x,z); if(gap<(t==='palm'?1.2:big*.55)||TWP.blocked(x,z,t==='palm'?2:3.5)) return null; const e=TONE[Math.floor(hash2(Math.floor(x/38)+r*.9,Math.floor(z/38)+r2*.9)*TONE.length)]; return {x,z,y,t,r:big,h:big*(.8+.45*r2)*(r3>.9?1.35:1),c:t==='bam'?tint(0x66823a,0x95a654,r2):t==='palm'?tint(0x4f7036,0x789348,r2):tint(e[0],e[1],r2),a:r*6.28}; };
+  const make=(g,m,L)=>{ if(!L.length) return null; const o=new THREE.InstancedMesh(g,m,L.length); L.forEach((t,i)=>{ o.setMatrixAt(i,m4.compose(v.set(t.x,t.y+t.dy,t.z),q.setFromEuler(E.set(0,t.a,0)),s.set(t.sx,t.sy,t.sx))); o.setColorAt(i,t.c); }); o.computeBoundingSphere(); o.raycast=()=>{}; root.add(o); return o; };
+  const LAY=[ {C:C0,S:S0,R:R0+12,M:new Map(),do:L=>{ const P={leaf:[],bam:[],palm:[]}; for(const t of L){ if(t.t==='leaf') P.leaf.push({...t,dy:t.h*.95,sx:t.r*1.12,sy:t.h}); else if(t.t==='bam') for(let n=0;n<2;n++) P.bam.push({...t,x:t.x+(n-.5)*3.4,z:t.z+(n-.5)*2.2,dy:4.6,sx:3.1,sy:6.6+t.a*.3,a:t.a+n*2}); else P.palm.push({...t,dy:7.2+t.a*.5,sx:2.5,sy:2.5}); } return [make(G.leaf,near,P.leaf),make(G.bam,near,P.bam),make(G.palm,near,P.palm)]; }},
+    {C:C1,S:S1,R:R1,M:new Map(),do:L=>[make(blob,far,L.filter(t=>t.t!=='palm'||t.a>3).map(t=>({...t,dy:t.h*.62,sx:t.r*(t.t==='palm'?.5:1.2),sy:t.h*(t.t==='bam'?1.25:1)})))]} ];
+  if(SB) LAY.push({C:48,S:SB,R:RB+6,M:new Map(),do:L=>[make(G.bush,low,L.map(t=>({...t,dy:.5,sx:1+t.r*.34,sy:.8+.25*t.a*.5})))]});
+  const FOREST=window.__FOREST={LAY,root}; let job=null, slow=9;
+  function* fill(l,i,j){ const n=Math.ceil(l.C/l.S), L=[], a0=Math.ceil(i*l.C/l.S-.5), b0=Math.ceil(j*l.C/l.S-.5), a1=Math.ceil((i+1)*l.C/l.S-.5), b1=Math.ceil((j+1)*l.C/l.S-.5); for(let a=a0;a<a1;a++){ for(let b=b0;b<b1;b++){ const t=tree(a,b,l.S); if(t) L.push(t); } if((a-a0)%4===3) yield; } const e=l.M.get(i+','+j); if(e) e.o=l.do(L).filter(Boolean); }
+  ZL_ANIM.push(dt=>{ if(!window.__entered||!window.__TOWN?.done) return; const inside=TWP.fieldOut(ME.x,ME.z)<=0&&!ME.fly&&TWP.inHouse?.(ME.x,ME.z); root.visible=!inside; if(inside) return; eye.value.set(ME.x,0,ME.z);
+    if((slow+=dt||.016)>.35){ slow=0; for(const l of LAY){ const c=l.C, R=l.R, up=ME.fly?Math.max(0,ME.fy-Y(ME.x,ME.z)):0; for(const [k,e] of l.M){ const d=Math.hypot(Math.max(0,Math.abs(ME.x-e.x)-c/2),Math.max(0,Math.abs(ME.z-e.z)-c/2)); if(d>R*1.2){ for(const o of e.o||[]){ root.remove(o); o.dispose(); } l.M.delete(k); } } }
+      if(!job){ let best=null; for(const l of LAY){ const c=l.C, n=Math.ceil(l.R/c), i0=Math.floor(ME.x/c), j0=Math.floor(ME.z/c); for(let i=i0-n;i<=i0+n;i++) for(let j=j0-n;j<=j0+n;j++){ if(l.M.has(i+','+j)) continue; const d=Math.hypot(Math.max(0,Math.abs(ME.x-(i+.5)*c)-c/2),Math.max(0,Math.abs(ME.z-(j+.5)*c)-c/2)); if(d>l.R) continue; (best=best||[]).push([d*(c===C1?.5:1),l,i,j]); } } if(best){ best.sort((a,b)=>a[0]-b[0]); job=(function*(){ for(const [,l,i,j] of best.slice(0,60)){ l.M.set(i+','+j,{x:(i+.5)*l.C,z:(j+.5)*l.C}); yield* fill(l,i,j); yield; } })(); } } }
+    if(job){ const t0=performance.now(), B=window.__TOWN.work||(POCKET?1.5:2.2); while(performance.now()-t0<B){ if(job.next().done){ job=null; slow=9; break; } } } });
+}
+// {% endraw %}

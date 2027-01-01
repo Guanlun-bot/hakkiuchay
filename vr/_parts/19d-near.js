@@ -44,7 +44,8 @@
       const im=new THREE.InstancedMesh(new THREE.PlaneGeometry(.13*k0,.36*k0),dm,LP.length); LP.forEach((p,i)=>{ q.setFromEuler(E.set(RAND()*1.2-.6,RAND()*6.28,RAND()*1.6-.8)); const k=.9+RAND()*.7; m4.compose(v.set(p[0],p[1],p[2]),q,s.set(k,k,k)); im.setMatrixAt(i,m4); im.setColorAt(i,C1.setHex(0x40582c).lerp(C2.setHex(p[4]?0x8a9c56:0x748c46),.2+.4*(p[3]+1)*RAND())); }); im.computeBoundingSphere(); show(im,true); } }
 
   // 大門外的空地
-  { const g=new THREE.BoxGeometry(16.5,.1,26).translate(61.75,-.07,9.8); const m=new THREE.Mesh(g,M(0xa08f70)); m.receiveShadow=true; show(m); }
+  { const g=new THREE.BoxGeometry(16.5,.1,26).translate(61.75,-.07,9.8); const m=new THREE.Mesh(g,M(0x56575a)); m.receiveShadow=true; show(m);   /* 從大門到路上也是柏油 */
+    { const B=window.__WAYS.buf(61.75,9.8); window.__WAYS.strip(window.__WAYS.apron([61.75,9.8,0,26,16.5]),()=>true,()=>B); if(B.I.length){ const o=window.__WAYS.mesh(B); o.receiveShadow=true; show(o); } } }
 
   if(J){
     // ================= 路 =================

@@ -246,10 +246,10 @@ for k, (p, ids) in enumerate(cross):
                 if 0 <= q < len(a): arms.append((v, i, d, s, a[q][1], abs(a[q][0] - a[w[0]][0])))
         for v, i, d, s, u, r in arms:
             if L[i][0] not in 'pcx' or len(arms) < 3: continue
-            row = {}
+            row = {}; M2 = M.tolil(); M2[k, :] = 0; d0 = dijkstra(M2.tocsr(), indices=u); back = {n for n, q, di in zip(names, src, DIST) if d0[q] + r < di[k] * 1.5}   # 從那裡來的，不再指回去
             for v2, j, d2, s2, u2, r2 in arms:
                 if v2 is v: continue
-                h = -v; ang = math.degrees(math.atan2(h[0] * v2[1] - h[1] * v2[0], h @ v2)); way = '^' if abs(ang) < 40 else '>' if ang > 0 else '<'; to = toward(k, u2, r2)
+                h = -v; ang = math.degrees(math.atan2(h[0] * v2[1] - h[1] * v2[0], h @ v2)); way = '^' if abs(ang) < 40 else '>' if ang > 0 else '<'; to = toward(k, u2, r2, back)
                 if way in row or not to: continue
                 row[way] = [way, to[0][0], en(to[0][0]), L[j][2] if L[j][0] in 'pcx' else '']
             if len(row) >= 2: post(i, s + d * 55, -d, 'D', [row[q] for q in '^<>' if q in row], (0, 10, -12, 20, 32, -22, 45))

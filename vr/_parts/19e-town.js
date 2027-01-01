@@ -79,6 +79,9 @@ if(TWP.J&&window.__NEAR&&typeof DecompressionStream!=='undefined'){ const {HT,pa
       const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(lit,3)); const pm=new THREE.PointsMaterial({color:0xffc27a,size:2.2,sizeAttenuation:false,transparent:true,opacity:0,depthWrite:false,fog:false}), pts=new THREE.Points(g,pm); pts.frustumCulled=false; pts.raycast=()=>{}; root.add(pts); ZL_ANIM.push(()=>{ const o=Math.max(0,1-SKY_DAY*2.2)*.9; pm.opacity=o; pts.visible=o>.02; }); } }
   const railM=M(0xffffff,{vertexColors:true,side:THREE.DoubleSide});
 
+  // 遠的格子每 4×4 格併成一大塊，少叫顯示卡一百多次；走近了再拆成一格一格
+  const BLK=[], fuse=L=>{ L=L.filter(Boolean); if(!L.length) return null; const names=Object.keys(L[0].geometry.attributes), A={}, I=[], ox=L[0].position.x, oz=L[0].position.z; let b=0; for(const n of names) A[n]=[]; for(const o of L){ const g=o.geometry, dx=o.position.x-ox, dz=o.position.z-oz, x=g.index.array; for(const n of names){ const a=g.attributes[n].array, to=A[n]; if(n==='position') for(let i=0;i<a.length;i+=3) to.push(a[i]+dx,a[i+1],a[i+2]+dz); else for(let i=0;i<a.length;i++) to.push(a[i]); } for(let i=0;i<x.length;i++) I.push(x[i]+b); b+=g.attributes.position.count; }
+    const g=new THREE.BufferGeometry(); for(const n of names) g.setAttribute(n,new THREE.Float32BufferAttribute(A[n],L[0].geometry.attributes[n].itemSize)); g.setIndex(I); const o=still(mk(g,L[0].material,ox,oz)); o.visible=false; root.add(o); return o; };
   // ---- 載入、排格子
   function* start(){ const r=yield* wait(fetch('douan/town.bin?v=2').then(r=>{ if(!r.ok) throw Error(r.status); return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); }));
     const n=new DataView(r).getUint32(0,true); J=JSON.parse(new TextDecoder().decode(new Uint8Array(r,4,n))); yield; const H=new Int16Array(r,4+n,J.nx*J.nz); for(let i=0;i<J.nx;i++) for(let j=1,k=i*J.nz+1;j<J.nz;j++,k++) H[k]+=H[k-1]; yield;
@@ -94,7 +97,7 @@ if(TWP.J&&window.__NEAR&&typeof DecompressionStream!=='undefined'){ const {HT,pa
       const t=new THREE.DataTexture(d,W.nz,W.nx,THREE.RGBAFormat); t.magFilter=t.minFilter=THREE.LinearFilter; t.needsUpdate=true; yield; ground.U.uKind.value=t; ground.U.uKindBox.value.set(W.z0-5,W.x0-5,1/(W.nz*10),1/(W.nx*10)); } yield;
     { let c=0; for(const t of tiles) for(const h of t.houses){ parts(h,(k,x,z,yaw,w,hh,d)=>TWP.foot(x,z,w/2,d/2,yaw)); if(++c%200===0) yield; } }
     W.on=true; for(const t of tiles){ t.cg=land(t,4); if(t.cg) root.add(t.cg); yield; }
-    window.__NEAR.sink(); root.visible=true; { const N=TWP.J, ok=([x,z])=>TWP.fieldOut(x,z)>10; BACK=lump({x:TWP.X0,z:TWP.Z0,houses:N.houses.filter(ok),trees:N.trees.filter(ok),pv:N.pv.filter(ok)}); BACK.visible=false; root.add(BACK); yield; } yield* once(); const c=[...tiles].sort((a,b)=>gap(a)-gap(b)); for(const t of c){ const o=lump(t); if(o){ t.co=o; o.visible=t.state!==2; root.add(o); } yield; } TOWN.done=true; }
+    window.__NEAR.sink(); root.visible=true; { const N=TWP.J, ok=([x,z])=>TWP.fieldOut(x,z)>10; BACK=lump({x:TWP.X0,z:TWP.Z0,houses:N.houses.filter(ok),trees:N.trees.filter(ok),pv:N.pv.filter(ok)}); BACK.visible=false; root.add(BACK); yield; } yield* once(); const c=[...tiles].sort((a,b)=>gap(a)-gap(b)); for(const t of c){ const o=lump(t); if(o){ t.co=o; o.visible=t.state!==2; root.add(o); } yield; } { const B=new Map(); for(const t of tiles){ const k=(t.i0/C>>2)+','+(t.j0/C>>2); (B.get(k)||B.set(k,{T:[]}).get(k)).T.push(t); } for(const b of B.values()){ b.cg=fuse(b.T.map(t=>t.cg)); yield; b.co=fuse(b.T.map(t=>t.co)); BLK.push(b); yield; } } TOWN.done=true; }
   function* wait(p){ let v,e,ok=false; p.then(x=>{ v=x; ok=true; },x=>{ e=x; ok=true; }); while(!ok) yield 1; if(e) throw e; return v; }
   const gap=t=>{ const dx=Math.max(t.x-ME.x,0,ME.x-t.x-T), dz=Math.max(t.z-ME.z,0,ME.z-t.z-T), up=ME.fly?Math.max(0,ME.fy-Y(ME.x,ME.z)-60):0; return Math.hypot(dx,dz,up); };
   const TOWN=window.__TOWN={tiles,root,done:false,err:null}; let BACK=null, job=null, now=null, boot=null, tick=0, idle=0;
@@ -103,9 +106,10 @@ if(TWP.J&&window.__NEAR&&typeof DecompressionStream!=='undefined'){ const {HT,pa
   ZL_ANIM.push(dt=>{ if(!window.__entered||TOWN.err) return; if(!boot){ idle+=dt||.016; if(idle>2.5) boot=start(); return; }
     try{ if(!TOWN.done){ if(run(boot,TOWN.work||WORK)) TOWN.done=true; if(!root.visible) return; }
       // 傳送過來、腳下還沒蓋好：這一格先做完
-      const here=W.on&&TWP.inWorld(ME.x,ME.z)&&!inNear(ME.x,ME.z)?tiles[Math.floor((ME.x-W.x0)/T)*TZ+Math.floor((ME.z-W.z0)/T)]:null; if(here&&here.state!==2&&gap(here)<NEAR_R&&now!==here){ if(now){ drop(now); now=null; job=null; } now=here; job=build(here); here.state=1; while(!job.next().done); finish(); }
+      const here=W.on&&TWP.inWorld(ME.x,ME.z)&&!inNear(ME.x,ME.z)?tiles[Math.floor((ME.x-W.x0)/T)*TZ+Math.floor((ME.z-W.z0)/T)]:null; if(here&&here.state!==2&&gap(here)<NEAR_R&&now!==here){ if(now){ drop(now); now=null; job=null; } now=here; job=build(here); here.state=1; while(!job.next().done); finish(); tick=9; }
       if(job){ if(run(job,TOWN.work||WORK)) finish(); return; } if((tick+=dt||.016)<.25) return; tick=0; { const dx=Math.max(TWP.X0-ME.x,0,ME.x-TWP.X1), dz=Math.max(TWP.Z0-ME.z,0,ME.z-TWP.Z1), far=Math.hypot(dx,dz)>(POCKET?500:1100); if(BACK&&BACK.visible!==far){ BACK.visible=far; for(const o of window.__NEAR.nearby) o.visible=!far; } }   /* 離書齋很遠時，那一帶也換成遠的樣子 */
-      let best=null, bd=NEAR_R; for(const t of tiles){ const d=gap(t); if(t.state===2){ if(d>NEAR_R+KEEP) drop(t); } else { if(d<bd){ bd=d; best=t; } const on=d<FAR_R; if(t.co) t.co.visible=on; if(t.cg) t.cg.visible=true; } } if(best){ now=best; best.state=1; job=build(best); }
+      for(const b of BLK){ let d=1e9; for(const t of b.T) d=Math.min(d,gap(t)); b.far=d>NEAR_R+KEEP+80&&b.T.every(t=>!t.state); for(const t of b.T) t.far=b.far; if(b.cg) b.cg.visible=b.far; if(b.co) b.co.visible=b.far&&d<(ME.fly?FAR_R:POCKET?2400:3400); }
+      let best=null, bd=NEAR_R; for(const t of tiles){ const d=gap(t); if(t.state===2){ if(d>NEAR_R+KEEP) drop(t); } else { if(d<bd){ bd=d; best=t; } /* 走在地上看不到三公里外的房子 */ const on=d<(ME.fly?FAR_R:POCKET?2400:3400); if(t.co) t.co.visible=on&&!t.far; if(t.cg) t.cg.visible=!t.far; } } if(best){ now=best; best.state=1; job=build(best); }
     }catch(e){ TOWN.err=e; console.warn('全鄉的地載入失敗',e); } });
 }
 // {% endraw %}

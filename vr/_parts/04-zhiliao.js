@@ -1032,7 +1032,7 @@ ZL_ANIM.push(()=>{ const want=vivLevel(); if(VIV.lights.length&&want!==VIV.level
       if(!r.ok) return; const j=await r.json(), k=j&&j.current; if(!k||CRE_READY()&&CRE.led&&live) return;
       live={c:+k.weather_code,cl:+k.cloud_cover,t:+k.temperature_2m,p:+k.precipitation||0};
       // wind: the service gives where it blows FROM (0 = north); the world has north at +x and east at +z
-      if(Number.isFinite(+k.wind_speed_10m)){ WIND.ls=+k.wind_speed_10m; WIND.lg=Math.max(WIND.ls,+k.wind_gusts_10m||WIND.ls*1.6); const to=((+k.wind_direction_10m||0)+180)*Math.PI/180-Math.PI/4; WIND.dir=Math.atan2(Math.sin(to),Math.cos(to));   /* the game's +x is north-east */ WIND.live=true; }
+      if(Number.isFinite(+k.wind_speed_10m)){ WIND.ls=+k.wind_speed_10m; WIND.lg=Math.max(WIND.ls,+k.wind_gusts_10m||WIND.ls*1.6); const to=((+k.wind_direction_10m||0)+180)*Math.PI/180; WIND.dir=Math.atan2(Math.sin(to),Math.cos(to));   /* the game's +x is north, +z east */ WIND.live=true; }
       applyWind(); if(!f) setWeather(live.c,live.cl,live.t,live.p); else showToday(); }catch{} }
   WX.refresh=fetchWeather;
   fetchWeather(); setInterval(fetchWeather,600000); addEventListener('hashchange',fetchWeather);

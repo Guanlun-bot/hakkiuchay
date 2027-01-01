@@ -181,9 +181,9 @@ function updateSky(){
   skyTop.set('#091629').lerp(new THREE.Color('#167bc8'),day);
   skyHorizon.set('#20324b').lerp(new THREE.Color('#a9d8f3'),day).lerp(new THREE.Color('#f6aa74'),warm);
   scene.fog.color.copy(skyHorizon);
-  // north-east is +x, south-east +z (the gate faces north-east down 大陂溪): the sun rises in the east (+x+z) and stands
-  // in the south (−x+z) at noon
-  { const R2=Math.SQRT1_2, ea=29*Math.cos(angle), so=11; daylight.position.set(skyCenter.x+R2*(ea-so),Math.max(2,29*altitude),courtAxis+R2*(ea+so)); }
+  // north is +x, east +z (the gate faces north, the south ridge is behind the house): the sun rises in the east (+z) and stands
+  // in the south (−x) at noon
+  { const ea=29*Math.cos(angle), so=11; daylight.position.set(skyCenter.x-so,Math.max(2,29*altitude),courtAxis+ea); }
   daylight.intensity=1.55*THREE.MathUtils.smoothstep(altitude,0,.30);
   daylight.color.set('#fff5e6').lerp(new THREE.Color('#ffa760'),warm);
   ambientSky.userData.base=.53+.68*day; ambientSky.intensity=ambientSky.userData.base*(ambientSky.userData.k??1);

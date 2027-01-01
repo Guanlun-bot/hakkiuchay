@@ -17,7 +17,7 @@ const COOP=(()=>{
   const X0=51.0,X1=52.86,Z0=19.2,Z1=23.4,F=.96, ZA=20.6,ZB=22.0, ARC=[19.93,22.67];
   // ------------------------------------------------------------ the clock: seconds since midnight in Taipei, and the times in 貞姨's day
   const nowS=()=>((Date.now()/1000+MEAL_SHIFT*60+28800)%86400+86400)%86400, job=(k,a,b)=>{ const e=(OPLAN.yu||[]).find(e=>e.k===k); return e?[e.a*60,e.b*60]:[a*60,b*60]; };
-  const K={open:'開雞舍添飼料換水',out:'趕鵝去溪邊',egg:'撿蛋送灶腳',clean:'清雞舍換稻草',feed:'添飼料換水',home:'帶鵝回來關雞舍',dog:'餵狗'};
+  const K={open:'開雞舍添飼料換水',out:'趕鵝去塘邊',egg:'撿蛋送灶腳',clean:'清雞舍換稻草',feed:'添飼料換水',home:'帶鵝回來關雞舍',dog:'餵狗'};
   const W={open:job(K.open,390,410),out:job(K.out,410,440),egg:job(K.egg,580,600),clean:job(K.clean,820,840),feed:job(K.feed,995,1010),home:job(K.home,1040,1060)};
   const TM={open:W.open[0]+90,gooseOut:Math.max(W.open[0]+150,W.out[0]+240),hensIn:W.home[0]-120,gooseHome:W.home[0]+240,shut:W.home[0]+720};
   const isOpen=()=>{ const s=nowS(); return s>=TM.open&&s<TM.shut; };

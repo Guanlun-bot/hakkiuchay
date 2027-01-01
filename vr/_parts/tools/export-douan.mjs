@@ -8,12 +8,13 @@ const here=path.dirname(fileURLToPath(import.meta.url)), root=path.resolve(here,
 const src=fs.readFileSync(path.join(root,'vr/douan-map.html'),'utf8');
 const hook=`window.__DOUAN=(()=>{const g=f=>{try{return f()}catch(e){return null}};return{BL,ROADS,RNAME:g(()=>RNAME),STR,FARM,PLZ,BAM,PONDS,GRAVES,TREE:g(()=>TREE),BRG,BR20,BR20b,RAIL,ST20,FAC,CENTRES,TOWNLAB:g(()=>TOWNLAB),LAB:g(()=>LAB),NAMED,TRAIL,ROPE:g(()=>ROPE),THR,MS,LEVEE:g(()=>LEVEE),M,mEl,INFO,BADDR,X0,WK,HK,FP,XUZHAI}})();`;
 const lines=src.split('\n'), k=lines.findIndex(l=>l.startsWith('buildHH();')); if(k<0) throw new Error('找不到 buildHH();');
-lines[k]+=hook; const tmp=path.join(root,'_site-vr'); fs.mkdirSync(tmp,{recursive:true}); const tf=path.join(tmp,'douan-export.html'); fs.writeFileSync(tf,lines.join('\n'));
+lines[k]+=hook; { const i=lines.findIndex(l=>l.startsWith(' function* pvDraw')); if(i>0) lines[i]='window.__PV=()=>{pvInit();const o=[];for(const k of PVK)if(k!==PVWET)o.push(...pvRows(k));return o};'+lines[i]; }   /* 光電板的程式在另一個範圍裡 */
+ const tmp=path.join(root,'_site-vr'); fs.mkdirSync(tmp,{recursive:true}); const tf=path.join(tmp,'douan-export.html'); fs.writeFileSync(tf,lines.join('\n'));
 const req=createRequire(import.meta.url), PW=process.env.PLAYWRIGHT||(fs.existsSync('/opt/npm-tools/node_modules/playwright/index.mjs')?'/opt/npm-tools/node_modules/playwright/index.mjs':req.resolve('playwright'));
 const {chromium}=await import(PW);
 const b=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/google-chrome',args:['--no-sandbox']}); const pg=await b.newPage();
 pg.on('pageerror',e=>console.error('page error:',e.message));
-await pg.goto('file://'+tf); await pg.waitForFunction(()=>window.__DOUAN,null,{timeout:60000});
+await pg.goto('file://'+tf); await pg.waitForFunction(()=>window.__DOUAN&&window.__PV,null,{timeout:60000});
 const out=await pg.evaluate(()=>{const D=window.__DOUAN,M=D.M,r=v=>Math.round(v*1e4)/1e4,P=L=>L.map(p=>[r(p[0]),r(p[1])]);
   const nm=new Map();D.NAMED.forEach(o=>nm.set(o.L,o.n));
   const LU=Object.keys(D.INFO),luI=new Map(LU.map((c,i)=>[c,i+1]));
@@ -29,6 +30,7 @@ const out=await pg.evaluate(()=>{const D=window.__DOUAN,M=D.M,r=v=>Math.round(v*
    buildings:bl,plazas:D.PLZ,bamboo:D.BAM,trees:(D.TREE||[]).map(t=>Array.isArray(t)?t.map(v=>typeof v==='number'?r(v):v):t),graves:D.GRAVES,
    fac:D.FAC.map(f=>[f[0],f[1],f[2],r(f[3]),r(f[4]),f[5]||'']),
    places:{centres:D.CENTRES,town:D.TOWNLAB,labels:D.LAB},
+   pv:(window.__PV?window.__PV():[]).map(q=>[r(q[0]),r(q[1]),Math.round(q[2]*1000)/1000]),   /* 2026 年的光電板：每排一片，[x, y, 角度] */
    rope:D.ROPE?{A:D.ROPE.A,B:D.ROPE.B,towers:D.ROPE.T}:null};
   const nx=Math.round(D.WK/0.02),ny=Math.round(D.HK/0.02),buf=new ArrayBuffer(nx*ny*5),dv=new DataView(buf);
   for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const x=D.X0+(i+.5)*0.02,y=(j+.5)*0.02,c=M.lu(x,y),e=M.elev(x,y),o=(j*nx+i)*5;

@@ -3,7 +3,7 @@
    二十八隻：家雞一公五母、五隻小雞、原雞一對、絲羽烏骨雞、波蘭雞、塞布萊特、剪了飛羽的環頸雉一對、日本長尾雞、九隻鵝。
    身體在 vr/fowl.bin、羽色在 vr/fowl.webp（tools/make-fowl.mjs 算出來的），低頭、轉頭、走路、坐下都在著色器裡：全部的雞一次畫完，全部的鵝一次畫完。
    雞在前埕和大門外那一條自己走、啄、張望，一群一群的；傍晚或下雨走斜板回雞舍。每個人畫面上的雞各走各的。
-   鵝永遠一群：開門以後由褐色的公鵝帶頭，出大門、走田埂到大陂溪，游水、上岸吃草理毛，傍晚原路回來。位置全部由時鐘算（COOP.TM，跟著後台 plan.yu），每個人看到的一樣。
+   鵝永遠一群：開門以後由褐色的公鵝帶頭，出大門、走田埂到門前水塘，游水、上岸吃草理毛，傍晚原路回來。位置全部由時鐘算（COOP.TM，跟著後台 plan.yu），每個人看到的一樣。
    座標：鳥自己的前方是 +x，轉角 yaw 的方向是 (cos,-sin)。說明文字在後台 texts 的 fw 開頭那幾則。 */
 for(const [key,title,body] of [
   ['fwhen','家雞','一隻紅羽黑尾的公雞帶著五隻母雞，黃褐、麻花、黑的都有。白天滿埕啄，天快黑自己排隊走斜板回去睡。'],
@@ -14,7 +14,7 @@ for(const [key,title,body] of [
   ['fwseb','塞布萊特矮雞','個子很小，每一根羽毛都鑲著一圈黑邊，英國人花了三十年才培育出來。'],
   ['fwpheasant','環頸雉','剪短了一邊的飛羽，飛不起來，就在埕裡過日子。公的一身銅紅、白頸圈；母的是枯草的顏色，躲起來很難找。'],
   ['fwonaga','日本長尾雞','土佐的尾長雞，尾羽不換，一直長。平常待在高架上讓尾巴垂下來，一天下來走幾趟，拖著尾巴很小心地走。'],
-  ['fwgoose','鵝','六白三褐，做什麼都一起。早上貞姨拿竹竿趕牠們走田埂去大陂溪游水，傍晚再帶回來，睡在雞舍的下層。看門比狗還凶。']]) if(!VRT[key]||!String(VRT[key].body||'').trim()) VRT[key]={key,title,body};
+  ['fwgoose','鵝','六白三褐，做什麼都一起。早上貞姨拿竹竿趕牠們走田埂去門前水塘游水，傍晚再帶回來，睡在雞舍的下層。看門比狗還凶。']]) if(!VRT[key]||!String(VRT[key].body||'').trim()) VRT[key]={key,title,body};
 const FOWL=(()=>{
   const V=THREE.Vector3, PI=Math.PI, TAU=PI*2, clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t, ss=(a,b,v)=>{ const t=clamp((v-a)/(b-a)); return t*t*(3-2*t); }, R=Math.random, wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)), hsh=(a,b=0)=>{ const h=Math.sin(a*127.1+b*311.7)*43758.5453; return h-Math.floor(h); };
   const {nowS,TM,isOpen}=COOP;
@@ -124,17 +124,17 @@ const FOWL=(()=>{
   /* ============================================================ 鵝 ============================================================ */
   const GK=['gooseBrown','gooseWhite','gooseWhite','gooseBrown','gooseWhite','gooseWhite','gooseWhite','gooseBrown','gooseWhite'], GF=flock(GK), SPEED=.5;
   // the road, from the arches to the water; each goose has a bed of its own and joins the road through its own arch
-  const ROAD=[[50.1,17.7],[50.5,13.2],[51.5,10.6],[53,9.8],[54.0,9.9],[54.45,11],[54.45,14.4],[55.2,15.55],[57,15.8],[91,15.8],[98.2,15.5],[102.5,15.2]], ROW=[[0,.05],[.8,-.2],[1.05,.2],[1.85,-.05],[2.6,.22],[2.8,-.2],[3.6,.05],[4.35,.2],[4.6,-.18]];
+  const ROAD=[[50.1,17.7],[50.5,13.2],[51.5,10.6],[53,9.8],[54.0,9.9],[54.45,11],[54.45,14.4],[55.2,15.55],[57,15.8],[91,15.8],[98.2,15.5],[104,15.2]], ROW=[[0,.05],[.8,-.2],[1.05,.2],[1.85,-.05],[2.6,.22],[2.8,-.2],[3.6,.05],[4.35,.2],[4.6,-.18]];
   const BED=[[51.45,19.75],[51.9,19.55],[51.9,20.1],[52.4,19.75],[51.45,22.45],[51.45,22.95],[51.9,22.6],[52.35,23.0],[52.4,22.4]];
   const poly=P=>{ const L=[0]; for(let i=1;i<P.length;i++) L.push(L[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1])); return {P,L,len:L[L.length-1]}; }, on1=(Q,s,o)=>{ s=clamp(s,0,Q.len); let i=1; while(i<Q.P.length-1&&Q.L[i]<s) i++; const a=Q.P[i-1], b=Q.P[i], t=(s-Q.L[i-1])/((Q.L[i]-Q.L[i-1])||1); o.x=lerp(a[0],b[0],t); o.z=lerp(a[1],b[1],t); return o; }, _a={}, _b={}, _c={}, on=(Q,s,o)=>{ on1(Q,s-.45,_a); on1(Q,s,_b); on1(Q,s+.45,_c); o.x=(_a.x+_b.x*2+_c.x)/4; o.z=(_a.z+_b.z*2+_c.z)/4; const dx=_c.x-_a.x, dz=_c.z-_a.z, l=Math.hypot(dx,dz)||1; o.nx=-dz/l; o.nz=dx/l; return o; };
   const geese=GK.map((k,i)=>{ const [x,z]=BED[i], far=i>3, az=COOP.ARC[far?1:0]; return {i,k,type:'fwgoose',lag:ROW[i][0],off:ROW[i][1],bed:BED[i],way:poly([BED[i],[51.2,az],[50.5,az],...(far?[[50.0,22.35],[48.95,21.95],[48.95,20.6]]:[]),...ROAD]),x,z,y:0,yaw:PI,pk:0,tn:0,ph:R()*6,am:0,sit:0,sc:1}; });
   boxes(geese,'fwgoose',.6,.75);
   const L0=geese[0].way.len, LONG=(L0+ROW[8][0]+3)/SPEED;   // from the first step out to the last one in the water
-  const FLOW=(t,o)=>{ o.x=109+5*Math.sin(t/211); o.z=15.2+2.4*Math.sin(t/143+1); return o; }, _f={}, _g={};
+  const FLOW=(t,o)=>{ o.x=113+4*Math.sin(t/211); o.z=15.2+2.4*Math.sin(t/143+1); return o; }, _f={}, _g={};
   // on the water: loosely round a middle that drifts up and down the river; on the bank: each on its own patch of grass, a few steps now and then
   const swim=(b,t,o)=>{ FLOW(t,_f); const a=b.i*2.4+.25*Math.sin(t/61+b.i), r=.55+.75*Math.sqrt(b.i)+.25*Math.sin(t/29+b.i*1.7); o.x=_f.x+Math.cos(a)*r*1.25+.35*Math.sin(t/17+b.i*2.1); o.z=_f.z+Math.sin(a)*r*.9+.3*Math.cos(t/19+b.i*1.3); return o; };
   const grass=(b,t,o)=>{ const T=21+b.i, n=Math.floor(t/T+b.i*.31), u=ss(0,.24,t/T+b.i*.31-n), at=(k,q)=>{ const a=hsh(k*3+b.i*17,1)*TAU, r=2.3*Math.sqrt(hsh(k*3+b.i*17,2)); return q?14.4+Math.sin(a)*r:95+Math.cos(a)*r*.8; }; o.x=lerp(at(n-1),at(n),u); o.z=lerp(at(n-1,1),at(n,1),u); o.still=u>=1; o.n=n; return o; };
-  const WATER=-.235, SHORE=[98.3,99.7], groundAt=(x,z)=>x<SHORE[0]?0:x>SHORE[1]?WATER:lerp(0,WATER,ss(SHORE[0],SHORE[1],x));
+  const WATER=-.235, SHORE=[99.8,101.4], groundAt=(x,z)=>x<SHORE[0]?0:x>SHORE[1]?WATER:lerp(0,WATER,ss(SHORE[0],SHORE[1],x));
   // where goose b is at second s of the day: how far along its way, then how much of the day by the water
   function place(b,s,o){ const a0=TM.gooseOut, h0=TM.gooseHome, W=b.way, D=W.len-L0; let e; o.mode='road';
     if(s<a0||s>=h0+LONG+60){ o.x=b.bed[0]; o.z=b.bed[1]; o.y=.11; o.mode='bed'; return o; }
@@ -146,7 +146,7 @@ const FOWL=(()=>{
   const rings=(()=>{ const c=document.createElement('canvas'); c.width=256; c.height=128; const q=c.getContext('2d'); for(const s of [-1,1]) for(let i=0;i<4;i++){ const g=q.createLinearGradient(250,0,0,0); g.addColorStop(0,`rgba(240,246,244,${.5-.1*i})`); g.addColorStop(1,'rgba(240,246,244,0)'); q.strokeStyle=g; q.lineWidth=2.2; q.beginPath(); q.moveTo(245-i*17,64+s*5); q.quadraticCurveTo(150-i*10,64+s*23,0,64+s*(56-i*7)); q.stroke(); } const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; return t; })(), wake=flat(9,rings);
   const O={}; let gAt=-1e9;
   function river(dt){ const s=nowS(); place(geese[0],s,O); const d=Math.hypot(ME.x-O.x,ME.z-O.z), on=d<110; if(GF.m.visible!==on) GF.m.visible=on; if(!on||!GF.ok){ if(wake.visible) wake.visible=false; return; } const t=performance.now(), snap=t-gAt>1500; gAt=t; dt=Math.min(dt,.1); let wet=0;
-    for(const b of geese){ place(b,s,O); const dx=O.x-b.x, dz=O.z-b.z, D=Math.hypot(dx,dz), jump=snap||D>1.2; const v=jump?0:D/Math.max(dt,1e-3); b.x=O.x; b.z=O.z; b.y=O.y; b.v=lerp(b.v||0,v,Math.min(1,dt*4)); const float=O.mode!=='bed'&&b.x>99.2;
+    for(const b of geese){ place(b,s,O); const dx=O.x-b.x, dz=O.z-b.z, D=Math.hypot(dx,dz), jump=snap||D>1.2; const v=jump?0:D/Math.max(dt,1e-3); b.x=O.x; b.z=O.z; b.y=O.y; b.v=lerp(b.v||0,v,Math.min(1,dt*4)); const float=O.mode!=='bed'&&b.x>100.8;
       if(v>.02&&!jump) b.yaw+=wrap(Math.atan2(-dz,dx)-b.yaw)*Math.min(1,dt*(float?1.6:4)); else if(jump){ place(b,s+1,_f); b.yaw=O.mode==='bed'?PI+(hsh(b.i,9)-.5):Math.atan2(-(_f.z-b.z),_f.x-b.x); }
       stride(b,jump||float?0:D,GF.C[b.i],dt); if(float) b.am=0; const n=Math.floor(s/(7+b.i*.6)), h=hsh(n,b.i); let pk=0, tn=0, sit=0, roll=Math.sin(b.ph)*.075*b.am, pitch=0;
       if(O.mode==='bed'){ sit=1; tn=2.4*(b.i%2?1:-1); pk=.1; } else if(float){ sit=1; roll=.02*Math.sin(s*1.3+b.i); pitch=.014*Math.sin(s*1.1+b.i*2); if(b.v<.3){ if(h<.16){ pk=1.02; pitch=-.1; } else if(h<.4){ tn=2.2*(h<.28?1:-1); pk=.16+.05*Math.sin(s*7); } else tn=(hsh(n,b.i+40)-.5)*1.4; } }

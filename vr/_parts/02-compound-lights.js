@@ -134,7 +134,7 @@ const cloudMap=textCanvas(256,128,(g,w,h)=>{
 const cloudMaterial=new THREE.SpriteMaterial({map:cloudMap,transparent:true,depthWrite:false,fog:false});
 const clouds=Array.from({length:9},(_,i)=>{
   const cloud=new THREE.Sprite(cloudMaterial);
-  cloud.scale.set(19+i%3*5,8+i%3*2,1);
+  cloud.scale.set(760+i%3*200,320+i%3*80,1);
   scene.add(cloud);
   return cloud;
 });

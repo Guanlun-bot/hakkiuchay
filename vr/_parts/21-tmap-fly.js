@@ -103,7 +103,7 @@ const _sd=new THREE.Vector3(), _cp=new THREE.Vector3(); let nearNow=camera.near;
 ZL_ANIM.push(()=>{ camera.getWorldPosition(_cp);
   _sd.copy(daylight.position).sub(daylight.target.position).normalize(); sunDisk.position.copy(_sd).multiplyScalar(8600).add(_cp); sunDisk.scale.set(1100,1100,1);
   if(moon.userData.lastSet&&moon.position.equals(moon.userData.lastSet)) _sd.copy(moon.position).sub(moon.userData.lastCam); else _sd.copy(moon.position).sub(skyCenter);
-  const mr=_sd.length()||1; _sd.multiplyScalar(1/mr); moon.position.copy(_sd).multiplyScalar(mr).add(_cp); moon.userData.lastSet=moon.position.clone(); moon.userData.lastCam=_cp.clone();
+  const mr=_sd.length()||1; _sd.multiplyScalar(1/mr); moon.position.copy(_sd).multiplyScalar(8000).add(_cp); moon.scale.set(1000,1000,1); moon.userData.lastSet=moon.position.clone(); moon.userData.lastCam=_cp.clone();
   const h=ME.fly?ME.fy-floorY(ME.x,ME.z):0, want=ME.fly?Math.min(2.5,Math.max(.05,h*.01)):.05; if(Math.abs(want-nearNow)>.02){ nearNow=want; camera.near=want; camera.updateProjectionMatrix(); } });
 }
 // {% endraw %}

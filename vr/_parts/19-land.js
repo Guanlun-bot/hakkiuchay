@@ -100,7 +100,7 @@ const U={uTime:{value:0},uWind:{value:new THREE.Vector2(1,0)},uAmp:{value:.4},uR
 { const K=LAND.MASK, n=K.W*K.H, d=new Uint8Array(n*4); for(let i=0;i<n;i++){ d[i*4]=K.water[i]; d[i*4+1]=K.noRice[i]; d[i*4+3]=255; }
   const tex=new THREE.DataTexture(d,K.W,K.H,THREE.RGBAFormat); tex.magFilter=tex.minFilter=THREE.LinearFilter; tex.needsUpdate=true;
   U.uRiv.value=tex; U.uRivBox.value.set(K.x0,K.z0,1/(K.x1-K.x0),1/(K.z1-K.z0)); }
-window.__LAND={U,LAND,RAND,vnoise,hash2,WATER_MAT:null,landLight,HAZE_GLSL:null};
+window.__LAND={U,LAND,RAND,vnoise,hash2,WATER_MAT:null,HAZE_GLSL:null};
 const reflect=window.__LAND.reflect=o=>{ o.traverse(m=>m.layers.enable(outdoorReflection.layer)); };
 [sky,...scene.children.filter(o=>o.isLight)].forEach(reflect);
 const sunDirection=new THREE.Vector3();
@@ -122,7 +122,7 @@ const CLIFF_SHADE=`
     }
     return shade*uLandDay*smoothstep(.08,.22,uLandSun.y);
   }`;
-const landLight={uLandSun:{value:sunDirection},uCliffShadows:cliffShadows,uLandDay:{value:0}};
+const landLight={uLandSun:{value:sunDirection},uCliffShadows:cliffShadows,uLandDay:{value:0}}; window.__LAND.landLight=landLight;
 const wakes={value:[new THREE.Vector4(),new THREE.Vector4()]};
 window.__landWalk=(x,z)=>LAND.walk(x,z); window.__landOut=p=>!(p.x>LAND.WALL.x0-.25&&p.x<LAND.WALL.x1&&p.z>LAND.WALL.z0-.25&&p.z<LAND.WALL.z1+.25)&&!(p.x>LAND.FORE.x0-.1&&p.x<LAND.FORE.x1-.4&&p.z>LAND.FORE.z0&&p.z<LAND.FORE.z1);
 // paths outside: straight if the line is clear, otherwise along the dike grid (to the nearest crossing, across, along)
@@ -208,7 +208,8 @@ const HAZE_GLSL='{ float hz=1.-exp(-length(vWP-cameraPosition)/5200.); outgoingL
       if(uKindBox.z>0.&&away>0.){ vec2 kv=(vWP.zx-uKindBox.xy+(vec2(n2,gn(vWP.xz*.16+31.))-.5)*9.)*uKindBox.zw; vec4 kt=texture2D(uKind,kv); float steep=1.-clamp(vWN.y,0.,1.);
         inF=smoothstep(.4,.6,kt.a); vec3 g=kt.rgb*(.72+.5*n1)*(.86+.28*n2)*(.9+.2*n3);
         float wood=smoothstep(.06,.2,kt.g-max(kt.r,kt.b))*step(kt.r,.34); g=mix(g,g*vec3(.55,.66,.5)+vec3(.035,.05,.01)*n3,wood*smoothstep(.35,.6,gn(vWP.xz*.11)));   // 樹冠一叢一叢的明暗
-        meadow=mix(g,vec3(.34,.31,.24)*(.7+.6*n2),smoothstep(.34,.52,steep+.1*(n2-.5))*.75); }
+        meadow=mix(g,vec3(.34,.31,.24)*(.7+.6*n2),smoothstep(.34,.52,steep+.1*(n2-.5))*.75);
+        float bank=smoothstep(.006,.022,steep+.006*(n2-.5)); meadow=mix(meadow,vec3(.27,.34,.16)*(.7+.4*n1)*(.8+.4*n3),bank*inF); inF*=1.-bank; }   // 田只在平的地方，斜坡長草
       vec2 ruv=(vWP.xz-uRivBox.xy)*uRivBox.zw; vec2 rm=(uRivBox.z>0.&&ruv.x>0.&&ruv.x<1.&&ruv.y>0.&&ruv.y<1.)?texture2D(uRiv,ruv).rg:vec2(0.); float riv=rm.x; inF*=1.-rm.y; inF*=1.-clamp(${LAND.EXR.map(r=>`step(${r.x0.toFixed(2)},vWP.x)*step(vWP.x,${r.x1.toFixed(2)})*step(${r.z0.toFixed(2)},vWP.z)*step(vWP.z,${r.z1.toFixed(2)})`).join('+')||'0.'},0.,1.);
       vec2 grid=(vWP.xz-vec2(${LAND.DIKE.ox},${LAND.DIKE.oz}))/vec2(${LAND.DIKE.dx.toFixed(1)},${LAND.DIKE.dz.toFixed(1)});
       vec2 plot=floor(grid); float gw=max(fwidth(grid.x),fwidth(grid.y)), gk=1.-smoothstep(.12,.55,gw);   // the plots melt together where they are finer than a pixel

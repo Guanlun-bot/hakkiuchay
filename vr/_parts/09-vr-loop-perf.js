@@ -56,7 +56,7 @@ function step(dt){
   const tt=Date.now()/1000;   // the same clouds overhead for everybody
   clouds.forEach((cloud,i)=>{
     const bearing=i*Math.PI*2/clouds.length+tt*.006;
-    cloud.position.set(65*Math.cos(bearing),22+i%3*10,courtAxis+65*Math.sin(bearing));
+    cloud.position.set(2600*Math.cos(bearing),880+i%3*400,courtAxis+2600*Math.sin(bearing));   /* 比山遠，才不會飄在山前面 */
   });
   // sync lighting & color temperature from room peers
   {

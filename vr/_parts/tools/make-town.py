@@ -93,11 +93,29 @@ def game(P, st=.004): q = dens(P, st); return np.c_[gx(q[:, 1]), gz(q[:, 0])]
 
 # ---- 水：溪、北溝、乾溝、小水路、圳。水面由上游往下游緩降，河槽往下挖
 W = D['water']; wet = WW > -3000; wi = nd.distance_transform_edt(~wet, return_distances=False, return_indices=True); level = nd.gaussian_filter(WW[tuple(wi)], 3)
+from shapely import LineString, Point, STRtree
+WAYS = json.load(open('/tmp/douan-ways.json')); RL = [l for l in WAYS['lines'] if l[0] not in ('trail', 'stair')]; RGEO = [LineString(l[3]) for l in RL]; RTR = STRtree(RGEO)
+def aside(G, hw):
+    """路為主：小溪和圳跟路疊在一起走的那幾段，推到路邊去（只是橫過的不動，那是涵洞或橋）"""
+    G = G.copy(); D = np.zeros(G.shape); hit = np.full(len(G), -1)
+    for i, p in enumerate(G):
+        q = Point(p); c = [(RGEO[j].distance(q) - RL[j][1] / 2, j) for j in RTR.query(q.buffer(14))]
+        if c and min(c)[0] < hw + .8: hit[i] = min(c)[1]
+    for j in set(hit[hit >= 0]):
+        for run in runs(nd.binary_closing(hit == j, iterations=2)):
+            if len(run) * 6 < RL[j][1] + 2 * hw + 18: continue
+            g = RGEO[j]; S_ = []
+            for i in run:
+                t = g.project(Point(G[i])); a, b = g.interpolate(max(0, t - 2)), g.interpolate(min(g.length, t + 2)); v = np.array([b.x - a.x, b.y - a.y]); v /= np.hypot(*v) or 1; f = g.interpolate(t); S_.append((i, np.array([f.x, f.y]), np.array([-v[1], v[0]])))
+            sd = np.sign(sum((G[i] - f) @ n for i, f, n in S_)) or 1
+            for i, f, n in S_: D[i] = f + n * sd * (RL[j][1] / 2 + hw * 1.25 + 1.5) - G[i]
+    return G + nd.gaussian_filter1d(nd.maximum_filter1d(np.maximum(D, 0), 5, axis=0) + nd.minimum_filter1d(np.minimum(D, 0), 5, axis=0), 1, axis=0) if (D != 0).any() else G
 rivers = []; WATER = [(P, 15. if n == 0 else 7., 'main') for n, P in enumerate(W['main'])] + [(W['nc'], 4., 'nc'), (W['kc'], 2.6, 'up'), (W['ht'], 2.6, 'up'), (W['qz'], 2.6, 'up')] + [(s['P'], max(.7, s['w'] * .8), 'st') for s in W['streams']] + [(c, 1.3, 'canal') for c in W['canals']] + [(W['sc'], 5., 'dry')]
 RP = []
 for P, hw, t in WATER:
     G = game(P, .006); G = G[inmap(G)]
     if len(G) < 6: continue
+    if t != 'main': G = aside(G, hw)
     if t == 'main': mx, my = HX + (G[:, 1] - CZ) / 1000, HY - (G[:, 0] - CX) / 1000; y = sample(level, mx, my) - E0
     else:
         y = nd.gaussian_filter1d(nd.minimum_filter1d(hat(G), 5), 6, mode='nearest') - (.35 if t in ('canal', 'st') else .9)
@@ -112,21 +130,32 @@ for P, hw, t in WATER:
     if hw > 2: RP.append((G, y, hw))
 ponds = [[round(gx(p[1]), 1), round(gz(p[0]), 1), round(p[2] * 1000, 1)] for p in W['ponds']]
 for p in ponds:
+    for _ in range(3):   # 水塘讓開路
+        q = Point(p[:2]); d, j = min([(RGEO[j].distance(q) - RL[j][1] / 2, j) for j in RTR.query(q.buffer(p[2] + 20))] + [(99, 0)])
+        if d < p[2] + 4: f = RGEO[j].interpolate(RGEO[j].project(q)); v = np.array([p[0] - f.x, p[1] - f.y]); v /= np.hypot(*v) or 1; p[0], p[1] = [round(float(a + b * (p[2] + 4.5 - d)), 1) for a, b in zip(p[:2], v)]
+    q = Point(p[:2]); p[2] = round(max(4., min([p[2]] + [RGEO[j].distance(q) - RL[j][1] / 2 - 4 for j in RTR.query(q.buffer(p[2] + 20))])), 1)   # 還擠就縮小
     c, d, k = around([p[:2]], p[2] + 14); y = float(np.median(H[c][d < p[2]])); H[c] = np.where(d < p[2], y - .9, np.maximum(H[c], np.where(d < p[2] + 8, y + .1, -99))); p.append(round(y - .25, 2))
 lake = (kind == LU.index('pond')); LY = float(np.median(WW[(lu == LU.index('pond')) & wet])) - E0; near_lake = nd.binary_dilation(lake, iterations=2) & ~lake
 H[lake] = np.minimum(H[lake], LY - .8); H[near_lake] = np.maximum(H[near_lake], LY + .25)
 H = np.where(H + E0 < 0, np.minimum(H, -E0 - 1.2), H)
 
-from shapely import LineString, Point, STRtree
 # 從這裡起用 make-roads.py 整理過的路（含補上的小路）和房子
-WAYS = json.load(open('/tmp/douan-ways.json')); WG = STRtree([LineString(l[3]).buffer(l[1] / 2 + 1.2) for l in WAYS['lines'] if l[0] != 'trail']); offroad = lambda p: not len(WG.query(Point(p[0], p[1]), predicate='intersects')); LINES = [([[HX + (q[1] - CZ) / 1000, HY - (q[0] - CX) / 1000] for q in P], w, k, n) for k, w, n, P in WAYS['lines']]
+WG = STRtree([LineString(l[3]).buffer(l[1] / 2 + 1.2) for l in WAYS['lines'] if l[0] != 'trail']); offroad = lambda p: not len(WG.query(Point(p[0], p[1]), predicate='intersects')); LINES = [([[HX + (q[1] - CZ) / 1000, HY - (q[0] - CX) / 1000] for q in P], w, k, n) for k, w, n, P in WAYS['lines']]
 # ---- 路：過溪的地方架橋，其餘把地削平或填高
 RG = np.vstack([np.c_[G, y, np.full(len(y), hw)] for G, y, hw in RP]); from scipy.spatial import cKDTree; tree = cKDTree(RG[:, :2]); lines = []; spans = []
+R = json.load(open(os.path.join(SRC, '鐵道縱斷面.json'))); UNDER = []   # 高架下的路：淨高不到 4.2 公尺就往下挖
+for name in ('山海線', '縱貫線'):
+    A = np.array(R[name]); G = np.c_[gx(A[:, 1]), gz(A[:, 0])]; ok = inmap(G); G = G[ok]; y = A[ok][:, 3] - E0; hi = y - hat(G) > 2.6
+    for a in range(len(G) - 1):
+        if hi[a] or hi[a + 1]: UNDER.append((LineString([G[a], G[a + 1]]), min(y[a], y[a + 1]) - 1.5 - 5.))
+UT = STRtree([u[0] for u in UNDER])
 for P, w, k, name in LINES:
     Q = game(P); ok = inmap(Q) & ~innear(Q, 4)
     for r in runs(ok):
         if len(r) < 3: continue
         q = Q[r]; y = hat(q); sg = {'p': 12, 'c': 10, 'x': 9, 'farm': 5, 'trail': 2}.get(k, 4); y = nd.gaussian_filter1d(y, sg, mode='nearest') if len(q) > 3 * sg else nd.gaussian_filter1d(y, 1.5, mode='nearest'); keep = np.ones(len(q), bool)
+        for i in UT.query(LineString(q), predicate='intersects') if len(q) > 1 and k != 'trail' else ():
+            c = LineString(q).intersection(UNDER[i][0]).centroid; y = np.minimum(y, UNDER[i][1] + .08 * np.maximum(0, np.hypot(q[:, 0] - c.x, q[:, 1] - c.y) - w))
         if k != 'trail':
             d, n = tree.query(q); over = nd.binary_closing(np.r_[[False] * 4, d < RG[n, 3] * 1.25 + 3, [False] * 4], iterations=3)[4:-4]
             for b in runs(over):
@@ -165,19 +194,21 @@ here = lambda p, m=14: x0 + m < p[0] < x0 + S * (nx - 1) - m and z0 + m < p[1] <
 houses, aprons, stops, signs = [[q for q in WAYS[k] if here(q)] for k in ('houses', 'aprons', 'stops', 'signs')]; cuts = WAYS['cuts']; poles = [r for r in ([p for p in l if here(p)] for l in WAYS['poles']) if r]
 # 平交道：路和平地上的鐵道交會的地方，兩邊立交叉標誌、警示燈和柵欄，前面六十公尺立警告標誌
 from shapely import LineString, STRtree
-RG2 = [LineString([a[:2], b[:2]]) for r in rail for a, b in zip(r['P'], r['P'][1:]) if a[3] == 0 and b[3] == 0]; RT = STRtree(RG2); nx0 = len(signs)
+RG2 = [LineString([a[:2], b[:2]]) for r in rail for a, b in zip(r['P'], r['P'][1:]) if a[3] == 0 and b[3] == 0]; RT = STRtree(RG2); nx0 = len(signs); xing = []; HT2 = STRtree([Point(h[0], h[1]).buffer(min(h[4], h[5]) / 2) for h in houses])
 for k, w, _, P in lines:
     if k == 'trail': continue
     g = LineString([p[:2] for p in P])
     for i in RT.query(g):
         q = g.intersection(RG2[i])
         if q.is_empty or q.geom_type != 'Point': continue
-        t = g.project(q)
+        t = g.project(q); c0, c1 = RG2[i].coords; e = np.array([c1[0] - c0[0], c1[1] - c0[1]]); e /= np.hypot(*e); ry = next(a[2] + (b[2] - a[2]) * math.hypot(q.x - a[0], q.y - a[1]) / math.hypot(b[0] - a[0], b[1] - a[1]) for r_ in rail for a, b in zip(r_['P'], r_['P'][1:]) if a[0] == c0[0] and a[1] == c0[1] and b[0] == c1[0]); xing.append([round(q.x, 1), round(q.y, 1), round(-e[1], 3), round(e[0], 3), round(ry - .18, 2), round(w, 1)])
         for d in (1, -1):
             for off, kk in ((6.5, 'X'), (60, 'W')):
                 u = t - d * off
                 if not 0 < u < g.length or kk == 'W' and k not in ('p', 'c', 'x', 'st', 'main'): continue
-                a, b = g.interpolate(u), g.interpolate(u + d * 2); v = np.array([b.x - a.x, b.y - a.y]); v /= np.hypot(*v) or 1; o = w / 2 + 1; signs.append([round(a.x - v[1] * o, 1), round(a.y + v[0] * o, 1), round(math.atan2(v[1], v[0]), 3), kk, [round(w, 1)] if kk == 'X' else 'x'])
+                a, b = g.interpolate(u), g.interpolate(u + d * 2); v = np.array([b.x - a.x, b.y - a.y]); v /= np.hypot(*v) or 1; o = next((o for o in (w / 2 + 1, w / 2 + 1.8, w / 2 + 2.8) if not any(RGEO[j].distance(Point(a.x - v[1] * o, a.y + v[0] * o)) < RL[j][1] / 2 + .3 for j in RTR.query(Point(a.x - v[1] * o, a.y + v[0] * o).buffer(6))) and not len(HT2.query(Point(a.x - v[1] * o, a.y + v[0] * o), predicate='intersects'))), None)
+                if o is None: continue
+                signs.append([round(a.x - v[1] * o, 1), round(a.y + v[0] * o, 1), round(math.atan2(v[1], v[0]), 3), kk, [round(w, 1)] if kk == 'X' else 'x'])
 print('平交道的標誌', len(signs) - nx0)
 from shapely import points   # 房子四周是院子空地，不是水田
 FT = STRtree([Point(h[0], h[1]).buffer(math.hypot(h[4], h[5]) / 2 + 3) for h in WAYS['houses']]); m = np.zeros(kind.size, bool); m[FT.query(points(GX.ravel(), GZ.ravel()), predicate='intersects')[0]] = True; m = nd.binary_closing(m.reshape(kind.shape), iterations=2) | m.reshape(kind.shape)
@@ -187,7 +218,7 @@ bamboo = [[round(gx(t[1]), 1), round(gz(t[0]), 1), round(t[2] * 1000, 1)] for t 
 pv = [[round(gx(p[1]), 1), round(gz(p[0]), 1)] for p in D['pv'] if inn(p[0], p[1], 20)]
 from shapely import box   # 光電板不跨在路上、不壓到房子
 pv = [p for p in pv if not any(len(t.query(box(p[0] - 3.5, p[1] - 19, p[0] + 3.5, p[1] + 19), predicate='intersects')) for t in (WG, FT))]
-J = {'x0': x0, 'z0': z0, 's': S, 'nx': nx, 'nz': nz, 'unit': .05, 'rivers': rivers, 'ponds': ponds, 'lake': round(LY, 2), 'lines': lines, 'spans': spans, 'rail': rail, 'stations': stations, 'houses': houses, 'aprons': aprons, 'stops': stops, 'signs': signs, 'cuts': cuts, 'poles': poles, 'trees': trees, 'bamboo': bamboo, 'pv': pv}
+J = {'x0': x0, 'z0': z0, 's': S, 'nx': nx, 'nz': nz, 'unit': .05, 'rivers': rivers, 'ponds': ponds, 'lake': round(LY, 2), 'lines': lines, 'spans': spans, 'rail': rail, 'xing': xing, 'stations': stations, 'houses': houses, 'aprons': aprons, 'stops': stops, 'signs': signs, 'cuts': cuts, 'poles': poles, 'trees': trees, 'bamboo': bamboo, 'pv': pv}
 js = json.dumps(J, ensure_ascii=False, separators=(',', ':')).encode(); js += b' ' * (-(len(js) + 4) % 4); h = np.round(H / .05).clip(-32000, 32000).astype('<i2'); dl = h.copy(); dl[:, 1:] = h[:, 1:] - h[:, :-1]
 raw = struct.pack('<I', len(js)) + js + dl.tobytes() + kind.astype('u1').tobytes()
 with open(os.path.join(OUT, 'town.bin'), 'wb') as f: f.write(gzip.compress(raw, 9, mtime=0))

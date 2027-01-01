@@ -6,7 +6,8 @@
 依據：推定圖的路網；標線與標誌照《道路交通標誌標線號誌設置規則》。公路編號在 _data/vr.yml 的 road.routes（後台可改；改編號不用重跑，改起點公里才要）。
 座標是遊戲座標（+x 北、+z 東，公尺）。
 """
-import heapq, json, math, os, re
+import heapq, json, math, os, re, sys
+import shapely, shapely.ops
 import numpy as np
 from numba import njit
 from scipy.sparse import coo_matrix
@@ -81,6 +82,37 @@ for i, l in enumerate(L):
             if not any(s.intersects(FP[k]) for k in HT.query(s)): l[3].insert(0, [q.x, q.y]) if e == 0 else l[3].append([q.x, q.y]); n += 1
 print('路', len(L), '接上路頭', n)
 
+# ---- 路為主：房子壓到路或鐵道就移開幾公尺，移不開才縮小
+RJ = json.load(open(os.path.join(sys.argv[1] if len(sys.argv) > 1 else '/mnt/project-files/地景高度圖', '鐵道縱斷面.json'))); RAIL = [LineString([G(p) for p in RJ[k]]) for k in ('山海線', '縱貫線')]; rails = unary_union([g.buffer(6.2) for g in RAIL]); shapely.prepare(rails)
+EAVE = {'tem': .1, 'ch': .04}   # 屋簷、台階伸出去的比例
+def body(h): return foot(h[0], h[1], h[3], h[4] * (1 + EAVE.get(h[2], .03)), h[5] * (1 + EAVE.get(h[2], .03)), .35)
+HARD = [(LineString(l[3]).buffer(l[1] / 2, cap_style='flat'), l) for l in L if l[0] not in ('path', 'trail')]; HB = STRtree([q[0] for q in HARD]); moved = shrunk = 0; stuck = []
+def clash(f, i):
+    a = sum(HARD[j][0].intersection(f).area for j in HB.query(f, predicate='intersects')); return a + (rails.intersection(f).area if rails.intersects(f) else 0)
+for i, h in enumerate(houses):
+    if clash(body(h), i) < .05: continue
+    c, s = math.cos(h[3]), math.sin(h[3]); best = None; was = sum(FP[j].intersection(FP[i]).area for j in HT.query(FP[i]) if j != i)
+    for k, m in [(k, m) for k in (1, .9, .8, .7, .6, .5, .4) for m in np.arange(0, 12.1, .75)] + [(k, m) for k in (1, .8) for m in np.arange(14, 70, 2)]:
+        if m > 12.1 and best: break
+        for t in range(16 if m else 1):
+                a = t * math.pi / 8; x, z = h[0] + m * math.cos(a), h[1] + m * math.sin(a); cost = m + (1 - k) * 22
+                if best and cost >= best[0]: continue
+                q = [x, z, h[2], h[3], h[4] * k, h[5] * k]
+                if clash(body(q), i) > .02: continue
+                f = foot(x, z, h[3], q[4], q[5])
+                if sum(FP[j].intersection(f).area for j in HT.query(f) if j != i) > was + .05: continue
+                best = (cost, q, f)
+    if not best: stuck.append(h); continue
+    q = best[1]; moved += q[4] == h[4]; shrunk += q[4] != h[4]; h[0], h[1], h[4], h[5] = round(q[0], 1), round(q[1], 1), round(q[4], 1), round(q[5], 1); FP[i] = best[2]; HT = STRtree(FP)
+print('壓到路或鐵道的房子：移開', moved, '縮小', shrunk, '還壓著', [h[:3] + h[7:] for h in stuck])
+def fit(P, w, own=-1):
+    """小路的寬度：兩旁的牆留得下多少就多寬"""
+    g = LineString(P); mid = shapely.ops.substring(g, min(2.5, g.length * .4), g.length) if own >= 0 else g; d = min([mid.distance(FP[j]) for j in HT.query(g.buffer(w))] + [99]); return round(max(.7, min(w, 2 * d - .15)), 1)
+for l in L:
+    if l[0] == 'path' and len(l[3]) > 1:
+        g = LineString(l[3]); cut = unary_union([FP[j].buffer(.3) for j in HT.query(g.buffer(1))]); c = g.difference(cut) if not cut.is_empty else g; c = max(getattr(c, 'geoms', [c]), key=lambda q: q.length)
+        if c.length > 2: l[3] = [list(p) for p in c.coords]; m = shapely.ops.substring(c, min(1.5, c.length / 3), max(c.length - 1.5, c.length * 2 / 3)); d = min([m.distance(FP[j]) for j in HT.query(c.buffer(l[1]))] + [99]); l[1] = round(max(.7, min(l[1], 2 * d - .15)), 1)
+
 # ---- 離路遠的房子：從大門沿空地走到最近的路，繞開房子和水；轉彎越少越好
 S = 1.5
 @njit(cache=True)
@@ -128,6 +160,7 @@ for gap, i in todo:
         im = Image.new('L', (n, n)); dr = ImageDraw.Draw(im); win = Point(x, z).buffer(R * 1.42)
         for k in HT.query(win): dr.polygon([px(*p) for p in FP[k].buffer(pad, join_style=2).exterior.coords], fill=1)
         for k in WT.query(win): dr.line([px(*p) for p in water[k][0].coords], fill=1, width=int(water[k][1] * (2 if pad > .6 else 1) / S) + 1)
+        if pad > .2: [dr.line([px(*p) for p in g.intersection(win).coords], fill=1, width=int(10 / S)) for g in RAIL if g.intersects(win) and g.intersection(win).geom_type == 'LineString']
         gm = Image.new('L', (n, n)); gd = ImageDraw.Draw(gm)
         for k in RTREE.query(win): gd.line([px(*p) for p in rg[k].coords], fill=1, width=max(1, int(ROAD[k][1] * .6 / S)))
         for l in done:
@@ -140,13 +173,13 @@ for gap, i in todo:
     if path[0][0] < 0:   # 大門前真的沒有縫：從離路最近的牆邊直接接出去
         k = min(RTREE.query(win), key=lambda k: rg[k].distance(FP[i]), default=None); q = None if k is None else rg[k].interpolate(rg[k].project(Point(x, z))); e = None if q is None else FP[i].exterior.interpolate(FP[i].exterior.project(q)); g = None if q is None else LineString([e, q])
         if g is None or g.length > 60 or any(j != i and g.intersects(FP[j]) for j in HT.query(g)): lost += 1; LOST.append(houses[i])
-        elif g.length > .5: done.append(g); added.append(g.length); L.append(['path', 2.6, '', [list(p) for p in g.coords]])
+        elif g.length > .5: done.append(g); added.append(g.length); L.append(['path', fit(g.coords, 2.6, i), '', [list(p) for p in g.coords]])
         continue
     P = [(x + (p[0] + .5) * S - R, z + (p[1] + .5) * S - R) for p in path[::-1]]; end = Point(P[-1]); near = min([(rg[k].distance(end), rg[k]) for k in RTREE.query(end.buffer(20))] + [(l.distance(end), l) for l in done if l.distance(end) < 20], key=lambda q: q[0])[1]; q = near.interpolate(near.project(end))
     g = LineString([(x + c * (d / 2 + .2), z + s * (d / 2 + .2))] + P + [(q.x, q.y)]).simplify(1.3); C = np.array(g.coords)
     for _ in range(2):   # 轉角磨圓
         if len(C) > 2: C = np.vstack([C[:1]] + [np.array([C[k] * .75 + C[k + 1] * .25, C[k] * .25 + C[k + 1] * .75]) for k in range(len(C) - 1)] + [C[-1:]])
-    g = LineString(C).simplify(.12); done.append(g); added.append(g.length); L.append(['path', 3. if t in ('fac', 'sch', 'pub', 'tem', 'bar', 'shed') else 2.6, '', [list(p) for p in g.coords]])
+    g = LineString(C).simplify(.12); done.append(g); added.append(g.length); L.append(['path', fit(C, 3. if t in ('fac', 'sch', 'pub', 'tem', 'bar', 'shed') else 2.6, i), '', [list(p) for p in g.coords]])
 print('補小路', len(added), '條，中位 %.0f、最長 %.0f 公尺；找不到路 %d；門前水泥地 %d' % (np.median(added), max(added), lost, len(aprons)))
 
 if os.environ.get('LOST'): print([h[:3] + h[7:] for h in LOST])
@@ -176,7 +209,7 @@ def heading(i, p, out):
     return r
 free = lambda x, z, m=.5: not any(FP[k].distance(Point(x, z)) < m for k in HT.query(Point(x, z).buffer(m + .1)))
 def clear(x, z, skip=()):
-    p = Point(x, z); return free(x, z) and all(geo[k].distance(p) > L[k][1] / 2 + .25 for k in T.query(p.buffer(7)) if L[k][0] != 'trail')
+    p = Point(x, z); return free(x, z) and not rails.contains(p) and all(geo[k].distance(p) > L[k][1] / 2 + .25 for k in T.query(p.buffer(7)) if L[k][0] != 'trail')
 def side(i, s, d, off=1.1):
     """沿路 i、里程 s、行進方向 d（±1）的右側路邊：座標與行進方向"""
     g = geo[i]; s = min(max(s, 0), g.length); a, b = g.interpolate(max(0, s - 2)), g.interpolate(min(g.length, s + 2)); v = np.array([b.x - a.x, b.y - a.y]) * d; v /= np.hypot(*v) or 1; p = g.interpolate(s); o = L[i][1] / 2 + off; return p.x - v[1] * o, p.y + v[0] * o, math.atan2(v[1], v[0])
@@ -340,6 +373,8 @@ print('路口', len(cross), '標線缺口', len(cuts), '停止線', len(stops), 
 RK = {'p': 0, 'c': 1, 'x': 2, 'main': 3, 'st': 4, 'lane': 5, 'farm': 5, 'path': 6, 'stair': 7, 'trail': 7}; BF = [g.buffer(max(.5, l[1] / 2 - .05), cap_style='flat') for g, l in zip(geo, L)]; BT = STRtree(BF); DRAW = []
 for i, (k, w, n, P) in enumerate(L):
     hit = [BF[j] for j in BT.query(geo[i], predicate='intersects') if RK[L[j][0]] < RK[k]]; g = geo[i].difference(unary_union(hit)) if hit else geo[i]
+    if k == 'path' and not g.is_empty:   # 擠不過去的牆縫不畫路
+        near_ = [FP[j].buffer(w / 2 - .02, join_style=2) for j in HT.query(g.buffer(w))]; g = g.difference(unary_union(near_)) if near_ else g
     for q in getattr(g, 'geoms', [g]):
         if q.length > 1: DRAW.append([k, w, n, list(q.coords)])
 rnd = lambda v, k=1: [round(float(q), k) for q in v]

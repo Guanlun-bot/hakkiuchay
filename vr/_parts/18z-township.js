@@ -8,7 +8,7 @@
 var TWP=await (async()=>{
   const get=async(u,k)=>{ const r=await fetch(u); if(!r.ok) throw Error(u+' '+r.status); return r[k](); };
   let J=null, H=null, KIND=null, FARH=null;
-  try{ const [j,b,f]=await Promise.all([get('douan/near.json?v=2','json'),get('douan/near.bin?v=2','arrayBuffer'),get('douan/far.bin?v=1','arrayBuffer')]); const n=j.nx*j.nz; H=new Int16Array(b,0,n); KIND=new Uint8Array(b,n*2); FARH=new Int16Array(f); J=j; }catch(e){ console.warn('宅外的地形讀不到，先用平地',e); }
+  try{ const [j,b,f]=await Promise.all([get('douan/near.json?v=3','json'),get('douan/near.bin?v=3','arrayBuffer'),get('douan/far.bin?v=1','arrayBuffer')]); const n=j.nx*j.nz; H=new Int16Array(b,0,n); KIND=new Uint8Array(b,n*2); FARH=new Int16Array(f); J=j; }catch(e){ console.warn('宅外的地形讀不到，先用平地',e); }
   const FIELD=J?J.field:{x0:-140,x1:250,z0:-84,z1:205}, FY=-.18, WY=-.1;
   const fieldOut=(x,z)=>Math.hypot(Math.max(FIELD.x0-x,0,x-FIELD.x1),Math.max(FIELD.z0-z,0,z-FIELD.z1));
   const X0=J?J.x0:0, Z0=J?J.z0:0, S=J?J.s:5, NX=J?J.nx:0, NZ=J?J.nz:0, X1=X0+S*(NX-1), Z1=Z0+S*(NZ-1);
@@ -52,7 +52,10 @@ var TWP=await (async()=>{
   // 田以外能走的地方：不太陡、不在水裡、不在房子裡；橋上可以走
   function walk(x,z){ if(fieldOut(x,z)<=0) return onLane(x,z); if(!J||!inLand(x-20,z-20)||!inLand(x+20,z+20)) return false; if(onBridge(x,z)!=null) return true; if(blocked(x,z)) return false;
     const h=heightAt(x,z); if(h<-J.E0+.3||W.on&&h<W.lake-.05&&J.kinds[kindAt(x,z)]==='pond') return false; const w=waterAt(x,z); if(w!=null&&h<w+.02) return false; const gx=heightAt(x+1.5,z)-heightAt(x-1.5,z), gz=heightAt(x,z+1.5)-heightAt(x,z-1.5); return gx*gx+gz*gz<9*1.1; }   // 四十六度以下
+  // 平交道：路面在鐵軌那裡抬到軌面下緣，鐵軌壓在路上；往兩邊用緩坡接回去。[x,z,垂直鐵軌的方向,軌面高,路寬]
+  const XING=new Map(), addXing=L=>{ for(const c of L) for(let a=-1;a<2;a++) for(let b=-1;b<2;b++){ const k=(Math.floor(c[0]/CELL)+a)+','+(Math.floor(c[1]/CELL)+b); (XING.get(k)||XING.set(k,[]).get(k)).push(c); } };
+  const cross=(x,z,h,m=6)=>{ for(const c of XING.get(Math.floor(x/CELL)+','+Math.floor(z/CELL))||[]){ const dx=x-c[0], dz=z-c[1], d=Math.abs(dx*c[2]+dz*c[3]); if(d>18||Math.abs(dz*c[2]-dx*c[3])>c[5]/2+m+d*.8) continue; const t=c[4]-.1, e=Math.max(0,d-2.4); h=Math.max(t-e*.1,Math.min(h,t+e*.3)); } return h; };
   // 腳下多高（在田裡、宅子裡回 null，由 04 的 floorY 照原來的算）
-  function floorY(x,z){ const o=fieldOut(x,z); if(o<=0||!inLand(x,z)) return null; const b=onBridge(x,z); if(b!=null&&(ME.fly?ME.fy>b:true)) return b; const h=heightAt(x,z)+.02; return o<6?h*o/6:h; }
-  return {E0:0,J,H,FARH,FIELD,FINE,FY,WY,S,X0,Z0,X1,Z1,NX,NZ,KIND,fieldOut,inNear,heightAt,kindAt,node,walk,floorY,waterAt,foot,blocked,W,inWorld,inLand,wnode,addWet,onBridge,SPANS,BR,LANES,RIVERS,POND:{SO,NO,so2,no2,rim,Z0:PZ0,Z1:PZ1}}; })();
+  function floorY(x,z){ const o=fieldOut(x,z); if(o<=0||!inLand(x,z)) return null; const b=onBridge(x,z); if(b!=null&&(ME.fly?ME.fy>b:true)) return b; const g=heightAt(x,z)+.02, h=W.on&&window.__WAYS&&window.__WAYS.roadGap(x,z)<0?cross(x,z,g):g; return o<6?h*o/6:h; }
+  return {E0:0,J,H,FARH,FIELD,FINE,FY,WY,S,X0,Z0,X1,Z1,NX,NZ,KIND,fieldOut,inNear,heightAt,kindAt,node,walk,floorY,waterAt,foot,blocked,W,inWorld,inLand,wnode,addWet,addXing,cross,onBridge,SPANS,BR,LANES,RIVERS,POND:{SO,NO,so2,no2,rim,Z0:PZ0,Z1:PZ1}}; })();
 // {% endraw %}

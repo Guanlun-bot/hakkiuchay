@@ -49,7 +49,7 @@
   if(J){
     // ================= 路 =================
     const NEAR_ROAD=new Set(), rk=(x,z)=>Math.floor(x/8)+','+Math.floor(z/8);
-    const WY=window.__WAYS, BK=new Map(), bucket=(x,z)=>{ const a=Math.floor(x/320), b=Math.floor(z/320), k=a+','+b; return BK.get(k)||BK.set(k,WY.buf(a*320+160,b*320+160)).get(k); }; WY.addCuts(J.cuts); WY.setCls(J.lines);
+    const WY=window.__WAYS, BK=new Map(), bucket=(x,z)=>{ const a=Math.floor(x/320), b=Math.floor(z/320), k=a+','+b; return BK.get(k)||BK.set(k,WY.buf(a*320+160,b*320+160)).get(k); }; WY.addCuts(J.cuts); WY.setCls(J.lines); WY.addRoads(J.lines); const gapR=WY.roadGap;
     for(const l of J.lines){ WY.strip(l,()=>true,bucket); const P=l[3]; for(let i=0;i<P.length-1;i++){ const a=P[i], b=P[i+1], n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/4)||1; for(let t=0;t<=n;t++) NEAR_ROAD.add(rk(a[0]+(b[0]-a[0])*t/n,a[1]+(b[1]-a[1])*t/n)); } }
     for(const q of J.aprons||[]) if(TWP.fieldOut(q[0],q[1])>8) WY.strip(WY.apron(q),()=>true,bucket); for(const B of BK.values()) if(B.I.length){ const o=WY.mesh(B); o.receiveShadow=true; show(o); }
 
@@ -101,9 +101,9 @@
       const roadBy=(x,z)=>NEAR_ROAD.has(rk(x,z))||NEAR_ROAD.has(rk(x+5,z))||NEAR_ROAD.has(rk(x-5,z))||NEAR_ROAD.has(rk(x,z+5))||NEAR_ROAD.has(rk(x,z-5));
       const WOOD=new Set(['hill','mtn','wind'].map(k=>J.kinds.indexOf(k))), one=(x,z,r,to)=>to.push({x,y:Y(x,z)+r*(to===near?.75:.35),z,yaw:RAND()*6.28,sx:r,sy:r*(.8+.35*RAND()),sz:r*(.9+.25*RAND()),c:tint(0x3c5a2a,RAND()<.25?0x8a9a4c:0x5f7f3a,RAND())});
       // 山上的林子：離宅子近的地方一棵一棵，遠的一叢一叢
-      for(let i=0;i<(POCKET?5200:22000)*(LITE?.5:1);i++){ const a=RAND()*6.283, R=130+Math.pow(RAND(),.62)*1250, x=19+Math.cos(a)*R, z=9.8+Math.sin(a)*R; if(!TWP.inNear(x,z)||!WOOD.has(TWP.kindAt(x,z))||TWP.fieldOut(x,z)<9||roadBy(x,z)||TWP.blocked(x,z,5)||vnoise(x*.02,z*.02)<.3) continue; if(R<520&&!POCKET) one(x,z,2.2+2.6*RAND(),near); else one(x,z,(POCKET?7:4.5)+4*RAND(),far); }
-      for(const [x,z,r] of J.trees){ if(TWP.fieldOut(x,z)<4||TWP.blocked(x,z,1)) continue; const R=Math.min(5,Math.max(2,r*.55)); poles.push({x,y:Y(x,z)-.3,z,sx:1,sy:R*1.25,sz:1,c:new THREE.Color(0x6a5a46)}); one(x,z,R,lone); lone[lone.length-1].y=Y(x,z)+R*1.35; TWP.foot(x,z,.25,.25,0); }
-      for(const [x0,z0,x1,z1] of J.bamboo){ const l=Math.hypot(x1-x0,z1-z0), n=Math.max(1,Math.round(l/3)); for(let k=0;k<=n;k++){ const x=x0+(x1-x0)*k/n+RAND()-.5, z=z0+(z1-z0)*k/n+RAND()-.5; if(TWP.fieldOut(x,z)<3||TWP.blocked(x,z,1)||roadBy(x,z)) continue; tall.push({x,y:Y(x,z)+3.2,z,yaw:RAND()*6.28,sx:1.9,sy:5.4+2*RAND(),sz:1.9,c:tint(0x6f8a3e,0x93a552,RAND())}); } }
+      for(let i=0;i<(POCKET?5200:22000)*(LITE?.5:1);i++){ const a=RAND()*6.283, R=130+Math.pow(RAND(),.62)*1250, x=19+Math.cos(a)*R, z=9.8+Math.sin(a)*R; if(!TWP.inNear(x,z)||!WOOD.has(TWP.kindAt(x,z))||TWP.fieldOut(x,z)<9||roadBy(x,z)||TWP.blocked(x,z,5)||vnoise(x*.02,z*.02)<.3) continue; const big=!(R<520&&!POCKET), rr=big?(POCKET?7:4.5)+4*RAND():2.2+2.6*RAND(); if(gapR(x,z)<rr*1.05) continue; one(x,z,rr,big?far:near); }
+      for(const [x,z,r] of J.trees){ if(TWP.fieldOut(x,z)<4||TWP.blocked(x,z,1)) continue; const R=Math.min(5,Math.max(2,r*.55),Math.max(1.3,gapR(x,z)+.5)); if(gapR(x,z)<.3) continue; poles.push({x,y:Y(x,z)-.3,z,sx:1,sy:R*1.25,sz:1,c:new THREE.Color(0x6a5a46)}); one(x,z,R,lone); lone[lone.length-1].y=Y(x,z)+R*1.35; TWP.foot(x,z,.25,.25,0); }
+      for(const [x0,z0,x1,z1] of J.bamboo){ const l=Math.hypot(x1-x0,z1-z0), n=Math.max(1,Math.round(l/3)); for(let k=0;k<=n;k++){ const x=x0+(x1-x0)*k/n+RAND()-.5, z=z0+(z1-z0)*k/n+RAND()-.5; if(TWP.fieldOut(x,z)<3||TWP.blocked(x,z,1)||gapR(x,z)<2.3) continue; tall.push({x,y:Y(x,z)+3.2,z,yaw:RAND()*6.28,sx:1.9,sy:5.4+2*RAND(),sz:1.9,c:tint(0x6f8a3e,0x93a552,RAND())}); } }
       const pole=join([[new THREE.CylinderGeometry(.16,.24,1,6).translate(0,.5,0),0xffffff]]);
       scatter(ball(1,3),mat,near,160); scatter(ball(POCKET?1:3,5,.9),mat,lone,240); scatter(ball(POCKET?0:1,11),mat,far,300); scatter(ball(1,7),mat,tall,240); scatter(pole,mat,poles,240); Object.assign(KIT,{ball,tm:mat,pole}); TWP.TREES=[near.length,far.length]; }
 

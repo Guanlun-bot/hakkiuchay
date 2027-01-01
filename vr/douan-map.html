@@ -2554,6 +2554,8 @@ const GM=(()=>{
  function themeDraw(v,tk){const it=themeDrawG(v,tk);while(!it.next().done);}
  function themeLegend(){const el=document.getElementById('g-thlg');if(!el)return;const T=TH[THM];if(!T){el.hidden=true;return}el.hidden=false;
   const min=el.dataset.min!==undefined?el.dataset.min==='1':W<640;el.classList.toggle('min',min);el.innerHTML='<div class="hd"><b>'+T.t+'</b><span>'+(min?'▾':'▴')+'</span></div><div class="bd">'+Object.entries(T.c).map(([k,c])=>'<div><i style="background:'+c+'"></i>'+k+'</div>').join('')+(T.lineT?'<div><i style="background:none;border:2px dashed #8e1b1b;width:9px;height:9px"></i>'+T.lineT+'</div>':'')+(T.note?'<div style="color:#777;margin-top:4px">'+T.note+'</div>':'')+'</div>';el.querySelector('.hd').onclick=()=>{el.dataset.min=el.classList.contains('min')?'0':'1';themeLegend()}}
+/* 光電場只留三塊（林振義、台糖北邊一塊、宋美英）和還在吵的公埔溼地，其餘的出租光電拿掉，田照種；要改留哪幾塊就改這串地號 */
+ {const KP=new Set(['49995005','50285002','50265014','50195013']);for(const k in LOWN)if(!KP.has(k))LOWN[k].r=LOWN[k].r.filter(q=>!/光電/.test(q[2]))}
 /* 2026 年的光電場：照地權資料裡出租光電的田區鋪板；避開房子、溝圳和溪。公埔溼地那一區還沒有定論，只畫範圍 */
  const pvKey=D=>D.i*1e8+(Math.floor(D.u/0.2)+5000)*1e4+(Math.floor(D.v/0.5)+5000),PVWET=50195013;let PVK=null,PVB=null;const PVT=new Map();
  function pvInit(){PVK=new Set();Object.entries(LOWN).forEach(([k,L])=>{if(L.ha>=3&&L.r.some(q=>/光電/.test(q[2])))PVK.add(+k)});PVB=new Set();BL.forEach(b=>{const a=Math.floor(b[0]/.02),c=Math.floor(b[1]/.02);for(let p=-1;p<2;p++)for(let q=-1;q<2;q++)PVB.add((a+p)*100003+c+q)})}

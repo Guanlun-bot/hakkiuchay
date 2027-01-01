@@ -186,6 +186,15 @@ J['bridge'] = [round(gx(ba[1]), 1), round(gz(ba[0]), 1), round(gx(bb[1]), 1), ro
 inn = lambda x, y, m=8: x0 + m < gx(y) < x0 + S * (nx - 1) - m and z0 + m < gz(x) < z0 + S * (nz - 1) - m
 # 角度：推定圖 [cos, sin]（x 東、y 南）→ 遊戲的正面方向 [dx 北, dz 東]
 J['houses'] = [[round(gx(b[1]), 1), round(gz(b[0]), 1), b[2], round(math.atan2(math.cos(b[3]), -math.sin(b[3])), 3), round(b[4] * 1000, 1), round(b[5] * 1000, 1), b[6]] for b in D['buildings'] if inn(b[0], b[1]) and b[6] != '學鳩齋']
+# 店屋、街屋、平房的門面朝最近的路：推定圖只畫平面，街兩邊的正反不一定對
+SEG = [(p, q) for l in J['lines'] if l[0] != 'trail' for p, q in zip(l[3], l[3][1:]) if p != q]
+for h in J['houses']:
+    if h[2] not in ('shop', 'row', 'ami', 'j', 'back', 'ch', 'pub', 'sch'): continue
+    best = (25, 0, 0)
+    for p, q in SEG:
+        dx, dz = q[0] - p[0], q[1] - p[1]; u = max(0, min(1, ((h[0] - p[0]) * dx + (h[1] - p[1]) * dz) / (dx * dx + dz * dz))); ex, ez = p[0] + u * dx - h[0], p[1] + u * dz - h[1]; r = math.hypot(ex, ez)
+        if r < best[0]: best = (r, ex, ez)
+    if math.cos(h[3]) * best[1] + math.sin(h[3]) * best[2] < -.7 * best[0]: h[3] = round(h[3] - math.pi if h[3] > 0 else h[3] + math.pi, 3)
 J['trees'] = [[round(gx(t[1]), 1), round(gz(t[0]), 1), round(t[2] * 1000, 1), t[3]] for t in D['trees'] if inn(t[0], t[1])]
 J['bamboo'] = [[round(gx(a[1]), 1), round(gz(a[0]), 1), round(gx(b[1]), 1), round(gz(b[0]), 1)] for a, b in [(q[0], q[1]) if isinstance(q[0], list) else ((q[0], q[1]), (q[0], q[1])) for q in D['bamboo']] if inn(a[0], a[1]) and inn(b[0], b[1])]
 J['pv'] = [[round(gx(p[1]), 1), round(gz(p[0]), 1)] for p in D.get('pv', []) if inn(p[0], p[1], 20)]

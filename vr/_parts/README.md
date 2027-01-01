@@ -85,11 +85,12 @@
 | `18qc-herb-work.js` | 吳醫師在藥櫃前的動作：開抽屜抓藥、戥子秤藥、搗藥、包藥（照時鐘，大家看到的一樣） |
 | `18r-rain.js` | 雨天的宅院：屋簷滴水、地面積水（映著院子）、撐傘與斗笠、門邊的傘桶、下雨收柑仔與雨停再端出去 |
 | `18s-coop.js` | 前埕東南角的雞舍「五徳居」（`COOP`）：磚石、木作、門和產蛋箱的蓋子、蛋，貞姨照顧雞鵝的六件工作與它們的時間（`COOP.TM`，跟著 `plan.yu`）；讀 `vr/fowl.bin`（`FOWLBIN`） |
-| `18t-fowl.js` | 前埕的二十八隻雞鵝（`FOWL`）：全部的雞一次畫完、全部的鵝一次畫完的著色器，雞的走動啄食回舍，鵝群照時鐘走田埂去大陂溪；網格與羽色 `vr/fowl.bin`、`vr/fowl.webp` 由 `tools/make-fowl.mjs` 照 `tools/fowl-models.js`、`tools/coop-model.js` 算出 |
+| `18t-fowl.js` | 前埕的二十八隻雞鵝（`FOWL`）：全部的雞一次畫完、全部的鵝一次畫完的著色器，雞的走動啄食回舍，鵝群照時鐘走田埂去門前水塘；網格與羽色 `vr/fowl.bin`、`vr/fowl.webp` 由 `tools/make-fowl.mjs` 照 `tools/fowl-models.js`、`tools/coop-model.js` 算出 |
 | `18u-tea-company.js` | 陪喝茶：沒有別的訪客在線上時，我泡茶就有三位家人過來坐下，各自拿起面前的杯子喝三口 |
 | `18v-tea-tray.js` | 奉茶：小穎泡一杯茶，端著茶盤走到我面前，等我接過去（每款茶都是 `DRINKS` 的一項），再把空盤端回去 |
-| `18z-township.js` | 宅外平原與大陂溪的資料 `TWP`（等著照推定圖重建） |
-| `19-land.js` | 宅外：稻田、田埂、大陂溪、雨 |
+| `18z-township.js` | 宅子周圍一公里的地形資料 `TWP`：高度、地面種類、河道、橋、房子佔地、哪裡能走。讀 `vr/douan/near.bin`、`near.json`、`far.bin`（由 `tools/make-near.py` 算出）；讀不到時退回一片平地 |
+| `19-land.js` | 宅外：地面（切成方塊的地形）、稻田、田埂、大陂溪、水塘與水溝的水面、雨 |
+| `19d-near.js` | 宅外地上的東西：塘邊水草和水柳、路、斗安大橋、房子、光電板、樹和竹圍、遠山與海、夜裡村子的燈 |
 | `19a-zhang-phone.js` | 帳房與電話 |
 | `19b-smoking.js` | 菸灰缸，和許總管抽菸 |
 | `19c-mac.js` | 許總管的 Mac 桌電：螢幕、打字 |

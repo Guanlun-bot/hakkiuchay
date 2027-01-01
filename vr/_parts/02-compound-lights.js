@@ -140,8 +140,8 @@ const clouds=Array.from({length:9},(_,i)=>{
 });
 const taipeiClock=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 let STAR_DOME=null;   // the star dome follows you about (see the land loop), so the stars cover the whole map
-const starMat=new THREE.PointsMaterial({color:0xe8eeff,size:.45,sizeAttenuation:true,transparent:true,opacity:0,fog:false,depthWrite:false});
-{ const pts=[], R=rnd(2026); for(let i=0;i<1400;i++){ const th=R()*Math.PI*2, ph=Math.acos(1-R()*.95); pts.push(95*Math.sin(ph)*Math.cos(th),95*Math.cos(ph),95*Math.sin(ph)*Math.sin(th)); }
+const starMat=new THREE.PointsMaterial({color:0xe8eeff,size:54,sizeAttenuation:true,transparent:true,opacity:0,fog:false,depthWrite:false});
+{ const pts=[], R=rnd(2026); for(let i=0;i<1400;i++){ const th=R()*Math.PI*2, ph=Math.acos(1-R()*.95); pts.push(11400*Math.sin(ph)*Math.cos(th),11400*Math.cos(ph),11400*Math.sin(ph)*Math.sin(th)); }
   const sg=new THREE.BufferGeometry(); sg.setAttribute('position',new THREE.Float32BufferAttribute(pts,3)); const stars=new THREE.Points(sg,starMat); stars.position.copy(new THREE.Vector3(0,0,courtAxis)); stars.renderOrder=-1; stars.frustumCulled=false; scene.add(stars); STAR_DOME=stars; }
 const moon=new THREE.Sprite(new THREE.SpriteMaterial({map:textCanvas(128,128,(g,w,h)=>{ const r=g.createRadialGradient(64,64,0,64,64,64); r.addColorStop(0,'#fffbe8'); r.addColorStop(.42,'#fff4d0'); r.addColorStop(.48,'rgba(255,240,200,.35)'); r.addColorStop(1,'rgba(255,240,200,0)'); g.fillStyle=r; g.fillRect(0,0,w,h); }),fog:false,depthWrite:false,transparent:true,toneMapped:false}));
 moon.scale.set(9,9,1); moon.position.set(courtAxis+60,52,courtAxis-30); scene.add(moon);

@@ -7,7 +7,7 @@
   const M=(c,o={})=>new THREE.MeshLambertMaterial({color:c,...o}), C1=new THREE.Color(), C2=new THREE.Color(), m4=new THREE.Matrix4(), q=new THREE.Quaternion(), v=new THREE.Vector3(), s=new THREE.Vector3(), E=new THREE.Euler();
   const show=(o,mirror)=>{ o.raycast=()=>{}; scene.add(o); ZL_DYN.push(o); if(mirror) reflect(o); return o; };
   // 一批同樣的東西，切成 size 公尺見方的塊；每件 {x,y,z,yaw,sx,sy,sz,c}（c 是顏色數字）
-  const scatter=(geo,mat,L,size,mirror,cast)=>{ const B=new Map(); for(const o of L){ const k=Math.floor(o.x/size)+','+Math.floor(o.z/size); (B.get(k)||B.set(k,[]).get(k)).push(o); }
+  const scatter=(geo,mat,L,size,mirror,cast)=>{ if(POCKET) size*=2.5; const B=new Map(); for(const o of L){ const k=Math.floor(o.x/size)+','+Math.floor(o.z/size); (B.get(k)||B.set(k,[]).get(k)).push(o); }
     for(const l of B.values()){ const im=new THREE.InstancedMesh(geo,mat,l.length); l.forEach((o,i)=>{ q.setFromEuler(E.set(0,o.yaw||0,0)); m4.compose(v.set(o.x,o.y,o.z),q,s.set(o.sx,o.sy,o.sz)); im.setMatrixAt(i,m4); im.setColorAt(i,C1.copy(o.c)); }); im.computeBoundingSphere(); im.castShadow=!!cast; im.receiveShadow=!!cast; show(im,mirror); } };
   const tint=(a,b,k)=>new THREE.Color(a).lerp(C2.setHex(b),k);
   // 合成一個幾何：[幾何, 顏色]
@@ -20,7 +20,7 @@
   { const PD=TWP.POND, WY=TWP.WY, Z=t=>PD.Z0+(PD.Z1-PD.Z0)*t;
     const sheet=(z0,z1,nz,nk,f,o)=>{ const pos=[],col=[],idx=[]; for(let i=0;i<=nz;i++){ const z=z0+(z1-z0)*i/nz; for(let k=0;k<=nk;k++){ const [x,y,h,a]=f(z,k/nk); pos.push(x,y,z); C1.setHex(h[0]).lerp(C2.setHex(h[1]),h[2]); col.push(C1.r,C1.g,C1.b,a); if(i<nz&&k<nk){ const n=i*(nk+1)+k; idx.push(n,n+nk+1,n+1,n+1,n+nk+1,n+nk+2); } } } const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(col,4)); g.setIndex(idx); g.computeVertexNormals(); const me=new THREE.Mesh(g,o); me.receiveShadow=true; return show(me); };
     // 水色：中間深的橄欖綠，靠岸轉成泥水的褐色（很薄的一層，底下的水面仍然有波紋和倒影）
-    const w=sheet(PD.Z0,PD.Z1,120,24,(z,k)=>{ const a=PD.SO(z)-.35, b=PD.NO(z)+.35, x=a+(b-a)*k, d=Math.min(x-a,b-x), t=ss(d+2*(vnoise(x*.3,z*.3)-.5),.2,8); return [x,WY+.025,[0x6d6442,0x3a4a30,t],.72-.44*t]; },new THREE.MeshLambertMaterial({vertexColors:true,transparent:true,depthWrite:false,side:THREE.DoubleSide})); w.renderOrder=2;
+    const w=sheet(PD.Z0,PD.Z1,120,24,(z,k)=>{ const a=PD.SO(z)-.35, b=PD.NO(z)+.35, x=a+(b-a)*k, d=Math.min(x-a,b-x), t=ss(d+2*(vnoise(x*.3,z*.3)-.5),.2,8); return [x,WY+.04,[0x6d6442,0x3a4a30,t],.84-.26*t]; },new THREE.MeshLambertMaterial({vertexColors:true,transparent:true,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-40})); w.renderOrder=2;
     const gm=M(0xffffff,{vertexColors:true,side:THREE.DoubleSide});
     const G=(x,z,d)=>[0x5b5238,vnoise(x*.16,z*.16)>.5?0x77794a:0x66743f,ss(d+1.2*(vnoise(x*.7,z*.7)-.5),.2,1.8)];
     for(const sd of[0,1]) sheet(PD.Z0-9,PD.Z1+9,166,14,(z,k)=>{ const zc=Math.max(PD.Z0,Math.min(PD.Z1,z)), off=Math.abs(z-zc)/9, a=PD.SO(zc), b=PD.NO(zc), mid=(a+b)/2, i=off>0?mid:sd?b-.4:a+.4, o0=sd?PD.no2(zc):PD.so2(zc), o=mid+(o0-mid)*Math.sqrt(Math.max(0,1-off*off)), x=i+(o-i)*k*k, d=off>0?off*9:Math.abs(x-i); return [x,WY-.02+.1*ss(d,0,2.2)-.2*ss(k,.9,1),G(x,z,d),1]; },gm);
@@ -53,7 +53,7 @@
       for(const [k,w,,P] of J.lines){ const cs=(LOOK[k]||(a=>[[-a/2,a/2,0xa5a196]]))(w), S=[], step=k==='p'||k==='x'?5:4;
         for(let i=0;i<P.length-1;i++){ const a=P[i], b=P[i+1], n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/step)); for(let t=0;t<n;t++) S.push([a[0]+(b[0]-a[0])*t/n,a[1]+(b[1]-a[1])*t/n]); } S.push(P[P.length-1]);
         // 橫著一排點，每點貼著自己那裡的地面（路基已經削平，差不了多少）
-        let prev=null; S.forEach((p,i)=>{ const a=S[Math.max(0,i-1)], b=S[Math.min(S.length-1,i+1)], l=Math.hypot(b[0]-a[0],b[1]-a[1])||1, nx=-(b[1]-a[1])/l, nz=(b[0]-a[0])/l, o=TWP.fieldOut(p[0],p[1]), g=[-1,-.5,0,.5,1].map(t=>Y(p[0]+nx*t*w/2,p[1]+nz*t*w/2)), mid=Math.max(...g), y=o<=0?-.012:mid+(k==='trail'?.04:.09); NEAR_ROAD.add(rk(p[0],p[1]));
+        let prev=null; S.forEach((p,i)=>{ const a=S[Math.max(0,i-1)], b=S[Math.min(S.length-1,i+1)], l=Math.hypot(b[0]-a[0],b[1]-a[1])||1, nx=-(b[1]-a[1])/l, nz=(b[0]-a[0])/l, o=TWP.fieldOut(p[0],p[1]), g=[-1,-.5,0,.5,1].map(t=>Y(p[0]+nx*t*w/2,p[1]+nz*t*w/2)), mid=Math.max(...g), y=o<=0?-.012:mid+({trail:.04,p:.15,x:.12}[k]||.08); NEAR_ROAD.add(rk(p[0],p[1]));
           const row=[]; for(const [u0,u1,c] of cs) for(const u of [u0,u1]) row.push([p[0]+nx*u,k==='trail'&&o>0?Y(p[0]+nx*u,p[1]+nz*u)+.06:y,p[1]+nz*u,c]); const low=[-1,1].map(t=>[p[0]+nx*t*(w/2+.25),y-.5,p[1]+nz*t*(w/2+.25),0x77705c]);
           if(prev){ const B=bucket(p[0],p[1]), quad=(a,b,c,d,f)=>{ const n=B.P.length/3; for(const q of [a,b,c,d]){ B.P.push(q[0],q[1],q[2]); C1.setHex(q[3]).multiplyScalar(.93+.12*hash2(q[0]*.7,q[2]*.7)); B.K.push(C1.r,C1.g,C1.b); B.N.push(0,1,0); } B.I.push(n,n+1,n+2,n,n+2,n+3); };
             for(let j=0;j<row.length;j+=2) quad(prev.row[j],prev.row[j+1],row[j+1],row[j]); if(k!=='trail'&&o>0){ const a={...0}; quad([...prev.low[0]],[...prev.row[0].slice(0,3),0x77705c],[...row[0].slice(0,3),0x77705c],[...low[0]]); const z=row.length-1; quad([...prev.row[z].slice(0,3),0x77705c],[...prev.low[1]],[...low[1]],[...row[z].slice(0,3),0x77705c]); } }

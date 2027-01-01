@@ -97,6 +97,7 @@ h2{font-size:22px;margin:0 0 10px}
 .g-toast.on{opacity:1}
 @media (hover:none){#gmap button:hover{box-shadow:none}}
 </style>
+<script src="douan/map-extra.js?v=1"></script>
 <script>if(/[?&]embed=1/.test(location.search))document.documentElement.classList.add('embed')</script>
 <style>.embed,.embed body{margin:0;overflow:hidden;height:100%}.embed .gmap{position:fixed;inset:0;z-index:999;height:100vh;min-height:0;border-radius:0}.embed .g-fs{display:none}</style>
 <style>/* 墨色（只在遊戲裡，html.embed）：和遊戲的選單同一套——深底、米白字、金線、朱紅 */
@@ -1567,7 +1568,9 @@ function ropeDraw(v){const k=v.k,{A,B,T}=ROPE;if(v.x0>Math.max(A[0],B[0])+0.05||
  T.forEach(([x,y])=>{const r=Math.max(2.5,0.004*k);g.setLineDash([]);g.fillStyle='#7d8f82';g.strokeStyle='#2f3a33';g.lineWidth=1;g.save();g.translate(v.px(x),v.py(y));g.rotate(ROPE.ang);g.fillRect(-r,-r,2*r,2*r);g.strokeRect(-r,-r,2*r,2*r);if(k>=240){g.beginPath();g.moveTo(-r,-r);g.lineTo(r,r);g.moveTo(r,-r);g.lineTo(-r,r);g.stroke()}g.restore()})}
 function roads(v,detail){TRAIL.forEach(L=>{P(v,L,'#efe3c4',detail?3.4:2);P(v,L,'#8a6b44',detail?1.6:1,[4,3])});if(detail)P(v,PIPE,'#8c8c8c',1.4);P(v,UGR,'rgba(77,146,212,.55)',detail?2:1.2,[2,5]);LEVEE.forEach(L=>{P(v,L,'#9b8a6a',detail?5:3);P(v,L,'#efe7d2',detail?2:1.2)});
  const SW={p:[4.2,'#f5d66b',0.014],c:[3.4,'#fbe9a8',0.011],x:[2.5,'#fbf7ec',0.008],f:[1.5,'#f3eddc',0.005]};
- FARM.forEach(L=>{if(detail){const W=Math.max(1.3,0.006*v.k);P(v,L,'#c9bd9c',W+1);P(v,L,'#f4eedd',W)}else P(v,L,'rgba(250,245,230,.75)',0.9)});
+ /* 農路彎著走、村子裡後來補的房子：vr/douan/map-extra.js（_parts/tools/make-life.py 產生，和線上書齋走得到的一樣） */
+  const MX=window.MAPX;if(MX&&detail)MX.houses.forEach(([x,y,w,h,a,c])=>{if(x<v.x0-.03||x>v.x0+v.wk+.03||y<v.y0-.03||y>v.y0+v.hk+.03)return;rect(v,x,y,w,h,a,['#d9b8a0','#cfc9bd','#b9bdb8'][c],'#8a6f5e',.6)});
+  (MX?MX.farm:FARM).forEach(L=>{if(detail){const W=Math.max(1.3,0.006*v.k);P(v,L,'#c9bd9c',W+1);P(v,L,'#f4eedd',W)}else P(v,L,'rgba(250,245,230,.75)',0.9)});
  P(v,SUGAR,'#7a5a36',detail?3:2,[5,4]);
  // 潭南驛遺址：月台和一小段沒拆的鐵軌
  if(detail){rect(v,4.6,7.142,0.07,0.012,0.03,'#d8cfb8','#8a826e',3);P(v,[[4.48,7.153],[4.6,7.158],[4.74,7.158]],'#3a332c',2.2);P(v,[[4.48,7.153],[4.6,7.158],[4.74,7.158]],'#8a7f6e',1,[1,3])}P(v,TAICAR,'#7a5a36',detail?2:1.4,[2,3]);

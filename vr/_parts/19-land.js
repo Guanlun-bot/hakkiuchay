@@ -58,7 +58,7 @@ const RIVER_HALF_WIDTH=9;
 const LAND=(()=>{
   const C={x:19,z:9.8}, BLOCK={x0:-15.6,x1:46.9,z0:-6.6,z1:26.2}, FORE={x0:46.9,x1:53.55,z0:-4.55,z1:24.15};   // the front court with its low walls: the paths outside stop at the wall
   const WALL={x0:-14.1,x1:BLOCK.x1,z0:-4.3,z1:23.9};   // the outer faces of the house's walls: between them and BLOCK's edge is the way along under the eaves
-  const YARD={x0:BLOCK.x0-1.4,x1:FORE.x1+1.4,z0:BLOCK.z0-1.4,z1:BLOCK.z1+1.4}, FIELD=TWP.FIELD, DIKE={dx:16,dz:12,ox:3,oz:3.8,w:.45};
+  const YARD={x0:BLOCK.x0-1.4,x1:FORE.x1+1.4,z0:BLOCK.z0-1.4,z1:BLOCK.z1+1.4}, FIELD=TWP.FIELD, DIKE={dx:32,dz:36,ox:3,oz:3.8,w:.45};
   const GY=-.18, WATER_Y=-.125;   // shallow standing water sits just above the paddy soil
   const inBlock=(x,z)=>x>BLOCK.x0&&x<BLOCK.x1&&z>BLOCK.z0&&z<BLOCK.z1, inFore=(x,z)=>x>FORE.x0&&x<FORE.x1&&z>FORE.z0&&z<FORE.z1;
   const DRY={x0:25.2,x1:33.8,z0:26.2,z1:31};   // the laundry's drying yard behind the west wing (LDRY.yard)
@@ -94,7 +94,7 @@ const LAND=(()=>{
 const RAND=(()=>{ let s=20261118; return ()=>{ s=(s*1664525+1013904223)>>>0; return s/4294967296; }; })();
 const hash2=(x,z)=>{ const h=Math.sin(x*127.1+z*311.7)*43758.5453; return h-Math.floor(h); };
 const vnoise=(x,z)=>{ const xi=Math.floor(x), zi=Math.floor(z), xf=x-xi, zf=z-zi, u=xf*xf*(3-2*xf), v=zf*zf*(3-2*zf); const a=hash2(xi,zi), b=hash2(xi+1,zi), c=hash2(xi,zi+1), d=hash2(xi+1,zi+1); return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v; };
-const U={uTime:{value:0},uWind:{value:new THREE.Vector2(1,0)},uAmp:{value:.4},uRipe:{value:.5},uPale:{value:0},uWaterVis:{value:.4},uKind:{value:null},uKindBox:{value:new THREE.Vector4(0,0,0,0)},uRiv:{value:null},uRivBox:{value:new THREE.Vector4(0,0,0,0)}};
+const U={uTime:{value:0},uWind:{value:new THREE.Vector2(1,0)},uAmp:{value:.4},uRipe:{value:.5},uPale:{value:0},uWaterVis:{value:.4},uKind:{value:null},uBlk:{value:(()=>{ const t=new THREE.DataTexture(new Uint16Array(1),1,1,THREE.RedIntegerFormat,THREE.UnsignedShortType); t.internalFormat='R16UI'; t.needsUpdate=true; return t; })()},uBlp:{value:(()=>{ const t=new THREE.DataTexture(new Float32Array(8),2,1,THREE.RGBAFormat,THREE.FloatType); t.needsUpdate=true; return t; })()},uBlkBox:{value:new THREE.Vector4(0,0,0,0)},uKindBox:{value:new THREE.Vector4(0,0,0,0)},uRiv:{value:null},uRivBox:{value:new THREE.Vector4(0,0,0,0)}};
 // the land masks for the ground shader: red = the riverbed (painted, so no paddy shows through the water from afar),
 // green = no paddy (the grass bank inside the levee, the island)
 { const K=LAND.MASK, n=K.W*K.H, d=new Uint8Array(n*4); for(let i=0;i<n;i++){ d[i*4]=K.water[i]; d[i*4+1]=K.noRice[i]; d[i*4+3]=255; }
@@ -131,7 +131,7 @@ window.__landRoute=(a,b)=>{ if(clearLine(a,b)) return [b]; const p=landPath(a,b)
 // the boardwalk, the far bank), then pulled tight with clearLine. The old way (along the dike lines) ran through the
 // paddies and the house itself, and the walk stopped at the first step.
 function landPath(a,b){ const S=.25, pad=24, W=window.__landWalk, D0=LAND.DIKE;
-  // the grid lines fall on the dikes' centre lines (16 m and 12 m apart: whole multiples of 0.25 m)
+  // the grid lines fall on the dikes' centre lines (32 m and 36 m apart: whole multiples of 0.25 m)
   // by the house the grid takes in the whole yard, so there is always a way round to the other side
   const Y0=LAND.YARD, near0=[a,b].some(p=>p.x>Y0.x0&&p.x<Y0.x1&&p.z>Y0.z0&&p.z<Y0.z1), lo=(k,y)=>Math.min(a[k]-pad,b[k]-pad,near0?y-2:1e9), hi=(k,y)=>Math.max(a[k]+pad,b[k]+pad,near0?y+2:-1e9);
   const x0=D0.ox+Math.floor((lo('x',Y0.x0)-D0.ox)/S)*S, z0=D0.oz+Math.floor((lo('z',Y0.z0)-D0.oz)/S)*S, nx=Math.ceil((hi('x',Y0.x1)-x0)/S)+1, nz=Math.ceil((hi('z',Y0.z1)-z0)/S)+1, N=nx*nz;
@@ -201,7 +201,7 @@ const HAZE_GLSL='{ float hz=1.-exp(-length(vWP-cameraPosition)/5200.); outgoingL
   const tex=new THREE.CanvasTexture(cv); tex.wrapS=tex.wrapT=THREE.RepeatWrapping; tex.anisotropy=4; tex.repeat.set(9600,9600);
   const m=new THREE.MeshLambertMaterial({map:tex,color:0xffffff});
   m.onBeforeCompile=sh=>{ Object.assign(sh.uniforms,U,landLight,WATER_U); sh.vertexShader='varying vec3 vWP; varying vec3 vWN;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n vWP=(modelMatrix*vec4(transformed,1.)).xyz; vWN=normal;');
-    sh.fragmentShader='varying vec3 vWP;\nuniform float uWaterVis;\nuniform sampler2D uRiv, uKind; uniform vec4 uRivBox, uKindBox;\nvarying vec3 vWN;\nvec3 pAdd;\nfloat gh(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }\nfloat gn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(gh(i),gh(i+vec2(1.,0.)),f.x),mix(gh(i+vec2(0.,1.)),gh(i+vec2(1.,1.)),f.x),f.y); }\n'+RICE_GLSL+CLIFF_SHADE+WATER_GLSL+'\n'+sh.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+    sh.fragmentShader='varying vec3 vWP;\nuniform float uWaterVis;\nuniform sampler2D uRiv, uKind, uBlp; uniform highp usampler2D uBlk; uniform vec4 uRivBox, uKindBox, uBlkBox;\nfloat bj(float i,float s){ i=mod(i,101.); return (mod(i*i*3.+i*s+s,101.)/101.-.5)*.56; }\nvarying vec3 vWN;\nvec3 pAdd;\nfloat gh(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }\nfloat gn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(gh(i),gh(i+vec2(1.,0.)),f.x),mix(gh(i+vec2(0.,1.)),gh(i+vec2(1.,1.)),f.x),f.y); }\n'+RICE_GLSL+CLIFF_SHADE+WATER_GLSL+'\n'+sh.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
       float w=mix(waveAt(vWP.xz),.5,smoothstep(120.,520.,length(cameraPosition-vWP)));   // 風吹的稻浪只在近處看得到，遠了會變成一條一條
       vec3 rc=mix(riceCol(.0),riceCol(1.),.35)*(.74+.3*w);
       float away=1.-step(${LAND.FIELD.x0.toFixed(1)},vWP.x)*step(vWP.x,${LAND.FIELD.x1.toFixed(1)})*step(${LAND.FIELD.z0.toFixed(1)},vWP.z)*step(vWP.z,${LAND.FIELD.z1.toFixed(1)});
@@ -210,17 +210,23 @@ const HAZE_GLSL='{ float hz=1.-exp(-length(vWP-cameraPosition)/5200.); outgoingL
         inF=smoothstep(.4,.6,kt.a); vec3 g=kt.rgb*(.72+.5*n1)*(.86+.28*n2)*(.9+.2*n3);
         float nd=1.-smoothstep(14.,70.,length(cameraPosition-vWP)); if(nd>0.){ float a4=gn(vWP.xz*3.7), a5=gn(vWP.xz*13.+5.), a6=gn(vWP.xz*41.); g*=mix(1.,.62+.34*a4+.3*a5+.22*a6,nd); g=mix(g,g*vec3(.62,.86,.42),nd*smoothstep(.42,.7,a4*.6+n2*.4)*.8); g=mix(g,vec3(.25,.2,.13)*(.7+.6*a6),nd*smoothstep(.72,.9,gn(vWP.xz*.8+17.)*.7+.3*a5)*.6); }   // 近處看得到草和土
         { float sh_=vWP.y-(${(TWP.J?-TWP.J.E0-.15:-999).toFixed(2)}), sandy=smoothstep(.5,.6,kt.r)*smoothstep(.02,.1,kt.r-kt.b); g=mix(g,vec3(.62,.55,.40)*(.82+.24*n2)*(.9+.2*n3),sandy); g=mix(g,g*vec3(.55,.53,.5),(1.-smoothstep(.15,1.5+.7*n2,sh_))*step(sh_,3.)*.9); float sl=sqrt(max(0.,1.-vWN.y*vWN.y))/max(.2,vWN.y), ph=.5+.5*sin(uTime*.55+vWP.x*.021+gn(vWP.xz*.03)*5.), run=.06+ph*sl*5.5, lace=smoothstep(.3,.62,gn(vWP.xz*1.3+uTime*.15)*.6+gn(vWP.xz*3.9)*.4); g=mix(g,g*vec3(.6,.58,.56),sandy*smoothstep(run+sl*3.,run,sh_)); g=mix(g,vec3(.9,.94,.94),sandy*step(sh_,3.)*(smoothstep(.05+sl*1.1,.0,abs(sh_-run))*(.55+.45*lace)+step(sh_,run)*lace*.45)); }   // 浪花來回，離水近的沙是濕的   // 沙灘，靠水的濕沙深一點
-        float wood=smoothstep(.06,.2,kt.g-max(kt.r,kt.b))*step(kt.r,.34); g=mix(g,g*vec3(.55,.66,.5)+vec3(.035,.05,.01)*n3,wood*smoothstep(.35,.6,gn(vWP.xz*.11)));   // 樹冠一叢一叢的明暗
+        float wood=smoothstep(.06,.2,kt.g-max(kt.r,kt.b))*step(kt.r,.34); { float cd=length(cameraPosition-vWP), c1=gn(vWP.xz*.115), c2=gn(vWP.xz*.31+7.); g=mix(g,vec3(.045,.085,.028)*(.45+1.5*c1*c1+.8*c2*c1)*(.8+.5*n1),wood*.9*smoothstep(30.,160.,cd)); }   // 遠山的樹冠
+        g=mix(g,g*vec3(.55,.66,.5)+vec3(.035,.05,.01)*n3,wood*smoothstep(.35,.6,gn(vWP.xz*.11)));   // 樹冠一叢一叢的明暗
         meadow=mix(g,vec3(.34,.31,.24)*(.7+.6*n2),smoothstep(.34,.52,steep+.1*(n2-.5))*.75);
         dry=smoothstep(.1,.16,min(kt.r,kt.g)-kt.b)*smoothstep(.0,.02,kt.r-kt.g)*(1.-smoothstep(.01,.03,steep))*(1.-smoothstep(.5,.6,kt.r));
         float bank=smoothstep(.006,.022,steep+.006*(n2-.5)); meadow=mix(meadow,vec3(.27,.34,.16)*(.7+.4*n1)*(.8+.4*n3),bank*inF); inF*=1.-bank; }   // 田只在平的地方，斜坡長草
       vec2 ruv=(vWP.xz-uRivBox.xy)*uRivBox.zw; vec2 rm=(uRivBox.z>0.&&ruv.x>0.&&ruv.x<1.&&ruv.y>0.&&ruv.y<1.)?texture2D(uRiv,ruv).rg:vec2(0.); float riv=rm.x; inF*=1.-rm.y; inF*=1.-clamp(${LAND.EXR.map(r=>`step(${r.x0.toFixed(2)},vWP.x)*step(vWP.x,${r.x1.toFixed(2)})*step(${r.z0.toFixed(2)},vWP.z)*step(vWP.z,${r.z1.toFixed(2)})`).join('+')||'0.'},0.,1.);
       vec2 grid=(vWP.xz-vec2(${LAND.DIKE.ox},${LAND.DIKE.oz}))/vec2(${LAND.DIKE.dx.toFixed(1)},${LAND.DIKE.dz.toFixed(1)});
-      vec2 plot=floor(grid); float gw=max(fwidth(grid.x),fwidth(grid.y)), gk=1.-smoothstep(.12,.55,gw);   // the plots melt together where they are finer than a pixel
+      vec2 plot=floor(grid); float gw=max(fwidth(grid.x),fwidth(grid.y)), gk=1.-smoothstep(.12,.55,gw), dk=gk;   // the plots melt together where they are finer than a pixel
+      vec2 edge=(.5-abs(fract(grid)-.5))*vec2(${LAND.DIKE.dx.toFixed(1)},${LAND.DIKE.dz.toFixed(1)}); vec2 bseed=vec2(0.);
+      if(away>.5&&uBlkBox.z>0.){   // 田塊：每一區有自己的方向、寬、深、彎度（vr/douan/fields.bin，tools/make-fields.py 算的）；寬度一條一條不同
+        ivec2 bi=ivec2(floor((vWP.zx-uBlkBox.xy)*uBlkBox.z)); ivec2 bs=textureSize(uBlk,0); int id=(bi.x<0||bi.y<0||bi.x>=bs.x||bi.y>=bs.y)?0:int(texelFetch(uBlk,bi,0).r);
+        if(id>0){ vec4 a=texelFetch(uBlp,ivec2(0,id),0), b=texelFetch(uBlp,ivec2(1,id),0); vec2 d=vWP.xz-a.xy; float u=dot(d,a.zw), v=dot(d,vec2(-a.w,a.z)); u+=b.z*sin(v*.035+b.w); v+=b.z*.8*sin(u*.021+b.w*2.);
+          float row=floor(v/b.y), cu=u/b.x+bj(row+40.,b.w)*3., k=floor(cu), s2=b.w+row*7.; s2=mod(s2,101.); if(cu<k+bj(k,s2)) k-=1.; else if(cu>=k+1.+bj(k+1.,s2)) k+=1.; float fy=v/b.y-row;
+          edge=vec2(min(cu-k-bj(k,s2),k+1.+bj(k+1.,s2)-cu)*b.x,min(fy,1.-fy)*b.y); plot=vec2(k,row)+vec2(b.w*5.,b.w*3.); float pxm=max(length(vec2(dFdx(vWP.x),dFdx(vWP.z))),length(vec2(dFdy(vWP.x),dFdy(vWP.z)))); gw=pxm/b.x; gk=1.-smoothstep(.3,1.1,gw); dk=1.-smoothstep(.5,2.2,pxm); } }
       vec2 big=floor(grid/vec2(9.,11.)); float plotTone=mix(.25+.5*fract(sin(dot(big,vec2(12.98,78.23)))*4375.85),fract(sin(dot(mod(plot,512.),vec2(37.71,67.13)))*2718.15),gk);
-      vec2 edge=(.5-abs(fract(grid)-.5))*vec2(${LAND.DIKE.dx.toFixed(1)},${LAND.DIKE.dz.toFixed(1)});
-      float wetEdge=(1.-smoothstep(.5,1.45,min(edge.x,edge.y)))*gk;
-      float paddyMask=inF*mix(1.,step(.5,edge.x)*step(.5,edge.y),gk);
+      float wetEdge=(1.-smoothstep(.5,1.45,min(edge.x,edge.y)))*dk;
+      float paddyMask=inF*mix(1.,step(.5,edge.x)*step(.5,edge.y),dk);
       vec3 V=normalize(cameraPosition-vWP); float dist=length(cameraPosition-vWP);
       float rows=.5+.5*cos(vWP.x*20.94)*(1.-smoothstep(6.,26.,dist));
       float wet=paddyMask*clamp(uWaterVis*(.25+.75*sqrt(max(V.y,0.)))*(.55+.45*rows)+wetEdge*.35,0.,1.);
@@ -228,8 +234,9 @@ const HAZE_GLSL='{ float hz=1.-exp(-length(vWP-cameraPosition)/5200.); outgoingL
       vec3 field=mix(rc*(.71+.40*diffuseColor.r)*(.87+.21*plotTone),vec3(.20,.25,.14),wetEdge*.45);
       vec2 pq=mod(plot,512.); float pk=mod(pq.x*pq.x*3.+pq.y*pq.y*5.+pq.x*pq.y*7.,101.)/101.; float fl2=0.; if(uPale>.1&&away>.5){ vec3 gr=mix(vec3(.22,.36,.08),vec3(.5,.5,.06),.5*gn(vWP.xz*1.3)*step(.5,fract(pk*37.)))*(.8+.4*plotTone), st=mix(vec3(.36,.3,.16),vec3(.5,.43,.25),rows*.6+.3*gn(vWP.xz*2.1))*(.8+.35*plotTone); float a=1.-gk*(1.-step(pk,.34)), isG=step(.34,pk)*step(pk,.6)*gk, isW=step(pk,.16)*gk; field=mix(mix(field,st,.75),gr,isG); field=mix(field,mud*.8,isW); fl2=isW; wet*=1.-isG*.9; wet=max(wet,isW*paddyMask*.95); }   // 冬天的田：收割後的稻樁、綠肥和油菜、已經放水的，一塊一塊不一樣
       { float outF=1.-step(${LAND.FIELD.x0.toFixed(1)},vWP.x)*step(vWP.x,${LAND.FIELD.x1.toFixed(1)})*step(${LAND.FIELD.z0.toFixed(1)},vWP.z)*step(vWP.z,${LAND.FIELD.z1.toFixed(1)});   // beyond the real dikes, painted ones
-        field=mix(field,vec3(.25,.31,.13),outF*gk*(1.-smoothstep(.35,.7,min(edge.x,edge.y)))); wet*=1.-outF*gk*(1.-smoothstep(.35,.7,min(edge.x,edge.y))); }
-      meadow*=mix(1.,.80+.40*plotTone-.22*gk*(1.-smoothstep(.3,.8,min(edge.x,edge.y))),dry);   // 旱田也分得出一塊一塊
+        field=mix(field,vec3(.25,.31,.13),outF*dk*(1.-smoothstep(.35,.85,min(edge.x,edge.y)))); wet*=1.-outF*dk*(1.-smoothstep(.35,.85,min(edge.x,edge.y))); }
+      if(away>.5){ vec2 dq=mod(plot,512.); float d1=mod(dq.x*dq.x*5.+dq.y*dq.y*3.+dq.x*dq.y*11.,97.)/97.; vec3 cr=d1<.2?vec3(.34,.25,.15):d1<.38?vec3(.20,.32,.08):d1<.5?vec3(.30,.42,.13):d1<.62?vec3(.46,.41,.22):d1<.7?vec3(.15,.25,.09):meadow; float rw=.5+.5*sin(dot(vWP.xz,vec2(.8,.6))*(d1<.38?7.:4.)); meadow=mix(meadow,cr*(.78+.3*n3)*(1.-.22*rw*(1.-smoothstep(12.,60.,length(cameraPosition-vWP)))),dry*gk*.8); }   // 旱田：翻好的土、菜、甘蔗、收完的
+      meadow*=mix(1.,.80+.40*plotTone-.22*dk*(1.-smoothstep(.3,.8,min(edge.x,edge.y))),dry);   // 旱田也分得出一塊一塊
       float shade=cliffShade(vWP);
       vec2 s=ripples(vWP.xz*1.7,uWind*.5,uTime)*(.018+.05*uAmp); vec3 n=normalize(vec3(-s.x,1.,-s.y));
       float F=waterFresnel(V,n);
@@ -239,7 +246,13 @@ const HAZE_GLSL='{ float hz=1.-exp(-length(vWP-cameraPosition)/5200.); outgoingL
       pAdd=(waterSky(vWP,V,n,.025)*F*(1.-shade*.3)+waterGlint(V,n)*(1.-shade)*.6)*wet*inF*(1.-riv);`).replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=pAdd;').replace('#include <opaque_fragment>',HAZE_GLSL+'\n#include <opaque_fragment>'); };
   m.polygonOffset=true; m.polygonOffsetFactor=2; m.polygonOffsetUnits=30;   // kept a little behind the roads and the water, which lie almost on it
   // 地面的種類：一格 10 公尺的顏色，a＝這裡是不是水田
-  window.__LAND.ground={m,U}; window.__LAND.plotKind=(x,z)=>{ if(!(U.uPale.value>.1)) return 3; const w=a=>{ a=Math.floor(a)%512; return a<0?a+512:a; }, a=w((x-LAND.DIKE.ox)/LAND.DIKE.dx), b=w((z-LAND.DIKE.oz)/LAND.DIKE.dz), k=(a*a*3+b*b*5+a*b*7)%101/101; return k<.16?1:k>.34&&k<.6?2:0; };   /* 0 稻樁 1 放了水 2 綠肥 3 稻子 */ if(TWP.J){ const PAL=window.__LAND.PAL={canal:[0x7f9a55,1],spring:[0x6f9a5c,1],terrace:[0x74995a,1],tannan:[0x709a5c,1],minor:[0x86995c,1],east:[0x8c9a5a,1],dry:[0xa59a66,0],pine:[0x9a9860,0],wet:[0x6f8f6c,0],landfill:[0x8a8378,0],bed:[0xb9b4a8,0],bedfarm:[0x9a9c6c,0],quarry:[0xa39d90,0],scrub:[0x7d8b58,0],hill:[0x52703a,0],mtn:[0x4a6836,0],sand:[0xcfc49c,0],wind:[0x49683f,0],vterr:[0x7f9a58,0],tea:[0x66823f,0],hdry:[0x86895a,0],pond:[0x4c5a44,0],tang:[0x66743f,0],water:[0x6a7460,0],sea:[0x8f8a6c,0],yard:[0x7f8462,0]};
+  window.__LAND.ground={m,U}; const BLK=window.__LAND.blk={}; const bj=(i,s)=>{ i=((i%101)+101)%101; return ((i*i*3+i*s+s)%101/101-.5)*.56; }, m101=x=>((x%101)+101)%101;
+  /* 這一點在哪塊田：{a,b}＝田塊編號，e＝離田埂幾公尺（和上面的 shader 同一個算法） */
+  const plotAt=window.__LAND.plotAt=(x,z)=>{ const D=LAND.DIKE; if(BLK.I&&TWP.fieldOut(x,z)>0){ const i=Math.floor((x-BLK.x0)/BLK.s), j=Math.floor((z-BLK.z0)/BLK.s), id=i<0||j<0||i>=BLK.h||j>=BLK.w?0:BLK.I[i*BLK.w+j]; if(id){ const q=id*8, P=BLK.P, dx=x-P[q], dz=z-P[q+1], c=P[q+2], s=P[q+3], du=P[q+4], dv=P[q+5], w=P[q+6], r=P[q+7]; let u=dx*c+dz*s, v=-dx*s+dz*c; u+=w*Math.sin(v*.035+r); v+=w*.8*Math.sin(u*.021+r*2);
+      const row=Math.floor(v/dv), s2=m101(r+row*7), cu=u/du+bj(row+40,r)*3; let k=Math.floor(cu); if(cu<k+bj(k,s2)) k--; else if(cu>=k+1+bj(k+1,s2)) k++; const fy=v/dv-row; return {a:k+r*5,b:row+r*3,e:Math.min((cu-k-bj(k,s2))*du,(k+1+bj(k+1,s2)-cu)*du,fy*dv,(1-fy)*dv),c,s}; } }
+    const u=(x-D.ox)/D.dx, v=(z-D.oz)/D.dz, f=(t,d)=>{ t-=Math.floor(t); return Math.min(t,1-t)*d; }; return {a:Math.floor(u),b:Math.floor(v),e:Math.min(f(u,D.dx),f(v,D.dz)),c:1,s:0}; };
+  window.__LAND.setBlocks=buf=>{ const V=new DataView(buf), n=V.getUint32(0,true), w=V.getUint32(4,true), h=V.getUint32(8,true); Object.assign(BLK,{w,h,x0:V.getFloat32(12,true),z0:V.getFloat32(16,true),s:V.getFloat32(20,true),P:new Float32Array(buf,24,n*8),I:new Uint16Array(buf,24+n*32,w*h)}); const t=new THREE.DataTexture(BLK.I,w,h,THREE.RedIntegerFormat,THREE.UnsignedShortType); t.internalFormat='R16UI'; t.unpackAlignment=2; t.needsUpdate=true; const p=new THREE.DataTexture(BLK.P,2,n,THREE.RGBAFormat,THREE.FloatType); p.needsUpdate=true; U.uBlk.value=t; U.uBlp.value=p; U.uBlkBox.value.set(BLK.z0,BLK.x0,1/BLK.s,0); };
+  window.__LAND.plotKind=(x,z,q)=>{ if(!(U.uPale.value>.1)) return 3; const w=a=>{ a=Math.floor(a)%512; return a<0?a+512:a; }, p=q||plotAt(x,z), a=w(p.a), b=w(p.b), k=(a*a*3+b*b*5+a*b*7)%101/101; return k<.16?1:k>.34&&k<.6?2:0; };   /* 0 稻樁 1 放了水 2 綠肥 3 稻子 */ if(TWP.J){ const PAL=window.__LAND.PAL={canal:[0x7f9a55,1],spring:[0x6f9a5c,1],terrace:[0x74995a,1],tannan:[0x709a5c,1],minor:[0x86995c,1],east:[0x8c9a5a,1],dry:[0xa59a66,0],pine:[0x9a9860,0],wet:[0x6f8f6c,0],landfill:[0x8a8378,0],bed:[0xb9b4a8,0],bedfarm:[0x9a9c6c,0],quarry:[0xa39d90,0],scrub:[0x7d8b58,0],hill:[0x52703a,0],mtn:[0x4a6836,0],sand:[0xcfc49c,0],wind:[0x49683f,0],vterr:[0x7f9a58,0],tea:[0x66823f,0],hdry:[0x86895a,0],pond:[0x4c5a44,0],tang:[0x66743f,0],water:[0x6a7460,0],sea:[0x8f8a6c,0],yard:[0x7f8462,0]};
     const W=(TWP.NZ+1)>>1, N=(TWP.NX+1)>>1, d=new Uint8Array(W*N*4), c=new THREE.Color(); for(let i=0;i<W*N;i++){ const [h,a]=PAL[TWP.J.kinds[TWP.KIND[i]]]||PAL.scrub; c.setHex(h); d[i*4]=c.r*255; d[i*4+1]=c.g*255; d[i*4+2]=c.b*255; d[i*4+3]=a*255; }
     const t=new THREE.DataTexture(d,W,N,THREE.RGBAFormat); t.magFilter=t.minFilter=THREE.LinearFilter; t.needsUpdate=true; U.uKind.value=t; U.uKindBox.value.set(TWP.Z0-5,TWP.X0-5,1/(W*10),1/(N*10)); }
   const addG=(g,o)=>{ const q=new THREE.Mesh(g,m); q.receiveShadow=true; q.userData={type:'floor'}; pickables.push(q); scene.add(q); reflect(q); ZL_DYN.push(q); return q; };

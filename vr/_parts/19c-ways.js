@@ -37,12 +37,15 @@
   const cutAt=(x,z)=>{ let m=-20; for(const c of CUT.get(Math.floor(x/CC)+','+Math.floor(z/CC))||[]) m=Math.max(m,c[2]-Math.hypot(x-c[0],z-c[1])); return m; };
   const buf=(ox,oz)=>({ox,oz,P:[],R:[],C:[],I:[]});
   const mesh=B=>{ const g=new THREE.BufferGeometry(), n=B.C.length, N=new Int8Array(n*3); for(let i=0;i<n;i++) N[i*3+1]=127; g.setAttribute('position',new THREE.Float32BufferAttribute(B.P,3)); g.setAttribute('normal',new THREE.BufferAttribute(N,3,true)); g.setAttribute('aR',new THREE.Float32BufferAttribute(B.R,4)); g.setAttribute('aC',new THREE.Float32BufferAttribute(B.C,1)); g.setIndex(B.I); const o=new THREE.Mesh(g,mat); o.raycast=()=>{}; o.position.set(B.ox,0,B.oz); return o; };
+  // 離最近的路邊多遠（負的＝在路上；超過 12 公尺回 12）：樹、竹叢、橋墩放下去之前先問
+  const SEG=new Map(), SC=24, addRoads=L=>{ for(const [k,w,,P] of L){ if(k==='trail') continue; for(let i=1;i<P.length;i++){ const a=P[i-1], b=P[i], n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/20)||1, q=[a[0],a[1],b[0],b[1],w/2], seen=new Set(); for(let t=0;t<=n;t++){ const x=Math.floor((a[0]+(b[0]-a[0])*t/n)/SC), z=Math.floor((a[1]+(b[1]-a[1])*t/n)/SC); for(let u=-1;u<2;u++) for(let v=-1;v<2;v++) seen.add((x+u)*8192+z+v); } for(const s of seen) (SEG.get(s)||SEG.set(s,[]).get(s)).push(q); } } };
+  const roadGap=(x,z)=>{ let m=12; for(const [ax,az,bx,bz,h] of SEG.get(Math.floor(x/SC)*8192+Math.floor(z/SC))||[]){ const dx=bx-ax, dz=bz-az, t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1))); m=Math.min(m,Math.hypot(x-ax-dx*t,z-az-dz*t)-h); } return m; };
   // 一條路貼著地鋪。In＝這一點要不要算；get(x,z)＝這一段放進哪一包（null＝不畫）
   const strip=(l,In,get)=>{ const [k,w,,L]=l, kd=KIND[k]??5, step=k==='p'||k==='c'||k==='x'?6:5, tr=k==='trail', h=w/2, lift=LIFT[k]||.08; let prev=null, S=0;
-    for(let i=0;i<L.length-1;i++){ const a=L[i], b=L[i+1], len=Math.hypot(b[0]-a[0],b[1]-a[1])||1, n=Math.max(1,Math.ceil(len/step)), dx=(b[0]-a[0])/len, dz=(b[1]-a[1])/len, last=i===L.length-2, s0=S; S+=len;
+    for(let i=0;i<L.length-1;i++){ const a=L[i], b=L[i+1], len=Math.hypot(b[0]-a[0],b[1]-a[1])||1, n=Math.max(1,Math.ceil(len/(TWP.cross((a[0]+b[0])/2,(a[1]+b[1])/2,-999,len/2+20)>-999||TWP.cross(a[0],a[1],-999)>-999||TWP.cross(b[0],b[1],-999)>-999?1.5:step))), dx=(b[0]-a[0])/len, dz=(b[1]-a[1])/len, last=i===L.length-2, s0=S; S+=len;
       if(!In((a[0]+b[0])/2,(a[1]+b[1])/2,len/2+w)){ prev=null; continue; }
       for(let c=0;c<=n;c++){ if(c===n&&!last&&In((b[0]+L[i+2][0])/2,(b[1]+L[i+2][1])/2,Math.hypot(L[i+2][0]-b[0],L[i+2][1]-b[1])/2+w)) break; const x=a[0]+(b[0]-a[0])*c/n, z=a[1]+(b[1]-a[1])*c/n; let ex=dx, ez=dz; if(c===0&&i>0){ const o=L[i-1], ol=Math.hypot(a[0]-o[0],a[1]-o[1])||1; ex+=(a[0]-o[0])/ol; ez+=(a[1]-o[1])/ol; const el=Math.hypot(ex,ez)||1; ex/=el; ez/=el; }
-        const wide=c===0&&i>0?Math.min(1.5,1/Math.max(.3,ex*dx+ez*dz)):1, nx=-ez*wide, nz=ex*wide, br=tr?null:TWP.onBridge(x,z,0), out=TWP.fieldOut(x,z); let y; if(br!=null) y=br+.03; else if(out<=0) y=-.012; else { y=-1e9; for(const f of[-1,-.5,0,.5,1]) y=Math.max(y,Y(x+nx*f*h,z+nz*f*h)); y+=lift; }
+        const wide=c===0&&i>0?Math.min(1.5,1/Math.max(.3,ex*dx+ez*dz)):1, nx=-ez*wide, nz=ex*wide, br=tr?null:TWP.onBridge(x,z,0), out=TWP.fieldOut(x,z); let y; if(br!=null) y=br+.03; else if(out<=0) y=-.012; else { y=-1e9; for(const f of[-1,-.5,0,.5,1]) y=Math.max(y,Y(x+nx*f*h,z+nz*f*h)); y=TWP.cross(x,z,y+lift); }
         const ya=tr&&out>0?Y(x-nx*h,z-nz*h)+.06:y, yb=tr&&out>0?Y(x+nx*h,z+nz*h)+.06:y, row={x,z,a:[x-nx*h,ya,z-nz*h],b:[x+nx*h,yb,z+nz*h],s:s0+len*c/n,c:cutAt(x,z),e:tr||br!=null||out<=0?0:.5+(k==='apron'?.3:0),la:[x-nx*(h+.25),ya,z-nz*(h+.25)],lb:[x+nx*(h+.25),yb,z+nz*(h+.25)]};
         if(prev){ const B=get((x+prev.x)/2,(z+prev.z)/2); if(B){ const v=(p,u,r,kk,dy)=>{ B.P.push(p[0]-B.ox,p[1]-(dy||0),p[2]-B.oz); B.R.push(u,r.s,h,kk); B.C.push(r.c); }, q=()=>{ const m=B.C.length; B.I.push(m-4,m-3,m-2,m-4,m-2,m-1); };
           v(prev.a,-h,prev,kd); v(prev.b,h,prev,kd); v(row.b,h,row,kd); v(row.a,-h,row,kd); q(); if(row.e&&prev.e){ v(prev.la,0,prev,10,row.e); v(prev.a,0,prev,10); v(row.a,0,row,10); v(row.la,0,row,10,row.e); q(); v(prev.b,0,prev,10); v(prev.lb,0,prev,10,row.e); v(row.lb,0,row,10,row.e); v(row.b,0,row,10); q(); } } }
@@ -111,6 +114,6 @@
     for(const o of out){ o.raycast=()=>{}; o.position.set(ox,0,oz); } return {o:out,f:addFaces(F)}; };
   const chain=runs=>runs.flatMap(r=>r.map((p,i)=>{ const q=r[i+1]; return q&&Math.hypot(q[0]-p[0],q[1]-p[1])<75?[...p,q[0],q[1],q[2]]:p; }));
   addFaces([{x:53.5,y:1.38,z:8.2,yaw:Math.PI/2,w:.36,h:.24,key:'#home',plate:1,r:42,draw:plate(NT('road.plate',1))}]);   /* 學鳩齋自己的門牌，掛在大門柱上 */
-  window.__WAYS={mat,strip,buf,mesh,apron,addCuts,setCls,furnish,cutFaces,addFaces,chain,plate,live,FACE};
+  window.__WAYS={roadGap,addRoads,mat,strip,buf,mesh,apron,addCuts,setCls,furnish,cutFaces,addFaces,chain,plate,live,FACE};
 }
 // {% endraw %}

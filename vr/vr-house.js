@@ -179,6 +179,10 @@ await __step('19-land');
 await __step('19d-near');
 {% include_relative _parts/19e-town.js %}
 await __step('19e-town');
+{% include_relative _parts/19f-signs.js %}
+{% include_relative _parts/19g-street.js %}
+{% include_relative _parts/19h-grass.js %}
+await __step('19g-street');
 {% include_relative _parts/19a-zhang-phone.js %}
 await __step('19a-zhang-phone');
 {% include_relative _parts/19b-smoking.js %}

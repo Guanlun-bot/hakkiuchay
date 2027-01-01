@@ -367,6 +367,56 @@ for s in signs:
     c = (round(s[0] / 3), round(s[1] / 3))
     if c in seen: continue
     seen.add(c); S2.append(s)
+# ---- 紅綠燈和斑馬線：省道、縣道、大街互相交會的路口。方向 phase 0 是主要的那條路，1 是另一條
+lights = []; zebra = []; sig = []
+for k, (p, ids) in enumerate(cross):
+    big = [i for i in ids if L[i][0] in BIG and L[i][1] >= 6]; nm = {L[i][2] for i in big}
+    if len(nm) < 2 or not ({L[i][0] for i in big} & {'p', 'c'} or sum(L[i][1] >= 7.2 for i in big) >= 2) or any(math.hypot(p[0] - q[0], p[1] - q[1]) < 150 for q in sig): continue
+    if not any(math.hypot(h[0] - p[0], h[1] - p[1]) < 130 for h in houses): continue
+    big.sort(key=lambda i: (rank[L[i][0]], -L[i][1])); arms = []
+    for i in big:
+        for v, d, s in heading(i, p, 16):
+            if not any(v @ a[0] > .8 for a in arms) and (geo[i].length - s if d > 0 else s) > 25: arms.append((v, i))
+    if len(arms) < 3: continue
+    n = len(sig); main = arms[0][0]; sig.append([round(float(p[0]), 1), round(float(p[1]), 1)])
+    for v, i in arms:
+        o = [L[j][1] / 2 for u, j in arms if abs(u @ v) < .8] or [5]; R = max(o) + 1.2; w = L[i][1]; h = math.atan2(-v[1], -v[0]); ph = 0 if abs(v @ main) > .75 else 1; r = np.array([v[1], -v[0]])   # r＝開進路口的人的右手邊
+        x, z = p + v * (R + 1.7); zebra.append([round(x, 1), round(z, 1), round(h, 3), round(w, 1)]); cuts.append([round(p[0], 1), round(p[1], 1), round(R + 4.6, 1)])
+        for a, b in ((-R - .6, w / 2 + .9), (-R - .6, w / 2 + 2), (-R - 3.5, w / 2 + 1), (R + 4.2, w / 2 + 1), (R + 4.2, w / 2 + 2.2)):   # 燈在路口對面的右邊；放不下就放在這一邊
+            q = p + v * a + r * b
+            if clear(*q): lights.append([round(q[0], 1), round(q[1], 1), round(h, 3), ph, n, round(min(4.5, b + .2 - 1.2), 1)]); break
+near_sig = lambda q, m: any(math.hypot(q[0] - s[0], q[1] - s[1]) < m for s in sig)
+S2 = [s for s in S2 if not (s[3] == 'S' and near_sig(s, 26))]; stops = [s for s in stops if not near_sig(s, 20)]
+poles = [[p for p in r if not any(math.hypot(p[0] - q[0], p[1] - q[1]) < 1.5 for q in lights)] for r in poles]; poles = [r for r in poles if r]
+# ---- 車子走的路網：點和點之間一段一段
+net = [[], []]; NI = {}
+def nid(u):
+    if u not in NI: NI[u] = len(net[0]); q = XY[u]; net[0].append([round(float(q[0]), 1), round(float(q[1]), 1), next((n for n, s in enumerate(sig) if u < len(cross) and math.hypot(q[0] - s[0], q[1] - s[1]) < 12), -1)])
+    return NI[u]
+for i in on:
+    if L[i][1] < 5.8: continue
+    for (s, u), (t, v) in zip(on[i], on[i][1:]):
+        if t - s < 3: continue
+        g = shapely.ops.substring(geo[i], s, t).simplify(.15); net[1].append([nid(u), nid(v), L[i][1], L[i][0], [[round(a, 1), round(b, 1)] for a, b in g.coords]])
+# ---- 路邊停車：路邊畫白線的地方才停（路口 11 公尺內是紅線），只停有房子的那一側，門口、平交道、橋上不停
+park = []; PKT = []
+import random; RN = random.Random(7)
+BR = [LineString([G(p) for p in q]) for q in [b.get('P', []) for b in D.get('bridges', [])] if len(q) > 1] if isinstance(D.get('bridges'), list) and D.get('bridges') and isinstance(D['bridges'][0], dict) else []
+WTB = unary_union([g.buffer(w + 6) for g, w in water]); CK = cKDTree(np.array([c[:2] for c in cuts])); AP = cKDTree(np.array([a[:2] for a in aprons])) if aprons else None; railb = unary_union([g.buffer(16) for g in RAIL])
+for i, l in enumerate(L):
+    if l[0] not in ('p', 'c', 'x', 'st', 'main') or l[1] < 5.8 or geo[i].length < 40: continue
+    one = l[1] < 8.6; lim = .3 if l[0] in ('st', 'main') else .2; s = 8.
+    while s < geo[i].length - 8:
+        s += 6.1; sd = (1 if (int(s // 90) + i) % 2 else -1,) if one else (1, -1)
+        for d in sd:
+            if RN.random() > lim: continue
+            off = -1.05 if l[0] != 'p' else -.55; x, z, h = side(i, s, d, off); q = Point(x, z)
+            if not any(FP[j].distance(q) < 16 for j in HT.query(q.buffer(16))) or any(FP[j].distance(q) < 1.5 for j in HT.query(q.buffer(2))): continue
+            if any(math.hypot(cuts[j][0] - x, cuts[j][1] - z) < cuts[j][2] + 12 for j in CK.query_ball_point([x, z], 40)) or any(math.hypot(c[0] - x, c[1] - z) < 14 for c, _ in cross): continue
+            if WTB.contains(q) or railb.contains(q) or AP is not None and AP.query([x, z])[0] < 5 or any(geo[j].distance(q) < L[j][1] / 2 + 1.5 for j in T.query(q.buffer(6)) if j != i and L[j][0] != 'trail'): continue
+            park.append([round(x, 1), round(z, 1), round(h, 2), 1 if RN.random() < .28 else 0])
+print('紅綠燈路口', len(sig), '燈', len(lights), '斑馬線', len(zebra), '路網', len(net[0]), len(net[1]), '路邊停車', len(park))
+json.dump({'lights': lights, 'zebra': zebra, 'sig': sig, 'net': net, 'park': park}, open('/tmp/douan-traffic.json', 'w'), separators=(',', ':'))
 import collections
 print('路口', len(cross), '標線缺口', len(cuts), '停止線', len(stops), '路牌', collections.Counter(s[3] for s in S2), '電線桿', sum(map(len, poles)))
 # 小路畫到大路的路邊為止，不從大路底下穿過去

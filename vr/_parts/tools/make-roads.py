@@ -337,7 +337,7 @@ for s in signs:
 import collections
 print('路口', len(cross), '標線缺口', len(cuts), '停止線', len(stops), '路牌', collections.Counter(s[3] for s in S2), '電線桿', sum(map(len, poles)))
 # 小路畫到大路的路邊為止，不從大路底下穿過去
-RK = {'p': 0, 'c': 1, 'x': 2, 'main': 3, 'st': 4, 'lane': 5, 'farm': 5, 'path': 6, 'stair': 7, 'trail': 7}; BF = [g.buffer(max(.5, l[1] / 2 - .35), cap_style='flat') for g, l in zip(geo, L)]; BT = STRtree(BF); DRAW = []
+RK = {'p': 0, 'c': 1, 'x': 2, 'main': 3, 'st': 4, 'lane': 5, 'farm': 5, 'path': 6, 'stair': 7, 'trail': 7}; BF = [g.buffer(max(.5, l[1] / 2 - .05), cap_style='flat') for g, l in zip(geo, L)]; BT = STRtree(BF); DRAW = []
 for i, (k, w, n, P) in enumerate(L):
     hit = [BF[j] for j in BT.query(geo[i], predicate='intersects') if RK[L[j][0]] < RK[k]]; g = geo[i].difference(unary_union(hit)) if hit else geo[i]
     for q in getattr(g, 'geoms', [g]):

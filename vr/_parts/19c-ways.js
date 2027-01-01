@@ -1,0 +1,116 @@
+// {% raw %}
+/* ================= 斗安的路面、路牌、門牌、電線桿 =================
+   書齋周邊（19d）和全鄉（19e）共用。位置由 tools/make-roads.py 算好，這裡只管畫。
+   路面：田埂以外都是柏油。標線畫在著色器裡，照《道路交通標誌標線號誌設置規則》：省道雙黃線，縣道、鄉道和六公尺以上的街黃虛線（四公尺線、六公尺間），路面邊線 15 公分，路口不畫。
+   路牌：公路編號（指 2–4）、方位（指 7–10）、地名（指 21）、地名方向（指 22）、地名里程（指 23）、路名（指 25）、里程碑（指 44）、三角警告、速限、停車再開、平交道。編號和固定用字在 _data/vr.yml 的 road.*。
+   牌面是畫布貼圖，走近了才畫，走遠了丟掉；門牌也一樣，地址用推定圖每棟房子原有的。 */
+{ const {hash2,vnoise}=window.__LAND, Y=TWP.heightAt, KIND={p:0,c:1,x:2,main:3,st:3,lane:4,path:5,farm:6,stair:7,trail:8,apron:9}, LIFT={trail:.04,p:.15,c:.135,x:.12,main:.12,st:.1,lane:.09,apron:.05};
+  const mat=new THREE.MeshLambertMaterial({color:0xffffff,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-6});
+  mat.onBeforeCompile=sh=>{ sh.uniforms.uSkyH={value:skyHorizon}; sh.vertexShader='attribute vec4 aR; attribute float aC; varying vec4 vR; varying float vC; varying vec2 vQ;\n'+sh.vertexShader.replace('#include <project_vertex>','vR=aR; vC=aC; vQ=(modelMatrix*vec4(transformed,1.)).xz;\n#include <project_vertex>');
+    sh.fragmentShader=`uniform vec3 uSkyH; varying vec4 vR; varying float vC; varying vec2 vQ;
+      float wh(vec2 p){ p=fract(p*vec2(.1031,.1137)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x); }
+      float wn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(wh(i),wh(i+vec2(1,0)),f.x),mix(wh(i+vec2(0,1)),wh(i+1.),f.x),f.y); }
+      float ln(float d,float w,float f){ return clamp((w-abs(d))/f+.5,0.,1.)*min(1.,2.*w/f); }
+      vec3 way(){ float u=vR.x, s=vR.y, h=vR.z, a=abs(u); int k=int(vR.w+.5); float f=fwidth(u)+1e-4, fs=fwidth(s)+1e-4, n=wn(vQ*.35), n2=wn(vQ*2.7), g=mix(wn(vQ*31.),.5,clamp((f+fs)*9.,0.,1.)); vec3 c;
+        if(k==10) return vec3(.17,.155,.1)*(.8+.4*n2);
+        if(k==9){ c=vec3(.36,.345,.305)*(.78+.3*n+.14*n2+.1*g); return c*(1.-.35*max(ln(fract(s/3.)*3.-1.5,.015,fs),ln(fract(u/3.+.5)*3.-1.5,.015,f))); }
+        if(k==8) return mix(vec3(.25,.18,.1),vec3(.14,.15,.07),smoothstep(-.35,.1,a-h+.5*(n2-.5)))*(.75+.5*g);
+        if(k==7){ float t=fract(s/.38); return vec3(.3,.29,.26)*(.7+.35*n2+.15*g)*(1.-.45*ln(t*.38-.02,.03,fs)); }
+        float old=k<3?.0:k<5?.5:1.; c=mix(vec3(.082,.083,.087),vec3(.15,.149,.145),old*.8+.2*n); c*=.8+.22*n+.14*n2+.28*(g-.5);
+        if(k<3){ float lane=abs(a-(h-1.)*.5); c*=1.-.1*smoothstep(.95,.5,abs(lane-.1)); }
+        if(k>=3){ vec2 q=floor(vec2(s/5.+wh(vec2(h,3.)),u/max(1.2,h*.8))); float r=wh(q+h*7.); if(r>.9) c*=.72; else if(r<.05) c*=1.18; }
+        if(k>=5){ float e=smoothstep(-.3,.05,a-h+.34*(n2-.3)); c=mix(c,mix(vec3(.2,.17,.11),vec3(.1,.13,.045),n),e*.9); }
+        float on=1.-smoothstep(-.05,.05,vC), wear=.62+.38*smoothstep(.2,.55,wn(vQ*vec2(5.,5.)));
+        if(k==3||k==4){ float e=ln(a-(h-.2),.2,f)*(k==3?on:1.); c=mix(c,vec3(.33,.32,.29)*(.8+.25*n2)*(1.-.5*ln(fract(s/.6)*.6-.3,.015,fs))*(1.-.35*ln(fract(s/3.)*3.-1.5,.22,fs)),e); }
+        vec3 yel=vec3(.7,.4,.03), wht=vec3(.7,.69,.64); float y=0., w=0., dash=clamp((2.-abs(fract(s/10.)*10.-5.))/fs+.5,0.,1.);
+        if(k==0){ y=max(ln(a-.1,.05,f),0.); w=ln(a-(h-1.35),.075,f); }
+        else if(k==1){ y=ln(u,.05,f)*dash; w=ln(a-(h-.5),.075,f); }
+        else if(k==2){ y=ln(u,.05,f)*dash; w=ln(a-(h-.42),.075,f); }
+        else if(k==3&&h>5.5){ y=ln(a-.1,.05,f); w=ln(a-h*.52,.05,f)*dash; }
+        else if(k==3&&h>2.85) y=ln(u,.05,f)*dash;
+        c=mix(c,yel,y*on*wear); c=mix(c,wht,w*on*wear);
+        if(k==3&&h>2.4){ float r=ln(a-(h-.52),.05,f)*on*step(-9.,vC); c=mix(c,vec3(.5,.04,.03),r*wear); }
+        return c; }\n`+sh.fragmentShader.replace('#include <color_fragment>','diffuseColor.rgb=way();').replace('#include <opaque_fragment>','{ float hz=1.-exp(-length(vViewPosition)/5200.); outgoingLight=mix(outgoingLight,uSkyH,smoothstep(.06,.95,hz)*.92); }\n#include <opaque_fragment>'); };
+
+  // 路口：標線停在路口外
+  const CUT=new Map(), CC=40, addCuts=L=>{ for(const c of L||[]) for(let a=Math.floor((c[0]-c[2]-10)/CC);a<=Math.floor((c[0]+c[2]+10)/CC);a++) for(let b=Math.floor((c[1]-c[2]-10)/CC);b<=Math.floor((c[1]+c[2]+10)/CC);b++){ const k=a+','+b; (CUT.get(k)||CUT.set(k,[]).get(k)).push(c); } };
+  const cutAt=(x,z)=>{ let m=-20; for(const c of CUT.get(Math.floor(x/CC)+','+Math.floor(z/CC))||[]) m=Math.max(m,c[2]-Math.hypot(x-c[0],z-c[1])); return m; };
+  const buf=(ox,oz)=>({ox,oz,P:[],R:[],C:[],I:[]});
+  const mesh=B=>{ const g=new THREE.BufferGeometry(), n=B.C.length, N=new Int8Array(n*3); for(let i=0;i<n;i++) N[i*3+1]=127; g.setAttribute('position',new THREE.Float32BufferAttribute(B.P,3)); g.setAttribute('normal',new THREE.BufferAttribute(N,3,true)); g.setAttribute('aR',new THREE.Float32BufferAttribute(B.R,4)); g.setAttribute('aC',new THREE.Float32BufferAttribute(B.C,1)); g.setIndex(B.I); const o=new THREE.Mesh(g,mat); o.raycast=()=>{}; o.position.set(B.ox,0,B.oz); return o; };
+  // 一條路貼著地鋪。In＝這一點要不要算；get(x,z)＝這一段放進哪一包（null＝不畫）
+  const strip=(l,In,get)=>{ const [k,w,,L]=l, kd=KIND[k]??5, step=k==='p'||k==='c'||k==='x'?6:5, tr=k==='trail', h=w/2, lift=LIFT[k]||.08; let prev=null, S=0;
+    for(let i=0;i<L.length-1;i++){ const a=L[i], b=L[i+1], len=Math.hypot(b[0]-a[0],b[1]-a[1])||1, n=Math.max(1,Math.ceil(len/step)), dx=(b[0]-a[0])/len, dz=(b[1]-a[1])/len, last=i===L.length-2, s0=S; S+=len;
+      if(!In((a[0]+b[0])/2,(a[1]+b[1])/2,len/2+w)){ prev=null; continue; }
+      for(let c=0;c<=n;c++){ if(c===n&&!last&&In((b[0]+L[i+2][0])/2,(b[1]+L[i+2][1])/2,Math.hypot(L[i+2][0]-b[0],L[i+2][1]-b[1])/2+w)) break; const x=a[0]+(b[0]-a[0])*c/n, z=a[1]+(b[1]-a[1])*c/n; let ex=dx, ez=dz; if(c===0&&i>0){ const o=L[i-1], ol=Math.hypot(a[0]-o[0],a[1]-o[1])||1; ex+=(a[0]-o[0])/ol; ez+=(a[1]-o[1])/ol; const el=Math.hypot(ex,ez)||1; ex/=el; ez/=el; }
+        const wide=c===0&&i>0?Math.min(1.5,1/Math.max(.3,ex*dx+ez*dz)):1, nx=-ez*wide, nz=ex*wide, br=tr?null:TWP.onBridge(x,z,0), out=TWP.fieldOut(x,z); let y; if(br!=null) y=br+.03; else if(out<=0) y=-.012; else { y=-1e9; for(const f of[-1,-.5,0,.5,1]) y=Math.max(y,Y(x+nx*f*h,z+nz*f*h)); y+=lift; }
+        const ya=tr&&out>0?Y(x-nx*h,z-nz*h)+.06:y, yb=tr&&out>0?Y(x+nx*h,z+nz*h)+.06:y, row={x,z,a:[x-nx*h,ya,z-nz*h],b:[x+nx*h,yb,z+nz*h],s:s0+len*c/n,c:cutAt(x,z),e:tr||br!=null||out<=0?0:.5+(k==='apron'?.3:0),la:[x-nx*(h+.25),ya,z-nz*(h+.25)],lb:[x+nx*(h+.25),yb,z+nz*(h+.25)]};
+        if(prev){ const B=get((x+prev.x)/2,(z+prev.z)/2); if(B){ const v=(p,u,r,kk,dy)=>{ B.P.push(p[0]-B.ox,p[1]-(dy||0),p[2]-B.oz); B.R.push(u,r.s,h,kk); B.C.push(r.c); }, q=()=>{ const m=B.C.length; B.I.push(m-4,m-3,m-2,m-4,m-2,m-1); };
+          v(prev.a,-h,prev,kd); v(prev.b,h,prev,kd); v(row.b,h,row,kd); v(row.a,-h,row,kd); q(); if(row.e&&prev.e){ v(prev.la,0,prev,10,row.e); v(prev.a,0,prev,10); v(row.a,0,row,10); v(row.la,0,row,10,row.e); q(); v(prev.b,0,prev,10); v(prev.lb,0,prev,10,row.e); v(row.lb,0,row,10,row.e); v(row.b,0,row,10); q(); } } }
+        prev=row; } } };
+  const apron=([x,z,a,w,d])=>['apron',w,'',[[x-Math.cos(a)*d/2,z-Math.sin(a)*d/2],[x+Math.cos(a)*d/2,z+Math.sin(a)*d/2]]];
+
+  // ================= 牌面 =================
+  const RT={}; for(const q of NT('road.routes').split(/[,，]/)){ const [n,no]=q.trim().split(/\s+/); if(no) RT[n]=no; } const CL={}, setCls=L=>{ for(const [k,,n] of L) if(n&&(k==='p'||k==='c'||k==='x')) CL[n]=k; };
+  const WORD=NT('road.words').split(/[,，]/).map(s=>s.trim()), [TOWN_N,ZIP]=NT('road.plate').split(/\s+/);
+  const ZH='"Noto Sans TC","Microsoft JhengHei","PingFang TC","Heiti TC","Noto Sans CJK TC",sans-serif', ROUND='"GenSenRounded TW","Yuanti TC","Microsoft JhengHei","PingFang TC","Noto Sans TC","Noto Sans CJK TC",sans-serif', SLAB='Clarendon,"Clarendon BT",Rockwell,"Century Schoolbook","Times New Roman","Noto Serif",serif', GREEN='#00683b', BLUE='#1a3fa8', RED='#c3202b';
+  const txt=(g,s,x,y,px,max,o={})=>{ g.font=`${o.w||700} ${px}px ${o.f||ZH}`; g.textAlign=o.a||'center'; g.textBaseline='middle'; g.fillStyle=o.c||'#fff'; const m=g.measureText(s), k=Math.min(1,max/m.width), up=(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2; g.save(); g.translate(x,y); g.scale(k*(o.sx||1),1); g.fillText(s,0,up); g.restore(); return m.width*k; };
+  const rr=(g,x,y,w,h,r)=>{ g.beginPath(); g.roundRect(x,y,w,h,r); }, panel=(g,W,H,bg,line,b)=>{ g.fillStyle=bg; g.fillRect(0,0,W,H); g.strokeStyle=line; g.lineWidth=b; rr(g,b*1.1,b*1.1,W-b*2.2,H-b*2.2,b*2.5); g.stroke(); };
+  // 盾形：上緣兩道凹弧會在中間的尖，兩側鼓出，收到底
+  const shieldPath=(g,cx,cy,s)=>{ const p=(a,b)=>[cx+a*s,cy+b*s], q=(a,b,c,d)=>g.quadraticCurveTo(...p(a,b),...p(c,d)); g.beginPath(); g.moveTo(...p(0,-.5)); q(.17,-.36,.36,-.47); q(.4,-.34,.46,-.24); q(.52,.22,0,.5); q(-.52,.22,-.46,-.24); q(-.4,-.34,-.36,-.47); q(-.17,-.36,0,-.5); g.closePath(); };
+  const route=(g,cx,cy,s,name)=>{ const no=RT[name], c=CL[name]; if(!no||!c) return false; if(c==='p'){ shieldPath(g,cx,cy,s); g.fillStyle='#fff'; g.fill(); shieldPath(g,cx,cy,s*.93); g.fillStyle=BLUE; g.fill(); shieldPath(g,cx,cy,s*.85); g.strokeStyle='#fff'; g.lineWidth=s*.03; g.stroke(); txt(g,no,cx,cy-s*.03,s*.55,s*.62,{w:800}); }
+    else { const w=c==='c'?s*.86:s, h=c==='c'?s*.86:s*.62; g.fillStyle='#fff'; rr(g,cx-w/2,cy-h/2,w,h,s*.05); g.fill(); g.strokeStyle='#111'; g.lineWidth=s*.035; rr(g,cx-w/2+s*.045,cy-h/2+s*.045,w-s*.09,h-s*.09,s*.03); g.stroke(); txt(g,no,cx,cy,c==='c'?s*.48:s*.38,w*.78,{c:'#111'}); } return true; };
+  const arrow=(g,x,y,s,way)=>{ g.save(); g.translate(x,y); g.rotate({'^':0,'<':-Math.PI/2,'>':Math.PI/2}[way]); g.fillStyle='#fff'; g.beginPath(); for(const [a,b] of [[0,-.5],[.36,-.08],[.36,.12],[.1,-.13],[.1,.5],[-.1,.5],[-.1,-.13],[-.36,.12],[-.36,-.08]]) g.lineTo(a*s,b*s); g.fill(); g.restore(); };
+  const poly=(g,n,cx,cy,r,a0)=>{ g.beginPath(); for(let i=0;i<n;i++) g.lineTo(cx+r*Math.cos(a0+i*6.2832/n),cy+r*Math.sin(a0+i*6.2832/n)); g.closePath(); };
+  const SIGN={ // [寬, 高, 中心離路面, 看得到的距離, 畫法]
+    R:d=>[.62,.98,2.25,110,(g,W,H)=>{ g.fillStyle='#fff'; rr(g,W*.1,2,W*.8,H*.3,6); g.fill(); g.strokeStyle='#111'; g.lineWidth=W*.02; rr(g,W*.13,2+W*.03,W*.74,H*.3-W*.06,4); g.stroke(); txt(g,d[1],W*.3,H*.155,H*.17,W,{c:'#111'}); txt(g,d[2],W*.62,H*.16,H*.1,W*.38,{c:'#111',f:'Arial,sans-serif'}); route(g,W/2,H*.66,W*.98,d[0]); }],
+    K:d=>[.34,.56,1.05,60,(g,W,H)=>{ g.fillStyle='#fff'; g.fillRect(0,0,W,H*.46); g.fillStyle='#111'; g.fillRect(0,H*.46,W,H); txt(g,RT[d[0]]||'',W/2,H*.24,H*.3,W*.84,{c:'#111'}); txt(g,String(d[1]),W/2,H*.73,H*.34,W*.84); g.strokeStyle='#111'; g.lineWidth=W*.03; g.strokeRect(0,0,W,H); }],
+    D:d=>[2.3,.6*d.length,2+.3*d.length,190,(g,W,H)=>{ panel(g,W,H,GREEN,'#fff',W*.014); const n=d.length, h=H/n; d.forEach(([way,zh,en,rd],i)=>{ const y=h*(i+.5), R=way==='>'; if(i){ g.fillStyle='#fff'; g.fillRect(W*.03,h*i-2,W*.94,4); } arrow(g,R?W*.91:W*.09,y,h*.62,way); const has=rd&&route(g,R?W*.13:W*.27,y,h*.66,rd), x0=has&&!R?W*.38:has?W*.24:R?W*.07:W*.18, x1=R?W*.83:W*.95; txt(g,zh.length===2?zh[0]+'\u3000'+zh[1]:zh,(x0+x1)/2,y-h*.13,h*.42,x1-x0); txt(g,en,(x0+x1)/2,y+h*.27,h*.2,x1-x0,{w:600,f:'Arial,sans-serif'}); }); }],
+    M:d=>[1.9,.46*d.length+.06,1.9+.23*d.length,150,(g,W,H)=>{ panel(g,W,H,GREEN,'#fff',W*.014); const h=H/d.length; d.forEach(([zh,en,km],i)=>{ const y=h*(i+.5); txt(g,zh,W*.07,y-h*.1,h*.46,W*.6,{a:'left'}); txt(g,en,W*.07,y+h*.3,h*.2,W*.6,{a:'left',w:600,f:'Arial,sans-serif'}); txt(g,String(km),W*.92,y,h*.56,W*.25,{a:'right'}); }); }],
+    T:d=>[d[0].length>4?2.1:1.35,.62,2.3,140,(g,W,H)=>{ panel(g,W,H,GREEN,'#fff',H*.05); txt(g,d[0],W/2,H*.4,H*.44,W*.86); txt(g,d[1],W/2,H*.76,H*.19,W*.86,{w:600,f:'Arial,sans-serif'}); }],
+    L:d=>[.65,.65,2.2,110,(g,W)=>{ const r=W/2; g.fillStyle=RED; poly(g,40,r,r,r,0); g.fill(); g.fillStyle='#fff'; poly(g,40,r,r,r*.72,0); g.fill(); txt(g,String(d),r,r,W*.42,W*.56,{c:'#111',w:800,f:'Arial,sans-serif'}); }],
+    S:()=>[.7,.7,2.15,110,(g,W)=>{ const r=W/2, R=r/Math.cos(Math.PI/8); g.fillStyle='#fff'; poly(g,8,r,r,R,Math.PI/8); g.fill(); g.fillStyle=RED; poly(g,8,r,r,R*.92,Math.PI/8); g.fill(); txt(g,WORD[0],r,r,W*.56,W*.7,{w:800}); }],
+    W:d=>[.9,.78,2.25,110,(g,W,H)=>{ const tri=(k,c)=>{ g.fillStyle=c; g.beginPath(); const cy=H*2/3; for(const [a,b] of [[W/2,0],[W,H],[0,H]]) g.lineTo(W/2+(a-W/2)*k,cy+(b-cy)*k); g.fill(); }; tri(1,RED); tri(.72,'#fff'); g.strokeStyle=g.fillStyle='#111'; g.lineWidth=W*.055; g.lineJoin='round'; const cx=W/2, cy=H*.68;
+        if(d==='+'){ g.beginPath(); g.moveTo(cx,cy-H*.25); g.lineTo(cx,cy+H*.2); g.moveTo(cx-W*.15,cy); g.lineTo(cx+W*.15,cy); g.stroke(); } else if(d==='x'){ g.lineWidth=W*.028; g.beginPath(); for(const k of[-.1,.06]){ g.moveTo(cx-W*.17,cy+H*k); g.lineTo(cx+W*.17,cy+H*k); } for(let i=-2;i<3;i++){ g.moveTo(cx+i*W*.065,cy-H*.17); g.lineTo(cx+i*W*.065,cy+H*.17); } g.stroke(); }
+        else { const f=d==='r'?1:-1; g.beginPath(); g.moveTo(cx-f*W*.07,cy+H*.2); g.lineTo(cx-f*W*.07,cy); g.quadraticCurveTo(cx-f*W*.06,cy-H*.06,cx+f*W*.05,cy-H*.11); g.stroke(); g.beginPath(); g.moveTo(cx+f*W*.15,cy-H*.17); g.lineTo(cx+f*W*.02,cy-H*.2); g.lineTo(cx+f*W*.09,cy-H*.03); g.fill(); } }],
+    X:()=>[.42,1,1.75,70,(g,W,H)=>{ g.fillStyle='#fff'; g.fillRect(0,0,W,H); g.strokeStyle=RED; g.lineWidth=W*.08; g.strokeRect(W*.05,W*.05,W*.9,H-W*.1); [...WORD[1]].forEach((c,i,a)=>txt(g,c,W/2,H*(.06+.88*(i+.5)/a.length),W*.62,W*.8,{c:'#111'})); }] };
+  const blade=(zh,en)=>(g,W,H)=>{ panel(g,W,H,GREEN,'#fff',H*.045); const has=route(g,H*.52,H/2,H*.74,zh), x=has?(W+H*.9)/2:W/2, m=(has?W-H*1.15:W)-H*.3; txt(g,zh,x,H*.38,H*.46,m); txt(g,en,x,H*.76,H*.21,m,{w:600,f:'Arial,sans-serif'}); };
+  // 門牌：左欄鄉名直寫、下面郵遞區號；右上路名，右下號碼（照齋主給的藍底白字那一種）
+  const plate=adr=>{ const m=/^(.*?[路街](?:\d+巷)?(?:\d+弄)?)(.+?)號?$/.exec(adr)||[0,'',adr.replace(/號$/,'')]; return (g,W,H)=>{ g.fillStyle='#f4f6f8'; g.fillRect(0,0,W,H); g.fillStyle='#1b3fc0'; const b=W*.022, x=W*.215; for(const [a,c,w,h] of [[b,b,x-b*1.5,H*.77-b],[b,H*.77+b,x-b*1.5,H*.23-b*2],[x+b*.5,b,W-x-b*1.5,H*.27-b],[x+b*.5,H*.27+b,W-x-b*1.5,H*.73-b*2]]){ rr(g,a,c,w,h,W*.012); g.fill(); }
+      [...TOWN_N].forEach((c,i,a)=>txt(g,c,(x+b*.5)/2,b+(H*.77-b)*(i+.5)/a.length,Math.min(x*.74,H*.7/a.length),x*.8,{f:ROUND})); txt(g,ZIP||'',(x+b*.5)/2,H*.885,H*.15,x*.78,{f:SLAB}); txt(g,m[1],(W+x)/2,H*.145,H*.19,W*.68,{f:ROUND}); txt(g,m[2].replace(/之/g,'-'),(W+x)/2,H*.64,H*.52,W*.66,{f:SLAB,sx:1}); }; };
+
+  // ---- 走近了才畫的牌面：近的先，數量有上限
+  const FACE=new Map(), FC=60, TEX=new Map(), live=new Map(), G=new THREE.Group(), quad=new THREE.PlaneGeometry(1,1), MAXF=POCKET?34:90, far=POCKET?.6:1; scene.add(G); ZL_DYN.push(G); const fk=(x,z)=>Math.floor(x/FC)+','+Math.floor(z/FC);
+  const addFaces=L=>{ for(const f of L){ const k=fk(f.x,f.z); (FACE.get(k)||FACE.set(k,new Set()).get(k)).add(f); } return L; }, drop=f=>{ const m=live.get(f); if(!m) return; live.delete(f); G.remove(m); const t=TEX.get(f.key); if(!--t.n){ t.m.map.dispose(); t.m.dispose(); TEX.delete(f.key); } }, cutFaces=L=>{ for(const f of L){ FACE.get(fk(f.x,f.z))?.delete(f); drop(f); } };
+  const make=f=>{ let t=TEX.get(f.key); if(!t){ const px=Math.min(POCKET?300:420,512/Math.max(f.w,f.h))*(f.plate?1.9:1), c=document.createElement('canvas'); c.width=Math.round(f.w*px); c.height=Math.round(f.h*px); f.draw(c.getContext('2d'),c.width,c.height); const tx=new THREE.CanvasTexture(c); tx.colorSpace=THREE.SRGBColorSpace; tx.anisotropy=4; t={n:0,m:new THREE.MeshLambertMaterial({map:tx,emissive:0xffffff,emissiveMap:tx,emissiveIntensity:.1,alphaTest:.5,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-30})}; TEX.set(f.key,t); } t.n++;
+    const o=new THREE.Mesh(quad,t.m); o.raycast=()=>{}; o.position.set(f.x,f.y,f.z); o.rotation.y=f.yaw; o.scale.set(f.w,f.h,1); o.updateMatrix(); o.matrixAutoUpdate=false; G.add(o); live.set(f,o); };
+  let tick=9, want=[]; ZL_ANIM.push(dt=>{ if(!window.__entered||TWP.fieldOut(ME.x,ME.z)<=0&&!ME.fly&&TWP.inHouse?.(ME.x,ME.z)) return; if((tick+=dt||.016)>.3){ tick=0; want=[]; const a=Math.floor(ME.x/FC), b=Math.floor(ME.z/FC), up=ME.fly?Math.max(0,ME.fy-Y(ME.x,ME.z)-3):0; for(let i=-4;i<5;i++) for(let j=-4;j<5;j++) for(const f of FACE.get((a+i)+','+(b+j))||[]){ const d=Math.hypot(f.x-ME.x,f.z-ME.z,up)/(f.r*far); if(d<1) want.push([d,f]); } want.sort((p,q)=>p[0]-q[0]); want.length=Math.min(want.length,MAXF); const keep=new Set(want.map(q=>q[1])); for(const f of [...live.keys()]) if(!keep.has(f)) drop(f); want=want.map(q=>q[1]).filter(f=>!live.has(f)); }
+    for(let i=0;i<2&&want.length;i++){ const f=want.shift(); if(!live.has(f)) make(f); } });
+
+  // ================= 一區的桿子、牌背、電線、地上的字 =================
+  const KIT=()=>window.__NEAR, cyl=(r,h,y,n=6)=>new THREE.CylinderGeometry(r,r,h,n).translate(0,y,0); let POLE=null, WIRE=null, STOPM=null;
+  const poleGeo=()=>{ const {bx,join}=KIT(), c=0xa8a59b, L=[[new THREE.CylinderGeometry(.12,.19,9.4,8).translate(0,4.5,0),c],[bx(1.7,.09,.09,0,8.45,0),0x8c9092],[bx(.9,.07,.07,0,7.7,0),0x8c9092]]; for(const x of[-.75,0,.75]) L.push([cyl(.05,.16,8.57).translate(x,0,0),0xd9d4c8]); for(let i=0;i<4;i++) L.push([new THREE.CylinderGeometry(.186,.19,.2,8,1,true).translate(0,.75+i*.2,0),i%2?0x1c1c1c:0xd8a520]); return join(L); };
+  const lampGeo=()=>{ const {bx,join}=KIT(); return join([[bx(1.5,.06,.06,.85,6.9,0),0x8c9092],[bx(.55,.1,.2,1.75,6.93,0),0xd9dad6]]); };
+  const stopMat=()=>{ const c=document.createElement('canvas'); c.width=256; c.height=512; const g=c.getContext('2d'); g.fillStyle='#e6e3d8'; g.fillRect(0,0,256,42); g.save(); g.scale(1,2); txt(g,WORD[2],128,150,150,200,{c:'#e6e3d8',w:800}); g.restore(); const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=8; return new THREE.MeshLambertMaterial({map:t,transparent:true,depthWrite:false,opacity:.85,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-40}); };
+  const inst=(geo,m,L,ox,oz)=>{ const o=new THREE.InstancedMesh(geo,m,L.length), d=new THREE.Object3D(); L.forEach((p,i)=>{ d.position.set(p[0]-ox,Y(p[0],p[1])-.15,p[1]-oz); d.rotation.y=Math.atan2(Math.cos(p[2]),Math.sin(p[2])); d.updateMatrix(); o.setMatrixAt(i,d.matrix); }); o.computeBoundingSphere(); return o; };
+  // src={poles:[[x,z,h,燈,下一支x,z,h]…],signs,stops,houses}；回傳 {o:[物件], f:[牌面]}
+  const furnish=(src,ox,oz)=>{ const {bx,join,hazeM,hm}=KIT(), M0=hm||hazeM, out=[], F=[], A=[];
+    for(const [x,z,h,k,d] of src.signs){ const yaw=Math.atan2(-Math.cos(h),-Math.sin(h)), y=Y(x,z), put=(g,c,dz=0)=>A.push([g.translate(0,0,dz).rotateY(yaw).translate(x-ox,y,z-oz),c]), nx=Math.sin(yaw), nz=Math.cos(yaw);
+      if(k==='B'){ A.push([cyl(.04,3.1,1.45).translate(x-ox,y,z-oz),0xaab0b2]); d.forEach(([zh,en,a],i)=>{ const w=Math.min(1.7,.62+.19*zh.length+(RT[zh]&&CL[zh]?.2:0)), hh=.34, yy=y+2.42+i*.38, cx=x+Math.cos(a)*(w/2+.05), cz=z+Math.sin(a)*(w/2+.05), yw=-a; A.push([bx(w,hh,.03,0,0,0).rotateY(yw).translate(cx-ox,yy,cz-oz),0x00683b]); for(const s of[0,Math.PI]) F.push({x:cx+Math.sin(yw+s)*.02,y:yy,z:cz+Math.cos(yw+s)*.02,yaw:yw+s,w,h:hh,key:'B'+zh,r:75,draw:blade(zh,en)}); }); continue; }
+      const [w,hh,cy,r,draw]=SIGN[k](d), two=w>1.5, top=cy+hh/2, px=two?[-w*.32,w*.32]:[0]; for(const u of px){ put(cyl(k==='K'?.035:.045,top+.1,top/2-.05).translate(u,0,0),0xe4e4de,-.06); if(k!=='K') for(let i=0;i<4;i++) put(cyl(.047,.2,.3+i*.4).translate(u,0,0),0x1c1c1c,-.06); }
+      const box=(ww,h2,yy,c)=>put(bx(ww,h2,.02,0,yy,0),c), back=0x9aa0a2, disc=(n,R,a)=>{ const g=new THREE.CylinderGeometry(R,R,.02,n); g.rotateY(a); g.rotateX(Math.PI/2); return g.translate(0,cy,0); };
+      if(k==='L') put(disc(20,.32,0),back); else if(k==='S') put(disc(8,.37,Math.PI/8),back); else if(k==='W') put(new THREE.CylinderGeometry(.5,.5,.02,3).rotateX(Math.PI/2).translate(0,cy-hh/2+.26,0),back); else if(k==='R'){ box(w*.78,.27,cy+.33,back); box(w*.62,.5,cy-.13,back); } else box(w-.01,hh-.01,cy,k==='K'?0xe8e8e2:k==='X'?0xeeeeea:0x2f6e50);
+      if(k==='X'){ const W=d[0]; for(const s of[-1,1]) put(bx(1.3,.16,.03,0,0,0).rotateZ(s*.62).translate(0,3.1,0),0xf2f0ea,s*.012); for(const s of[-1,1]) put(new THREE.CylinderGeometry(.13,.13,.1,12).rotateX(Math.PI/2).translate(s*.3,2.55,0),0x2a0d0d); put(bx(.34,1.05,.34,.55,.5,0),0x7d8385); const n=Math.max(4,Math.round((W-.4)/.6)); for(let i=0;i<n;i++) put(bx(.07,.6,.05,0,1.2+i*.6,0).rotateZ(.08).translate(.55,0,0),i%2?0xc3202b:0xf2f0ea); }
+      F.push({x:x+nx*(k==='X'?.03:.018),y:y+cy,z:z+nz*(k==='X'?.03:.018),yaw,w,h:hh,key:k+JSON.stringify(d),r,draw}); }
+    if(A.length) out.push(new THREE.Mesh(join(A),M0));
+    for(const h of src.houses){ const adr=h[7]; if(!adr||h[2]==='tw'||h[2]==='shed') continue; let p=null; KIT().parts(h,(k,x,z,yaw,w,hh,d)=>{ p=p||[k,x,z,yaw,w,d]; }); if(!p) continue; const [k,x,z,yaw,w,d]=p, tw=k.startsWith('town')||k==='hall', u=tw?w*.475-.02:k==='temple'||k==='church'?w*.13+.3:w*.08+.42, v=tw?d*.51+.03:k==='temple'?d*.35+.03:k==='church'?d*.475+.03:d*.46+.03, ca=Math.cos(yaw), sa=Math.sin(yaw);
+      F.push({x:x+ca*u+sa*v,y:KIT().seat(x,z,yaw,w,d)+(tw?1.95:1.8),z:z-sa*u+ca*v,yaw,w:.36,h:.24,key:'#'+adr,plate:1,r:42,draw:plate(adr)}); }
+    if(src.poles.length){ POLE=POLE||[poleGeo(),lampGeo()]; WIRE=WIRE||new THREE.LineBasicMaterial({color:0x24272a,transparent:true,opacity:.75}); out.push(inst(POLE[0],M0,src.poles,ox,oz)); const lit=src.poles.filter(p=>p[3]); if(lit.length) out.push(inst(POLE[1],M0,lit,ox,oz));
+      const P=[]; for(const p of src.poles){ if(p.length<7) continue; const a=Y(p[0],p[1])-.15, b=Y(p[4],p[5])-.15, L=Math.hypot(p[4]-p[0],p[5]-p[1]); for(const [o,hh,sag] of [[-.75,8.66,.5],[0,8.66,.5],[.75,8.66,.5],[.4,7.74,.7],[-.15,6.6,.9]]){ let q=null; for(let i=0;i<=5;i++){ const t=i/5, e=[p[0]+Math.sin(p[2])*o+(p[4]+Math.sin(p[6])*o-p[0]-Math.sin(p[2])*o)*t-ox,a+hh+(b-a)*t-sag*4*t*(1-t)*L/42,p[1]-Math.cos(p[2])*o+(p[5]-Math.cos(p[6])*o-p[1]+Math.cos(p[2])*o)*t-oz]; if(q) P.push(...q,...e); q=e; } } }
+      if(P.length){ const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); out.push(new THREE.LineSegments(g,WIRE)); } }
+    if(src.stops.length){ STOPM=STOPM||stopMat(); const P=[],N=[],U=[],I=[]; for(const [x,z,h,w] of src.stops){ const c=Math.cos(h), s=Math.sin(h), one=w<5, r=w/2-.3, l=one?-r:.15, le=Math.min(5,(r-l)*1.9), n=P.length/3, at=(u,b)=>[x-c*b-s*u,z-s*b+c*u]; for(const [u,b,a,t] of [[l,0,0,1],[r,0,1,1],[r,le,1,0],[l,le,0,0]]){ const [px,pz]=at(u,b); let y=-1e9; for(const f of[-w/2,0,w/2]){ const q=at(f,b); y=Math.max(y,Y(q[0],q[1])); } P.push(px-ox,y+.17,pz-oz); N.push(0,1,0); U.push(a,t); } I.push(n,n+2,n+1,n,n+3,n+2); } const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2)); g.setIndex(I); STOPM.side=THREE.DoubleSide; const o=new THREE.Mesh(g,STOPM); o.renderOrder=1; out.push(o); }
+    for(const o of out){ o.raycast=()=>{}; o.position.set(ox,0,oz); } return {o:out,f:addFaces(F)}; };
+  const chain=runs=>runs.flatMap(r=>r.map((p,i)=>{ const q=r[i+1]; return q&&Math.hypot(q[0]-p[0],q[1]-p[1])<75?[...p,q[0],q[1],q[2]]:p; }));
+  addFaces([{x:53.5,y:1.38,z:8.2,yaw:Math.PI/2,w:.36,h:.24,key:'#home',plate:1,r:42,draw:plate(NT('road.plate',1))}]);   /* 學鳩齋自己的門牌，掛在大門柱上 */
+  window.__WAYS={mat,strip,buf,mesh,apron,addCuts,setCls,furnish,cutFaces,addFaces,chain,plate,live,FACE};
+}
+// {% endraw %}

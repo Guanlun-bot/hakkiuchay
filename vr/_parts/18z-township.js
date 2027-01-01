@@ -8,7 +8,7 @@
 var TWP=await (async()=>{
   const get=async(u,k)=>{ const r=await fetch(u); if(!r.ok) throw Error(u+' '+r.status); return r[k](); };
   let J=null, H=null, KIND=null, FARH=null;
-  try{ const [j,b,f]=await Promise.all([get('douan/near.json?v=1','json'),get('douan/near.bin?v=1','arrayBuffer'),get('douan/far.bin?v=1','arrayBuffer')]); const n=j.nx*j.nz; H=new Int16Array(b,0,n); KIND=new Uint8Array(b,n*2); FARH=new Int16Array(f); J=j; }catch(e){ console.warn('宅外的地形讀不到，先用平地',e); }
+  try{ const [j,b,f]=await Promise.all([get('douan/near.json?v=2','json'),get('douan/near.bin?v=2','arrayBuffer'),get('douan/far.bin?v=1','arrayBuffer')]); const n=j.nx*j.nz; H=new Int16Array(b,0,n); KIND=new Uint8Array(b,n*2); FARH=new Int16Array(f); J=j; }catch(e){ console.warn('宅外的地形讀不到，先用平地',e); }
   const FIELD=J?J.field:{x0:-140,x1:250,z0:-84,z1:205}, FY=-.18, WY=-.1;
   const fieldOut=(x,z)=>Math.hypot(Math.max(FIELD.x0-x,0,x-FIELD.x1),Math.max(FIELD.z0-z,0,z-FIELD.z1));
   const X0=J?J.x0:0, Z0=J?J.z0:0, S=J?J.s:5, NX=J?J.nx:0, NZ=J?J.nz:0, X1=X0+S*(NX-1), Z1=Z0+S*(NZ-1);
@@ -16,9 +16,12 @@ var TWP=await (async()=>{
   const FINE=POCKET?null:{x0:-560,x1:640,z0:-560,z1:640};
   const node=(i,j)=>H[i*NZ+j]*.01;
   const inNear=(x,z)=>!!J&&x>=X0&&x<X1&&z>=Z0&&z<Z1;
-  function heightAt(x,z){ if(!inNear(x,z)) return FY; const fine=FINE&&x>=FINE.x0&&x<FINE.x1&&z>=FINE.z0&&z<FINE.z1, k=fine?1:2, s=S*k, u=(x-X0)/s, v=(z-Z0)/s, i=Math.min(Math.floor(u),Math.floor((NX-1)/k)-1), j=Math.min(Math.floor(v),Math.floor((NZ-1)/k)-1), a=u-i, b=v-j;
+  // 全鄉（19e-town.js 進門後才載進來）：10 公尺一格，三角形的切法和書齋周邊一樣
+  const W={on:false}, inWorld=(x,z)=>W.on&&x>=W.x0&&x<W.x1&&z>=W.z0&&z<W.z1, inLand=(x,z)=>inNear(x,z)||inWorld(x,z), wnode=(i,j)=>W.H[i*W.nz+j]*W.unit;
+  const worldH=(x,z)=>{ const u=(x-W.x0)/W.s, v=(z-W.z0)/W.s, i=Math.min(Math.floor(u),W.nx-2), j=Math.min(Math.floor(v),W.nz-2), a=u-i, b=v-j, h00=wnode(i,j), h11=wnode(i+1,j+1); return a>b?h00+(wnode(i+1,j)-h00)*(a-b)+(h11-h00)*b:h00+(wnode(i,j+1)-h00)*(b-a)+(h11-h00)*a; };
+  function heightAt(x,z){ if(!inNear(x,z)) return inWorld(x,z)?worldH(x,z):FY; const fine=FINE&&x>=FINE.x0&&x<FINE.x1&&z>=FINE.z0&&z<FINE.z1, k=fine?1:2, s=S*k, u=(x-X0)/s, v=(z-Z0)/s, i=Math.min(Math.floor(u),Math.floor((NX-1)/k)-1), j=Math.min(Math.floor(v),Math.floor((NZ-1)/k)-1), a=u-i, b=v-j;
     const h00=node(i*k,j*k), h11=node((i+1)*k,(j+1)*k); return a>b?h00+(node((i+1)*k,j*k)-h00)*(a-b)+(h11-h00)*b:h00+(node(i*k,(j+1)*k)-h00)*(b-a)+(h11-h00)*a; }
-  const kindAt=(x,z)=>{ if(!J) return -1; const W=(NZ+1)>>1, i=Math.round((x-X0)/10), j=Math.round((z-Z0)/10); return i<0||j<0||j>=W||i>(NX-1)>>1?-1:KIND[i*W+j]; };
+  const kindAt=(x,z)=>{ if(!J) return -1; if(!inNear(x,z)) return inWorld(x,z)?W.K[Math.round((x-W.x0)/W.s)*W.nz+Math.round((z-W.z0)/W.s)]:-1; const w=(NZ+1)>>1, i=Math.round((x-X0)/10), j=Math.round((z-Z0)/10); return i<0||j<0||j>=w||i>(NX-1)>>1?-1:KIND[i*w+j]; };
   // 天然水塘：由西到東，每一點 [z, 南岸 x, 北岸 x]；東南角收成窄灣接山腳滲水，西北角收口
   const K=[[-52,139.5,141.5],[-47,129,149],[-36,120,153],[-24,109,155],[-12,101,149],[0,99,140],[10,102,136.5],[22,98,143],[34,93,150],[46,95,146],[56,100,137],[66,99,127],[76,95.5,113],[86,91,100],[94,88,90]];
   const cr=(z,c)=>{ let i=0; while(i<K.length-2&&z>K[i+1][0]) i++; const g=n=>K[Math.max(0,Math.min(K.length-1,n))][c], t=Math.max(0,Math.min(1,(z-K[i][0])/(K[i+1][0]-K[i][0]))), a=g(i-1),b=g(i),d=g(i+1),e=g(i+2); return .5*(2*b+(d-a)*t+(2*a-5*b+4*d-e)*t*t+(3*b-a-3*d+e)*t*t*t); };
@@ -38,17 +41,18 @@ var TWP=await (async()=>{
   const onLane=(x,z)=>LANES.some(r=>x>r.x0&&x<r.x1&&z>r.z0&&z<r.z1);
   // 斗安大橋：橋面從渡頭崖頂直直降到南岸
   const B=J&&J.bridge, BR=B?{ax:B[0],az:B[1],bx:B[2],bz:B[3],L:Math.hypot(B[2]-B[0],B[3]-B[1]),hw:5}:null; if(BR){ BR.ux=(BR.bx-BR.ax)/BR.L; BR.uz=(BR.bz-BR.az)/BR.L; BR.ya=heightAt(BR.ax,BR.az)+.12; BR.yb=heightAt(BR.bx,BR.bz)+.12; BR.y=s=>BR.ya+(BR.yb-BR.ya)*Math.max(0,Math.min(1,s/BR.L)); }
-  const onBridge=(x,z)=>{ if(!BR) return null; const dx=x-BR.ax, dz=z-BR.az, s=dx*BR.ux+dz*BR.uz, o=-dx*BR.uz+dz*BR.ux; return s>-2&&s<BR.L+2&&Math.abs(o)<BR.hw-.5?BR.y(s):null; };
+  const deck=(B,x,z,m)=>{ const dx=x-B.ax, dz=z-B.az, s=dx*B.ux+dz*B.uz, o=-dx*B.uz+dz*B.ux; return s>-2&&s<B.L+2&&Math.abs(o)<B.hw-m?B.ya+(B.yb-B.ya)*Math.max(0,Math.min(1,s/B.L)):null; }, SPANS=BR?[BR]:[];
+  const onBridge=(x,z,m=.5)=>{ let y=null; for(const B of SPANS){ if(Math.abs(x-B.ax)+Math.abs(z-B.az)>B.L*1.5+40) continue; const q=deck(B,x,z,m); if(q!=null&&(y==null||q>y)) y=q; } return y; };
   // 溪水：落在哪一段、水面多高
-  const WET=new Map(), CELL=40; if(J) for(const r of J.rivers) r.P.forEach(p=>{ const k=Math.floor(p[0]/CELL)+','+Math.floor(p[1]/CELL); (WET.get(k)||WET.set(k,[]).get(k)).push([p[0],p[1],p[2],r.hw]); });
+  const WET=new Map(), CELL=40, addWet=r=>r.P.forEach((p,i)=>{ const n=r.P[i+1], m=n?Math.max(1,Math.ceil(Math.hypot(n[0]-p[0],n[1]-p[1])/8)):1; for(let t=0;t<m;t++){ const f=t/m, x=n?p[0]+(n[0]-p[0])*f:p[0], z=n?p[1]+(n[1]-p[1])*f:p[1], k=Math.floor(x/CELL)+','+Math.floor(z/CELL); (WET.get(k)||WET.set(k,[]).get(k)).push([x,z,p[2],r.hw]); } }); if(J) J.rivers.forEach(addWet);
   const waterAt=(x,z)=>{ const a=Math.floor(x/CELL), b=Math.floor(z/CELL); let best=null, bd=1e9; for(let i=-1;i<2;i++) for(let j=-1;j<2;j++) for(const q of WET.get((a+i)+','+(b+j))||[]){ const d=Math.hypot(x-q[0],z-q[1])-q[3]; if(d<bd){ bd=d; best=q; } } return bd<4?best[2]:null; };
   // 房子占的地（19d 放進來）
   const FOOT=new Map(), foot=(x,z,hw,hd,yaw)=>{ const f={x,z,hw,hd,c:Math.cos(yaw),s:Math.sin(yaw)}, R=Math.hypot(hw,hd)+.5; for(let a=Math.floor((x-R)/CELL);a<=Math.floor((x+R)/CELL);a++) for(let b=Math.floor((z-R)/CELL);b<=Math.floor((z+R)/CELL);b++){ const k=a+','+b; (FOOT.get(k)||FOOT.set(k,[]).get(k)).push(f); } };
   const blocked=(x,z,m=.35)=>{ for(const f of FOOT.get(Math.floor(x/CELL)+','+Math.floor(z/CELL))||[]){ const dx=x-f.x, dz=z-f.z, u=dx*f.c-dz*f.s, v=dx*f.s+dz*f.c; if(Math.abs(u)<f.hw+m&&Math.abs(v)<f.hd+m) return true; } return false; };
   // 田以外能走的地方：不太陡、不在水裡、不在房子裡；橋上可以走
-  function walk(x,z){ if(fieldOut(x,z)<=0) return onLane(x,z); if(!J||x<X0+20||x>X1-20||z<Z0+20||z>Z1-20) return false; if(onBridge(x,z)!=null) return true; if(blocked(x,z)) return false;
-    const h=heightAt(x,z); if(h<-J.E0+.3) return false; const w=waterAt(x,z); if(w!=null&&h<w+.02) return false; const gx=heightAt(x+1.5,z)-heightAt(x-1.5,z), gz=heightAt(x,z+1.5)-heightAt(x,z-1.5); return gx*gx+gz*gz<9*1.1; }   // 四十六度以下
+  function walk(x,z){ if(fieldOut(x,z)<=0) return onLane(x,z); if(!J||!inLand(x-20,z-20)||!inLand(x+20,z+20)) return false; if(onBridge(x,z)!=null) return true; if(blocked(x,z)) return false;
+    const h=heightAt(x,z); if(h<-J.E0+.3||W.on&&h<W.lake-.05&&J.kinds[kindAt(x,z)]==='pond') return false; const w=waterAt(x,z); if(w!=null&&h<w+.02) return false; const gx=heightAt(x+1.5,z)-heightAt(x-1.5,z), gz=heightAt(x,z+1.5)-heightAt(x,z-1.5); return gx*gx+gz*gz<9*1.1; }   // 四十六度以下
   // 腳下多高（在田裡、宅子裡回 null，由 04 的 floorY 照原來的算）
-  function floorY(x,z){ const o=fieldOut(x,z); if(o<=0||!inNear(x,z)) return null; const b=onBridge(x,z); if(b!=null&&(ME.fly?ME.fy>b:true)) return b; const h=heightAt(x,z)+.02; return o<6?h*o/6:h; }
-  return {E0:0,J,H,FARH,FIELD,FINE,FY,WY,S,X0,Z0,X1,Z1,NX,NZ,KIND,fieldOut,inNear,heightAt,kindAt,node,walk,floorY,waterAt,foot,blocked,BR,LANES,RIVERS,POND:{SO,NO,so2,no2,rim,Z0:PZ0,Z1:PZ1}}; })();
+  function floorY(x,z){ const o=fieldOut(x,z); if(o<=0||!inLand(x,z)) return null; const b=onBridge(x,z); if(b!=null&&(ME.fly?ME.fy>b:true)) return b; const h=heightAt(x,z)+.02; return o<6?h*o/6:h; }
+  return {E0:0,J,H,FARH,FIELD,FINE,FY,WY,S,X0,Z0,X1,Z1,NX,NZ,KIND,fieldOut,inNear,heightAt,kindAt,node,walk,floorY,waterAt,foot,blocked,W,inWorld,inLand,wnode,addWet,onBridge,SPANS,BR,LANES,RIVERS,POND:{SO,NO,so2,no2,rim,Z0:PZ0,Z1:PZ1}}; })();
 // {% endraw %}

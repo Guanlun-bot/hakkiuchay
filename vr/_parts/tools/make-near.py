@@ -9,8 +9,9 @@
 """
 import json, math, os, sys
 import numpy as np
-from numba import njit
 from scipy import ndimage as nd
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from landlib import dens, order_flow, simp, step
 
 SRC = sys.argv[1]
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../..'))
@@ -36,11 +37,6 @@ hill &= ~sea
 
 def sample(a, x, y):
     return nd.map_coordinates(a, [(np.asarray(y) - Y0) * 100 - .5, (np.asarray(x) - X0) * 100 - .5], order=1, mode='nearest')
-def dens(P, step=.004):
-    o = []
-    for a, b in zip(P, P[1:]):
-        n = max(1, math.ceil(math.dist(a[:2], b[:2]) / step)); o += [[a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n] for k in range(n)]
-    return np.array(o + [list(P[-1][:2])])
 def inside(P, m=0.):
     return any(X0 + m < p[0] < X0 + NX * .01 - m and Y0 + m < p[1] < Y0 + NY * .01 - m for p in P)
 
@@ -68,36 +64,6 @@ for P, w, k, n in LINES:
         if hill[b, a]: fixed[b, a] = True; fz[b, a] = c
 
 # ---- 沖刷：抬升（照目標山勢）＋河流下切＋坡面崩塌，到接近穩定
-@njit(cache=True)
-def order_flow(z, free):
-    """每格流向最低的鄰格；回傳接收格與由低到高的次序"""
-    ny, nx = z.shape; rec = np.arange(ny * nx); ds = np.ones(ny * nx)
-    for j in range(1, ny - 1):
-        for i in range(1, nx - 1):
-            if not free[j, i]: continue
-            best = 0.; k = j * nx + i
-            for a in (-1, 0, 1):
-                for b in (-1, 0, 1):
-                    if a or b:
-                        d = 1.41421 if a and b else 1.; s = (z[j, i] - z[j + a, i + b]) / d
-                        if s > best: best = s; rec[k] = (j + a) * nx + i + b; ds[k] = d
-    return rec, ds
-@njit(cache=True)
-def step(z, rec, ds, order, free, U, K, dx, tmax):
-    n = z.size; A = np.ones(n); f = z.ravel(); fr = free.ravel(); u = U.ravel()
-    for q in range(n - 1, -1, -1):
-        k = order[q]
-        if rec[k] != k: A[rec[k]] += A[k]
-    for q in range(n):
-        k = order[q]
-        if not fr[k]: continue
-        r = rec[k]; h = f[k] + u[k]
-        if r != k:
-            c = K * (A[k] * dx * dx) ** .45 / (dx * ds[k]); h = (h + c * f[r]) / (1 + c)
-            h = min(h, f[r] + tmax * dx * ds[k])
-        f[k] = h
-    return A
-
 free = hill & ~fixed; free[[0, -1], :] = False; free[:, [0, -1]] = False
 start = base.copy(); start[fixed] = fz[fixed]
 goal = np.maximum(nd.gaussian_filter(T, 9), base)                    # 目標山勢：只取大形
@@ -152,6 +118,9 @@ for n, P in enumerate(D['water']['main']):
     rivers.append({'hw': hw, 'P': [[round(a, 1), round(b, 1), round(float(c), 2)] for (a, b), c in list(zip(G, y))[::2]]})
 H = np.where(H + E0 < 0, np.minimum(H, -E0 - 1.2), H)
 
+from shapely import LineString, Point, STRtree
+# 從這裡起用 make-roads.py 整理過的路（含補上的小路）和房子
+WAYS = json.load(open('/tmp/douan-ways.json')); WG = STRtree([LineString(l[3]).buffer(l[1] / 2 + 1.2) for l in WAYS['lines'] if l[0] != 'trail']); offroad = lambda p: not len(WG.query(Point(p[0], p[1]), predicate='intersects')); LINES = [([[HX + (q[1] - CZ) / 1000, HY - (q[0] - CX) / 1000] for q in P], w, k, n) for k, w, n, P in WAYS['lines']]
 # 宅子四周的田：一整片平的（遊戲裡這一塊另外鋪田埂、稻子、水塘），往外 90 公尺順到真的地面
 FIELD = dict(x0=-140, x1=250, z0=-84, z1=205)
 out = np.hypot(np.maximum(np.maximum(FIELD['x0'] - GX, 0), GX - FIELD['x1']), np.maximum(np.maximum(FIELD['z0'] - GZ, 0), GZ - FIELD['z1']))
@@ -165,44 +134,38 @@ for P, w, kind, name in LINES:
     for s in range(1, m + 1):
         Q = G[lab == s]
         if len(Q) < 3: continue
-        y = nd.map_coordinates(H, [(Q[:, 0] - x0) / S, (Q[:, 1] - z0) / S], order=1); sg = {'p': 12, 'x': 9, 'farm': 5, 'trail': 2}.get(kind, 4)
+        y = nd.map_coordinates(H, [(Q[:, 0] - x0) / S, (Q[:, 1] - z0) / S], order=1); sg = {'p': 12, 'c': 10, 'x': 9, 'farm': 5, 'trail': 2}.get(kind, 4)
         y = nd.gaussian_filter1d(y, sg, mode='nearest') if len(Q) > 3 * sg else nd.gaussian_filter1d(y, 1.5, mode='nearest')
         if kind != 'trail':
-            d, who = linedist(Q, w / 2 + 16); sh = 5. if kind in 'px' else 2.5; t = np.clip((d - w / 2 - 1.5) / (sh * 2 + 2), 0, 1); t = t * t * (3 - 2 * t); H = np.where(d < w / 2 + sh * 2 + 3, (y[who] - .12) * (1 - t) + H * t, H)
+            d, who = linedist(Q, w / 2 + 16); sh = 5. if kind in 'pcx' else 2.5; t = np.clip((d - w / 2 - 1.5) / (sh * 2 + 2), 0, 1); t = t * t * (3 - 2 * t); H = np.where(d < w / 2 + sh * 2 + 3, (y[who] - .12) * (1 - t) + H * t, H)
         lines.append({'k': kind, 'w': round(w, 1), 'n': name, 'Q': Q, 's': max(1, round({'p': 2, 'x': 2}.get(kind, 2)))})
 def ground(a, b): return nd.map_coordinates(H, [(np.atleast_1d(a) - x0) / S, (np.atleast_1d(b) - z0) / S], order=1)
 k = out <= 12; H[k] = -.18
 
 # ---- 存檔
-def simp(Q, e):
-    """折線化簡"""
-    if len(Q) < 3: return [0, len(Q) - 1]
-    a, b = Q[0], Q[-1]; v = b - a; L = np.hypot(*v) or 1; d = np.abs(v[0] * (Q - a)[:, 1] - v[1] * (Q - a)[:, 0]) / L if np.hypot(*v) > 1e-6 else np.hypot(*(Q - a).T); m = int(d.argmax())
-    return [0, len(Q) - 1] if d[m] < e else simp(Q[:m + 1], e)[:-1] + [m + i for i in simp(Q[m:], e)]
 import warnings; warnings.filterwarnings('ignore')
 J = {'E0': E0, 'x0': x0, 'z0': z0, 's': S, 'nx': nx, 'nz': nz, 'unit': .01, 'field': FIELD, 'kinds': LU, 'rivers': rivers}
 J['lines'] = [[l['k'], l['w'], l['n'], [[round(float(v), 1) for v in l['Q'][i]] for i in simp(l['Q'], .25)]] for l in lines]
 J['bridge'] = [round(gx(ba[1]), 1), round(gz(ba[0]), 1), round(gx(bb[1]), 1), round(gz(bb[0]), 1)]
 inn = lambda x, y, m=8: x0 + m < gx(y) < x0 + S * (nx - 1) - m and z0 + m < gz(x) < z0 + S * (nz - 1) - m
-# 角度：推定圖 [cos, sin]（x 東、y 南）→ 遊戲的正面方向 [dx 北, dz 東]
-J['houses'] = [[round(gx(b[1]), 1), round(gz(b[0]), 1), b[2], round(math.atan2(math.cos(b[3]), -math.sin(b[3])), 3), round(b[4] * 1000, 1), round(b[5] * 1000, 1), b[6]] for b in D['buildings'] if inn(b[0], b[1]) and b[6] != '學鳩齋']
-# 店屋、街屋、平房的門面朝最近的路：推定圖只畫平面，街兩邊的正反不一定對
-SEG = [(p, q) for l in J['lines'] if l[0] != 'trail' for p, q in zip(l[3], l[3][1:]) if p != q]
-for h in J['houses']:
-    if h[2] not in ('shop', 'row', 'ami', 'j', 'back', 'ch', 'pub', 'sch'): continue
-    best = (25, 0, 0)
-    for p, q in SEG:
-        dx, dz = q[0] - p[0], q[1] - p[1]; u = max(0, min(1, ((h[0] - p[0]) * dx + (h[1] - p[1]) * dz) / (dx * dx + dz * dz))); ex, ez = p[0] + u * dx - h[0], p[1] + u * dz - h[1]; r = math.hypot(ex, ez)
-        if r < best[0]: best = (r, ex, ez)
-    if math.cos(h[3]) * best[1] + math.sin(h[3]) * best[2] < -.7 * best[0]: h[3] = round(h[3] - math.pi if h[3] > 0 else h[3] + math.pi, 3)
-J['trees'] = [[round(gx(t[1]), 1), round(gz(t[0]), 1), round(t[2] * 1000, 1), t[3]] for t in D['trees'] if inn(t[0], t[1])]
+here = lambda p, m=8: x0 + m < p[0] < x0 + S * (nx - 1) - m and z0 + m < p[1] < z0 + S * (nz - 1) - m
+for k in ('houses', 'aprons', 'stops', 'signs'): J[k] = [q for q in WAYS[k] if here(q)]   # 角度是正面方向 [cos 北, sin 東]
+J['cuts'] = [q for q in WAYS['cuts'] if here(q, -20)]; J['poles'] = [r for r in ([p for p in l if here(p)] for l in WAYS['poles']) if r]
+J['trees'] = [[round(gx(t[1]), 1), round(gz(t[0]), 1), round(t[2] * 1000, 1), t[3]] for t in D['trees'] if inn(t[0], t[1]) and offroad([gx(t[1]), gz(t[0])])]
 J['bamboo'] = [[round(gx(a[1]), 1), round(gz(a[0]), 1), round(gx(b[1]), 1), round(gz(b[0]), 1)] for a, b in [(q[0], q[1]) if isinstance(q[0], list) else ((q[0], q[1]), (q[0], q[1])) for q in D['bamboo']] if inn(a[0], a[1]) and inn(b[0], b[1])]
 J['pv'] = [[round(gx(p[1]), 1), round(gz(p[0]), 1)] for p in D.get('pv', []) if inn(p[0], p[1], 20)]
-json.dump(J, open(os.path.join(OUT, 'near.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
+FT = STRtree([Point(h[0], h[1]).buffer(math.hypot(h[4], h[5]) / 2 + 3) for h in WAYS['houses']])
+from shapely import box   # 光電板不跨在路上、不壓到房子
+J['pv'] = [p for p in J['pv'] if not any(len(t.query(box(p[0] - 3.5, p[1] - 19, p[0] + 3.5, p[1] + 19), predicate='intersects')) for t in (WG, FT))]
+J['kinds'] = LU + ['yard']; json.dump(J, open(os.path.join(OUT, 'near.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
 ki = nd.map_coordinates(np.arange(NY * NX).reshape(NY, NX), P2, order=0, mode='nearest'); kind = lu.ravel()[ki]
 kind = np.where((Hh > .5) & ~np.isin(kind, [LU.index(q) for q in ('hill', 'mtn', 'tea', 'hdry', 'vterr')]), LU.index('hill'), kind)
+LU = LU + ['yard']; kx, kz = np.meshgrid(x0 + 10 * np.arange((nx + 1) // 2), z0 + 10 * np.arange((nz + 1) // 2), indexing='ij'); k2 = kind[::2, ::2].copy()
+from shapely import points   # 房子四周是院子空地，不是水田
+cell = FT.query(points(kx.ravel(), kz.ravel()), predicate='intersects')[0]; m = np.zeros(k2.size, bool); m[cell] = True; m = nd.binary_closing(m.reshape(k2.shape), iterations=2) | m.reshape(k2.shape)
+k2[m & np.isin(k2, [LU.index(q) for q in ('canal', 'spring', 'terrace', 'tannan', 'minor', 'east', 'dry', 'pine', 'vterr', 'hdry', 'tea')])] = LU.index('yard')
 h16 = np.round(H * 100).clip(-32000, 32000).astype('<i2')
-with open(os.path.join(OUT, 'near.bin'), 'wb') as f: f.write(h16.tobytes()); f.write(kind[::2, ::2].astype('u1').tobytes())
+with open(os.path.join(OUT, 'near.bin'), 'wb') as f: f.write(h16.tobytes()); f.write(k2.astype('u1').tobytes())
 far = np.fromfile(os.path.join(SRC, '遠景_50m_地面.i16'), '<i2').reshape(296, 380) * .1; far = nd.zoom(nd.gaussian_filter(far, .8), .5, order=1)   # 100 公尺
 np.round(far).astype('<i2').tofile(os.path.join(OUT, 'far.bin'))
 print('near', H.shape, kind[::2, ::2].shape, 'far', far.shape, {k: len(J[k]) for k in ('lines', 'rivers', 'houses', 'trees', 'bamboo')}, {f: os.path.getsize(os.path.join(OUT, f)) for f in ('near.bin', 'near.json', 'far.bin')})

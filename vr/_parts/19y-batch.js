@@ -63,7 +63,7 @@ const BATCH=(()=>{
   // --- putting geometries together. parts: {g, mat, uv, row, from, n}; from and n pick out one side of a box that wears several materials
   const span=p=>p.n??(p.g.index?p.g.index.count:p.g.attributes.position.count);
   function weld(parts,tex,all){ let nv=0, ni=0; for(const p of parts){ nv+=p.g.attributes.position.count; ni+=span(p); }
-    const pos=new Float32Array(nv*3), nor=new Float32Array(nv*3), uv=tex||all?new Float32Array(nv*2):null, bi=new Float32Array(nv*2), idx=nv>65535?new Uint32Array(ni):new Uint16Array(ni), v=new THREE.Vector3(); let vo=0, io=0;
+    const pos=new Float32Array(nv*3), nor=new Float32Array(nv*3), uv=tex||all?new Float32Array(nv*2):null, bi=POCKET&&rows<65536?new Uint16Array(nv*2):new Float32Array(nv*2), idx=nv>65535?new Uint32Array(ni):new Uint16Array(ni), v=new THREE.Vector3(); let vo=0, io=0;
     for(const p of parts){ const {g,mat,uv:mx,row}=p, from=p.from||0, c=span(p), A=g.attributes, n=A.position.count;
       const take=(a,out,s)=>{ if(a.isInterleavedBufferAttribute||a.normalized||!(a.array instanceof Float32Array)){ for(let i=0;i<n;i++){ out[(vo+i)*s]=a.getX(i); out[(vo+i)*s+1]=a.getY(i); if(s>2) out[(vo+i)*s+2]=a.getZ(i); } } else out.set(a.array.subarray(0,n*s),vo*s); };
       take(A.position,pos,3); take(A.normal,nor,3);
@@ -71,7 +71,8 @@ const BATCH=(()=>{
       for(let i=vo;i<vo+n;i++){ bi[i*2]=mat; bi[i*2+1]=row; }
       if(g.index){ const a=g.index.array; for(let i=0;i<c;i++) idx[io+i]=a[from+i]+vo; } else for(let i=0;i<c;i++) idx[io+i]=from+i+vo; io+=c;
       vo+=n; }
-    const o=new THREE.BufferGeometry(); o.setAttribute('position',new THREE.BufferAttribute(pos,3)); o.setAttribute('normal',new THREE.BufferAttribute(nor,3)); if(tex) o.setAttribute('uv',new THREE.BufferAttribute(uv,2)); else o.userData.uv=uv; /* a plain thing may be given a picture later, see part() */ o.setAttribute('bi',new THREE.BufferAttribute(bi,2)); o.setIndex(new THREE.BufferAttribute(idx,1)); return o; }
+    let nq=null; if(POCKET){ nq=new Int8Array(nv*4); for(let i=0;i<nv;i++) for(let j=0;j<3;j++) nq[i*4+j]=Math.round(Math.max(-1,Math.min(1,nor[i*3+j]))*127); }   // a third of the room, on a phone
+    const o=new THREE.BufferGeometry(); o.setAttribute('position',new THREE.BufferAttribute(pos,3)); o.setAttribute('normal',nq?new THREE.BufferAttribute(nq,4,true):new THREE.BufferAttribute(nor,3)); if(tex) o.setAttribute('uv',new THREE.BufferAttribute(uv,2)); else o.userData.uv=uv; /* a plain thing may be given a picture later, see part() */ o.setAttribute('bi',new THREE.BufferAttribute(bi,2)); o.setIndex(new THREE.BufferAttribute(idx,1)); return o; }
   function mesh(geo,mat,o){ const b=new THREE.Mesh(geo,mat); b.castShadow=o.cast; b.receiveShadow=o.recv; b.renderOrder=o.ro; b.layers.mask=o.mask; b.matrixAutoUpdate=false; b.customDepthMaterial=depthFor.get(mat)||depthMat; b.raycast=()=>{}; b.name='batch'; scene.add(b); return b; }
   const sized=g=>{ if(!g.boundingBox) g.computeBoundingBox(); return g.boundingBox; };
   // a 14 m square of the ground; big things (walls, roofs) go together whatever square they are in
@@ -97,16 +98,17 @@ const BATCH=(()=>{
       s.seg.sort((a,b)=>b.d-a.d); const A=s.b.geometry.index.array; let k=0; for(const g of s.seg){ A.set(s.src.subarray(g.o,g.o+g.n),k); k+=g.n; } s.b.geometry.index.needsUpdate=true; } }
 
   // meshes baked to world space: {g, m, cast, recv, ro, mask}; returns those it cannot take
-  function fixed(list){ const by=new Map(), left=[];
+  async function fixed(list){ const by=new Map(), left=[];
     for(const e of list){ const l=lookOf(e.m); if(!l||(l.tex&&!e.g.attributes.uv)){ left.push(e); continue; }
       const k=[l.key,+e.cast,+e.recv,e.ro,e.mask].join('#'); let b=by.get(k); if(!b) by.set(k,b={l,e,parts:[]}); const r=matRow(e.m); if(!r.row) r.row=rows++; b.parts.push({g:e.g,r,mat:r.i,uv:lookOf(e.m).uv,row:r.row,sq:square(sized(e.g))}); }
-    for(const {l,e,parts} of divide(by,x=>tris(x.g),'parts')){ const geo=weld(parts,l.tex,true); geo.computeBoundingSphere(); geo.computeBoundingBox(); lend(geo); const b=mesh(geo,wear(l.key,e.m,l.uv),e); for(const p of parts) (p.r.still=p.r.still||new Set()).add(b); if(l.sort) sortable(b,parts,parts.map(p=>p.g.boundingBox.getCenter(new THREE.Vector3()))); }
+    list.length=0;   // each copy goes as soon as it is in its batch
+    for(const {l,e,parts} of divide(by,x=>tris(x.g),'parts')){ const geo=weld(parts,l.tex,true); geo.computeBoundingSphere(); geo.computeBoundingBox(); lend(geo); const b=mesh(geo,wear(l.key,e.m,l.uv),e); for(const p of parts) (p.r.still=p.r.still||new Set()).add(b); if(l.sort) sortable(b,parts,parts.map(p=>p.g.boundingBox.getCenter(new THREE.Vector3()))); for(const p of parts) p.g=null; if(POCKET) await __part(.75); }
     fill(); return left; }
 
   // a material of things that never move has changed its picture (a scroll that arrived late, say): cut them out of their batches, to be drawn by themselves
   function part(r){ const d=M.image.data; for(let i=0;i<12;i++) d[r.row*12+i]=0; M.needsUpdate=true;
     for(const b of r.still){ const g=b.geometry, bi=whole(g.attributes.bi), I=g.index.array, at=new Map(), from=[], idx=[]; for(let i=0;i<I.length;i++){ const v=I[i]; if(bi[v*2]!==r.i) continue; let k=at.get(v); if(k===undefined){ at.set(v,k=from.length); from.push(v); } idx.push(k); }
-      const o=new THREE.BufferGeometry(), back=r.uv0?r.uv0.clone().invert():null; for(const [n,s] of [['position',3],['normal',3],['uv',2]]){ const a=g.attributes[n]?whole(g.attributes[n]):g.userData[n]; if(!a) continue; const q=new Float32Array(from.length*s); from.forEach((v,i)=>{ for(let j=0;j<s;j++) q[i*s+j]=a[v*s+j]; }); o.setAttribute(n,new THREE.BufferAttribute(q,s)); }
+      const o=new THREE.BufferGeometry(), back=r.uv0?r.uv0.clone().invert():null; for(const [n,s] of [['position',3],['normal',3],['uv',2]]){ const a=g.attributes[n]?whole(g.attributes[n]):g.userData[n]; if(!a) continue; const q=new Float32Array(from.length*s), at8=a instanceof Int8Array, w=at8?4:s, by=at8?1/127:1; from.forEach((v,i)=>{ for(let j=0;j<s;j++) q[i*s+j]=a[v*w+j]*by; }); o.setAttribute(n,new THREE.BufferAttribute(q,s)); }
       if(back&&o.attributes.uv) o.attributes.uv.applyMatrix3(back); o.setIndex(idx); const m=new THREE.Mesh(o,r.m); m.castShadow=b.castShadow; m.receiveShadow=b.receiveShadow; m.renderOrder=b.renderOrder; m.layers.mask=b.layers.mask; m.matrixAutoUpdate=false; m.name='batch'; m.raycast=()=>{}; scene.add(m); }
     r.still=null; }
 

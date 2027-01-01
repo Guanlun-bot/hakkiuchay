@@ -4,6 +4,7 @@
 # 要改程式請改 vr/_parts/ 裡對應的檔案；分段一覽與本機組檔方法見 vr/_parts/README.md。
 ---
 {% include_relative _parts/01-core.js %}
+{% include_relative _parts/01b-phone-memory.js %}
 await __step('01-core');
 {% include_relative _parts/02-compound-lights.js %}
 await __step('02-compound-lights');

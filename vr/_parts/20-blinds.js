@@ -113,7 +113,7 @@ async function optimizeScene(){
   applyLighting();   // lights added after 06-gate-controls-ui.js (過廳, 正廳, the rooms' main lights…) take their brightness here
   layBricks(); laySlabs();   // 01-core.js
   scene.updateMatrixWorld(true); await __part(.02);
-  findSills(); fitSeats(new Set(Object.values(NPC).map(n=>n.g)));   // while every piece is still its own mesh
+  findSills(); await __part(.05); await fitSeats(new Set(Object.values(NPC).map(n=>n.g)));   // while every piece is still its own mesh
   await __part(.1);
   // anything that moves, changes visibility or is picked stays as it is
   const dyn=new Set();
@@ -121,7 +121,7 @@ async function optimizeScene(){
   for(const k in DOORS){ for(const l of DOORS[k].leaves) keep(l.pv); keep(DOORS[k].bar); }
   [platter,cuckoo.g,BODHI,myCup,mySnackMesh,hl,hlGlow,marker,floorShade,...LANTERNS,...GF_CUPS,...IRORI_CUPS,...ZL_DYN,...LEAVES.map(l=>l.m),...NPC_DYN,...EAVE_PARTS].forEach(keep);
   const groups=new Map(), victims=[], still=[], pickId=new Map(), picks=new Map(), baked=[];
-  const all=[]; scene.traverse(o=>{ if(o.isMesh) all.push(o); });
+  const NOTHING=new THREE.BufferGeometry(), all=[]; scene.traverse(o=>{ if(o.isMesh) all.push(o); });
   const take=o=>{ if(!o.isMesh||o.isInstancedMesh||dyn.has(o)||!o.visible) return; let p=o.parent; while(p&&p!==scene){ if(!p.visible) return; p=p.parent; }
     if(Array.isArray(o.material)) return; const m=o.material, u=o.userData&&o.userData.type?o.userData:null;
     if(!(m.isMeshStandardMaterial||m.isMeshBasicMaterial)||m.visible===false||o.geometry.morphAttributes&&Object.keys(o.geometry.morphAttributes).length) return;
@@ -129,7 +129,7 @@ async function optimizeScene(){
     if(m.vertexColors) return;   // its colours are in its vertices, which the merging below drops: the gilt 釋迦佛 turned black when it arrived before this ran
     const g=o.geometry; if(!g.attributes.position||!g.attributes.normal) return;
     const gg=g.clone().applyMatrix4(o.matrixWorld); if(o.matrixWorld.determinant()<0) turnOut(gg); for(const name of Object.keys(gg.attributes)) if(!['position','normal','uv'].includes(name)) gg.deleteAttribute(name);
-    victims.push(o); solidAdd(gg,m); markLow(gg,m); still.push({g:gg,m});
+    victims.push(o); if(POCKET) o.geometry=NOTHING;   /* 手機：抄好一件就放掉一件 */ solidAdd(gg,m); markLow(gg,m); still.push({g:gg,m});
     if(u&&!pickId.has(u)) pickId.set(u,pickId.size+1);
     /* plain opaque things go to the batches (19y), whatever they are for; what can be clicked keeps an undrawn copy to click on */
     if(BATCH.look(m)&&(gg.attributes.uv||!BATCH.look(m).tex)){ baked.push({g:gg,m,cast:o.castShadow,recv:o.receiveShadow,ro:o.renderOrder,mask:o.layers.mask});
@@ -143,9 +143,10 @@ async function optimizeScene(){
   unflicker(still); await __part(.6);
   const gone=new Set(victims); for(const o of victims) o.parent.remove(o);
   for(let i=pickables.length-1;i>=0;i--) if(gone.has(pickables[i])) pickables.splice(i,1);
-  for(const {m,u,cast,recv,geos} of groups.values()){ for(let i=0;i<geos.length;i+=4000){ const mesh=new THREE.Mesh(mergeGeos(geos.slice(i,i+4000)),m); mesh.castShadow=cast; mesh.receiveShadow=recv; mesh.matrixAutoUpdate=false; if(u){ mesh.userData=u; pickables.push(mesh); } scene.add(mesh); } for(const g of geos) g.dispose(); await __part(.65); }
-  for(const {m,u,geos} of picks.values()){ const mesh=new THREE.Mesh(mergeGeos(geos),m); mesh.matrixAutoUpdate=false; mesh.userData=u; pickables.push(mesh); await __part(.7); }   // never added to the scene: only for clicks
-  BATCH.fixed(baked); await __part(.85);
+  gone.clear(); victims.length=all.length=still.length=0;   // let the pieces themselves go: from here on only their copies are used
+  for(const {m,u,cast,recv,geos} of groups.values()){ for(let i=0;i<geos.length;i+=4000){ const mesh=new THREE.Mesh(mergeGeos(geos.slice(i,i+4000)),m); mesh.castShadow=cast; mesh.receiveShadow=recv; mesh.matrixAutoUpdate=false; if(u){ mesh.userData=u; pickables.push(mesh); } scene.add(mesh); } for(const g of geos) g.dispose(); if(POCKET) geos.length=0; await __part(.65); }
+  for(const {m,u,geos} of picks.values()){ const mesh=new THREE.Mesh(mergeGeos(geos),m); mesh.matrixAutoUpdate=false; mesh.userData=u; pickables.push(mesh); if(POCKET) geos.length=0; await __part(.7); }   // never added to the scene: only for clicks
+  groups.clear(); picks.clear(); await BATCH.fixed(baked); await __part(.85);
   { const rest=[]; scene.traverse(o=>{ if(o.isMesh&&!o.isInstancedMesh&&o.name!=='batch') rest.push(o); }); BATCH.live(rest); BATCH.puff(); }   // the people, the doors, whatever moves
   poolLights();   // again, now that everything is built and merged
   renderer.shadowMap.needsUpdate=true;

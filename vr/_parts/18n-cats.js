@@ -8,7 +8,7 @@
 /* FURRED 是有毛的四腳動物共用的做法：不給參數就是貓；黑狗的身形、花色、姿勢寫在 18na-dog.js 的 DOG_SPEC（骨架的節數和順序一樣）。 */
 const FURRED=(SPEC={})=>{
   const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z), lerp=(a,b,t)=>a+(b-a)*t, clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), ss=(a,b,v)=>{ const t=clamp((v-a)/(b-a),0,1); return t*t*(3-2*t); }, D=Math.PI/180;
-  const HAIR=64000, NB=32, HS=SPEC.HS||1.09, EYE=SPEC.EYE||[.0186,.2946,.2106], LID=SPEC.LID||{x:.0192,y:.2952,c:.9888,s:.1494,w:.0078,u:.0057,l:.0062,R:.0101,z:.196,o:.0065}, G1=v=>Number.isInteger(v)?v+'.':String(v), KEY=SPEC.key||'';   // 毛的根數、骨頭數、頭放大、眼珠位置（make-cat.mjs 的 EYE 是眼睛開口的位置）
+  const FEW=LITE?.15:POCKET?.4:1, HAIR=64000*FEW, NB=32, HS=SPEC.HS||1.09, EYE=SPEC.EYE||[.0186,.2946,.2106], LID=SPEC.LID||{x:.0192,y:.2952,c:.9888,s:.1494,w:.0078,u:.0057,l:.0062,R:.0101,z:.196,o:.0065}, G1=v=>Number.isInteger(v)?v+'.':String(v), KEY=SPEC.key||'';   // 毛的根數、骨頭數、頭放大、眼珠位置（make-cat.mjs 的 EYE 是眼睛開口的位置）
   // eye 虹膜、nose 鼻頭、wh 鬍鬚、fat 胖瘦、size 大小
   const KIND=SPEC.KIND||[
     {key:'cat1',eye:'#a06c2c',nose:'#b98274',wh:'#f4efe6',fat:.0075,size:1.06},   // 橘貓
@@ -219,10 +219,10 @@ const FURRED=(SPEC={})=>{
       // 影子跟著身體的長寬
       a.copy(S[0]).add(S[5]).multiplyScalar(.5); sh.position.x=a.x; sh.position.z=a.z; const lx=Math.abs(S[5].x-S[0].x), lz=Math.abs(S[5].z-S[0].z); sh.scale.set(.27+lx*.9,.30+lz*.95,1); }
     // 遠近：毛的層數與網格
-    function detail(dist,many=1){ if(!G) return; const g=G[dist<5?0:1]; if(body.geometry!==g) body.geometry=g; const f=thick(dist)*many, n=Math.round(HAIR*f/500)*500; hair.visible=n>0; if(hair.geometry.instanceCount!==n) hair.geometry.instanceCount=n; U.uWide.value=.00020/Math.sqrt(Math.max(f,.05)); U.uBare.value=n?.85*(1-Math.sqrt(Math.min(1,f))):1; const wh=face.userData.wh; wh.visible=dist<4; wh.material.opacity=.55*Math.min(1,.55/dist); }
+    function detail(dist,many=1){ if(!G) return; const g=G[dist<5?0:1]; if(body.geometry!==g) body.geometry=g; const f=thick(dist)*many, n=Math.round(HAIR/FEW*f/500)*500; hair.visible=n>0; if(hair.geometry.instanceCount!==n) hair.geometry.instanceCount=n; U.uWide.value=.00020/Math.sqrt(Math.max(f,.05)); U.uBare.value=n?.85*(1-Math.sqrt(Math.min(1,f))):1; const wh=face.userData.wh; wh.visible=dist<4; wh.material.opacity=.55*Math.min(1,.55/dist); }
     if(ready) fill(); else waiting.push(fill);
     return {K,kind,root,body,hair,face,cur,X,draw,detail,shadow:sh,U,bones,tongue}; }
-  const thick=d=>(POCKET?.4:1)*(d<.9?1:d<9?Math.max(.05,Math.pow(.9/d,1.25)):0);   // 離多遠畫幾成的毛
+  const thick=d=>FEW*(d<.9?1:d<9?Math.max(.05,Math.pow(.9/d,1.25)):0);   // 離多遠畫幾成的毛
   let SHM=null; function shadowM(){ if(SHM) return SHM; const c=document.createElement('canvas'); c.width=c.height=64; const g=c.getContext('2d'), q=g.createRadialGradient(32,32,2,32,32,31); q.addColorStop(0,'rgba(0,0,0,.62)'); q.addColorStop(.45,'rgba(0,0,0,.36)'); q.addColorStop(1,'rgba(0,0,0,0)'); g.fillStyle=q; g.fillRect(0,0,64,64); return SHM=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}); }
 
   /* 走路：phase 0–1 一個循環，step 一個循環走多遠。慢走四拍（左後、左前、右後、右前），小跑對角兩拍，快跑先後腳一起蹬、再換前腳，背一弓一伸。

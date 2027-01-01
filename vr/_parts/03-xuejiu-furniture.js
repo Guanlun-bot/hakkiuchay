@@ -464,21 +464,23 @@ function seatPlace(s){ const k=SEAT_KIND[s.kind]||{}, F=s.fit, low=F?F.low:(k.si
 // for figure.js, in the figure's own heights: the floor under the feet, the table's top and underside and how far off it begins, the legs' way
 function seatShape(s){ const p=seatPlace(s), F=s.fit; if((SEAT_KIND[s.kind]||{}).kneel) return {kneel:1,floor:(floorY(s.x,s.z)||0)-p.y,low:false,long:0,desk:null,under:null};
   return {floor:(F?F.floor:0)-p.y, low:p.low, long:F?F.long:0, desk:F&&F.table?{y:F.table-p.y,z:F.edge}:null, under:F&&F.under?F.under-p.y:null, splay:(SEAT_KIND[s.kind]||{}).stool?.45:.09}; }
-function fitSeats(skip){ const R=.75, cell=new Map(), J=[];
-  for(const s of SEATS){ const k=SEAT_KIND[s.kind]; if(!k||k.lie) continue; s.fit=null; const P=seatPlace(s), j={s,P,k,fx:-Math.sin(s.yaw),fz:-Math.cos(s.yaw),tri:[]}; J.push(j);
+async function fitSeats(skip){ const T=POCKET?Float32Array:Float64Array, R=.75, ALL=[], N=POCKET?24:1e9;   // 手機一次只量二十四個位子，量完就放掉
+  scene.updateMatrixWorld();
+  for(let from=0;from<SEATS.length;from+=N){ const cell=new Map(), J=[];
+  for(const s of SEATS.slice(from,from+N)){ const k=SEAT_KIND[s.kind]; if(!k||k.lie) continue; s.fit=null; const P=seatPlace(s), j={s,P,k,fx:-Math.sin(s.yaw),fz:-Math.cos(s.yaw),tri:new T(900),n:0}; J.push(j); ALL.push(j);
     for(let a=Math.floor(P.x-R);a<=Math.floor(P.x+R);a++) for(let b=Math.floor(P.z-R);b<=Math.floor(P.z+R);b++){ const q=a+','+b; if(!cell.has(q)) cell.set(q,[]); cell.get(q).push(j); } }
-  const I=new THREE.Matrix4(), W=new THREE.Matrix4(), bb=new THREE.Box3(), A=new THREE.Vector3(), B=new THREE.Vector3(), C=new THREE.Vector3(); scene.updateMatrixWorld();
+  const I=new THREE.Matrix4(), W=new THREE.Matrix4(), bb=new THREE.Box3(), A=new THREE.Vector3(), B=new THREE.Vector3(), C=new THREE.Vector3();
   const walk=o=>{ if(!o.visible||skip.has(o)||o.userData.blind) return;   /* the blinds' rolls have no size yet */ const g=o.geometry, m=Array.isArray(o.material)?o.material[0]:o.material;
     if(o.isMesh&&g&&g.attributes.position&&m&&m.visible&&!(m.transparent&&m.opacity<.7)&&!m.isShaderMaterial){ if(!g.boundingBox) g.computeBoundingBox(); const p=g.attributes.position, ix=g.index, n=ix?ix.count:p.count;
       for(let c=0;c<(o.isInstancedMesh?o.count:1);c++){ if(o.isInstancedMesh){ o.getMatrixAt(c,I); W.multiplyMatrices(o.matrixWorld,I); } else W.copy(o.matrixWorld); bb.copy(g.boundingBox).applyMatrix4(W); if(!(bb.max.y>-.05&&bb.min.y<1.5)||bb.max.x-bb.min.x>80) continue;
         const x0=Math.floor(bb.min.x), x1=Math.floor(bb.max.x), z0=Math.floor(bb.min.z), z1=Math.floor(bb.max.z), hit=new Set(), see=j=>{ if(bb.min.x<j.P.x+R&&bb.max.x>j.P.x-R&&bb.min.z<j.P.z+R&&bb.max.z>j.P.z-R) hit.add(j); };
         if((x1-x0)*(z1-z0)>400) J.forEach(see); else for(let a=x0;a<=x1;a++) for(let b=z0;b<=z1;b++) cell.get(a+','+b)?.forEach(see);
         if(!hit.size) continue; for(let i=0;i+2<n;i+=3){ A.fromBufferAttribute(p,ix?ix.getX(i):i).applyMatrix4(W); B.fromBufferAttribute(p,ix?ix.getX(i+1):i+1).applyMatrix4(W); C.fromBufferAttribute(p,ix?ix.getX(i+2):i+2).applyMatrix4(W);
-          for(const j of hit) if(Math.min(A.x,B.x,C.x)<j.P.x+R&&Math.max(A.x,B.x,C.x)>j.P.x-R&&Math.min(A.z,B.z,C.z)<j.P.z+R&&Math.max(A.z,B.z,C.z)>j.P.z-R) j.tri.push(A.x,A.y,A.z,B.x,B.y,B.z,C.x,C.y,C.z); } } }
+          for(const j of hit) if(Math.min(A.x,B.x,C.x)<j.P.x+R&&Math.max(A.x,B.x,C.x)>j.P.x-R&&Math.min(A.z,B.z,C.z)<j.P.z+R&&Math.max(A.z,B.z,C.z)>j.P.z-R&&Math.min(A.y,B.y,C.y)<j.P.y+HIP+1.2){ let t=j.tri, n=j.n; if(n+9>t.length){ t=new T(Math.ceil(t.length*1.6/9)*9); t.set(j.tri); j.tri=t; } t[n]=A.x; t[n+1]=A.y; t[n+2]=A.z; t[n+3]=B.x; t[n+4]=B.y; t[n+5]=B.z; t[n+6]=C.x; t[n+7]=C.y; t[n+8]=C.z; j.n=n+9; } } } }
     for(const c of o.children) walk(c); };
   walk(scene);
-  for(const {s,P,k,fx,fz,tri:t} of J){ // every surface on the upright line `d` ahead and `r` to the right, highest first
-    const col=(d,r=0)=>{ const x=P.x+fx*d-fz*r, z=P.z+fz*d+fx*r, out=[]; for(let i=0;i<t.length;i+=9){ const ax=t[i]-x, az=t[i+2]-z, bx=t[i+3]-x, bz=t[i+5]-z, cx=t[i+6]-x, cz=t[i+8]-z, u=bx*cz-bz*cx, v=cx*az-cz*ax, w=ax*bz-az*bx; if((u<0||v<0||w<0)&&(u>0||v>0||w>0)) continue; const q=u+v+w; if(Math.abs(q)<1e-9) continue; out.push((u*t[i+1]+v*t[i+4]+w*t[i+7])/q); } return out.sort((a,b)=>b-a); };
+  for(const {s,P,k,fx,fz,tri:t,n:tn} of J){ // every surface on the upright line `d` ahead and `r` to the right, highest first
+    const col=(d,r=0)=>{ const x=P.x+fx*d-fz*r, z=P.z+fz*d+fx*r, out=[]; for(let i=0;i<tn;i+=9){ const ax=t[i]-x, az=t[i+2]-z, bx=t[i+3]-x, bz=t[i+5]-z, cx=t[i+6]-x, cz=t[i+8]-z, u=bx*cz-bz*cx, v=cx*az-cz*ax, w=ax*bz-az*bx; if((u<0||v<0||w<0)&&(u>0||v>0||w>0)) continue; const q=u+v+w; if(Math.abs(q)<1e-9) continue; out.push((u*t[i+1]+v*t[i+4]+w*t[i+7])/q); } return out.sort((a,b)=>b-a); };
     const want=P.y+HIP, near=(d,r)=>col(d,r).find(y=>y<want+.17&&y>want-.24), tops=[near(-.06,0),near(0,0),near(0,-.07),near(0,.07)].filter(y=>y!=null).sort((a,b)=>a-b); if(!tops.length) continue;
     const top=tops[k.up?tops.length-1:tops.length>>1], below=(d,h)=>Math.max(...[-.09,.09].map(r=>col(d,r).find(y=>y<h)??-9)), f1=below(.4,top-.04), f2=below(.5,top-.04); if(f1<-1&&f2<-1) continue;
     let table=0, edge=0, under=0; if(!k.stool) for(let d=.16;d<=.44&&!table;d+=.03){ const [a,b]=[.1,-.1].map(r=>col(d,r).find(y=>y>top+.18&&y<top+.52)); if(a!=null&&b!=null){ table=a; edge=d; } }
@@ -489,7 +491,8 @@ function fitSeats(skip){ const R=.75, cell=new Map(), J=[];
     if(long) floor=top; else if(!k.stool&&!k.up&&!k.bend&&top-f1<.27) low=true;
     if(low) floor=Math.max(...[.2,.3].flatMap(d=>[-.2,.2].map(r=>col(d,r).find(y=>y<top+.01)??-9))); if(floor<-1||floor>8) floor=f1;
     s.fit={top,floor,low,long:long?Math.max(.01,(rise-top)/.5+.01):0,table,edge,under}; }
-  for(const {s} of J) s.fit??=J.find(j=>j.s.kind===s.kind&&j.s.fit)?.s.fit||null; }   // put away for now (the 共修 cushions): like the others of its kind
+  for(const j of J) j.tri=null; if(POCKET) await __part(.05+.05*from/SEATS.length); }
+  for(const {s} of ALL) s.fit??=ALL.find(j=>j.s.kind===s.kind&&j.s.fit)?.s.fit||null; }   // put away for now (the 共修 cushions): like the others of its kind
 // a bed (seat kind with `lie`): the seat is where the head rests; the figure lies face up with its feet the way it faces, st.lieY high
 function poseLie(av,st){ const g=av.g, on=!!(st&&SEAT_KIND[st.kind].lie); if(on){ g.rotation.order='YXZ'; g.rotation.set(Math.PI/2,st.yaw,0); g.position.set(st.x-Math.sin(st.yaw)*1.55,(st.lieY||.7)-.025,st.z-Math.cos(st.yaw)*1.55); } else if(av.lying){ g.rotation.order='XYZ'; g.rotation.x=0; const P=av.P; for(let i=0;i<2;i++) for(const o of [P.arm[i],P.el[i],P.hand[i],P.leg[i],P.kn[i],P.an[i]]) o.quaternion.identity(); } av.lying=on; }
 // after poseFigure: at rest, one hand on the belly, the other by the side, the feet fallen a little outwards

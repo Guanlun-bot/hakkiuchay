@@ -12,6 +12,12 @@
 <script>
 // a phone or a tablet gets the phone edition: its own controls (_parts/17d-phone.js), a lighter house. ?phone=1 or 0 to try the other one on a computer
 window.__phone=(q=>q?q==='1':matchMedia('(pointer:coarse) and (hover:none)').matches)(new URLSearchParams(location.search).get('phone')); document.documentElement.classList.toggle('phone',window.__phone);
+// A phone short of room shuts the page without a word and opens it afresh. While the house is being built or visited, how far it got is noted in hk-in,
+// and wiped when the visitor goes away by themselves; a note found on opening means the page was shut that way, and from then on this phone gets a still
+// lighter house (LITE, 01-core.js) until 畫質 is set to 最好. ?lite=1 tries it.
+window.__lite=false; if(window.__phone){ let at=''; const note=v=>{ try{ v?localStorage.setItem('hk-in',v):localStorage.removeItem('hk-in'); }catch{} };
+  try{ window.__fell=localStorage.getItem('hk-in')||''; if(window.__fell){ localStorage.setItem('hk-lite','1'); if(localStorage.getItem('hk-quality')==='best') localStorage.removeItem('hk-quality'); } window.__lite=localStorage.getItem('hk-lite')==='1'||/[?&]lite=1/.test(location.search); }catch{} note('');
+  window.__at=v=>{ at=v; if(!document.hidden) note(v); }; addEventListener('visibilitychange',()=>note(document.hidden?'':at)); addEventListener('pagehide',()=>note('')); addEventListener('pageshow',()=>note(at)); }
 </script>
 <style>
 
@@ -120,7 +126,7 @@ html.phone #gate .ghelp,html.phone #gate .gf:has([data-k=ctrlMode]){display:none
 html.phone #gate .gopt button,html.phone #gate .glink{min-height:44px;padding:8px 4px}
 html.phone #gate .gsw button{width:34px;height:34px}html.phone #gate .gsw button::after{display:none}
 html.phone #gate .gsub{margin:10px 0 20px;font-size:14px}
-html.phone #gate .gbtn{height:54px}
+html.phone #gate .gbtn{height:54px}html.phone #gate .gnote{margin-top:14px;font-size:14px;line-height:1.7;color:var(--ink-soft)}
 html.phone #gate .gpick,html.phone #gate .gpaper{touch-action:pan-y;overscroll-behavior:contain}
 @media (orientation:portrait){
 html.phone #gate[data-s=card] .gscene{transform:none;bottom:42%}
@@ -324,6 +330,7 @@ body:has(#panel.open) #menuBtn{visibility:hidden}
       <div class="gf"><div class="gopt" data-k="mode"><button type="button" data-v="solo" data-t="ui.solo">單人</button><button type="button" data-v="multi" data-t="ui.multi">多人</button></div></div>
       <div class="gf" id="groomF"><label class="gl" for="groom" data-t="ui.room">房間</label><div id="groomRow"><input id="groom" maxlength="16" placeholder="HAKKIUCHAY-01" autocomplete="off"><button type="button" class="glink" id="gcopy" data-t="ui.copy">複製邀請連結</button></div></div>
       <button type="button" id="gstart" class="gbtn" data-t="ui.start">開始</button>
+      <div class="gnote" id="gfell" hidden></div>
     </div>
   </div>
 </div>
@@ -335,7 +342,7 @@ body:has(#panel.open) #menuBtn{visibility:hidden}
 (()=>{ const K=window.HK_LOOK, LS={get:k=>{ try{ return localStorage.getItem(k); }catch{ return null; } }};
   // texts the back office can change (_data/vr.yml › look); these are the defaults
   const UI={'ui.mode':'模式','ui.solo':'單人','ui.multi':'多人','ui.ctrl':'鼠標','ui.fps':'FPS','ui.hand':'手模式','ui.room':'房間','ui.copy':'複製邀請連結','ui.copied':'已複製連結',
-    'ui.name':'名字','ui.namePh':'怎麼稱呼你','ui.nameNeed':'請先取個名字','ui.color':'衣色','ui.low':'下身','ui.shoe':'鞋色','ui.skin':'膚色','ui.walk':'走走看','ui.stand':'站好','ui.hair':'髮色','ui.random':'隨機扮相','ui.start':'開始','ui.dress':'換衣服','ui.dressed':'穿好了','ui.card':'改名片','ui.keysBtn':'按鍵說明','ui.enter':'進門','ui.change':'換好了','ui.failed':'載入失敗，點此重新整理',
+    'ui.name':'名字','ui.namePh':'怎麼稱呼你','ui.nameNeed':'請先取個名字','ui.fell':'上次手機記憶體不夠，停在 {處}。這次改用較輕的畫面。','ui.fellIn':'進門之後','ui.color':'衣色','ui.low':'下身','ui.shoe':'鞋色','ui.skin':'膚色','ui.walk':'走走看','ui.stand':'站好','ui.hair':'髮色','ui.random':'隨機扮相','ui.start':'開始','ui.dress':'換衣服','ui.dressed':'穿好了','ui.card':'改名片','ui.keysBtn':'按鍵說明','ui.enter':'進門','ui.change':'換好了','ui.failed':'載入失敗，點此重新整理',
     'ui.keys':'進門後｜WASD 移動｜Shift 跑｜空白鍵 跳｜Z 蹲｜V 第三人稱｜M 麥克風｜C 抽菸｜Q 吃喝｜Enter 聊天',
     'hud.menu':'選單','hud.day':'晝','hud.night':'夜','hud.light':'燈光','hud.ctemp':'色溫','hud.here':'在齋','hud.voice':'加入語音 (M)','hud.mute':'靜音','hud.vol':'語音音量','hud.settings':'設定','hud.quality':'畫質','hud.qAuto':'自動','hud.qBest':'最佳','hud.qLight':'省力','hud.size':'字體大小','hud.size0':'小','hud.size1':'中','hud.size2':'大','hud.just':'剛才的事','hud.qNext':'畫面已經換好，燈光下次進門時才會跟著變','hud.audio':'音效',
     'hud.audioOn':'全部音效（含腳步聲）','hud.audioAmb':'只留互動提示（無腳步聲）','hud.audioOff':'全部靜音','hud.mouse':'鼠標','hud.fps':'FPS（鎖定視角）','hud.hand':'手模式（自由拖曳）','hud.acts':'動作',
@@ -359,6 +366,7 @@ body:has(#panel.open) #menuBtn{visibility:hidden}
   function build(){ $('#gtabs').innerHTML=TABS.map(([k])=>`<button type="button" role="tab" data-k="${k}">${esc(T('tab.'+k))}</button>`).join('');
     for(const {p,el} of colours){ el.innerHTML=K.PAL[p].map(([c])=>`<button type="button" data-c="${c}" data-n="${esc(T(p+'.'+c))}"${c==='own'?'':` style="background:${c}"`} aria-label="${esc(T(p+'.'+c))}"></button>`).join(''); el.onclick=e=>{ const b=e.target.closest('button'); if(!b) return; PAL[p](b.dataset.c); sync(true); }; }
     document.querySelectorAll('[data-t]').forEach(e=>{ e.textContent=T(e.dataset.t); });
+    if(window.__fell){ const f=$('#gfell'); f.hidden=false; f.textContent=T('ui.fell').replace('{處}',window.__fell==='in'?T('ui.fellIn'):window.__fell); }
     inp.placeholder=T('ui.namePh');
     $('#gkeys').innerHTML=T('ui.keys').split('｜').map((p,i)=>i?`<span>${p.replace(/^(\S+)\s/,(m,k)=>`<kbd>${k}</kbd>`)}</span>`:`<span>${p}</span>`).join('');
     showTab(tab); }
@@ -410,10 +418,11 @@ body:has(#panel.open) #menuBtn{visibility:hidden}
   lp.onfocusin=e=>{ const b=cell(e); if(b&&b.matches(':focus-visible')){ over=b.dataset.id; tell(); } }; lp.onfocusout=()=>{ over=null; tell(); };
   lp.onclick=e=>{ const b=cell(e); if(b) b.classList.add('lit'); };
   window.__loadStep=(p,k)=>{ p=Math.max(lastP,Math.min(1,p)); lastP=p; lb.style.transform=`scaleX(${p})`; const n=Math.floor(p*100+.001)+'%'; if(ln.textContent!==n){ ln.textContent=n; $('#lprog').setAttribute('aria-valuenow',parseInt(n)); }
+    if(k) window.__at?.(n+' '+k);
     if(k) for(const b of cells) if(b.dataset.k===k) b.classList.add('up'); if(k==='fonts'){ built=p; for(const b of cells) b.classList.add('up'); }
     if(built){ const m=Math.floor((p-built)/(1-built)*lamps.length+.001); for(let i=0;i<m;i++) lamps[i].classList.add('lit'); }
     const i=Math.min(LOADING.length-1,Math.floor(p*LOADING.length)); if(i!==li){ li=i; if(!over) tell(); } };
-  window.__loadDone=()=>{ window.__loadStep(1); setTimeout(()=>ov.classList.remove('on'),450); };
+  window.__loadDone=()=>{ window.__loadStep(1); window.__at?.('in'); setTimeout(()=>ov.classList.remove('on'),450); };
   const phone=window.__phone;
   const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
   // the two pages. 開始 walks the picture in through the gate (a short film, gate/<hour>.mp4: its first frame is the picture on the
@@ -433,7 +442,7 @@ body:has(#panel.open) #menuBtn{visibility:hidden}
   function go(){ G.name=inp.value.trim(); if(!G.name) return page('card');
     G.room=roomInp.value.normalize('NFKC').trim().toUpperCase().slice(0,16)||'HAKKIUCHAY-01';
     if(window.__houseReady&&window.__enterHouse){ W.stop(); window.__enterHouse(); return; }
-    window.__wantEnter=true; btn.disabled=true; li=-1; lastP=0; window.__loadStep(0); ov.classList.add('on'); setTimeout(()=>W.stop(),600); setTimeout(()=>window.__loadHouse?.(),650); }
+    window.__wantEnter=true; btn.disabled=true; li=-1; lastP=0; window.__loadStep(0); ov.classList.add('on'); if(phone){ film.pause(); film.removeAttribute('src'); film.load(); } setTimeout(()=>W.stop(),600); setTimeout(()=>window.__loadHouse?.(),650); }
   btn.onclick=go; for(const i of [inp,roomInp]) i.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); start(); } e.stopPropagation(); };
   // 名字・裝扮, from inside the house: straight to the second page, with the wardrobe open
   window.__openGate=()=>{ inp.value=G.name; roomInp.value=G.room; btn.dataset.t=$('#gdressed').dataset.t='ui.change'; btn.textContent=$('#gdressed').textContent=T('ui.change'); btn.disabled=false; gate.classList.remove('hide','out'); page('door'); dress(true); W.start().then(()=>sync(true)); };

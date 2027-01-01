@@ -2,8 +2,8 @@
 /* ================= 全鄉地圖（N）、飛行、傳送門 =================
    N opens 斗安東半部土地利用推定圖 (vr/douan-map.html) in a frame: the township as it is being redesigned, with every house,
    shop, road and bus line. Click a place and 「傳送到這裡」 takes you there through a portal: a ring of light where you stand
-   and where you come out, which the others in the room see too. Until the land is rebuilt
-   from that map only the fields round the house exist, so places farther off cannot be reached yet (tmap.far).
+   and where you come out, which the others in the room see too. Water, house walls and steep
+   hillsides cannot be stood on: you come out at the nearest spot that can, or are told so (tmap.far).
    Flying: press Space twice quickly to take off or to land; Space climbs, Z sinks, Shift is fast. Others see you in
    the air. On a phone: the 飛行 / 地圖 buttons. Words in _data/vr.yml › npc (tmap.*, fly.*, tp.*). */
 {

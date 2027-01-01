@@ -117,22 +117,25 @@ lake = (kind == LU.index('pond')); LY = float(np.median(WW[(lu == LU.index('pond
 H[lake] = np.minimum(H[lake], LY - .8); H[near_lake] = np.maximum(H[near_lake], LY + .25)
 H = np.where(H + E0 < 0, np.minimum(H, -E0 - 1.2), H)
 
+from shapely import LineString, Point, STRtree
+# 從這裡起用 make-roads.py 整理過的路（含補上的小路）和房子
+WAYS = json.load(open('/tmp/douan-ways.json')); WG = STRtree([LineString(l[3]).buffer(l[1] / 2 + 1.2) for l in WAYS['lines'] if l[0] != 'trail']); offroad = lambda p: not len(WG.query(Point(p[0], p[1]), predicate='intersects')); LINES = [([[HX + (q[1] - CZ) / 1000, HY - (q[0] - CX) / 1000] for q in P], w, k, n) for k, w, n, P in WAYS['lines']]
 # ---- 路：過溪的地方架橋，其餘把地削平或填高
 RG = np.vstack([np.c_[G, y, np.full(len(y), hw)] for G, y, hw in RP]); from scipy.spatial import cKDTree; tree = cKDTree(RG[:, :2]); lines = []; spans = []
 for P, w, k, name in LINES:
     Q = game(P); ok = inmap(Q) & ~innear(Q, 4)
     for r in runs(ok):
         if len(r) < 3: continue
-        q = Q[r]; y = hat(q); sg = {'p': 12, 'x': 9, 'farm': 5, 'trail': 2}.get(k, 4); y = nd.gaussian_filter1d(y, sg, mode='nearest') if len(q) > 3 * sg else nd.gaussian_filter1d(y, 1.5, mode='nearest'); keep = np.ones(len(q), bool)
+        q = Q[r]; y = hat(q); sg = {'p': 12, 'c': 10, 'x': 9, 'farm': 5, 'trail': 2}.get(k, 4); y = nd.gaussian_filter1d(y, sg, mode='nearest') if len(q) > 3 * sg else nd.gaussian_filter1d(y, 1.5, mode='nearest'); keep = np.ones(len(q), bool)
         if k != 'trail':
             d, n = tree.query(q); over = nd.binary_closing(np.r_[[False] * 4, d < RG[n, 3] * 1.25 + 3, [False] * 4], iterations=3)[4:-4]
             for b in runs(over):
                 a, e = max(0, b[0] - 1), min(len(q) - 1, b[-1] + 1)
-                if a == 0 or e == len(q) - 1: continue
+                if a == 0 or e == len(q) - 1 or (e - a > 14 and RG[n[a:e + 1], 3].max() < 6): continue   # 沿著溪走的路不是橋
                 top = float(RG[n[a:e + 1], 2].max()) + 2.2; L = np.hypot(*(q[e] - q[a])); ya, yb = max(y[a], top), max(y[e], top); keep[a + 1:e] = False
                 up = np.arange(len(q)); y = np.maximum(y, np.where(up <= a, ya - (a - up) * 4 * .07, np.where(up >= e, yb - (up - e) * 4 * .07, -99)))
-                spans.append([*[round(float(v), 1) for v in (*q[a], *q[e])], round(float(ya), 2), round(float(yb), 2), round(w / 2 + .6, 1), {'p': 0, 'x': 0}.get(k, 1)]); q[a:e + 1] = q[a] + (q[e] - q[a]) * np.linspace(0, 1, e - a + 1)[:, None]
-            sh = 5. if k in 'px' else 2.5; R = w / 2 + sh * 2 + 3
+                spans.append([*[round(float(v), 1) for v in (*q[a], *q[e])], round(float(ya), 2), round(float(yb), 2), round(w / 2 + .6, 1), {'p': 0, 'c': 0, 'x': 0}.get(k, 1)]); q[a:e + 1] = q[a] + (q[e] - q[a]) * np.linspace(0, 1, e - a + 1)[:, None]
+            sh = 5. if k in 'pcx' else 2.5; R = w / 2 + sh * 2 + 3
             if keep.any(): c, d, m = around(q[keep], R + 4); a = smooth((d - w / 2 - 5) / (sh * 2 + 2)); H[c] = (y[keep][m] - .12) * (1 - a) + H[c] * a
         lines.append([k, round(w, 1), name, [[round(float(v), 1) for v in q[i]] for i in simp(q, .3)]])
 
@@ -158,18 +161,33 @@ d, ix = nd.distance_transform_edt(m, return_indices=True); print('交界高差 %
 
 # ---- 房子、樹
 inn = lambda x, y, m=14: x0 + m < gx(y) < x0 + S * (nx - 1) - m and z0 + m < gz(x) < z0 + S * (nz - 1) - m and not (NR[0] + 8 < gx(y) < NR[1] - 8 and NR[2] + 8 < gz(x) < NR[3] - 8)
-SEGS = np.array([[*p, *q] for l in lines if l[0] != 'trail' for p, q in zip(l[3], l[3][1:]) if p != q]); houses = []
-for bd in D['buildings']:
-    if not inn(bd[0], bd[1]): continue
-    x, zz, a = gx(bd[1]), gz(bd[0]), math.atan2(math.cos(bd[3]), -math.sin(bd[3]))
-    if bd[2] in ('shop', 'row', 'ami', 'j', 'back', 'ch', 'pub', 'sch'):
-        dx, dz = SEGS[:, 2] - SEGS[:, 0], SEGS[:, 3] - SEGS[:, 1]; u = np.clip(((x - SEGS[:, 0]) * dx + (zz - SEGS[:, 1]) * dz) / (dx * dx + dz * dz), 0, 1); ex, ez = SEGS[:, 0] + u * dx - x, SEGS[:, 1] + u * dz - zz; r = np.hypot(ex, ez); k = int(r.argmin())
-        if r[k] < 25 and math.cos(a) * ex[k] + math.sin(a) * ez[k] < -.7 * r[k]: a += math.pi if a <= 0 else -math.pi
-    houses.append([round(x, 1), round(zz, 1), bd[2], round(a, 3), round(bd[4] * 1000, 1), round(bd[5] * 1000, 1)])
-trees = [[round(gx(t[1]), 1), round(gz(t[0]), 1), round(t[2] * 1000, 1), t[3]] for t in D['trees'] if inn(t[0], t[1])]
-bamboo = [[round(gx(t[1]), 1), round(gz(t[0]), 1), round(t[2] * 1000, 1)] for t in D['bamboo'] if inn(t[0], t[1])]
+here = lambda p, m=14: x0 + m < p[0] < x0 + S * (nx - 1) - m and z0 + m < p[1] < z0 + S * (nz - 1) - m and not (NR[0] + 8 < p[0] < NR[1] - 8 and NR[2] + 8 < p[1] < NR[3] - 8)
+houses, aprons, stops, signs = [[q for q in WAYS[k] if here(q)] for k in ('houses', 'aprons', 'stops', 'signs')]; cuts = WAYS['cuts']; poles = [r for r in ([p for p in l if here(p)] for l in WAYS['poles']) if r]
+# 平交道：路和平地上的鐵道交會的地方，兩邊立交叉標誌、警示燈和柵欄，前面六十公尺立警告標誌
+from shapely import LineString, STRtree
+RG2 = [LineString([a[:2], b[:2]]) for r in rail for a, b in zip(r['P'], r['P'][1:]) if a[3] == 0 and b[3] == 0]; RT = STRtree(RG2); nx0 = len(signs)
+for k, w, _, P in lines:
+    if k == 'trail': continue
+    g = LineString([p[:2] for p in P])
+    for i in RT.query(g):
+        q = g.intersection(RG2[i])
+        if q.is_empty or q.geom_type != 'Point': continue
+        t = g.project(q)
+        for d in (1, -1):
+            for off, kk in ((6.5, 'X'), (60, 'W')):
+                u = t - d * off
+                if not 0 < u < g.length or kk == 'W' and k not in ('p', 'c', 'x', 'st', 'main'): continue
+                a, b = g.interpolate(u), g.interpolate(u + d * 2); v = np.array([b.x - a.x, b.y - a.y]); v /= np.hypot(*v) or 1; o = w / 2 + 1; signs.append([round(a.x - v[1] * o, 1), round(a.y + v[0] * o, 1), round(math.atan2(v[1], v[0]), 3), kk, [round(w, 1)] if kk == 'X' else 'x'])
+print('平交道的標誌', len(signs) - nx0)
+from shapely import points   # 房子四周是院子空地，不是水田
+FT = STRtree([Point(h[0], h[1]).buffer(math.hypot(h[4], h[5]) / 2 + 3) for h in WAYS['houses']]); m = np.zeros(kind.size, bool); m[FT.query(points(GX.ravel(), GZ.ravel()), predicate='intersects')[0]] = True; m = nd.binary_closing(m.reshape(kind.shape), iterations=2) | m.reshape(kind.shape)
+kind[m & np.isin(kind, [LU.index(q) for q in ('canal', 'spring', 'terrace', 'tannan', 'minor', 'east', 'dry', 'pine', 'vterr', 'hdry', 'tea')])] = len(LU)
+trees = [[round(gx(t[1]), 1), round(gz(t[0]), 1), round(t[2] * 1000, 1), t[3]] for t in D['trees'] if inn(t[0], t[1]) and offroad([gx(t[1]), gz(t[0])])]
+bamboo = [[round(gx(t[1]), 1), round(gz(t[0]), 1), round(t[2] * 1000, 1)] for t in D['bamboo'] if inn(t[0], t[1]) and offroad([gx(t[1]), gz(t[0])])]
 pv = [[round(gx(p[1]), 1), round(gz(p[0]), 1)] for p in D['pv'] if inn(p[0], p[1], 20)]
-J = {'x0': x0, 'z0': z0, 's': S, 'nx': nx, 'nz': nz, 'unit': .05, 'rivers': rivers, 'ponds': ponds, 'lake': round(LY, 2), 'lines': lines, 'spans': spans, 'rail': rail, 'stations': stations, 'houses': houses, 'trees': trees, 'bamboo': bamboo, 'pv': pv}
+from shapely import box   # 光電板不跨在路上、不壓到房子
+pv = [p for p in pv if not any(len(t.query(box(p[0] - 3.5, p[1] - 19, p[0] + 3.5, p[1] + 19), predicate='intersects')) for t in (WG, FT))]
+J = {'x0': x0, 'z0': z0, 's': S, 'nx': nx, 'nz': nz, 'unit': .05, 'rivers': rivers, 'ponds': ponds, 'lake': round(LY, 2), 'lines': lines, 'spans': spans, 'rail': rail, 'stations': stations, 'houses': houses, 'aprons': aprons, 'stops': stops, 'signs': signs, 'cuts': cuts, 'poles': poles, 'trees': trees, 'bamboo': bamboo, 'pv': pv}
 js = json.dumps(J, ensure_ascii=False, separators=(',', ':')).encode(); js += b' ' * (-(len(js) + 4) % 4); h = np.round(H / .05).clip(-32000, 32000).astype('<i2'); dl = h.copy(); dl[:, 1:] = h[:, 1:] - h[:, :-1]
 raw = struct.pack('<I', len(js)) + js + dl.tobytes() + kind.astype('u1').tobytes()
 with open(os.path.join(OUT, 'town.bin'), 'wb') as f: f.write(gzip.compress(raw, 9, mtime=0))
@@ -180,7 +198,7 @@ if os.environ.get('SHADE'):
     def put(P, c):
         for p in P: im[int(np.clip(round((p[0] - x0) / S), 0, nx - 1)), int(np.clip(round((p[1] - z0) / S), 0, nz - 1))] = c
     for r in rivers: put(dens(r['P'], 5), [60, 110, 190])
-    for l in lines: put(dens(l[3], 5), [230, 190, 80] if l[0] in 'px' else [215, 215, 215])
+    for l in lines: put(dens(l[3], 5), [230, 190, 80] if l[0] in 'pcx' else [215, 215, 215])
     for r in rail: put([p for p in r['P'] if p[3] != 2], [20, 20, 20])
     for s in spans: put([s[:2], s[2:4]], [255, 0, 255])
     put(houses, [170, 60, 50]); Image.fromarray(im.clip(0, 255).astype('u1')[::-1]).save(os.environ['SHADE'])

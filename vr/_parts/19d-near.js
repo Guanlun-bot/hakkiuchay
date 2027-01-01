@@ -4,8 +4,10 @@
    造型是幾種原型）；樹、竹圍、山上的林子；光電板；遠山與海；夜裡村子的燈。位置全部讀 TWP.J（vr/douan/near.json），不在這裡手寫。
    大批重複的東西一律用 InstancedMesh 切成方塊，看不到的方塊不畫；手機（POCKET）數量減到三分之一左右。 */
 { const {U,LAND,RAND,vnoise,hash2,reflect}=window.__LAND, ss=THREE.MathUtils.smoothstep, J=TWP.J, Y=TWP.heightAt;
-  const M=(c,o={})=>new THREE.MeshLambertMaterial({color:c,...o}), C1=new THREE.Color(), C2=new THREE.Color(), m4=new THREE.Matrix4(), q=new THREE.Quaternion(), v=new THREE.Vector3(), s=new THREE.Vector3(), E=new THREE.Euler();
-  const show=(o,mirror)=>{ o.raycast=()=>{}; scene.add(o); ZL_DYN.push(o); if(mirror) reflect(o); return o; };
+  // 遠了淡進天色（和地面同一個算法），山和房子才分得出遠近
+  const haze=sh=>{ sh.uniforms.uSkyH={value:skyHorizon}; sh.fragmentShader='uniform vec3 uSkyH;\n'+sh.fragmentShader.replace('#include <opaque_fragment>','{ float hz=1.-exp(-length(vViewPosition)/5200.); outgoingLight=mix(outgoingLight,uSkyH,smoothstep(.06,.95,hz)*.92); }\n#include <opaque_fragment>'); }, NEARBY=[];
+  const M=(c,o={})=>{ const m=new THREE.MeshLambertMaterial({color:c,...o}); m.onBeforeCompile=haze; return m; }, C1=new THREE.Color(), C2=new THREE.Color(), m4=new THREE.Matrix4(), q=new THREE.Quaternion(), v=new THREE.Vector3(), s=new THREE.Vector3(), E=new THREE.Euler();
+  const show=(o,mirror)=>{ o.raycast=()=>{}; scene.add(o); ZL_DYN.push(o); NEARBY.push(o); if(mirror) reflect(o); return o; };
   // 一批同樣的東西，切成 size 公尺見方的塊；每件 {x,y,z,yaw,sx,sy,sz,c}（c 是顏色數字）
   const scatter=(geo,mat,L,size,mirror,cast)=>{ if(POCKET) size*=2.5; const B=new Map(); for(const o of L){ const k=Math.floor(o.x/size)+','+Math.floor(o.z/size); (B.get(k)||B.set(k,[]).get(k)).push(o); }
     for(const l of B.values()){ const im=new THREE.InstancedMesh(geo,mat,l.length); l.forEach((o,i)=>{ q.setFromEuler(E.set(0,o.yaw||0,0)); m4.compose(v.set(o.x,o.y,o.z),q,s.set(o.sx,o.sy,o.sz)); im.setMatrixAt(i,m4); im.setColorAt(i,C1.copy(o.c)); }); im.computeBoundingSphere(); im.castShadow=!!cast; im.receiveShadow=!!cast; show(im,mirror); } };
@@ -47,23 +49,13 @@
   if(J){
     // ================= 路 =================
     const NEAR_ROAD=new Set(), rk=(x,z)=>Math.floor(x/8)+','+Math.floor(z/8);
-    const LOOK={p:w=>[[-w/2,-w/2+.35,0x6b6b69],[-w/2+.35,-w/2+.5,0xe4e2da],[-w/2+.5,-.17,0x55565a],[-.17,-.05,0xd9b23a],[-.05,.05,0x55565a],[.05,.17,0xd9b23a],[.17,w/2-.5,0x55565a],[w/2-.5,w/2-.35,0xe4e2da],[w/2-.35,w/2,0x6b6b69]], x:w=>[[-w/2,-.06,0x5f605f],[-.06,.06,0xd9b23a],[.06,w/2,0x5f605f]], stair:w=>[[-w/2,w/2,0x9a968c]], trail:w=>[[-w/2,w/2,0x8f7c5a]], farm:w=>[[-w/2,w/2,0x9f9a8c]]};
-      const ROADM=M(0xffffff,{vertexColors:true}); { const mat=ROADM; mat.polygonOffset=true; mat.polygonOffsetFactor=-1; mat.polygonOffsetUnits=-6;
-      const BK=new Map(), bucket=(x,z)=>{ const k=Math.floor(x/320)+','+Math.floor(z/320); return BK.get(k)||BK.set(k,{P:[],K:[],I:[],N:[]}).get(k); };
-      for(const [k,w,,P] of J.lines){ const cs=(LOOK[k]||(a=>[[-a/2,a/2,0xa5a196]]))(w), S=[], step=k==='p'||k==='x'?5:4;
-        for(let i=0;i<P.length-1;i++){ const a=P[i], b=P[i+1], n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/step)); for(let t=0;t<n;t++) S.push([a[0]+(b[0]-a[0])*t/n,a[1]+(b[1]-a[1])*t/n]); } S.push(P[P.length-1]);
-        // 橫著一排點，每點貼著自己那裡的地面（路基已經削平，差不了多少）
-        let prev=null; S.forEach((p,i)=>{ const a=S[Math.max(0,i-1)], b=S[Math.min(S.length-1,i+1)], l=Math.hypot(b[0]-a[0],b[1]-a[1])||1, nx=-(b[1]-a[1])/l, nz=(b[0]-a[0])/l, o=TWP.fieldOut(p[0],p[1]), g=[-1,-.5,0,.5,1].map(t=>Y(p[0]+nx*t*w/2,p[1]+nz*t*w/2)), mid=Math.max(...g), y=o<=0?-.012:mid+({trail:.04,p:.15,x:.12}[k]||.08); NEAR_ROAD.add(rk(p[0],p[1]));
-          const row=[]; for(const [u0,u1,c] of cs) for(const u of [u0,u1]) row.push([p[0]+nx*u,k==='trail'&&o>0?Y(p[0]+nx*u,p[1]+nz*u)+.06:y,p[1]+nz*u,c]); const low=[-1,1].map(t=>[p[0]+nx*t*(w/2+.25),y-.5,p[1]+nz*t*(w/2+.25),0x77705c]);
-          if(prev){ const B=bucket(p[0],p[1]), quad=(a,b,c,d,f)=>{ const n=B.P.length/3; for(const q of [a,b,c,d]){ B.P.push(q[0],q[1],q[2]); C1.setHex(q[3]).multiplyScalar(.93+.12*hash2(q[0]*.7,q[2]*.7)); B.K.push(C1.r,C1.g,C1.b); B.N.push(0,1,0); } B.I.push(n,n+1,n+2,n,n+2,n+3); };
-            for(let j=0;j<row.length;j+=2) quad(prev.row[j],prev.row[j+1],row[j+1],row[j]); if(k!=='trail'&&o>0){ const a={...0}; quad([...prev.low[0]],[...prev.row[0].slice(0,3),0x77705c],[...row[0].slice(0,3),0x77705c],[...low[0]]); const z=row.length-1; quad([...prev.row[z].slice(0,3),0x77705c],[...prev.low[1]],[...low[1]],[...row[z].slice(0,3),0x77705c]); } }
-          prev={row,low}; }); }
-      mat.side=THREE.DoubleSide;
-      for(const B of BK.values()){ const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(B.P,3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(B.N,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(B.K,3)); g.setIndex(B.I); const m=new THREE.Mesh(g,mat); m.receiveShadow=true; show(m); } }
+    const WY=window.__WAYS, BK=new Map(), bucket=(x,z)=>{ const a=Math.floor(x/320), b=Math.floor(z/320), k=a+','+b; return BK.get(k)||BK.set(k,WY.buf(a*320+160,b*320+160)).get(k); }; WY.addCuts(J.cuts); WY.setCls(J.lines);
+    for(const l of J.lines){ WY.strip(l,()=>true,bucket); const P=l[3]; for(let i=0;i<P.length-1;i++){ const a=P[i], b=P[i+1], n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/4)||1; for(let t=0;t<=n;t++) NEAR_ROAD.add(rk(a[0]+(b[0]-a[0])*t/n,a[1]+(b[1]-a[1])*t/n)); } }
+    for(const q of J.aprons||[]) if(TWP.fieldOut(q[0],q[1])>8) WY.strip(WY.apron(q),()=>true,bucket); for(const B of BK.values()) if(B.I.length){ const o=WY.mesh(B); o.receiveShadow=true; show(o); }
 
     // ================= 斗安大橋 =================
     { const B=TWP.BR, L=B.L, yaw=Math.atan2(B.ux,B.uz), tilt=Math.atan2(B.ya-B.yb,L), parts=[], W=B.hw*2, len=Math.hypot(L,B.ya-B.yb)+1;
-      parts.push([bx(W,.9,len,0,-.47,0),0xaaa69b],[bx(W-1.6,.04,len,0,-.005,0),0x56575a],[bx(.14,.03,len,0,.025,0),0xd9b23a]);
+      parts.push([bx(W,.9,len,0,-.47,0),0xaaa69b],[bx(W-1.6,.04,len,0,-.005,0),0x56575a]);
       for(const sd of[-1,1]){ parts.push([bx(.3,.45,len,sd*(W/2-.15),.2,0),0xc2beb2],[bx(.1,.1,len,sd*(W/2-.15),1.02,0),0xb0493a]); for(let d=-len/2+2;d<len/2;d+=4) parts.push([bx(.1,.62,.1,sd*(W/2-.15),.72,d),0xb0493a]); parts.push([bx(1,1.1,len,sd*(W/2-2),-1.4,0),0x9a968b]); }
       const g=join(parts); g.rotateX(tilt); g.rotateY(yaw); g.translate((B.ax+B.bx)/2,(B.ya+B.yb)/2,(B.az+B.bz)/2);
       const P=[]; for(let d=22;d<L-10;d+=36){ const x=B.ax+B.ux*d, z=B.az+B.uz*d, top=B.y(d)-1.8, bot=Y(x,z)-3, h=top-bot; if(h<2) continue; for(const a of[-2.7,2.7]) P.push([new THREE.CylinderGeometry(.85,.95,h,12).translate(x-B.uz*a,bot+h/2,z+B.ux*a),0xa39f94]); P.push([bx(W-1,1,1.9,0,0,0).rotateY(yaw).translate(x,top,z),0xa39f94]); TWP.foot(x,z,3.8,1.1,yaw); }
@@ -91,12 +83,15 @@
       else { const ca=Math.cos(yaw), sa=Math.sin(yaw), at=(u,q)=>[x+ca*u+sa*q,z-sa*u+ca*q], dd=Math.min(7,d*.36), [x0,z0]=at(0,-d/2+dd/2); add('tile',x0,z0,yaw,w,4.8,dd,c); for(const e of[-1,1]){ const ww=Math.min(5,w*.24), l=d-dd-.6, [x1,z1]=at(e*(w/2-ww/2),dd/2+.3); add('tile',x1,z1,yaw-e*Math.PI/2,l,4,ww,c); } } };
     for(const h of J.houses) if(TWP.fieldOut(h[0],h[1])>=Math.max(h[4],h[5])/2+2) parts(h,add);
     const KIT=window.__NEAR={HT,parts,seat,M,join,bx,tint,scatter,show}; { const mat=KIT.hm=M(0xffffff,{vertexColors:true}); for(const t in HL) scatter(HT[t],mat,HL[t],240,false,false); }
+    // 路牌、門牌、電線桿：切成 640 公尺見方，遠了不畫
+    { const B=new Map(), at=(x,z)=>{ const a=Math.floor(x/640), b=Math.floor(z/640), k=a+','+b; return B.get(k)||B.set(k,{x:a*640+320,z:b*640+320,poles:[],signs:[],stops:[],houses:[]}).get(k); }, ok=p=>TWP.fieldOut(p[0],p[1])>.5; for(const p of WY.chain((J.poles||[]).map(r=>r.filter(ok)))) at(p[0],p[1]).poles.push(p); for(const k of['signs','stops','houses']) for(const q of J[k]||[]) if(TWP.fieldOut(q[0],q[1])>(k==='houses'?Math.max(q[4],q[5])/2+2:.5)) at(q[0],q[1])[k].push(q);
+      const L=[]; for(const b of B.values()){ const g=new THREE.Group(); for(const o of WY.furnish(b,b.x,b.z).o) g.add(o); show(g); L.push([b,g.children]); } let t=1; ZL_ANIM.push(dt=>{ if((t+=dt||.016)<.5) return; t=0; for(const [b,c] of L){ const on=Math.hypot(Math.max(0,Math.abs(ME.x-b.x)-320),Math.max(0,Math.abs(ME.z-b.z)-320))<(POCKET?220:600); for(const o of c) o.visible=on; } }); }
     // 夜裡的燈：村子裡亮著的窗和路燈
-    { for(const [k,,,P] of J.lines) if(k==='p'||k==='x'||k==='st') for(let i=0,acc=0;i<P.length-1;i++){ const a=P[i], b=P[i+1], l=Math.hypot(b[0]-a[0],b[1]-a[1]); for(let d=45-acc;d<l;d+=45){ const x=a[0]+(b[0]-a[0])*d/l, z=a[1]+(b[1]-a[1])*d/l; if(TWP.fieldOut(x,z)>0) LIT.push([x,Y(x,z)+5.5,z]); } acc=(acc+l)%45; }
-      const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(LIT.flat(),3)); const pm=new THREE.PointsMaterial({color:0xffc27a,size:2.6,sizeAttenuation:false,transparent:true,opacity:0,depthWrite:false,fog:false}), pts=new THREE.Points(g,pm); show(pts); ZL_ANIM.push(()=>{ const o=Math.max(0,1-SKY_DAY*2.2)*.9; pm.opacity=o; pts.visible=o>.02; }); }
+    { for(const r of J.poles||[]) for(const [x,z,h,on] of r) if(on&&TWP.fieldOut(x,z)>0) LIT.push([x+Math.sin(h)*1.7,Y(x,z)+6.8,z-Math.cos(h)*1.7]);
+      const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(LIT.flat(),3)); const pm=new THREE.PointsMaterial({color:0xffc27a,size:2.6,sizeAttenuation:false,transparent:true,opacity:0,depthWrite:false,fog:false}), pts=new THREE.Points(g,pm); show(pts); NEARBY.pop(); ZL_ANIM.push(()=>{ const o=Math.max(0,1-SKY_DAY*2.2)*.9; pm.opacity=o; pts.visible=o>.02; }); }
 
     // ================= 光電板 =================
-    Object.assign(KIT,{LOOK,ROADM}); if(J.pv?.length){ const g=KIT.pv=join([[bx(36,.08,5.2,0,0,0).rotateX(.17).translate(0,2.2,0),0x26415f],[bx(36.2,.05,5.4,0,-.06,0).rotateX(.17).translate(0,2.2,0),0xa9b2ba],...[-16,-8,0,8,16].flatMap(x=>[[bx(.14,2.6,.14,x,.6,1.6),0x9aa0a4],[bx(.14,3.1,.14,x,.9,-1.6),0x9aa0a4]])]);
+    if(J.pv?.length){ const g=KIT.pv=join([[bx(36,.08,5.2,0,0,0).rotateX(.17).translate(0,2.2,0),0x26415f],[bx(36.2,.05,5.4,0,-.06,0).rotateX(.17).translate(0,2.2,0),0xa9b2ba],...[-16,-8,0,8,16].flatMap(x=>[[bx(.14,2.6,.14,x,.6,1.6),0x9aa0a4],[bx(.14,3.1,.14,x,.9,-1.6),0x9aa0a4]])]);
       // 板子東西向一長排、面向南（−x）
       const L=J.pv.filter(([x,z])=>TWP.fieldOut(x,z)>21&&!TWP.blocked(x,z,8)).map(([x,z])=>({x,y:Math.max(Y(x,z-16),Y(x,z),Y(x,z+16)),z,yaw:-Math.PI/2,sx:1,sy:1,sz:1,c:new THREE.Color(0xffffff)})); scatter(g,M(0xffffff,{vertexColors:true}),L,200); }
 
@@ -119,11 +114,11 @@
         const plain=1-ss(sl,.04,.16), n=vnoise(x*.004,z*.004), n2=vnoise(x*.0013+5,z*.0013); C1.setHex(0x3f5f2e).lerp(C2.setHex(0x5f7a40),n); C1.lerp(C2.setHex(0x6b7a55),ss(h,1300,2600)*.6); C1.lerp(C2.setHex(n2>.55?0x9a9a5c:0x7f9a58).multiplyScalar(.85+.3*hash2(i,j)),plain); K.push(C1.r,C1.g,C1.b); }
       const n=cols.length; for(let b=0;b<rows.length-1;b++) for(let a=0;a<n-1;a++){ const k=b*n+a, t=[k,k+1,k+n,k+n+1]; if(t.every(q=>inn(P[q*3],P[q*3+2],0))) continue; if(t.every(q=>P[q*3+1]<-J.E0-5)) continue; I.push(k,k+n,k+1,k+1,k+n,k+n+1); }
       const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(K,3)); g.setIndex(I); g.computeVertexNormals();
-      const m=M(0xffffff,{vertexColors:true,side:THREE.DoubleSide}); m.onBeforeCompile=sh=>{ sh.uniforms.uSkyH={value:skyHorizon}; sh.vertexShader='varying vec3 vFP;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n vFP=(modelMatrix*vec4(transformed,1.)).xyz;'); sh.fragmentShader='varying vec3 vFP; uniform vec3 uSkyH;\n'+sh.fragmentShader.replace('#include <opaque_fragment>','{ float hz=1.-exp(-length(vFP-cameraPosition)/5200.); outgoingLight=mix(outgoingLight,uSkyH,smoothstep(.06,.95,hz)*.86); }\n#include <opaque_fragment>'); };
-      const far=new THREE.Mesh(g,m); far.frustumCulled=false; show(far,true); KIT.hazeM=m;
+      const m=M(0xffffff,{vertexColors:true,side:THREE.DoubleSide}); 
+      const far=new THREE.Mesh(g,m); far.frustumCulled=false; show(far,true); NEARBY.pop(); KIT.hazeM=m; KIT.nearby=NEARBY;
       // 全鄉的地載進來之後，那一塊的遠山拿掉
       KIT.sink=()=>{ const A=g.attributes.position, In=k=>TWP.inWorld(A.getX(k),A.getZ(k)), L=[]; for(let q=0;q<I.length;q+=3) if(!(In(I[q])&&In(I[q+1])&&In(I[q+2]))) L.push(I[q],I[q+1],I[q+2]); for(let k=0;k<A.count;k++) if(In(k)&&!inn(A.getX(k),A.getZ(k),0)) A.setY(k,A.getY(k)-14); A.needsUpdate=true; g.setIndex(L); };
-      const sg=new THREE.PlaneGeometry(40000,24000,40,24); sg.rotateX(-Math.PI/2); sg.translate(0,-J.E0-.15,13000); const c=sg.attributes.position.count; sg.setAttribute('dep',new THREE.Float32BufferAttribute(new Float32Array(c).fill(4.5),1)); sg.setAttribute('flow',new THREE.Float32BufferAttribute(new Float32Array(c*2),2)); sg.setAttribute('rapid',new THREE.Float32BufferAttribute(new Float32Array(c),1)); show(new THREE.Mesh(sg,window.__LAND.sea())); }
+      const sg=new THREE.PlaneGeometry(40000,24000,40,24); sg.rotateX(-Math.PI/2); sg.translate(0,-J.E0-.15,13000); const c=sg.attributes.position.count; sg.setAttribute('dep',new THREE.Float32BufferAttribute(new Float32Array(c).fill(4.5),1)); sg.setAttribute('flow',new THREE.Float32BufferAttribute(new Float32Array(c*2),2)); sg.setAttribute('rapid',new THREE.Float32BufferAttribute(new Float32Array(c),1)); show(new THREE.Mesh(sg,window.__LAND.sea())); NEARBY.pop(); }
   }
 }
 // {% endraw %}

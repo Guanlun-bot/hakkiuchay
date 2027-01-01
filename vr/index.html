@@ -1,5 +1,3 @@
----
----
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
@@ -335,9 +333,9 @@ body:has(#panel.open) #menuBtn{visibility:hidden}
   </div>
 </div>
 <div id="loading-overlay"><div id="lplan"></div><div class="ltxt" id="ltxt"></div><div class="lrow"><div class="lbar" id="lprog" role="progressbar" aria-valuemin="0" aria-valuemax="100"><b id="lbar"></b></div><div class="lnum" id="lnum"></div></div></div>
-<script src="look.js?v={{ site.time | date: "%s" }}"></script>
-<script src="figure.js?v={{ site.time | date: "%s" }}"></script>
-<script src="wardrobe.js?v={{ site.time | date: "%s" }}"></script>
+<script src="look.js?v=1798787343"></script>
+<script src="figure.js?v=1798787343"></script>
+<script src="wardrobe.js?v=1798787343"></script>
 <script>
 (()=>{ const K=window.HK_LOOK, LS={get:k=>{ try{ return localStorage.getItem(k); }catch{ return null; } }};
   // texts the back office can change (_data/vr.yml › look); these are the defaults
@@ -505,7 +503,7 @@ configReady.then(()=>{ if(!window.VR_CONFIG||!window.VR_CONFIG.url||window.VR_CO
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <script>
 let houseLoading=false;
-const houseUrl='./vr-house.js?v={{ site.time | date: "%s" }}';
+const houseUrl='./vr-house.js?v=1798787343';
 // while the visitor is still at the gate: fetch (not run) three.js and the house, and the writing for the book spines and signs, so 進門 has only the building left to do
 // (the large pictures and the two statues as well, behind the rest)
 addEventListener('load',()=>{   for(const u of ['data.json','buddha-gilt.bin','guanyin.bin','guanyin.jpg','screen-cinema.jpg','screen-shorin.jpg','painting-damo.jpg','screen-zhaomengfu-twinpines.jpg']) fetch(u,{priority:'low'}).then(r=>r.blob()).catch(()=>{});

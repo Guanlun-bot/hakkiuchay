@@ -9,8 +9,9 @@
 """
 import json, math, os, sys
 import numpy as np
-from numba import njit
 from scipy import ndimage as nd
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from landlib import dens, order_flow, simp, step
 
 SRC = sys.argv[1]
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../..'))
@@ -36,11 +37,6 @@ hill &= ~sea
 
 def sample(a, x, y):
     return nd.map_coordinates(a, [(np.asarray(y) - Y0) * 100 - .5, (np.asarray(x) - X0) * 100 - .5], order=1, mode='nearest')
-def dens(P, step=.004):
-    o = []
-    for a, b in zip(P, P[1:]):
-        n = max(1, math.ceil(math.dist(a[:2], b[:2]) / step)); o += [[a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n] for k in range(n)]
-    return np.array(o + [list(P[-1][:2])])
 def inside(P, m=0.):
     return any(X0 + m < p[0] < X0 + NX * .01 - m and Y0 + m < p[1] < Y0 + NY * .01 - m for p in P)
 
@@ -68,36 +64,6 @@ for P, w, k, n in LINES:
         if hill[b, a]: fixed[b, a] = True; fz[b, a] = c
 
 # ---- 沖刷：抬升（照目標山勢）＋河流下切＋坡面崩塌，到接近穩定
-@njit(cache=True)
-def order_flow(z, free):
-    """每格流向最低的鄰格；回傳接收格與由低到高的次序"""
-    ny, nx = z.shape; rec = np.arange(ny * nx); ds = np.ones(ny * nx)
-    for j in range(1, ny - 1):
-        for i in range(1, nx - 1):
-            if not free[j, i]: continue
-            best = 0.; k = j * nx + i
-            for a in (-1, 0, 1):
-                for b in (-1, 0, 1):
-                    if a or b:
-                        d = 1.41421 if a and b else 1.; s = (z[j, i] - z[j + a, i + b]) / d
-                        if s > best: best = s; rec[k] = (j + a) * nx + i + b; ds[k] = d
-    return rec, ds
-@njit(cache=True)
-def step(z, rec, ds, order, free, U, K, dx, tmax):
-    n = z.size; A = np.ones(n); f = z.ravel(); fr = free.ravel(); u = U.ravel()
-    for q in range(n - 1, -1, -1):
-        k = order[q]
-        if rec[k] != k: A[rec[k]] += A[k]
-    for q in range(n):
-        k = order[q]
-        if not fr[k]: continue
-        r = rec[k]; h = f[k] + u[k]
-        if r != k:
-            c = K * (A[k] * dx * dx) ** .45 / (dx * ds[k]); h = (h + c * f[r]) / (1 + c)
-            h = min(h, f[r] + tmax * dx * ds[k])
-        f[k] = h
-    return A
-
 free = hill & ~fixed; free[[0, -1], :] = False; free[:, [0, -1]] = False
 start = base.copy(); start[fixed] = fz[fixed]
 goal = np.maximum(nd.gaussian_filter(T, 9), base)                    # 目標山勢：只取大形
@@ -174,11 +140,6 @@ def ground(a, b): return nd.map_coordinates(H, [(np.atleast_1d(a) - x0) / S, (np
 k = out <= 12; H[k] = -.18
 
 # ---- 存檔
-def simp(Q, e):
-    """折線化簡"""
-    if len(Q) < 3: return [0, len(Q) - 1]
-    a, b = Q[0], Q[-1]; v = b - a; L = np.hypot(*v) or 1; d = np.abs(v[0] * (Q - a)[:, 1] - v[1] * (Q - a)[:, 0]) / L if np.hypot(*v) > 1e-6 else np.hypot(*(Q - a).T); m = int(d.argmax())
-    return [0, len(Q) - 1] if d[m] < e else simp(Q[:m + 1], e)[:-1] + [m + i for i in simp(Q[m:], e)]
 import warnings; warnings.filterwarnings('ignore')
 J = {'E0': E0, 'x0': x0, 'z0': z0, 's': S, 'nx': nx, 'nz': nz, 'unit': .01, 'field': FIELD, 'kinds': LU, 'rivers': rivers}
 J['lines'] = [[l['k'], l['w'], l['n'], [[round(float(v), 1) for v in l['Q'][i]] for i in simp(l['Q'], .25)]] for l in lines]

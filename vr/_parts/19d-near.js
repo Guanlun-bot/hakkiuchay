@@ -47,8 +47,8 @@
   if(J){
     // ================= 路 =================
     const NEAR_ROAD=new Set(), rk=(x,z)=>Math.floor(x/8)+','+Math.floor(z/8);
-    { const LOOK={p:w=>[[-w/2,-w/2+.35,0x6b6b69],[-w/2+.35,-w/2+.5,0xe4e2da],[-w/2+.5,-.17,0x55565a],[-.17,-.05,0xd9b23a],[-.05,.05,0x55565a],[.05,.17,0xd9b23a],[.17,w/2-.5,0x55565a],[w/2-.5,w/2-.35,0xe4e2da],[w/2-.35,w/2,0x6b6b69]], x:w=>[[-w/2,-.06,0x5f605f],[-.06,.06,0xd9b23a],[.06,w/2,0x5f605f]], stair:w=>[[-w/2,w/2,0x9a968c]], trail:w=>[[-w/2,w/2,0x8f7c5a]], farm:w=>[[-w/2,w/2,0x9f9a8c]]};
-      const mat=M(0xffffff,{vertexColors:true}); mat.polygonOffset=true; mat.polygonOffsetFactor=-1; mat.polygonOffsetUnits=-6;
+    const LOOK={p:w=>[[-w/2,-w/2+.35,0x6b6b69],[-w/2+.35,-w/2+.5,0xe4e2da],[-w/2+.5,-.17,0x55565a],[-.17,-.05,0xd9b23a],[-.05,.05,0x55565a],[.05,.17,0xd9b23a],[.17,w/2-.5,0x55565a],[w/2-.5,w/2-.35,0xe4e2da],[w/2-.35,w/2,0x6b6b69]], x:w=>[[-w/2,-.06,0x5f605f],[-.06,.06,0xd9b23a],[.06,w/2,0x5f605f]], stair:w=>[[-w/2,w/2,0x9a968c]], trail:w=>[[-w/2,w/2,0x8f7c5a]], farm:w=>[[-w/2,w/2,0x9f9a8c]]};
+      const ROADM=M(0xffffff,{vertexColors:true}); { const mat=ROADM; mat.polygonOffset=true; mat.polygonOffsetFactor=-1; mat.polygonOffsetUnits=-6;
       const BK=new Map(), bucket=(x,z)=>{ const k=Math.floor(x/320)+','+Math.floor(z/320); return BK.get(k)||BK.set(k,{P:[],K:[],I:[],N:[]}).get(k); };
       for(const [k,w,,P] of J.lines){ const cs=(LOOK[k]||(a=>[[-a/2,a/2,0xa5a196]]))(w), S=[], step=k==='p'||k==='x'?5:4;
         for(let i=0;i<P.length-1;i++){ const a=P[i], b=P[i+1], n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/step)); for(let t=0;t<n;t++) S.push([a[0]+(b[0]-a[0])*t/n,a[1]+(b[1]-a[1])*t/n]); } S.push(P[P.length-1]);
@@ -79,22 +79,24 @@
       HT.town2=town(2,false); HT.town3=town(3,true); HT.hall=town(2,false);
       HT.temple=join([[bx(.9,.55,.8,0,.275,-.05),0xb04a36],[bx(1.05,.12,1.05,0,-.02,0),0xb8b2a4],[bx(1,.5,1,0,-.3,0),0x9a9487],gable(.55,.3,0xc9702c,.1),[bx(.5,.1,.06,0,.87,0),0x3f8f6e],[bx(.06,.5,.06,-.4,.27,.42),0x8f3a2a],[bx(.06,.5,.06,.4,.27,.42),0x8f3a2a],[bx(.22,.4,.02,0,.2,.36),0x52251a]]);
       HT.church=join([[bx(.9,.55,.95,0,.275,0),0xffffff],[base,0x9a9487],gable(.55,.3,0x7e4a3a,.05),[bx(.3,1,.2,0,.5,.45),0xffffff],[bx(.04,.3,.04,0,1.12,.45),0x6b6b6b],[bx(.16,.04,.04,0,1.17,.45),0x6b6b6b],[bx(.13,.3,.02,0,.16,.56),0x5a3a26]]); }
-    const WALL=[0xe9e4d6,0xded6c4,0xcfd6d2,0xe6d3c0,0xd8cfc2,0xc9cbc4,0xe8dcc4], HL={}, LIT=[]; const add=(t,x,z,yaw,w,h,d,c)=>{ const ca=Math.cos(yaw), sa=Math.sin(yaw); let y=1e9, yh=-1e9; for(const a of[-.45,0,.45]) for(const b of[-.45,0,.45]){ const g=Y(x+ca*a*w+sa*b*d,z-sa*a*w+ca*b*d); y=Math.min(y,g); yh=Math.max(yh,g); } y=Math.min(yh,y+1.6)+.12; (HL[t]||(HL[t]=[])).push({x,y,z,yaw,sx:w,sy:h,sz:d,c:new THREE.Color(c)}); TWP.foot(x,z,w/2,d/2,yaw); if(hash2(x,z)<.6) LIT.push([x+sa*(d/2+.4),y+2.2,z+ca*(d/2+.4)]); };
-    for(const [x,z,t,a,w,d,tag] of J.houses){ if(TWP.fieldOut(x,z)<Math.max(w,d)/2+2) continue; const yaw=Math.PI/2-a, r=hash2(x*.37,z*.53), c=WALL[Math.floor(r*7)], r2=hash2(z*.91,x*.17);
+    const WALL=window.__NEAR_WALL=[0xe9e4d6,0xded6c4,0xcfd6d2,0xe6d3c0,0xd8cfc2,0xc9cbc4,0xe8dcc4], HL={}, LIT=[]; const seat=(x,z,yaw,w,d)=>{ const ca=Math.cos(yaw), sa=Math.sin(yaw); let y=1e9, yh=-1e9; for(const a of[-.45,0,.45]) for(const b of[-.45,0,.45]){ const g=Y(x+ca*a*w+sa*b*d,z-sa*a*w+ca*b*d); y=Math.min(y,g); yh=Math.max(yh,g); } return Math.min(yh,y+1.6)+.12; }, add=(t,x,z,yaw,w,h,d,c)=>{ const y=seat(x,z,yaw,w,d), ca=Math.cos(yaw), sa=Math.sin(yaw); (HL[t]||(HL[t]=[])).push({x,y,z,yaw,sx:w,sy:h,sz:d,c:new THREE.Color(c)}); TWP.foot(x,z,w/2,d/2,yaw); if(hash2(x,z)<.6) LIT.push([x+sa*(d/2+.4),y+2.2,z+ca*(d/2+.4)]); };
+    const parts=([x,z,t,a,w,d],add)=>{ const yaw=Math.PI/2-a, r=hash2(x*.37,z*.53), c=WALL[Math.floor(r*7)], r2=hash2(z*.91,x*.17);
       if(t==='shop'||t==='row'||t==='back'){ const n=r2<.55?2:3; add(n===2?'town2':'town3',x,z,yaw,w,n*3.3,d,c); }
       else if(t==='ami') add(r2<.45?'tin':r2<.75?'grey':'town2',x,z,yaw,w,r2<.75?4.6:6.4,d,c);
       else if(t==='tem') add('temple',x,z,yaw,w,Math.min(9,w*.75),d,0xffffff); else if(t==='ch') add('church',x,z,yaw,w,8.5,d,0xf2efe6);
-      else if(t==='j') add('jp',x,z,yaw,w,5,d,0xa98d6a); else if(t==='sch'||t==='pub') add('hall',x,z,yaw,w,7.2,d,c);
+      else if(t==='j'||t==='dorm') add('jp',x,z,yaw,w,5,d,0xa98d6a); else if(t==='sch'||t==='pub'||t==='st') add('hall',x,z,yaw,w,7.2,d,c);
+      else if(t==='bar') add('tile',x,z,yaw,w,7.5,d,0xd9cbb0); else if(t==='tw') add('town3',x,z,yaw,w,12,d,0xd8d4c8); else if(t==='farm'){ if(r2<.5) add('tile',x,z,yaw,w,4.8,d,c); else add('town2',x,z,yaw,w,6.6,d,c); }
       else if(t==='shed'||t==='fac') add('grey',x,z,yaw,w,t==='fac'?8:4.2,d,0xb9bcb8);
       // 三合院：正身加兩邊護龍
-      else { const ca=Math.cos(yaw), sa=Math.sin(yaw), at=(u,q)=>[x+ca*u+sa*q,z-sa*u+ca*q], dd=Math.min(7,d*.36), [x0,z0]=at(0,-d/2+dd/2); add('tile',x0,z0,yaw,w,4.8,dd,c); for(const e of[-1,1]){ const ww=Math.min(5,w*.24), l=d-dd-.6, [x1,z1]=at(e*(w/2-ww/2),dd/2+.3); add('tile',x1,z1,yaw-e*Math.PI/2,l,4,ww,c); } } }
-    { const mat=M(0xffffff,{vertexColors:true}); for(const t in HL) scatter(HT[t],mat,HL[t],240,false,false); }
+      else { const ca=Math.cos(yaw), sa=Math.sin(yaw), at=(u,q)=>[x+ca*u+sa*q,z-sa*u+ca*q], dd=Math.min(7,d*.36), [x0,z0]=at(0,-d/2+dd/2); add('tile',x0,z0,yaw,w,4.8,dd,c); for(const e of[-1,1]){ const ww=Math.min(5,w*.24), l=d-dd-.6, [x1,z1]=at(e*(w/2-ww/2),dd/2+.3); add('tile',x1,z1,yaw-e*Math.PI/2,l,4,ww,c); } } };
+    for(const h of J.houses) if(TWP.fieldOut(h[0],h[1])>=Math.max(h[4],h[5])/2+2) parts(h,add);
+    const KIT=window.__NEAR={HT,parts,seat,M,join,bx,tint,scatter,show}; { const mat=KIT.hm=M(0xffffff,{vertexColors:true}); for(const t in HL) scatter(HT[t],mat,HL[t],240,false,false); }
     // 夜裡的燈：村子裡亮著的窗和路燈
     { for(const [k,,,P] of J.lines) if(k==='p'||k==='x'||k==='st') for(let i=0,acc=0;i<P.length-1;i++){ const a=P[i], b=P[i+1], l=Math.hypot(b[0]-a[0],b[1]-a[1]); for(let d=45-acc;d<l;d+=45){ const x=a[0]+(b[0]-a[0])*d/l, z=a[1]+(b[1]-a[1])*d/l; if(TWP.fieldOut(x,z)>0) LIT.push([x,Y(x,z)+5.5,z]); } acc=(acc+l)%45; }
       const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(LIT.flat(),3)); const pm=new THREE.PointsMaterial({color:0xffc27a,size:2.6,sizeAttenuation:false,transparent:true,opacity:0,depthWrite:false,fog:false}), pts=new THREE.Points(g,pm); show(pts); ZL_ANIM.push(()=>{ const o=Math.max(0,1-SKY_DAY*2.2)*.9; pm.opacity=o; pts.visible=o>.02; }); }
 
     // ================= 光電板 =================
-    if(J.pv?.length){ const g=join([[bx(36,.08,5.2,0,0,0).rotateX(.17).translate(0,2.2,0),0x26415f],[bx(36.2,.05,5.4,0,-.06,0).rotateX(.17).translate(0,2.2,0),0xa9b2ba],...[-16,-8,0,8,16].flatMap(x=>[[bx(.14,2.6,.14,x,.6,1.6),0x9aa0a4],[bx(.14,3.1,.14,x,.9,-1.6),0x9aa0a4]])]);
+    Object.assign(KIT,{LOOK,ROADM}); if(J.pv?.length){ const g=KIT.pv=join([[bx(36,.08,5.2,0,0,0).rotateX(.17).translate(0,2.2,0),0x26415f],[bx(36.2,.05,5.4,0,-.06,0).rotateX(.17).translate(0,2.2,0),0xa9b2ba],...[-16,-8,0,8,16].flatMap(x=>[[bx(.14,2.6,.14,x,.6,1.6),0x9aa0a4],[bx(.14,3.1,.14,x,.9,-1.6),0x9aa0a4]])]);
       // 板子東西向一長排、面向南（−x）
       const L=J.pv.filter(([x,z])=>TWP.fieldOut(x,z)>21&&!TWP.blocked(x,z,8)).map(([x,z])=>({x,y:Math.max(Y(x,z-16),Y(x,z),Y(x,z+16)),z,yaw:-Math.PI/2,sx:1,sy:1,sz:1,c:new THREE.Color(0xffffff)})); scatter(g,M(0xffffff,{vertexColors:true}),L,200); }
 
@@ -108,7 +110,7 @@
       for(const [x,z,r] of J.trees){ if(TWP.fieldOut(x,z)<4||TWP.blocked(x,z,1)) continue; const R=Math.min(5,Math.max(2,r*.55)); poles.push({x,y:Y(x,z)-.3,z,sx:1,sy:R*1.25,sz:1,c:new THREE.Color(0x6a5a46)}); one(x,z,R,lone); lone[lone.length-1].y=Y(x,z)+R*1.35; TWP.foot(x,z,.25,.25,0); }
       for(const [x0,z0,x1,z1] of J.bamboo){ const l=Math.hypot(x1-x0,z1-z0), n=Math.max(1,Math.round(l/3)); for(let k=0;k<=n;k++){ const x=x0+(x1-x0)*k/n+RAND()-.5, z=z0+(z1-z0)*k/n+RAND()-.5; if(TWP.fieldOut(x,z)<3||TWP.blocked(x,z,1)||roadBy(x,z)) continue; tall.push({x,y:Y(x,z)+3.2,z,yaw:RAND()*6.28,sx:1.9,sy:5.4+2*RAND(),sz:1.9,c:tint(0x6f8a3e,0x93a552,RAND())}); } }
       const pole=join([[new THREE.CylinderGeometry(.16,.24,1,6).translate(0,.5,0),0xffffff]]);
-      scatter(ball(1,3),mat,near,160); scatter(ball(POCKET?1:3,5,.9),mat,lone,240); scatter(ball(POCKET?0:1,11),mat,far,300); scatter(ball(1,7),mat,tall,240); scatter(pole,mat,poles,240); TWP.TREES=[near.length,far.length]; }
+      scatter(ball(1,3),mat,near,160); scatter(ball(POCKET?1:3,5,.9),mat,lone,240); scatter(ball(POCKET?0:1,11),mat,far,300); scatter(ball(1,7),mat,tall,240); scatter(pole,mat,poles,240); Object.assign(KIT,{ball,tm:mat,pole}); TWP.TREES=[near.length,far.length]; }
 
     // ================= 遠山與海 =================
     { const W=190, N=148, P=[], K=[], I=[], Hx=(i,j)=>TWP.FARH[j*W+i], mx=i=>-10+(i*379/189+.5)*.05, my=j=>-2.4+(j*295/147+.5)*.05, step=POCKET?2:1, cols=[], rows=[]; for(let i=0;i<W;i+=step) cols.push(i); for(let j=0;j<N;j+=step) rows.push(j);
@@ -118,7 +120,9 @@
       const n=cols.length; for(let b=0;b<rows.length-1;b++) for(let a=0;a<n-1;a++){ const k=b*n+a, t=[k,k+1,k+n,k+n+1]; if(t.every(q=>inn(P[q*3],P[q*3+2],0))) continue; if(t.every(q=>P[q*3+1]<-J.E0-5)) continue; I.push(k,k+n,k+1,k+1,k+n,k+n+1); }
       const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(K,3)); g.setIndex(I); g.computeVertexNormals();
       const m=M(0xffffff,{vertexColors:true,side:THREE.DoubleSide}); m.onBeforeCompile=sh=>{ sh.uniforms.uSkyH={value:skyHorizon}; sh.vertexShader='varying vec3 vFP;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n vFP=(modelMatrix*vec4(transformed,1.)).xyz;'); sh.fragmentShader='varying vec3 vFP; uniform vec3 uSkyH;\n'+sh.fragmentShader.replace('#include <opaque_fragment>','{ float hz=1.-exp(-length(vFP-cameraPosition)/5200.); outgoingLight=mix(outgoingLight,uSkyH,smoothstep(.06,.95,hz)*.86); }\n#include <opaque_fragment>'); };
-      const far=new THREE.Mesh(g,m); far.frustumCulled=false; show(far,true);
+      const far=new THREE.Mesh(g,m); far.frustumCulled=false; show(far,true); KIT.hazeM=m;
+      // 全鄉的地載進來之後，那一塊的遠山拿掉
+      KIT.sink=()=>{ const A=g.attributes.position, In=k=>TWP.inWorld(A.getX(k),A.getZ(k)), L=[]; for(let q=0;q<I.length;q+=3) if(!(In(I[q])&&In(I[q+1])&&In(I[q+2]))) L.push(I[q],I[q+1],I[q+2]); for(let k=0;k<A.count;k++) if(In(k)&&!inn(A.getX(k),A.getZ(k),0)) A.setY(k,A.getY(k)-14); A.needsUpdate=true; g.setIndex(L); };
       const sg=new THREE.PlaneGeometry(40000,24000,40,24); sg.rotateX(-Math.PI/2); sg.translate(0,-J.E0-.15,13000); const c=sg.attributes.position.count; sg.setAttribute('dep',new THREE.Float32BufferAttribute(new Float32Array(c).fill(4.5),1)); sg.setAttribute('flow',new THREE.Float32BufferAttribute(new Float32Array(c*2),2)); sg.setAttribute('rapid',new THREE.Float32BufferAttribute(new Float32Array(c),1)); show(new THREE.Mesh(sg,window.__LAND.sea())); }
   }
 }

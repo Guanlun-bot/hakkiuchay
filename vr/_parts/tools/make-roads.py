@@ -155,6 +155,18 @@ for g in sorted(GS[1:], key=lambda g: min(geo[i].distance(shapely.MultiLineStrin
     if ok: w = min(4., max(2.4, max(L[i][1] for i in g))); L.append(['trail' if all(L[i][0] == 'trail' for i in g) else 'lane', w if any(L[i][0] != 'trail' for i in g) else 1.6, '', [list(q) for q in ok]]); geo.append(LineString(ok)); main += g + [len(L) - 1]; links += 1
     else: far.append((round(best[0][0]), round(sum(geo[i].length for i in g)), L[g[0]][0], [round(q) for q in best[0][2].coords[0]]))
 print('接上斷頭路', joined, '把分開的路網接起來', links, '還分開的', len(far), sorted(far, key=lambda q: -q[1])[:25])
+# 剩下沒碰到路的巷口：差幾公尺的接過去；兩旁沒有房子的空巷拿掉（無尾巷底一定要有人家）
+PH = STRtree([Point(h[0], h[1]) for h in houses]); gone = set(); fixed = 0
+for _ in range(2):
+    geo = [LineString(l[3]) for l in L]; T = STRtree(geo)
+    for i, l in enumerate(L):
+        if l[0] != 'lane' or i in gone: continue
+        for e in (0, -1):
+            p = Point(l[3][e]); q = [(geo[j].distance(p) - L[j][1] / 2, j) for j in T.query(p.buffer(30)) if j != i and j not in gone and L[j][0] not in ('trail', 'stair', 'path')]; d, j = min(q, default=(99, -1))
+            if d < .3: continue
+            if d < 9: r = geo[j].interpolate(geo[j].project(p)); l[3].insert(0, [r.x, r.y]) if e == 0 else l[3].append([r.x, r.y]); fixed += 1
+            elif geo[i].length < 130 and len(PH.query(geo[i].buffer(22), predicate='intersects')) < 2: gone.add(i); break
+nplain -= sum(i < nplain for i in gone); L[:] = [l for i, l in enumerate(L) if i not in gone]; print('巷口接過去', fixed, '空巷拿掉', len(gone))
 
 geo = [LineString(l[3]) for l in L]; T = STRtree(geo)
 WALL = unary_union([g.buffer(w / 2 + 3) for g, w in water]); shapely.prepare(WALL)

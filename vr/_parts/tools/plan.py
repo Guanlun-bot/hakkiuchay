@@ -12,7 +12,7 @@ import numpy as np, shapely, shapely.ops, shapely.affinity
 from scipy.spatial import cKDTree
 from shapely import LineString, MultiLineString, Point, Polygon, STRtree, unary_union
 from planlib import *
-CURVE = {'p': (400, 14, 12), 'c': (300, 14, 19), 'x': (200, 11, 9), 'f': (120, 8, 5), 'st': (40, 5, 2), 'main': (40, 5, 2), 'lane': (14, 3.5, 1.2), 'path': (6, 1.6, .8), 'farm': (30, 6, 3)}
+CURVE = {'vlane': (40, 5, 6), 'p': (400, 14, 12), 'c': (300, 14, 19), 'x': (200, 11, 9), 'f': (120, 8, 5), 'st': (40, 5, 2), 'main': (40, 5, 2), 'lane': (14, 3.5, 1.2), 'path': (6, 1.6, .8), 'farm': (30, 6, 3)}
 WID = {'p': 10., 'c': 7.5, 'x': 6.5, 'f': 5., 'st': 7.2, 'main': 9.}
 def smooth(P, k):
     r, e, tol = CURVE[k]; P = clean(P)
@@ -26,6 +26,11 @@ for s in D['streets']:
     if s['kind'] in ('st', 'main'):
         P = smooth([G(p) for p in s['P']], s['kind'])
         if P and LineString(P).length > 25: A.append([s['kind'], round(max(6., min(WID[s['kind']], s['w'] * 1000)), 1), s['name'], P])
+NLANE = len(A)
+for q in D['streets']:   # 推定圖畫的村中巷子：夠長的當成村子的主巷，兩旁再切出小巷
+    if q['kind'] == 'lane':
+        P = smooth([G(p) for p in q['P']], 'vlane')
+        if P and LineString(P).length > 105: A.append(['lane', 5.6, q['name'], P])
 def snap(L, reach, first=0):
     """路頭沿著自己的方向伸到（或縮回）旁邊那條路的中心線，接成丁字路口"""
     n = 0
@@ -49,7 +54,10 @@ for a in list(A):
         g = LineString(a[3]); q = g.intersection(big_)
         if max([c.length for c in getattr(q, 'geoms', [q])] + [0]) > 70:
             A.remove(a); q = g.difference(big_); A += [[a[0], a[1], a[2], [list(p) for p in c.coords]] for c in getattr(q, 'geoms', [q]) if c.length > 60]
-for _ in range(2): sn = snap(A, lambda l: 16 if l[0] in ('st', 'main') else 26 if l[0] in 'pc' else 150)
+big2 = unary_union([LineString(a[3]).buffer(15) for a in A if a[0] != 'lane'])
+for a in [a for a in A if a[0] == 'lane']:   # 和大路疊在一起、只差幾公尺的巷子不要
+    A.remove(a); g = LineString(a[3]); q = g.difference(big2); long_ = [c for c in getattr(q, 'geoms', [q]) if c.length > 70]; A += [[a[0], a[1], a[2], [list(p) for p in c.coords]] for c in ([g] if q.length > g.length - 75 else long_)]
+for _ in range(2): sn = snap(A, lambda l: 16 if l[0] in ('st', 'main') else 26 if l[0] in 'pc' else 40 if l[0] == 'lane' else 150)
 GA = [LineString(a[3]) for a in A]; print('幹線', len(A), '接上', sn)
 
 # ---------------------------------------------------------------- 平地、障礙、聚落範圍
@@ -78,6 +86,87 @@ FIX += NEWB; FT = STRtree(FIX)
 Z = unary_union([Point(houses[i][:2]).buffer(40) for i in ordin]); Z = unary_union([g for g in Z.buffer(-22).buffer(12).geoms if g.area > 4500]); Z = unary_union([g for g in Z.geoms if sum(Point(HP[i]).within(g) for i in ordin) >= 9]); shapely.prepare(Z)
 LAND = FLAT.union(Z.intersection(FLAT.buffer(120))).difference(unary_union([big_w, rails.buffer(9), BOX.buffer(25)]))
 LAND = unary_union([g for g in getattr(LAND, 'geoms', [LAND]) if g.area > 6000])
+# ---------------------------------------------------------------- 路頭：每一條路的兩端都要接在別的路上；不然就是聚落裡短短的無尾巷
+REACH = {'f': 190, 'p': 340, 'c': 340, 'x': 340, 'main': 260, 'st': 260, 'farm': 190, 'lane': 110}; EDGE = lambda p: p[0] > 7835 or p[1] < -9840 or p[1] > 1560 or p[0] < -2120
+TANK = unary_union([Point(G(p)).buffer(p[2] * 1000 + 3) for p in D['water']['ponds']])
+def tidy(L, early=False, final=False):
+    """伸過去接（過鐵路只有大路可以，而且要夠直）、就近拐過去接、退回上一個路口、整條拿掉，照這個順序試"""
+    st = collections.Counter()
+    for turn in range(5):
+        geo = [LineString(l[3]) for l in L]; T = STRtree(geo); ch = 0; dead = set(); badE = []
+        def crossok(g, k, i):
+            if any(FIX[j].distance(g) < L[i][1] / 2 for j in FT.query(g.buffer(4))) or g.intersects(BOX) or big_w.intersection(g).length > (0 if k in ('lane', 'farm', 'f') else 160) or TANK.intersects(g): return False
+            for r in RAIL:
+                x = r.intersection(g)
+                if x.is_empty: 
+                    if r.distance(g) < 7: return False
+                    continue
+                if k in ('lane',): return False
+                q = x if x.geom_type == 'Point' else x.geoms[0]; t = r.project(q); a, b = r.interpolate(t - 3), r.interpolate(t + 3); u = np.array([b.x - a.x, b.y - a.y]); c = np.array(g.coords); v = c[-1] - c[0]
+                if abs(u @ v) / (np.hypot(*u) * np.hypot(*v)) > .82: return False
+            return True
+        for i, l in enumerate(L):
+            if l[0] in ('trail', 'stair', 'path'): continue
+            for e in (0, -1):
+                P = l[3] if e else l[3][::-1]; p = np.array(P[-1], float); pt = Point(p); near = [(geo[j].distance(pt), j) for j in T.query(pt.buffer(12)) if j != i and j not in dead and L[j][0] not in ('trail', 'stair', 'path')]; near = [q for q in near if q[0] <= L[q[1]][1] / 2 + .8]
+                if near:
+                    d, j = min(near)
+                    if d > .05:
+                        o = geo[j].interpolate(geo[j].project(pt)); P = P[:-1] + [[round(o.x, 2), round(o.y, 2)]]; l[3] = P if e else P[::-1]; geo[i] = LineString(l[3]); st['貼齊'] += 1
+                    continue
+                if EDGE(p) or BOX.distance(pt) < 40: continue
+                q = np.array(P[-2], float); k = 2
+                while np.hypot(*(p - q)) < 6 and k < len(P): k += 1; q = np.array(P[-k], float)
+                v = (p - q) / (np.hypot(*(p - q)) or 1); R = REACH[l[0]]; best = None; C = [j for j in T.query(pt.buffer(R)) if j != i and j not in dead and L[j][0] not in ('trail', 'stair', 'path')]
+                for turn_ in ((0, .1, -.1) if l[0] in ('st', 'main') else (0, .12, -.12, .25, -.25, .45, -.45) if l[0] in 'pcx' else (0, .12, -.12, .25, -.25, .45, -.45, .7, -.7)):   # 先照原來的方向直直過去，再試微微轉彎
+                    c, s_ = math.cos(turn_), math.sin(turn_); w = np.array([v[0] * c - v[1] * s_, v[0] * s_ + v[1] * c]); ray = LineString([p + w * .3, p + w * R]); hit = None
+                    for j in C:
+                        x = ray.intersection(geo[j])
+                        for o in getattr(x, 'geoms', [x]):
+                            if not o.is_empty:
+                                o = np.array(o.coords[0]); d = np.hypot(*(o - p)); hit = (d, o, j) if hit is None or d < hit[0] else hit
+                    if hit and hit[0] > .5 and crossok(LineString([p, hit[1]]), l[0], i):
+                        z = hit[0] * (1 + abs(turn_)); best = (z, hit[1], hit[2], turn_) if best is None or z < best[0] else best
+                        if turn_ == 0: break
+                tail = None; js = [(g_, j) for g_ in [geo[i]] for j in T.query(geo[i].buffer(.7)) if j != i and j not in dead and geo[j].distance(geo[i]) < .6 and L[j][0] not in ('trail', 'stair', 'path')]; at = []
+                for _, j in js:
+                    x = geo[i].intersection(geo[j].buffer(.6))
+                    for o in getattr(x, 'geoms', [x]):
+                        if not o.is_empty: at.append(geo[i].project(o.centroid))
+                n = geo[i].length
+                if at: tail = min(n - t for t in at) if e else min(at)
+                if l[0] == 'lane' and tail is not None and tail <= 46 and Z.contains(pt) and rails.distance(pt) > 14 and (final or not best or best[0] > 30): st['無尾巷'] += 1; continue
+                if best is not None and (tail is None or best[0] < max(90, tail * 1.6) or l[0] in ('p', 'c', 'x')):
+                    P = P + [[round(float(best[1][0]), 2), round(float(best[1][1]), 2)]]; l[3] = P if e else P[::-1]; geo[i] = LineString(l[3]); st['伸過去接'] += 1; ch += 1; continue
+                if tail is not None and tail > 1 and n - tail > 8 and l[0] not in ('p', 'c'):
+                    a, b = (0, n - tail) if e else (tail, n); l[3] = [[round(c[0], 2), round(c[1], 2)] for c in shapely.ops.substring(geo[i], a, b).coords]; geo[i] = LineString(l[3]); st['退回路口'] += 1; ch += 1; continue
+                if not at and l[0] in ('lane', 'farm', 'f'):
+                    if final and HT0.query([p[0], p[1]])[0] < 45: st['孤立但有房子'] += 1; continue
+                    dead.add(i); st['拿掉'] += 1; ch += 1; break
+                if tail is not None and n - tail <= 8 and l[0] in ('farm', 'f') and not (final and HT0.query([p[0], p[1]])[0] < 40): dead.add(i); st['拿掉'] += 1; ch += 1; break   # 只有一頭接著、盡頭什麼都沒有的農路
+                if early and l[0] == 'lane': continue   # 村裡的主巷等切完小巷再看
+                if tail is not None and l[0] == 'lane' and tail > 60 and n - tail <= 8: a, b = (0, 44) if e else (n - 44, n); l[3] = [[round(c[0], 2), round(c[1], 2)] for c in shapely.ops.substring(geo[i], a, b).coords]; geo[i] = LineString(l[3]); st['縮成無尾巷'] += 1; ch += 1; continue
+                if final and l[0] in ('lane', 'farm') and tail is not None and tail <= 60: st['無尾巷'] += 1; continue
+                st['沒辦法'] += 1
+                badE.append((l[0], l[2], [round(float(c)) for c in p], None if tail is None else round(tail)))
+        for i in sorted(dead, reverse=True): L.pop(i)
+        if not ch: break
+    print('路頭', dict(st), '還斷著', len(badE), badE[:25]); return L
+HT0 = cKDTree(HP)
+# 聚落裡的鐵道兩側各留一條沿線的路，巷子才不會撞到鐵軌就沒了
+TWN = Z.buffer(30); front_ = 0
+for r in RAIL:
+    for o in (15, -15):
+        g = r.offset_curve(o).intersection(TWN).difference(unary_union([LineString(a[3]).buffer(20) for a in A if a[0] in 'pcx' or a[0] == 'farm'] + [BOX])); g = shapely.ops.linemerge(g) if g.geom_type == 'MultiLineString' else g
+        for c in getattr(g, 'geoms', [g]):
+            if c.length > 70 and not any(f.distance(c) < 2.5 for f in FIX): A.append(['lane', 4.5, '', fillet(c.simplify(1.5).coords, 40, 5)]); front_ += 1
+print('鐵道邊的路', front_); 
+HAND = 1
+for l in A:   # 手排的接法：大陂路直直過鐵路，接進斗安街西邊那條街
+    if l[2] == '大陂路' and l[0] == 'c':
+        e = -1 if abs(l[3][-1][0] - 1999) + abs(l[3][-1][1] + 2360) < 30 else 0
+        if abs(l[3][e][0] - 1999) + abs(l[3][e][1] + 2360) < 30: P = (l[3] if e else l[3][::-1]) + [[2024., -2281.]]; n_ = len(P); P = P[:max(1, n_ - 3)] + fillet(P[max(0, n_ - 3):], 120, 9)[(1 if n_ > 3 else 0):] if n_ > 2 else P; l[3] = P if e else P[::-1]
+A = tidy(A, early=True); GA = [LineString(a[3]) for a in A]
 # 鐵道邊、溪邊、山邊的路：沿著平地的邊緣走，切進去的路才不會斷頭
 MARG = [LineString(q.coords) for g in LAND.simplify(3).buffer(-4).geoms for q in [g.exterior, *g.interiors] if q.length > 300]; offm = unary_union([BOX.buffer(60)] + [g.buffer(38) for g in GA]); ne = 0
 for g in MARG:
@@ -121,6 +210,8 @@ def cut(P, depth=0):
         if max(ru, rv) <= 1.08: leaves.append((P, mode)); return
         ax = 0 if ru >= rv else 1; S, m = (U, mu) if ax == 0 else (V, mv); n = max(2, math.ceil(np.ptp(S) / m - .08)); k = n // 2
         for j in [RN.uniform(-.04, .04) if mode == 'farm' else 0] + [q * e for q in np.arange(.02, .36, .02) for e in (1, -1)]: tries.append((ax, S.min() + np.ptp(S) * (k / n + j)))
+    if not mixed:
+        for r in np.arange(.16, .85, .04): tries.append((1 - ax, (V if ax == 0 else U).min() + np.ptp(V if ax == 0 else U) * r))   # 切不動就換一個方向
     best = None
     for ax, o in tries:
       g = line(ax, o); allp = [q for q in getattr(g, 'geoms', [g]) if q.length > 12]
@@ -169,13 +260,14 @@ L = [[a[0] if a[0] != 'f' else 'farm', a[1], a[2], [list(p) for p in a[3]]] for 
 for s, g in zip(S_, B_):
     if g.is_empty: continue
     w = float(RN.choice([4., 4.5, 5.])) if s[0] == 'farm' else float(RN.choice([4.5, 5., 6.])) if s[0] == 'town' else float(RN.choice([4., 4.5, 5.])); L.append(['farm' if s[0] == 'farm' else 'lane', w, '', [[round(c[0], 2), round(c[1], 2)] for c in g.coords]])
-nplain = len(L); print('平地的路', nplain, {k: round(sum(LineString(l[3]).length for l in L if l[0] == k) / 1000, 1) for k in ('p', 'c', 'x', 'st', 'main', 'farm', 'lane')}, '公里')
+print('平地的路', len(L), {k: round(sum(LineString(l[3]).length for l in L if l[0] == k) / 1000, 1) for k in ('p', 'c', 'x', 'st', 'main', 'farm', 'lane')}, '公里')
 for i, l in enumerate(L):
     if l[0] in ('st', 'main') or l[0] == 'farm' and i < len(A) and not l[2]:
         geo = [LineString(q[3]) for q in L]; T = STRtree(geo); t = joints(i, geo, T); g = geo[i]
         if t:
             a = t[0] if 2 < t[0] < (48 if l[0] != 'farm' else 1e9) else 0; b = t[-1] if 2 < g.length - t[-1] < (48 if l[0] != 'farm' else 1e9) else g.length
             if b - a > 8 and (a or b < g.length): l[3] = [[round(c[0], 2), round(c[1], 2)] for c in shapely.ops.substring(g, a, b).coords]
+L = tidy(L); NPL = len(L)
 # 最後的街廓
 geo = [LineString(l[3]) for l in L]; mods = STRtree([p for p, _ in leaves]); FACES = []
 for p in shapely.ops.polygonize(unary_union([LAND.boundary] + [longer(g).intersection(LAND.buffer(.5)) for g in geo])):
@@ -196,6 +288,8 @@ for s in [(s['kind'], s['w'] * 1000, s['name'], s['P']) for s in D['streets'] if
 for t in D['trails']: L.append(['trail', 1.6, '', [list(G(p)) for p in t]])
 print('山上和溪邊的路', up)
 
+nplain = sum(1 for l in L if not l[0] in ('trail', 'stair', 'path')) if 0 else NPL; L = tidy(L, final=True)
+if os.environ.get('ROADS_ONLY'): import pickle; pickle.dump([L, houses, FACES, [g for g, w in water] + RAIL], open('/tmp/plan.pkl', 'wb')); sys.exit()   # 只看路網
 # ---------------------------------------------------------------- 房子排進街廓
 GL = [LineString(l[3]) for l in L]; LT = STRtree(GL); TF = [f for f in FACES if f[1] != 'farm']; TFT = STRtree([f[0] for f in TF]); WATB = unary_union([g.buffer(w / 2 + 1.5) for g, w in water]); shapely.prepare(WATB); SOLID = [foot(*houses[i][:2], *houses[i][3:6], .4) for i in fixed] + plaza + grave + NEWB; STS = STRtree(SOLID); dyn = {}; RB = rails.buffer(3); shapely.prepare(RB)
 SOLID2 = [q.buffer(0) for q in FIX]
@@ -240,11 +334,11 @@ for i in sorted((i for i in range(len(L)) if L[i][0] in RK), key=lambda i: (RK[L
         while s < g.length - 3:
             a, b = g.interpolate(max(0, s - 1)), g.interpolate(min(g.length, s + 1)); v = np.array([b.x - a.x, b.y - a.y]) * d; v /= np.hypot(*v) or 1; n = np.array([-v[1], v[0]]); p = np.array(g.interpolate(s).coords[0]); q = Point(p + n * (w0 + 4)); k = [j for j in TFT.query(q) if TF[j][0].contains(q)]
             if not k: s += 6; continue
-            if left <= 0 and not big and RN.random() < (.2 if TF[k[0]][1] == 'vill' else .04): s += float(RN.uniform(7, 13))   # 菜園、空地、停車的地方
+            if left <= 0 and not big and RN.random() < (.16 if TF[k[0]][1] == 'vill' else .0): s += float(RN.uniform(7, 13))   # 菜園、空地、停車的地方
             F, mode, _ = TF[k[0]]
             if left <= 0:   # 一段連棟：深度、退縮一樣，房子才會排成一線
-                ray = LineString([p + n * (w0 + .2), p + n * (w0 + 70)]).intersection(F); ray = ray if ray.geom_type == 'LineString' else min(ray.geoms, key=lambda c: c.distance(Point(p))) if not ray.is_empty else None; dep = ray.length if ray is not None else 0; left = int(RN.integers(4, 8)); back = float(RN.uniform(.5, .9) if big and mode == 'town' else RN.uniform(.8, 1.7) if mode == 'town' else RN.uniform(1.4, 3.2)); dr = float(RN.uniform(11.5, 15))
-            lim = dep / 2 - back - 1.4 if dep < 62 else 40
+                ray = LineString([p + n * (w0 + .2), p + n * (w0 + 70)]).intersection(F); ray = ray if ray.geom_type == 'LineString' else min(ray.geoms, key=lambda c: c.distance(Point(p))) if not ray.is_empty else None; dep = ray.length if ray is not None else 0; left = int(RN.integers(4, 8)); back = float(RN.uniform(.5, .9) if big and mode == 'town' else RN.uniform(.8, 1.7) if mode == 'town' else RN.uniform(1.4, 3.2)); dr = float(RN.uniform(14.5, 20))
+            lim = dep / 2 - back - (.8 if mode == 'town' else 1.4) if dep < 62 else 40
             if lim < 5.5: lim = dep - back - 3
             if lim < 5: s += 5; continue
             nb = None; c0 = p + n * (w0 + 8); dd, kk = FK.query(c0, min(24, len(front)))
@@ -256,16 +350,16 @@ for i in sorted((i for i in range(len(L)) if L[i][0] in RK), key=lambda i: (RK[L
                 if mode == 'town': kind, w, dp = ('shop' if big and r < .75 or r < .12 else 'row'), float(RN.choice([5.6, 11.4, 11.6, 17., 22.6])), dr
                 elif t['ami'] > sum(t.values()) * .4: kind, w, dp = 'ami', 8.5 + 4 * r, 8 + 3 * RN.random()
                 else: kind, w, dp = ('row', float(RN.choice([5.4, 6., 11.])), 11.) if r < .5 else ('farm', 10 + 3 * RN.random(), 9 + 3 * RN.random()) if r < .85 else ('shy', 15., 13.)
-            if mode == 'town' and kind in ('row', 'shop'): dp = min(dp, dr)
-            dp = min(dp, lim); gap = .12 if mode == 'town' and kind in ('row', 'shop') else 1.1; done = False
+            if mode == 'town' and kind in ('row', 'shop'): dp = dr
+            dp = min(dp, lim); gap = .03 if mode == 'town' and kind in ('row', 'shop') else 1.1; done = False
             for ww in (w, w * .7, w * .45, 5.2) if w > 7 else (w,):
                 o = w0 + back + dp / 2; m = p + v * d * 0 + n * o; t = np.array(g.interpolate(min(g.length, s + ww / 2)).coords[0]); m = t + n * o; f = foot(*m, math.atan2(-n[1], -n[0]), ww, dp)
                 if s + ww > g.length + 2 or not F.buffer(-.2).contains(f.centroid) or not okay(f, gap, .35): continue
                 put(f); tot += 1; done = True; rec = [round(float(m[0]), 1), round(float(m[1]), 1), kind, round(math.atan2(-n[1], -n[0]), 3), round(ww, 1), round(dp, 1)]
                 if nb is not None: free_[nb] = False; houses[front[nb]][:6] = rec
                 else: houses.append(rec + ['', number(*m)])
-                left -= 1; s += ww + (gap if left > 0 else 2.2 if mode == 'town' else 3.5) + .05; break
-            if not done: s += 1.6
+                left -= 1; s += ww + (gap if left > 0 else gap if mode == 'town' and RN.random() < .75 else 1.3 if mode == 'town' else 3.5) + .02; break
+            if not done: s += .8 if mode == 'town' else 1.6
 def near_free(i, R, gap, road=.5, cap=1.):
     """從原來的位置往外找一個空位"""
     x, z, k, a, w, d = houses[i][:6]

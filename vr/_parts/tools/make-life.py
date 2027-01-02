@@ -20,6 +20,20 @@ for b in D['buildings']:
     if b[6] == '學鳩齋': continue
     a = math.atan2(math.cos(b[3]), -math.sin(b[3])); c, s = math.cos(a), math.sin(a); w, d, x, z = b[4] * 500, b[5] * 500, gx(b[1]), gz(b[0]); O.append(Polygon([(x + c * v - s * u, z + s * v + c * u) for v, u in ((d, w), (d, -w), (-d, -w), (-d, w))]))
 OT = STRtree(O)
+# 招牌只掛在臨街的房子上：店原來的那一棟如果不臨大路、街或庄頭的主路，就搬到最近、還有空位的臨街店屋
+BIGR = [(LineString(l[3]), l[1], l[0]) for l in W['lines'] if l[0] in ('p', 'c', 'x', 'st', 'main') and len(l[3]) > 1]; BT = STRtree([b[0] for b in BIGR])
+def front(h): return Point(h[0] + math.cos(h[3]) * h[5] / 2, h[1] + math.sin(h[3]) * h[5] / 2)
+def onroad(h):
+    f = front(h); m = 11 if h[2] in ('farm', 'shy', 'ami', 'pub', 'st') else 5.2; return any(BIGR[j][0].distance(f) < BIGR[j][1] / 2 + m for j in BT.query(f.buffer(20)))
+SIDE = [i for i, h in enumerate(H) if h[2] in ('shop', 'row', 'farm') and onroad(h)]; SS = set(SIDE); ST = STRtree([Point(H[i][0], H[i][1]) for i in SIDE]); moved = 0
+def roadside(i):
+    global moved
+    if i in SS or H[i][2] in ('pub', 'tem', 'ch', 'st', 'sch', 'fac') and onroad(H[i]): return i
+    p = Point(H[i][0], H[i][1])
+    for r in (60, 150, 400, 900):
+        c = [SIDE[j] for j in ST.query(p.buffer(r))]; c = [j for j in c if len(shops.get(j, [])) < max(1, int(H[j][4] // 5))]
+        if c: moved += 1; return min(c, key=lambda j: p.distance(Point(H[j][0], H[j][1])) + (40 if H[j][2] == 'farm' else 0))
+    return i
 for cat, ch, name, mx, my, e in F:
     x, z = gx(my), gz(mx)
     if e.get('w') and not e.get('camp'):   # 新蓋的：整塊基地，前面 lot 是停車場
@@ -28,7 +42,7 @@ for cat, ch, name, mx, my, e in F:
     if not (cat in '商醫農' or '菸酒' in name) or SKIP.search(name) or cat == '農' and not re.search('農會|藥|茶|米廠|機|植物醫院|魚市', name): continue
     i = min(OT.query(Point(x, z).buffer(30)), key=lambda i: O[i].distance(Point(x, z)) + O[i].centroid.distance(Point(x, z)) * .05 + (8 if H[i][2] in ('tem', 'ch', 'shed') else 0), default=None)
     if i is None or O[i].distance(Point(x, z)) > 24: miss.append(name); continue
-    h = H[i]; u = (x - O[i].centroid.x) * -math.sin(h[3]) + (z - O[i].centroid.y) * math.cos(h[3]); shops.setdefault(i, []).append([u, cat, ch, name])
+    i0 = i; i = roadside(i); h = H[i]; u = (x - O[i].centroid.x) * -math.sin(h[3]) + (z - O[i].centroid.y) * math.cos(h[3]) if i == i0 else 0; shops.setdefault(i, []).append([u, cat, ch, name])
 out = []; n = 0
 for i, L in shops.items():
     h = H[i]; w = h[4]; L.sort(); k = max(1, min(len(L), int(w // 3.6))); L = sorted(L, key=lambda q: not CHAIN.search(q[3]))[:k]; L.sort(); m = len(L)
@@ -37,16 +51,13 @@ for i, L in shops.items():
         u = max(-w / 2 + ww / 2 + .1, min(w / 2 - ww / 2 - .1, u if m == 1 else (j + .5 - m / 2) * w / m)); row.append([round(-u, 1), round(ww, 1), ch, name]); n += 1
     out.append([h[:6], row])
 # 臨大路、臨街的房子一間一間都是店：店號和行業記號碼，網頁再從後台的 road.names 湊出來
-import random; RS = random.Random(23); BIGR = [(LineString(l[3]), l[1], l[0]) for l in W['lines'] if l[0] in ('p', 'c', 'x', 'st', 'main') and len(l[3]) > 1]; BT = STRtree([b[0] for b in BIGR]); g0 = n
+import random; RS = random.Random(23); g0 = n
 for i, h in enumerate(H):
     if i in shops or h[2] not in ('shop', 'row', 'farm'): continue
-    f = Point(h[0] + math.cos(h[3]) * h[5] / 2, h[1] + math.sin(h[3]) * h[5] / 2); q = [j for j in BT.query(f.buffer(8)) if BIGR[j][0].distance(f) < BIGR[j][1] / 2 + 4.6]
-    lane = not q
-    if h[2] == 'farm' and (lane or RS.random() > .3): continue   # 庄頭路邊的透天，三成開店
-    if lane and h[2] != 'shop' and RS.random() > .1 or lane and RS.random() > .3: continue
-    m = max(1, round(h[4] / 6)); w = h[4] / m; row = [[round(-((j + .5 - m / 2) * w), 1), round(w * .92, 1), '店', '~%d,%d' % (RS.randrange(997), RS.randrange(997))] for j in range(m) if RS.random() < (.86 if not lane else .6)]
+    if i not in SS or h[2] == 'farm' and RS.random() > .3: continue   # 巷子裡不開店；庄頭路邊的透天，三成開店
+    m = max(1, round(h[4] / 6)); w = h[4] / m; row = [[round(-((j + .5 - m / 2) * w), 1), round(w * .92, 1), '店', '~%d,%d' % (RS.randrange(997), RS.randrange(997))] for j in range(m) if RS.random() < .9]
     if row: out.append([h[:6], row]); n += len(row)
-print('補一般小店', n - g0)
+print('補一般小店', n - g0, '搬到路旁', moved)
 # 新蓋的店面：往外挪到不壓房子和路為止
 used = []
 for b in bld:

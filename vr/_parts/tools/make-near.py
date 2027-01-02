@@ -152,7 +152,9 @@ here = lambda p, m=8: x0 + m < p[0] < x0 + S * (nx - 1) - m and z0 + m < p[1] < 
 for k in ('houses', 'aprons', 'stops', 'signs'): J[k] = [q for q in WAYS[k] if here(q)]   # 角度是正面方向 [cos 北, sin 東]
 for k in ('pads', 'dit', 'lamps', 'marks', 'canal', 'culv', 'gear'): J[k] = [q for q in WAYS[k] if here(q[1:] if k in ('marks', 'canal', 'gear') else q)]
 J['cuts'] = [q for q in WAYS['cuts'] if here(q, -20)]; J['poles'] = [r for r in ([p for p in l if here(p)] for l in WAYS['poles']) if r]
-J['trees'] = [[round(gx(t[1]), 1), round(gz(t[0]), 1), round(t[2] * 1000, 1), t[3]] for t in D['trees'] if inn(t[0], t[1]) and offroad([gx(t[1]), gz(t[0])])]
+LOTS = [q[:5] for k in ('lots', 'schools') for q in json.load(open('/tmp/douan-lots.json'))[k] if k == 'schools' or q[5] != 1]
+def inlot(x, z): return any(abs((x - a) * math.cos(h) + (z - b) * math.sin(h)) < d / 2 + .5 and abs((x - a) * math.sin(h) - (z - b) * math.cos(h)) < w / 2 + .5 for a, b, h, w, d in LOTS)   # 停車場、堆置場、學校裡不種樹
+J['trees'] = [[round(gx(t[1]), 1), round(gz(t[0]), 1), round(t[2] * 1000, 1), t[3]] for t in D['trees'] if inn(t[0], t[1]) and offroad([gx(t[1]), gz(t[0])]) and not inlot(gx(t[1]), gz(t[0]))]
 J['bamboo'] = [[round(gx(a[1]), 1), round(gz(a[0]), 1), round(gx(b[1]), 1), round(gz(b[0]), 1)] for a, b in [(q[0], q[1]) if isinstance(q[0], list) else ((q[0], q[1]), (q[0], q[1])) for q in D['bamboo']] if inn(a[0], a[1]) and inn(b[0], b[1])]
 J['pv'] = [[round(gx(p[1]), 1), round(gz(p[0]), 1)] for p in D.get('pv', []) if inn(p[0], p[1], 20)]
 FT = STRtree([Point(h[0], h[1]).buffer(math.hypot(h[4], h[5]) / 2 + 3) for h in WAYS['houses']])

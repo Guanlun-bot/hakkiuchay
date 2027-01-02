@@ -301,7 +301,7 @@ for i, l in enumerate(L):   # 小路接上大路的地方
         q = Point(l[3][e]); j = min((j for j in T.query(q.buffer(7)) if j != i and RANK[L[j][0]] < 6 and geo[j].distance(q) < L[j][1] / 2 + .4), key=lambda j: geo[j].distance(q), default=None)
         if j is not None: pad(geo[j].interpolate(geo[j].project(q)).coords[0], [i, j])
 print('路口路面', len(pads))
-# ---- 水溝：田邊的路兩側都有，路口、門口、過水溝的地方斷開（上面是路或水泥板）
+# ---- 水溝先粗排一次，讓桿子和牌子避開；真正的水溝最後由 ditches.py 排。田邊的路兩側都有，路口、門口、過水溝的地方斷開（上面是路或水泥板）
 dit = []; FARM = unary_union([f[0] for f in plan.FACES if f[1] == 'farm']).buffer(.4); shapely.prepare(FARM); BL = [g.buffer(l[1] / 2 + .42, cap_style='flat') for g, l in zip(geo, L)]; BLT = STRtree(BL); PT = STRtree(PADG); AG = [foot(a[0], a[1], a[2], a[3] + .6, a[4] + 2.4) for a in aprons]; AGT = STRtree(AG); WG = [g.buffer(w / 2 + 1.6) for g, w in water] + [g.buffer(7.5) for g in RAIL]; WGT = STRtree(WG)
 for i, l in enumerate(L):
     if l[0] not in ('p', 'c', 'x', 'farm', 'lane') or i >= nplain or geo[i].length < 12: continue
@@ -607,7 +607,7 @@ for i in on:
     for (s, u), (t, v) in zip(on[i], on[i][1:]):
         if t - s < 3: continue
         g = shapely.ops.substring(geo[i], s, t).simplify(.15); net[1].append([nid(u), nid(v), L[i][1], L[i][0], [[round(a, 1), round(b, 1)] for a, b in g.coords]])
-# ---- 路邊停車：路邊畫白線的地方才停（路口 11 公尺內是紅線），只停有房子的那一側，門口、平交道、橋上不停
+# ---- 路邊停車：鄉下不畫停車格（2027-01-02 齋主），車靠著白線停；下面的 8、9 只用來排位置，寫檔時拿掉（路口 11 公尺內是紅線），只停有房子的那一側，門口、平交道、橋上不停
 park = []; PKT = []
 import random; RN = random.Random(7)
 BR = [LineString([G(p) for p in q]) for q in [b.get('P', []) for b in D.get('bridges', [])] if len(q) > 1] if isinstance(D.get('bridges'), list) and D.get('bridges') and isinstance(D['bridges'][0], dict) else []
@@ -797,7 +797,9 @@ def sweep(Q):
     return out
 poles = [r for r in map(sweep, poles) if len(r) > 1]; lamps = sweep(lamps); S2 = sweep(S2); print('桿子、路燈、路牌離開路面：挪', nmv, '拿掉', ndl)
 import housestyle; houses = [[*h[:8], q] if q else list(h[:8]) for h, q in zip(houses, housestyle.style(houses, DRAW))]   # 每一棟蓋成哪一種
-json.dump({'lines': [[k, w, n, [rnd(p) for p in P]] for k, w, n, P in DRAW], 'houses': houses, 'aprons': [rnd(a, 2) for a in aprons], 'cuts': cuts, 'stops': stops, 'signs': S2, 'poles': poles, 'n0': n0, 'pads': pads, 'dit': dit, 'lamps': lamps, 'marks': marks, 'canal': canal, 'gear': gear, 'culv': culv, 'fence': fence, 'cansrc': [rnd(c.coords[:] and [v for p in c.coords for v in p]) for c in plan.CANSRC], 'faces': [[[round(float(v), 1) for c in f[0].exterior.coords[:-1] for v in c], f[1], round(float(f[2]), 4)] for f in plan.FACES]}, open('/tmp/douan-ways.json', 'w'), ensure_ascii=False, separators=(',', ':'))
+WJ = {'lines': [[k, w, n, [rnd(p) for p in P]] for k, w, n, P in DRAW], 'houses': houses, 'aprons': [rnd(a, 2) for a in aprons], 'cuts': cuts, 'stops': stops, 'signs': S2, 'poles': poles, 'n0': n0, 'pads': pads, 'dit': dit, 'lamps': lamps, 'marks': marks, 'canal': canal, 'gear': gear, 'culv': culv, 'fence': fence, 'cansrc': [rnd(c.coords[:] and [v for p in c.coords for v in p]) for c in plan.CANSRC], 'faces': [[[round(float(v), 1) for c in f[0].exterior.coords[:-1] for v in c], f[1], round(float(f[2]), 4)] for f in plan.FACES]}
+import ditches; WJ['marks'] = [m for m in marks if m[0] not in (8, 9)]; LJ = '/tmp/douan-lots.json'; WJ['dit'], g_ = ditches.build(WJ, {'furn': furn, 'elec': elec}, json.load(open(LJ)) if os.path.exists(LJ) else {'lots': [], 'schools': []}); WJ['gear'] = gear + g_
+json.dump(WJ, open('/tmp/douan-ways.json', 'w'), ensure_ascii=False, separators=(',', ':'))
 if os.environ.get('VIEW'):   # VIEW=x0,z0,公尺,檔名：畫一塊來檢查
     x0, z0, R, fn = os.environ['VIEW'].split(','); x0, z0, R = float(x0), float(z0), float(R); q = 1100 / R; im = Image.new('RGB', (1100, 1100), '#a9b27a'); dr = ImageDraw.Draw(im); P = lambda p: ((p[1] - z0) * q, (x0 + R - p[0]) * q)
     for a in aprons: dr.polygon([P(p) for p in foot(a[0], a[1], a[2], a[3], a[4]).exterior.coords], fill='#c9c4b4')

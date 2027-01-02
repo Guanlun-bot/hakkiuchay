@@ -93,7 +93,7 @@ if(TWP.J&&window.__SIGNS&&window.__TOWN){ const {M,join,bx,hm,hazeM,seat,hash2,N
   const PAINT=[0xf2f2ee,0xe8e9ea,0xb9bdc1,0x9aa0a5,0x2a2c30,0x1e2024,0x6b1b1f,0x23395c,0x6d7f8a,0x8a7a62], SCOOT=[0xe9e9e4,0x2a2c30,0x8a2a24,0x2f5d8a,0x3f7f78,0xd9b23a,0x9aa0a5], BLUE=0x2b5fa8, pick=(L,r)=>L[Math.floor(r*L.length)%L.length];
 
   // ---- 白線路邊停的車：位置固定，離你近的才畫
-  const PK=[]; const parked=J=>{ J.park.forEach(([x,z,h,k],i)=>{ const r=hash2(x,z), r2=hash2(z,x), b=zone(x,z), yaw=Math.atan2(Math.cos(h),Math.sin(h)), y=roadY(x,z)+.02; b.cars=b.cars||{};
+  const PK=[]; const parked=J=>{ J.park.forEach(([x,z,h,k],i)=>{ { /* 沒有停車格：再往路邊靠 40 公分 */ const nx=-Math.sin(h)*.4, nz=Math.cos(h)*.4, e=WY.roadGap(x+nx,z+nz)>WY.roadGap(x-nx,z-nz)?1:-1; x+=nx*e; z+=nz*e; } const r=hash2(x,z), r2=hash2(z,x), b=zone(x,z), yaw=Math.atan2(Math.cos(h),Math.sin(h)), y=roadY(x,z)+.02; b.cars=b.cars||{};
       const put=(t,xx,zz,yw,c)=>(b.cars[t]=b.cars[t]||[]).push([xx,y,zz,yw,c]); if(k) for(let n=-2;n<3;n++){ if(hash2(x+n,z)<.25) continue; const X=x+Math.cos(h)*n*.82, Z=z+Math.sin(h)*n*.82; { const q=hash2(X,Z), t=CAR.bike(q); put(t,X,Z,yaw+Math.PI/2+.12,CAR.paint(t,hash2(Z,X))); } } else { const t=CAR.which(r); put(t,x,z,yaw+(r2-.5)*.04,CAR.color(t,r2)); }
       TWP.foot(x,z,k?1:.88,k?2:2.15,yaw); }); };
 

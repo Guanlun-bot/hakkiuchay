@@ -5425,7 +5425,7 @@ npc:
     a: "停, 停看聽, 停, 慢"
     b: ""
   - key: road.bus
-    when: "公車站牌上的字：左格是站牌下面那行，右格是客運的名字"
+    when: "公車站牌上的字：右格是客運的名字（左格只在 road.pub 沒寫「站牌」時才用）"
     a: "公車站"
     b: "斗安客運"
   - key: road.names
@@ -5445,9 +5445,103 @@ npc:
     a: "斗安宮平安法會 歡迎鄉親參加, 稻穀收購開始 斗安鄉農會, 賀 本村子弟金榜題名, 社區大掃除 星期日早上七點, 斗安國小校慶運動會, 新店開幕 全面八折, 巷口減速慢行 小心孩童, 慶祝豐年祭"
     b: "文德補習班, 明光牙醫, 安康診所, 珠算心算, 美語, 代書事務所, 當舖, 旅社, 鋼琴教室, 跆拳道館, 房屋仲介, 護膚美容, 電腦維修, 中醫, 安親班, 瑜伽教室, 素食, 眼科, 命理, 卡拉OK, 婚紗攝影, 才藝班, 通訊行, 汽車駕訓, 保險, 鐘錶, 印章, 假髮, 寵物美容, 影印, 藥局, 撞球"
   - key: road.school
-    when: "學校：左格是校門口校名牆上的字，一行或用逗號分開「地圖上的名字=牆上的字」；右格是圍牆上的標語，用逗號分開（最多四句）"
-    a: "斗安街=斗安國民小學, 西福尾=西福國民小學, 里亞=渡安國小里亞分校, 中興下部落=中興國民小學, 渡安國小=渡安國民小學, 福尾國小=福尾國民小學, 吳厝國小=吳厝國民小學, 芎蕉寮分校=吳厝國小芎蕉寮分校, 斗安國中=斗安國民中學, 西福國中=西福國民中學, 斗安高中=斗安高級中學, 托兒所=斗安托兒所, 天主堂托兒所=天主堂托兒所, 若葉小學校（舊址）=若葉小學校舊址"
+    when: "學校：左格是校門口校名牆上的字，一行或用逗號分開「地圖上的名字=牆上的字=英文」；右格是圍牆上的標語，用逗號分開（最多四句）"
+    a: "斗安街=斗安國民小學=Dou'an Elementary School, 西福尾=西福國民小學=Xifu Elementary School, 里亞=渡安國小里亞分校=Du'an Elementary School Riyar Branch, 中興下部落=中興國民小學=Zhongxing Elementary School, 渡安國小=渡安國民小學=Du'an Elementary School, 福尾國小=福尾國民小學=Fuwei Elementary School, 吳厝國小=吳厝國民小學=Wucuo Elementary School, 芎蕉寮分校=吳厝國小芎蕉寮分校=Wucuo Elementary School Qiongjiaoliao Branch, 斗安國中=斗安國民中學=Dou'an Junior High School, 西福國中=西福國民中學=Xifu Junior High School, 斗安高中=斗安高級中學=Dou'an Senior High School, 托兒所=斗安托兒所=Dou'an Nursery School, 天主堂托兒所=天主堂托兒所=Catholic Nursery School, 若葉小學校（舊址）=若葉小學校舊址"
     b: "快樂學習, 健康成長, 禮義廉恥, 愛護校園"
+  - key: road.pub
+    when: "公家機關、車站和公車站牌的中英文：一行一個「地圖上的名字=牆上的中文=英文」，中文空白就不掛、英文空白就只有中文；左格是機關和車站，右格是公車站牌（右格第一行「站牌」是每支站牌下面的字）"
+    a: |-
+      舊斗安驛=舊斗安驛=Old Dou'an Station
+      斗安分局=斗安分局=Dou'an Police Precinct
+      客運站=斗安客運站=Dou'an Bus Station
+      斗安郵局=斗安郵局=Dou'an Post Office
+      市場=斗安公有零售市場=Dou'an Public Market
+      鄉公所=斗安鄉公所=Dou'an Township Office
+      農會=斗安鄉農會=Dou'an Farmers' Association
+      台糖斗安農場工作站=台糖斗安農場工作站=Dou'an Sugar Farm Work Station
+      斗安站=斗安車站=Dou'an Station
+      芎蕉寮站=芎蕉寮車站=Qiongjiaoliao Station
+      吳厝站=吳厝車站=Wucuo Station
+      福尾站=福尾車站=Fuwei Station
+      渡頭站=渡頭車站=Dutou Station
+      羅灣站=羅灣車站=Luowan Station
+      纜車山下站=斗灣湯纜車 山下站=Gondola Lower Station
+      纜車山上站=斗灣湯纜車 山上站=Gondola Upper Station
+      部落聚會所・活動中心=卡拉洛安部落活動中心=Calaloan Community Center
+      里亞部落聚會所・活動中心=里亞部落活動中心=Riyar Community Center
+      漁會魚市=斗安區漁會魚市場=Dou'an Fish Market
+      漁港安檢所=羅灣安檢所=Luowan Coast Guard Inspection Office
+      中興派出所=中興派出所=Zhongxing Police Station
+      福尾派出所=福尾派出所=Fuwei Police Station
+      渡頭派出所=渡頭派出所=Dutou Police Station
+      西福派出所=西福派出所=Xifu Police Station
+      藤谷入山檢查哨=藤谷入山檢查哨=Tenggu Mountain Entry Checkpoint
+      消防分隊=斗安消防分隊=Dou'an Fire Station
+      變電所=斗安變電所=Dou'an Substation
+      自來水淨水場=斗安淨水場=Dou'an Water Treatment Plant
+      公路局道班=斗安道班=Dou'an Highway Maintenance Station
+      垃圾掩埋場=斗安鄉垃圾衛生掩埋場=Dou'an Sanitary Landfill
+      鄉公所清潔隊=斗安鄉公所清潔隊=Dou'an Sanitation Squad
+      水利會工作站=水利會西福工作站=Xifu Irrigation Work Station
+      林務局工作站=林務局芎寮工作站=Qiongliao Forestry Work Station
+      納骨塔=斗安鄉納骨堂=Dou'an Columbarium
+      戶政事務所=斗安戶政事務所=Dou'an Household Registration Office
+      鄉立圖書館=斗安鄉立圖書館=Dou'an Township Library
+      老人會館=斗安鄉老人會館=Dou'an Senior Citizens' Center
+      鄉民代表會=斗安鄉民代表會=Dou'an Township Council
+      斗安村辦公處・活動中心=斗安村活動中心=Dou'an Community Center
+      渡頭村辦公處・活動中心=渡頭村活動中心=Dutou Community Center
+      福尾村辦公處・活動中心=福尾村活動中心=Fuwei Community Center
+      西福村辦公處・活動中心=西福村活動中心=Xifu Community Center
+      吳厝村辦公處・活動中心=吳厝村活動中心=Wucuo Community Center
+      芎寮村辦公處・活動中心=芎寮村活動中心=Qiongliao Community Center
+      中興村辦公處・活動中心=中興村活動中心=Zhongxing Community Center
+      福尾郵局=福尾郵局=Fuwei Post Office
+      衛生所=斗安鄉衛生所=Dou'an Public Health Center
+      衛生室=衛生室=Public Health Station
+      中興衛生室=中興衛生室=Zhongxing Health Station
+      卡拉洛安衛生室=卡拉洛安衛生室=Calaloan Health Station
+      里亞衛生室=里亞衛生室=Riyar Health Station
+      光華衛生室=光華衛生室=Guanghua Health Station
+      卡拉洛安文化健康站=卡拉洛安文化健康站=Calaloan Cultural Health Station
+      里亞文化健康站=里亞文化健康站=Riyar Cultural Health Station
+      斗安長照中心（日照中心）=斗安日間照顧中心=Dou'an Day Care Center
+      農會福尾辦事處=斗安鄉農會 福尾辦事處=Farmers' Association Fuwei Branch
+      農會西福辦事處=斗安鄉農會 西福辦事處=Farmers' Association Xifu Branch
+      斗安鄉農會芎寮辦事處・比賽茶評鑑會場=斗安鄉農會 芎寮辦事處=Farmers' Association Qiongliao Branch
+      農會育苗中心=農會育苗中心=Seedling Center
+      農會代耕中心=農會代耕中心=Farm Service Center
+      農會超市=農會超市=Farmers' Supermarket
+      斗安鄉農會稻穀乾燥中心=斗安鄉農會 稻穀乾燥中心=Rice Drying Center
+      漁會加油站=漁會加油站=Fishermen's Association Gas Station
+      茶業改良場東部工作站・芎寮試驗茶園=茶業改良場 東部工作站=Tea Research Station Eastern Branch
+      台灣菸酒斗安營業所=台灣菸酒 斗安營業所=Dou'an Sales Office
+    b: |-
+      站牌=公車站=Bus Stop
+      三分水=三分水=Sanfenshui
+      中興上部落=中興上部落=Upper Zhongxing
+      中興下部落=中興下部落=Lower Zhongxing
+      九芎坑=九芎坑=Jiuqiongkeng
+      伯公崗=伯公崗=Bogonggang
+      十字路=十字路=Shizilu
+      十股=十股=Shigu
+      卡拉洛安=卡拉洛安=Calaloan
+      吳厝=吳厝=Wucuo
+      彰化寮=彰化寮=Zhanghualiao
+      斗安新街=斗安新街=Dou'an New St.
+      斗安站南=斗安站南=Dou'an Station South
+      斗安街=斗安街=Dou'an St.
+      新屋下=新屋下=Xinwuxia
+      東部平原散戶=公埔=Gongpu
+      渡頭新街=渡頭新街=Dutou New St.
+      渡頭站前=渡頭車站=Dutou Station
+      磺水嶺溫泉街=磺水嶺溫泉=Huangshuiling Hot Spring
+      福尾=福尾=Fuwei
+      福尾西=福尾西=Fuwei West
+      芎寮散戶=芎寮=Qiongliao
+      西福尾=西福尾=Xifuwei
+      路邊住家=中華路口=Zhonghua Rd.
+      鍾屋=鍾屋=Zhongwu
   - key: road.parking
     when: "聚落裡停車場的牌子：左格是名稱、右格是收費說明，用逗號分開，每個停車場各挑一個"
     a: "停車場, 收費停車場, 月租停車場, 民營停車場, 顧客停車場"

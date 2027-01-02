@@ -111,11 +111,26 @@ def aside(G, hw):
             for i, f, n in S_: D[i] = f + n * sd * (RL[j][1] / 2 + hw * 1.25 + 1.5) - G[i]
     return G + nd.gaussian_filter1d(nd.maximum_filter1d(np.maximum(D, 0), 5, axis=0) + nd.minimum_filter1d(np.minimum(D, 0), 5, axis=0), 1, axis=0) if (D != 0).any() else G
 rivers = []; WATER = [(P, 15. if n == 0 else 7., 'main') for n, P in enumerate(W['main'])] + [(W['nc'], 4., 'nc'), (W['kc'], 2.6, 'up'), (W['ht'], 2.6, 'up'), (W['qz'], 2.6, 'up')] + [(s['P'], max(.7, s['w'] * .8), 'st') for s in W['streams']] + [(c, 1.3, 'canal') for c in W['canals']] + [(W['sc'], 5., 'dry')]
-RP = []
-for P, hw, t in WATER:
+RP = []; from shapely.ops import unary_union, linemerge; import shapely
+CSRC = unary_union([LineString(np.array(c).reshape(-1, 2)) for c in WAYS['cansrc']]).buffer(4); culv = list(WAYS['culv'])
+WG_ = []
+for P, hw, t in WATER:   # 平地上的圳和小溪改成水泥溝（WAYS['canal']），這裡只留山邊的
     G = game(P, .006); G = G[inmap(G)]
     if len(G) < 6: continue
+    if t not in ('st', 'canal'): WG_.append((G, hw, t)); continue
+    g = LineString(G).difference(CSRC)
+    for q in getattr(g, 'geoms', [g]):
+        if q.length > 30: n_ = max(6, int(q.length / 6)); WG_.append((np.array([q.interpolate(i / n_, normalized=True).coords[0] for i in range(n_ + 1)]), hw, t))
+for G, hw, t in WG_:
     if t != 'main': G = aside(G, hw)
+    if t == 'st':   # 山邊的小溪過路：涵洞，路兩邊矮欄杆
+        gl = LineString(G)
+        for j in RTR.query(gl, predicate='intersects'):
+            x = RGEO[j].intersection(gl)
+            for q in getattr(x, 'geoms', [x]):
+                if q.geom_type != 'Point': continue
+                f = RGEO[j].project(q); a, b = RGEO[j].interpolate(max(0, f - 1.5)), RGEO[j].interpolate(f + 1.5); v = np.array([b.x - a.x, b.y - a.y]); v /= np.hypot(*v) or 1
+                for d in (1, -1): e = np.array([q.x, q.y]) + np.array([-v[1], v[0]]) * d * (RL[j][1] / 2 + .12); culv.append([round(float(e[0]), 2), round(float(e[1]), 2), round(math.atan2(v[1], v[0]), 3), round(2 * hw + 2.4, 1)])
     if t == 'main': mx, my = HX + (G[:, 1] - CZ) / 1000, HY - (G[:, 0] - CX) / 1000; y = sample(level, mx, my) - E0
     else:
         y = nd.gaussian_filter1d(nd.minimum_filter1d(hat(G), 5), 6, mode='nearest') - (.35 if t in ('canal', 'st') else .9)
@@ -166,7 +181,18 @@ for P, w, k, name in LINES:
                 spans.append([*[round(float(v), 1) for v in (*q[a], *q[e])], round(float(ya), 2), round(float(yb), 2), round(w / 2 + .6, 1), {'p': 0, 'c': 0, 'x': 0}.get(k, 1)]); q[a:e + 1] = q[a] + (q[e] - q[a]) * np.linspace(0, 1, e - a + 1)[:, None]
             sh = 5. if k in 'pcx' else 2.5; R = w / 2 + sh * 2 + 3
             if keep.any(): c, d, m = around(q[keep], R + 4); a = smooth((d - w / 2 - 5) / (sh * 2 + 2)); H[c] = (y[keep][m] - .12) * (1 - a) + H[c] * a
-        lines.append([k, round(w, 1), name, [[round(float(v), 1) for v in q[i]] for i in simp(q, .3)]])
+        lines.append([k, round(w, 1), name, [[round(float(v), 1) for v in q[i]] for i in simp(q, .08 if k in ('p', 'c', 'x', 'st') else .2)]])
+
+# 過溪卻沒架橋的小路：當成涵洞，兩邊矮欄杆
+SPT = STRtree([LineString([s_[:2], s_[2:4]]).buffer(s_[6] + 4) for s_ in spans])
+for G, y, hw in RP:
+    gl = LineString(G)
+    for j in RTR.query(gl, predicate='intersects'):
+        x = RGEO[j].intersection(gl)
+        for q in getattr(x, 'geoms', [x]):
+            if q.geom_type != 'Point' or len(SPT.query(q, predicate='intersects')): continue
+            f = RGEO[j].project(q); a, b = RGEO[j].interpolate(max(0, f - 1.5)), RGEO[j].interpolate(f + 1.5); v = np.array([b.x - a.x, b.y - a.y]); v /= np.hypot(*v) or 1
+            for d in (1, -1): e = np.array([q.x, q.y]) + np.array([-v[1], v[0]]) * d * (RL[j][1] / 2 + .12); culv.append([round(float(e[0]), 2), round(float(e[1]), 2), round(math.atan2(v[1], v[0]), 3), round(2 * hw + 2.4, 1)])
 
 # ---- 鐵道：照縱斷面的軌面高；低路堤、淺路塹整地，高的架橋，深的過隧道
 R = json.load(open(os.path.join(SRC, '鐵道縱斷面.json'))); rail = []
@@ -191,7 +217,7 @@ d, ix = nd.distance_transform_edt(m, return_indices=True); print('交界高差 %
 # ---- 房子、樹
 inn = lambda x, y, m=14: x0 + m < gx(y) < x0 + S * (nx - 1) - m and z0 + m < gz(x) < z0 + S * (nz - 1) - m and not (NR[0] + 8 < gx(y) < NR[1] - 8 and NR[2] + 8 < gz(x) < NR[3] - 8)
 here = lambda p, m=14: x0 + m < p[0] < x0 + S * (nx - 1) - m and z0 + m < p[1] < z0 + S * (nz - 1) - m and not (NR[0] + 8 < p[0] < NR[1] - 8 and NR[2] + 8 < p[1] < NR[3] - 8)
-houses, aprons, stops, signs = [[q for q in WAYS[k] if here(q)] for k in ('houses', 'aprons', 'stops', 'signs')]; more = {k: [q for q in WAYS[k] if here(q[1:] if k == 'marks' else q)] for k in ('pads', 'dit', 'lamps', 'marks')}; cuts = WAYS['cuts']; poles = [r for r in ([p for p in l if here(p)] for l in WAYS['poles']) if r]
+houses, aprons, stops, signs = [[q for q in WAYS[k] if here(q)] for k in ('houses', 'aprons', 'stops', 'signs')]; more = {k: [q for q in WAYS[k] if here(q[1:] if k in ('marks', 'canal', 'gear') else q)] for k in ('pads', 'dit', 'lamps', 'marks', 'canal')}; more['culv'] = [q for q in culv if here(q)]; more['gear'] = [q for q in WAYS['gear'] if here(q[1:])]; more['fence'] = WAYS['fence']; cuts = WAYS['cuts']; poles = [r for r in ([p for p in l if here(p)] for l in WAYS['poles']) if r]
 # 平交道：路和平地上的鐵道交會的地方，兩邊立交叉標誌、警示燈和柵欄，前面六十公尺立警告標誌
 from shapely import LineString, STRtree
 RG2 = [LineString([a[:2], b[:2]]) for r in rail for a, b in zip(r['P'], r['P'][1:]) if a[3] == 0 and b[3] == 0]; RT = STRtree(RG2); nx0 = len(signs); xing = []; HT2 = STRtree([Point(h[0], h[1]).buffer(min(h[4], h[5]) / 2) for h in houses])
@@ -213,6 +239,7 @@ print('平交道的標誌', len(signs) - nx0)
 from shapely import points, Polygon   # 房子四周是院子空地，不是水田
 FT = STRtree([Point(h[0], h[1]).buffer(math.hypot(h[4], h[5]) / 2 + 3) for h in WAYS['houses']]); m = np.zeros(kind.size, bool); m[FT.query(points(GX.ravel(), GZ.ravel()), predicate='intersects')[0]] = True; m = m.reshape(kind.shape); TF = STRtree([Polygon(np.array(f[0]).reshape(-1, 2)) for f in WAYS['faces'] if f[1] != 'farm']); t_ = np.zeros(kind.size, bool); t_[TF.query(points(GX.ravel(), GZ.ravel()), predicate='intersects')[0]] = True; m |= t_.reshape(kind.shape)
 kind[m & np.isin(kind, [LU.index(q) for q in ('canal', 'spring', 'terrace', 'tannan', 'minor', 'east', 'dry', 'pine', 'vterr', 'hdry', 'tea')])] = len(LU)
+RGB_ = unary_union([LineString([p[:2] for p in r['P']]) for r in rail]).buffer(15); shapely.prepare(RGB_); t_ = shapely.contains_xy(RGB_, GX.ravel(), GZ.ravel()).reshape(kind.shape); kind[t_ & (kind == len(LU))] = LU.index('scrub')   # 鐵道兩邊是草，不是水泥地
 trees = [[round(gx(t[1]), 1), round(gz(t[0]), 1), round(t[2] * 1000, 1), t[3]] for t in D['trees'] if inn(t[0], t[1]) and offroad([gx(t[1]), gz(t[0])])]
 bamboo = [[round(gx(t[1]), 1), round(gz(t[0]), 1), round(t[2] * 1000, 1)] for t in D['bamboo'] if inn(t[0], t[1]) and offroad([gx(t[1]), gz(t[0])])]
 pv = [[round(gx(p[1]), 1), round(gz(p[0]), 1)] for p in D['pv'] if inn(p[0], p[1], 20)]

@@ -145,12 +145,12 @@ k = out <= 12; H[k] = -.18
 # ---- 存檔
 import warnings; warnings.filterwarnings('ignore')
 J = {'E0': E0, 'x0': x0, 'z0': z0, 's': S, 'nx': nx, 'nz': nz, 'unit': .01, 'field': FIELD, 'kinds': LU, 'rivers': rivers}
-J['lines'] = [[l['k'], l['w'], l['n'], [[round(float(v), 1) for v in l['Q'][i]] for i in simp(l['Q'], .25)]] for l in lines]
+J['lines'] = [[l['k'], l['w'], l['n'], [[round(float(v), 1) for v in l['Q'][i]] for i in simp(l['Q'], .08 if l['k'] in ('p', 'c', 'x', 'st') else .2)]] for l in lines]
 J['bridge'] = [round(gx(ba[1]), 1), round(gz(ba[0]), 1), round(gx(bb[1]), 1), round(gz(bb[0]), 1)]
 inn = lambda x, y, m=8: x0 + m < gx(y) < x0 + S * (nx - 1) - m and z0 + m < gz(x) < z0 + S * (nz - 1) - m
 here = lambda p, m=8: x0 + m < p[0] < x0 + S * (nx - 1) - m and z0 + m < p[1] < z0 + S * (nz - 1) - m
 for k in ('houses', 'aprons', 'stops', 'signs'): J[k] = [q for q in WAYS[k] if here(q)]   # 角度是正面方向 [cos 北, sin 東]
-for k in ('pads', 'dit', 'lamps', 'marks'): J[k] = [q for q in WAYS[k] if here(q[1:] if k == 'marks' else q)]
+for k in ('pads', 'dit', 'lamps', 'marks', 'canal', 'culv', 'gear'): J[k] = [q for q in WAYS[k] if here(q[1:] if k in ('marks', 'canal', 'gear') else q)]
 J['cuts'] = [q for q in WAYS['cuts'] if here(q, -20)]; J['poles'] = [r for r in ([p for p in l if here(p)] for l in WAYS['poles']) if r]
 J['trees'] = [[round(gx(t[1]), 1), round(gz(t[0]), 1), round(t[2] * 1000, 1), t[3]] for t in D['trees'] if inn(t[0], t[1]) and offroad([gx(t[1]), gz(t[0])])]
 J['bamboo'] = [[round(gx(a[1]), 1), round(gz(a[0]), 1), round(gx(b[1]), 1), round(gz(b[0]), 1)] for a, b in [(q[0], q[1]) if isinstance(q[0], list) else ((q[0], q[1]), (q[0], q[1])) for q in D['bamboo']] if inn(a[0], a[1]) and inn(b[0], b[1])]

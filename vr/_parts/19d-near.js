@@ -52,7 +52,7 @@
     const NEAR_ROAD=new Set(), rk=(x,z)=>Math.floor(x/8)+','+Math.floor(z/8);
     const WY=window.__WAYS, BK=new Map(), bucket=(x,z)=>{ const a=Math.floor(x/320), b=Math.floor(z/320), k=a+','+b; return BK.get(k)||BK.set(k,WY.buf(a*320+160,b*320+160)).get(k); }; WY.addCuts(J.cuts); WY.setCls(J.lines); WY.addRoads(J.lines); const gapR=WY.roadGap;
     for(const l of J.lines){ WY.strip(l,()=>true,bucket); const P=l[3]; for(let i=0;i<P.length-1;i++){ const a=P[i], b=P[i+1], n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/4)||1; for(let t=0;t<=n;t++) NEAR_ROAD.add(rk(a[0]+(b[0]-a[0])*t/n,a[1]+(b[1]-a[1])*t/n)); } }
-    for(const q of J.aprons||[]) if(TWP.fieldOut(q[0],q[1])>8) WY.strip(WY.apron(q),()=>true,bucket); for(const q of J.dit||[]) if(TWP.fieldOut(q[0],q[1])>4) WY.ditch(q,bucket(q[0],q[1])); for(const q of J.pads||[]) if(TWP.fieldOut(q[0],q[1])>4) WY.pad(q,bucket(q[0],q[1])); for(const B of BK.values()) if(B.I.length){ const o=WY.mesh(B); o.receiveShadow=true; show(o); }
+    for(const q of J.aprons||[]) if(TWP.fieldOut(q[0],q[1])>8) WY.strip(WY.apron(q),()=>true,bucket); for(const q of J.dit||[]) if(TWP.fieldOut(q[0],q[1])>4) WY.ditch(q,bucket(q[0],q[1])); WY.soak(J.canal); for(const q of J.canal||[]) if(TWP.fieldOut(q[1],q[2])>6) WY.canal(q,bucket(q[1],q[2])); for(const q of J.pads||[]) if(TWP.fieldOut(q[0],q[1])>4) WY.pad(q,bucket(q[0],q[1])); for(const B of BK.values()) if(B.I.length){ const o=WY.mesh(B); o.receiveShadow=true; show(o); }
 
     // ================= 斗安大橋 =================
     { const B=TWP.BR, L=B.L, yaw=Math.atan2(B.ux,B.uz), tilt=Math.atan2(B.ya-B.yb,L), parts=[], W=B.hw*2, len=Math.hypot(L,B.ya-B.yb)+1;

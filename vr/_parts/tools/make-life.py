@@ -82,7 +82,14 @@ for b in bld:
     b[:6] = [round(x, 1), round(z, 1), round(math.atan2(math.sin(a), math.cos(a)), 3), round(w * k, 1), round(d * k, 1), round(lot * k, 1)]; b += [drive, 1]
 bld = [b[:8] + [b[9]] for b in bld if len(b) > 10]
 T['furn'] = {k: [p for p in v if k == 'rail' or not any(q.distance(Point(p[0], p[1])) < 2.5 for q in used)] for k, v in T['furn'].items()}; T['elec'] = [p for p in T['elec'] if not any(q.distance(Point(p[0], p[1])) < 2 for q in used)]; T['park'] = [p for p in T['park'] if not any(q.distance(Point(p[0], p[1])) < 2.5 for q in used)]
-Q = json.load(open('/tmp/douan-lots.json')); J = {'shops': out, 'bld': bld, **T, **Q}; p = os.path.join(ROOT, 'vr/douan/life.json'); json.dump(J, open(p, 'w'), ensure_ascii=False, separators=(',', ':'))
+# 公家機關和車站：有自己房子的（推定圖裡那一棟的編號）掛在正面；沒有的掛在最近的臨街房子，只換掉補上去的小店。牆上的中英文在後台 road.pub
+PUB = {0: '舊斗安驛', 1: '斗安分局', 3: '客運站', 4: '斗安郵局', 5: '市場', 6: '鄉公所', 7: '農會', 26: '台糖斗安農場工作站', 27: '纜車山下站', 28: '纜車山上站', 29: '芎蕉寮站', 30: '吳厝站', 31: '福尾站', 33: '渡頭站', 34: '羅灣站', 45: '部落聚會所・活動中心', 49: '里亞部落聚會所・活動中心', 61: '漁會魚市', 65: '漁港安檢所', 71: '中興派出所', 73: '斗安站', 90: '變電所', 91: '自來水淨水場', 92: '公路局道班', 94: '福尾派出所', 96: '農會福尾辦事處', 99: '水利會工作站', 102: '吳厝村辦公處・活動中心', 103: '垃圾掩埋場', 105: '林務局工作站', 107: '芎寮村辦公處・活動中心', 108: '中興衛生室', 109: '中興村辦公處・活動中心', 110: '納骨塔', 122: '農會育苗中心', 126: '福尾郵局', 128: '卡拉洛安衛生室', 154: '斗安鄉農會芎寮辦事處・比賽茶評鑑會場', 155: '藤谷入山檢查哨', 156: '農會代耕中心', 160: '里亞衛生室', 161: '茶業改良場東部工作站・芎寮試驗茶園'}
+assert all(H[i][2] in ('pub', 'st', 'fac') for i in PUB); pubs = [H[i][:6][:2] + H[i][3:6] + [PUB[i], H[i][2]] for i in PUB]; own = set(PUB.values()); FP = {f[2]: Point(gx(f[4]), gz(f[3])) for f in F}; near_ = {'衛生室': [Point(H[i][0], H[i][1]) for i in (108, 128)]}
+for s in out: s[1] = [q for q in s[1] if q[3] not in own and not (q[3] in near_ and any(math.hypot(s[0][0] - p.x, s[0][1] - p.y) < 60 for p in near_[q[3]]))]
+out = [s for s in out if s[1]]; got = []
+for name in ('戶政事務所', '鄉立圖書館', '老人會館', '鄉民代表會', '消防分隊', '鄉公所清潔隊', '渡頭派出所', '西福派出所', '斗安村辦公處・活動中心', '渡頭村辦公處・活動中心', '福尾村辦公處・活動中心', '西福村辦公處・活動中心'):
+    p = FP[name]; c = [s for s in out if s[0][2] in ('shop', 'row') and all(q[3][0] == '~' for q in s[1]) and id(s) not in got]; s = min(c, key=lambda s: p.distance(Point(s[0][0], s[0][1]))); h = s[0]; got.append(id(s)); w = min(h[4] - .4, 9); s[1] = [[0, round(w, 1), '', name]]; print(name, '離原來的位置', round(p.distance(Point(h[0], h[1]))))
+Q = json.load(open('/tmp/douan-lots.json')); J = {'shops': out, 'bld': bld, 'pubs': pubs, **T, **Q}; p = os.path.join(ROOT, 'vr/douan/life.json'); json.dump(J, open(p, 'w'), ensure_ascii=False, separators=(',', ':'))
 print('招牌', n, '棟', len(out), '新蓋', len(bld), [b[6] for b in bld], '放不下', miss, os.path.getsize(p))
 # 推定圖要畫的：重排過的路、全部的房子（單位公里；前面 n0 棟的順序和推定圖相同）
 mx = lambda x, z: [round((z - 9.8) / 1000 + 6.5, 4), round(7.84 - (x - 19) / 1000, 4)]

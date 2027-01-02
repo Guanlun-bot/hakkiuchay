@@ -82,7 +82,7 @@ for b in bld:
     b[:6] = [round(x, 1), round(z, 1), round(math.atan2(math.sin(a), math.cos(a)), 3), round(w * k, 1), round(d * k, 1), round(lot * k, 1)]; b += [drive, 1]
 bld = [b[:8] + [b[9]] for b in bld if len(b) > 10]
 T['furn'] = {k: [p for p in v if k == 'rail' or not any(q.distance(Point(p[0], p[1])) < 2.5 for q in used)] for k, v in T['furn'].items()}; T['elec'] = [p for p in T['elec'] if not any(q.distance(Point(p[0], p[1])) < 2 for q in used)]; T['park'] = [p for p in T['park'] if not any(q.distance(Point(p[0], p[1])) < 2.5 for q in used)]
-J = {'shops': out, 'bld': bld, **T}; p = os.path.join(ROOT, 'vr/douan/life.json'); json.dump(J, open(p, 'w'), ensure_ascii=False, separators=(',', ':'))
+Q = json.load(open('/tmp/douan-lots.json')); J = {'shops': out, 'bld': bld, **T, **Q}; p = os.path.join(ROOT, 'vr/douan/life.json'); json.dump(J, open(p, 'w'), ensure_ascii=False, separators=(',', ':'))
 print('招牌', n, '棟', len(out), '新蓋', len(bld), [b[6] for b in bld], '放不下', miss, os.path.getsize(p))
 # 推定圖要畫的：重排過的路、全部的房子（單位公里；前面 n0 棟的順序和推定圖相同）
 mx = lambda x, z: [round((z - 9.8) / 1000 + 6.5, 4), round(7.84 - (x - 19) / 1000, 4)]

@@ -240,7 +240,9 @@ from shapely import points, Polygon   # 房子四周是院子空地，不是水�
 FT = STRtree([Point(h[0], h[1]).buffer(math.hypot(h[4], h[5]) / 2 + 3) for h in WAYS['houses']]); m = np.zeros(kind.size, bool); m[FT.query(points(GX.ravel(), GZ.ravel()), predicate='intersects')[0]] = True; m = m.reshape(kind.shape); TF = STRtree([Polygon(np.array(f[0]).reshape(-1, 2)) for f in WAYS['faces'] if f[1] != 'farm']); t_ = np.zeros(kind.size, bool); t_[TF.query(points(GX.ravel(), GZ.ravel()), predicate='intersects')[0]] = True; m |= t_.reshape(kind.shape)
 kind[m & np.isin(kind, [LU.index(q) for q in ('canal', 'spring', 'terrace', 'tannan', 'minor', 'east', 'dry', 'pine', 'vterr', 'hdry', 'tea')])] = len(LU)
 RGB_ = unary_union([LineString([p[:2] for p in r['P']]) for r in rail]).buffer(15); shapely.prepare(RGB_); t_ = shapely.contains_xy(RGB_, GX.ravel(), GZ.ravel()).reshape(kind.shape); kind[t_ & (kind == len(LU))] = LU.index('scrub')   # 鐵道兩邊是草，不是水泥地
-trees = [[round(gx(t[1]), 1), round(gz(t[0]), 1), round(t[2] * 1000, 1), t[3]] for t in D['trees'] if inn(t[0], t[1]) and offroad([gx(t[1]), gz(t[0])])]
+LOTS = [q[:5] for k in ('lots', 'schools') for q in json.load(open('/tmp/douan-lots.json'))[k] if k == 'schools' or q[5] != 1]
+def inlot(x, z): return any(abs((x - a) * math.cos(h) + (z - b) * math.sin(h)) < d / 2 + .5 and abs((x - a) * math.sin(h) - (z - b) * math.cos(h)) < w / 2 + .5 for a, b, h, w, d in LOTS)   # 停車場、堆置場、學校裡不種樹
+trees = [[round(gx(t[1]), 1), round(gz(t[0]), 1), round(t[2] * 1000, 1), t[3]] for t in D['trees'] if inn(t[0], t[1]) and offroad([gx(t[1]), gz(t[0])]) and not inlot(gx(t[1]), gz(t[0]))]
 bamboo = [[round(gx(t[1]), 1), round(gz(t[0]), 1), round(t[2] * 1000, 1)] for t in D['bamboo'] if inn(t[0], t[1]) and offroad([gx(t[1]), gz(t[0])])]
 pv = [[round(gx(p[1]), 1), round(gz(p[0]), 1)] for p in D['pv'] if inn(p[0], p[1], 20)]
 from shapely import box   # 光電板不跨在路上、不壓到房子

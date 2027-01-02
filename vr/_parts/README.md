@@ -91,7 +91,7 @@
 | `18z-township.js` | 宅子周圍一公里的地形資料 `TWP`：高度、地面種類、河道、橋、房子佔地、哪裡能走。讀 `vr/douan/near.bin`、`near.json`、`far.bin`（由 `tools/make-near.py` 算出）；讀不到時退回一片平地 |
 | `19-land.js` | 宅外：地面（切成方塊的地形）、稻田、田埂、大陂溪、水塘與水溝的水面、雨 |
 | `19c-ways.js` | 路面（柏油、標線、側溝、停字）、路口、水溝、地上的格子和箭頭、路牌、門牌、電線桿和路燈；書齋周邊和全鄉共用。路網由 `tools/plan.py` 重排、位置由 `tools/make-roads.py` 排好，編號和固定用字在 `_data/vr.yml` 的 `road.*` |
-| `19d-near.js` | 宅外地上的東西：塘邊水草和水柳、路、斗安大橋、房子、光電板、樹和竹圍、遠山與海、夜裡村子的燈 |
+| `19d-near.js` | 宅外地上的東西：塘邊水草和水柳、路、斗安大橋、房子（樣式由 `tools/housestyle.py` 分配）、光電板、樹和竹圍、遠山與海、夜裡村子的燈 |
 | `19e-town.js` | 斗安全鄉：進門後在背景載入 `vr/douan/town.bin`（`tools/make-town.py`），640 公尺一格，近的蓋細的、遠的用方塊；鐵道、橋、河、斗灣潭、夜燈 |
 | `19f-signs.js` | 街上的招牌怎麼畫：現實有的連鎖店照現實招牌（底色、字樣、標誌用程式畫），其他用台灣常見的配色；改字用後台 `road.shops` |
 | `19g-street.js` | 店招掛上去、2026 年新蓋的店面和加油站、紅綠燈、斑馬線、白線路邊停的車、路上的車、火車、平交道、路燈照在地上的光；讀 `vr/douan/life.json`（`tools/shops-export.mjs` → `tools/make-life.py`） |

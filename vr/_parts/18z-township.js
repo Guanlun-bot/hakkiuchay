@@ -8,7 +8,7 @@
 var TWP=await (async()=>{
   const get=async(u,k)=>{ const r=await fetch(u); if(!r.ok) throw Error(u+' '+r.status); return r[k](); };
   let J=null, H=null, KIND=null, FARH=null;
-  try{ const [j,b,f]=await Promise.all([get('douan/near.json?v=8','json'),get('douan/near.bin?v=8','arrayBuffer'),get('douan/far.bin?v=1','arrayBuffer')]); const n=j.nx*j.nz; H=new Int16Array(b,0,n); KIND=new Uint8Array(b,n*2); FARH=new Int16Array(f); J=j; }catch(e){ console.warn('宅外的地形讀不到，先用平地',e); }
+  try{ const [j,b,f]=await Promise.all([get('douan/near.json?v=9','json'),get('douan/near.bin?v=9','arrayBuffer'),get('douan/far.bin?v=1','arrayBuffer')]); const n=j.nx*j.nz; H=new Int16Array(b,0,n); KIND=new Uint8Array(b,n*2); FARH=new Int16Array(f); J=j; }catch(e){ console.warn('宅外的地形讀不到，先用平地',e); }
   const FIELD=J?J.field:{x0:-140,x1:250,z0:-84,z1:205}, FY=-.18, WY=-.1;
   const fieldOut=(x,z)=>Math.hypot(Math.max(FIELD.x0-x,0,x-FIELD.x1),Math.max(FIELD.z0-z,0,z-FIELD.z1));
   const X0=J?J.x0:0, Z0=J?J.z0:0, S=J?J.s:5, NX=J?J.nx:0, NZ=J?J.nz:0, X1=X0+S*(NX-1), Z1=Z0+S*(NZ-1);

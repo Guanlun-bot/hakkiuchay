@@ -49,14 +49,16 @@ for i, L in shops.items():
     big = h[2] in ('shop', 'row', 'back'); ww = min(7.5, w / m * .92) if big else min(4.2, w * .5); row = []
     for j, (u, cat, ch, name) in enumerate(L):
         u = max(-w / 2 + ww / 2 + .1, min(w / 2 - ww / 2 - .1, u if m == 1 else (j + .5 - m / 2) * w / m)); row.append([round(-u, 1), round(ww, 1), ch, name]); n += 1
-    out.append([h[:6], row])
+    out.append([h[:6] + [0, 0, h[8] if len(h) > 8 else ''], row])
 # 臨大路、臨街的房子一間一間都是店：店號和行業記號碼，網頁再從後台的 road.names 湊出來
 import random; RS = random.Random(23); g0 = n
+import housestyle as HS; TAG = [h for h in H if h[6]]; TGT = STRtree([Point(h[0], h[1]) for h in TAG]); RATE = {'斗安': (.88, .5, .07), '老街': (.9, .5, .1), '渡頭': (.78, .42, .06), '福尾': (.6, .28, .04), '': (.5, .18, .03)}   # 大路和街上、巷口、巷子裡，有招牌的比例
 for i, h in enumerate(H):
-    if i in shops or h[2] not in ('shop', 'row', 'farm'): continue
-    if i not in SS or h[2] == 'farm' and RS.random() > .3: continue   # 巷子裡不開店；庄頭路邊的透天，三成開店
-    m = max(1, round(h[4] / 6)); w = h[4] / m; row = [[round(-((j + .5 - m / 2) * w), 1), round(w * .92, 1), '店', '~%d,%d' % (RS.randrange(997), RS.randrange(997))] for j in range(m) if RS.random() < .9]
-    if row: out.append([h[:6], row]); n += len(row)
+    if i in shops or h[2] not in ('shop', 'row', 'farm', 'shy'): continue
+    p = Point(h[0], h[1]); r = RATE[HS.zone(h[6] or TAG[TGT.nearest(p)][6])]; single = h[2] in ('farm', 'shy'); big = i in SS or h[2] == 'shy' and onroad(h); gap = 0 if big else min((BIGR[j][0].distance(p) - BIGR[j][1] / 2 for j in BT.query(p.buffer(45))), default=99)
+    q = r[0] * (.6 if single else 1) if big else 0 if single else r[1] if gap < 24 else r[2]; m = 1 if single else HS.units(h); w = h[4] / m   # 巷口還有幾家店，巷子裡多半是住家
+    row = [[round(-((j + .5 - m / 2) * w), 1), round(min(w, 7.5) * .92, 1), '店', '~%d,%d' % (RS.randrange(997), RS.randrange(997))] for j in range(m) if RS.random() < q]
+    if row: out.append([h[:6] + [0, 0, h[8] if len(h) > 8 else ''], row]); n += len(row)
 print('補一般小店', n - g0, '搬到路旁', moved)
 # 新蓋的店面：往外挪到不壓房子和路為止
 used = []

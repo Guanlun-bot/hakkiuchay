@@ -796,6 +796,7 @@ def sweep(Q):
         out.append(q)
     return out
 poles = [r for r in map(sweep, poles) if len(r) > 1]; lamps = sweep(lamps); S2 = sweep(S2); print('桿子、路燈、路牌離開路面：挪', nmv, '拿掉', ndl)
+import housestyle; houses = [[*h[:8], q] if q else list(h[:8]) for h, q in zip(houses, housestyle.style(houses, DRAW))]   # 每一棟蓋成哪一種
 json.dump({'lines': [[k, w, n, [rnd(p) for p in P]] for k, w, n, P in DRAW], 'houses': houses, 'aprons': [rnd(a, 2) for a in aprons], 'cuts': cuts, 'stops': stops, 'signs': S2, 'poles': poles, 'n0': n0, 'pads': pads, 'dit': dit, 'lamps': lamps, 'marks': marks, 'canal': canal, 'gear': gear, 'culv': culv, 'fence': fence, 'cansrc': [rnd(c.coords[:] and [v for p in c.coords for v in p]) for c in plan.CANSRC], 'faces': [[[round(float(v), 1) for c in f[0].exterior.coords[:-1] for v in c], f[1], round(float(f[2]), 4)] for f in plan.FACES]}, open('/tmp/douan-ways.json', 'w'), ensure_ascii=False, separators=(',', ':'))
 if os.environ.get('VIEW'):   # VIEW=x0,z0,公尺,檔名：畫一塊來檢查
     x0, z0, R, fn = os.environ['VIEW'].split(','); x0, z0, R = float(x0), float(z0), float(R); q = 1100 / R; im = Image.new('RGB', (1100, 1100), '#a9b27a'); dr = ImageDraw.Draw(im); P = lambda p: ((p[1] - z0) * q, (x0 + R - p[0]) * q)

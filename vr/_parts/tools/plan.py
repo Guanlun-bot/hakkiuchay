@@ -58,6 +58,14 @@ big2 = unary_union([LineString(a[3]).buffer(15) for a in A if a[0] != 'lane'])
 for a in [a for a in A if a[0] == 'lane']:   # 和大路疊在一起、只差幾公尺的巷子不要
     A.remove(a); g = LineString(a[3]); q = g.difference(big2); long_ = [c for c in getattr(q, 'geoms', [q]) if c.length > 70]; A += [[a[0], a[1], a[2], [list(p) for p in c.coords]] for c in ([g] if q.length > g.length - 75 else long_)]
 for _ in range(2): sn = snap(A, lambda l: 16 if l[0] in ('st', 'main') else 26 if l[0] in 'pc' else 40 if l[0] == 'lane' else 150)
+# 鐵道先定：幹線離開鐵道，斜穿的改成垂直穿
+OFFR = lambda w: [(g, w / 2 + 9.5) for g in RAILG]; nsh = nsq = 0
+def offrail(L):
+    global nsh, nsq
+    for a in L:
+        if a[0] in ('trail', 'stair') or len(a[3]) < 2 or RAILGU.distance(LineString(a[3])) > 20: continue
+        P, h = shove(a[3], OFFR(a[1])); nsh += h; Q = square(P, a[1]); nsq += Q is not P; a[3] = Q
+offrail(A)
 GA = [LineString(a[3]) for a in A]; print('幹線', len(A), '接上', sn)
 
 # ---------------------------------------------------------------- 平地、障礙、聚落範圍
@@ -84,7 +92,15 @@ FIX = [foot(*houses[i][:2], *houses[i][3:6], 2.5) for i in fixed] + [foot(h[0] +
 NEWB = [foot(gz0[0], gz0[1], -math.atan2(math.cos(e['a']), -math.sin(e['a'])) if 0 else math.atan2(math.cos(e['a']), -math.sin(e['a'])), e['w'] * 1000, e['d'] * 1000, 2) for _, _, _, mx, my, e in json.load(open('/tmp/douan-shops.json')) if e.get('w') and not e.get('camp') for gz0 in [G((mx, my))]] if os.path.exists('/tmp/douan-shops.json') else []   # 2026 年新蓋的超市、速食店、加油站：先把地留下來
 FIX += NEWB; FT = STRtree(FIX)
 Z = unary_union([Point(houses[i][:2]).buffer(40) for i in ordin]); Z = unary_union([g for g in Z.buffer(-22).buffer(12).geoms if g.area > 4500]); Z = unary_union([g for g in Z.geoms if sum(Point(HP[i]).within(g) for i in ordin) >= 9]); shapely.prepare(Z)
-LAND = FLAT.union(Z.intersection(FLAT.buffer(120))).difference(unary_union([big_w, rails.buffer(9), BOX.buffer(25)]))
+# 圳和平地上的小溪：先拉順，再讓開幹線；聚落裡加蓋（看不到）。田和街廓都切到水邊為止
+CANSRC = []; CANALS = []; FL2 = FLAT.union(Z).buffer(30); RD = [(LineString(a[3]), a[1] / 2 + 3.2) for a in A]; RDT = STRtree([q[0] for q in RD])
+for P, hw in [(c, 1.3) for c in D['water']['canals']] + [(q['P'], min(1.3, max(.7, q['w'] * .8))) for q in D['water']['streams']]:
+    g = LineString([G(p) for p in P]).intersection(FL2)
+    for q in getattr(shapely.ops.linemerge(g) if g.geom_type == 'MultiLineString' else g, 'geoms', [shapely.ops.linemerge(g) if g.geom_type == 'MultiLineString' else g]):
+        if q.geom_type != 'LineString' or q.length < 40: continue
+        CANSRC.append(q); C = fillet(q.simplify(9).coords, 45, 5); C, _ = shove(C, [RD[j] for j in RDT.query(LineString(C).buffer(8))]); CANALS.append((LineString(C), hw))
+water = [q for q in water if q[1] > 2] + [(c, 2 * hw) for c, hw in CANALS]; CANT = STRtree([c[0] for c in CANALS]); print('圳', len(CANALS), round(sum(c[0].length for c in CANALS)))
+LAND = FLAT.union(Z.intersection(FLAT.buffer(120))).difference(unary_union([big_w, rails.buffer(6), BOX.buffer(25)] + [c.buffer(hw + 1.9).difference(Z) for c, hw in CANALS]))
 LAND = unary_union([g for g in getattr(LAND, 'geoms', [LAND]) if g.area > 6000])
 # ---------------------------------------------------------------- 路頭：每一條路的兩端都要接在別的路上；不然就是聚落裡短短的無尾巷
 REACH = {'f': 190, 'p': 340, 'c': 340, 'x': 340, 'main': 260, 'st': 260, 'farm': 190, 'lane': 110}; EDGE = lambda p: p[0] > 7835 or p[1] < -9840 or p[1] > 1560 or p[0] < -2120
@@ -101,9 +117,12 @@ def tidy(L, early=False, final=False):
                 if x.is_empty: 
                     if r.distance(g) < 7: return False
                     continue
-                if k in ('lane',): return False
+                if k in ('lane', 'farm', 'f'): return False   # 巷子、農路不自己穿越鐵道，走側路到最近的平交道
                 q = x if x.geom_type == 'Point' else x.geoms[0]; t = r.project(q); a, b = r.interpolate(t - 3), r.interpolate(t + 3); u = np.array([b.x - a.x, b.y - a.y]); c = np.array(g.coords); v = c[-1] - c[0]
                 if abs(u @ v) / (np.hypot(*u) * np.hypot(*v)) > .82: return False
+            for j in CANT.query(g, predicate='intersects'):   # 過圳要夠直，不然涵洞太長
+                c = CANT.geometries[j]; x = c.intersection(g); q = x if x.geom_type == 'Point' else x.geoms[0]; u = tang(c, c.project(q)); v = tang(g, g.project(q))
+                if not Z.contains(q) and abs(u @ v) > .86: return False
             return True
         for i, l in enumerate(L):
             if l[0] in ('trail', 'stair', 'path'): continue
@@ -156,7 +175,7 @@ HT0 = cKDTree(HP)
 # 聚落裡的鐵道兩側各留一條沿線的路，巷子才不會撞到鐵軌就沒了
 TWN = Z.buffer(30); front_ = 0
 for r in RAIL:
-    for o in (15, -15):
+    for o in (17, -17):
         g = r.offset_curve(o).intersection(TWN).difference(unary_union([LineString(a[3]).buffer(20) for a in A if a[0] in 'pcx' or a[0] == 'farm'] + [BOX])); g = shapely.ops.linemerge(g) if g.geom_type == 'MultiLineString' else g
         for c in getattr(g, 'geoms', [g]):
             if c.length > 70 and not any(f.distance(c) < 2.5 for f in FIX): A.append(['lane', 4.5, '', fillet(c.simplify(1.5).coords, 40, 5)]); front_ += 1
@@ -166,9 +185,17 @@ for l in A:   # 手排的接法：大陂路直直過鐵路，接進斗安街西�
     if l[2] == '大陂路' and l[0] == 'c':
         e = -1 if abs(l[3][-1][0] - 1999) + abs(l[3][-1][1] + 2360) < 30 else 0
         if abs(l[3][e][0] - 1999) + abs(l[3][e][1] + 2360) < 30: P = (l[3] if e else l[3][::-1]) + [[2024., -2281.]]; n_ = len(P); P = P[:max(1, n_ - 3)] + fillet(P[max(0, n_ - 3):], 120, 9)[(1 if n_ > 3 else 0):] if n_ > 2 else P; l[3] = P if e else P[::-1]
-A = tidy(A, early=True); GA = [LineString(a[3]) for a in A]
+offrail(A); A = tidy(A, early=True); GA = [LineString(a[3]) for a in A]
 # 鐵道邊、溪邊、山邊的路：沿著平地的邊緣走，切進去的路才不會斷頭
-MARG = [LineString(q.coords) for g in LAND.simplify(3).buffer(-4).geoms for q in [g.exterior, *g.interiors] if q.length > 300]; offm = unary_union([BOX.buffer(60)] + [g.buffer(38) for g in GA]); ne = 0
+RSIDE = []
+for r in RAIL:   # 田間的鐵道側路：一側就好，每 700 公尺左右換邊
+    g0 = r.simplify(1); k = 0
+    for o in (17.5, -17.5):
+        g = g0.offset_curve(o).intersection(FLAT.union(Z)).difference(unary_union([TWN, big_w, BOX.buffer(40)] + [LineString(a[3]).buffer(26) for a in A if a[0] in 'pc']))
+        for c in getattr(shapely.ops.linemerge(g) if g.geom_type == 'MultiLineString' else g, 'geoms', [g]):
+            if c.geom_type == 'LineString' and c.length > 130 and RAILGU.distance(c) < 25 and not any(f.distance(c) < 3 for f in FIX) and (o > 0 or not any(q.hausdorff_distance(c) < 60 or q.intersection(c.buffer(60)).length > .5 * c.length for q in RSIDE)): RSIDE.append(c)
+A += [['farm', 4.5, '', fillet(c.simplify(1.2).coords, 60, 6)] for c in RSIDE]; print('鐵道側路', len(RSIDE), round(sum(c.length for c in RSIDE)))
+MARG = [LineString(q.coords) for g in LAND.simplify(3).buffer(-4).geoms for q in [g.exterior, *g.interiors] if q.length > 300]; offm = unary_union([BOX.buffer(60)] + [g.buffer(34) for g in RAIL] + [g.buffer(38) for g in GA]); ne = 0
 for g in MARG:
     g = g.simplify(28); g = g.difference(offm); parts = list(getattr(g, 'geoms', [g]))
     if len(parts) > 1:
@@ -288,10 +315,11 @@ for s in [(s['kind'], s['w'] * 1000, s['name'], s['P']) for s in D['streets'] if
 for t in D['trails']: L.append(['trail', 1.6, '', [list(G(p)) for p in t]])
 print('山上和溪邊的路', up)
 
+offrail(L); print('推離鐵道', nsh, '改成垂直穿過', nsq)
 nplain = sum(1 for l in L if not l[0] in ('trail', 'stair', 'path')) if 0 else NPL; L = tidy(L, final=True)
 if os.environ.get('ROADS_ONLY'): import pickle; pickle.dump([L, houses, FACES, [g for g, w in water] + RAIL], open('/tmp/plan.pkl', 'wb')); sys.exit()   # 只看路網
 # ---------------------------------------------------------------- 房子排進街廓
-GL = [LineString(l[3]) for l in L]; LT = STRtree(GL); TF = [f for f in FACES if f[1] != 'farm']; TFT = STRtree([f[0] for f in TF]); WATB = unary_union([g.buffer(w / 2 + 1.5) for g, w in water]); shapely.prepare(WATB); SOLID = [foot(*houses[i][:2], *houses[i][3:6], .4) for i in fixed] + plaza + grave + NEWB; STS = STRtree(SOLID); dyn = {}; RB = rails.buffer(3); shapely.prepare(RB)
+GL = [LineString(l[3]) for l in L]; LT = STRtree(GL); TF = [f for f in FACES if f[1] != 'farm']; TFT = STRtree([f[0] for f in TF]); WATB = unary_union([g.buffer(w / 2 + 1.5) for g, w in water if w > 3] + [c.buffer(hw + 1.6).difference(Z) for c, hw in CANALS]); shapely.prepare(WATB); SOLID = [foot(*houses[i][:2], *houses[i][3:6], .4) for i in fixed] + plaza + grave + NEWB; STS = STRtree(SOLID); dyn = {}; RB = rails.buffer(3); shapely.prepare(RB)
 SOLID2 = [q.buffer(0) for q in FIX]
 def put(f, *_):
     b = f.bounds

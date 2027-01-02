@@ -25,7 +25,7 @@ ROUTE = {q.split()[0]: [CLS[q.split()[0]], q.split()[1], float(q.split()[2]) if 
 
 # ---- 路網、街廓、房子的位置：plan.py（街廓排房子、農路切田區都在那裡）
 import plan_cache as plan
-from planlib import BOX, CROP, LUN, RAIL, fillet, foot, lu_at, rails
+from planlib import RAILG, RAILGU, shove, tang, BOX, CROP, LUN, RAIL, fillet, foot, lu_at, rails, G as plan_G
 from scipy.spatial import cKDTree
 L, houses, n0, nplain = plan.L, plan.houses, plan.n0, plan.nplain; FP = [foot(h[0], h[1], h[3], h[4], h[5]) for h in houses]; HT = STRtree(FP)
 def side(i, s, d, off=1.1):
@@ -35,7 +35,7 @@ def side(i, s, d, off=1.1):
 # ---- 路為主：房子壓到路或鐵道就移開幾公尺，移不開才縮小
 EAVE = {'tem': .1, 'ch': .04}   # 屋簷、台階伸出去的比例
 def body(h): return foot(h[0], h[1], h[3], h[4] * (1 + EAVE.get(h[2], .03)), h[5] * (1 + EAVE.get(h[2], .03)), .35)
-HARD = [(LineString(l[3]).buffer(l[1] / 2, cap_style='flat'), l) for l in L if l[0] not in ('path', 'trail')]; HB = STRtree([q[0] for q in HARD]); moved = shrunk = 0; stuck = []
+HARD = [(LineString(l[3]).buffer(l[1] / 2, cap_style='flat'), l) for l in L if l[0] not in ('path', 'trail')]; HARD += [(LineString([plan_G(p) for p in P]).buffer(hw + 1.5), None) for P, hw in [(P, 15. if n == 0 else 7.) for n, P in enumerate(plan.D['water']['main'])] + [(plan.D['water'][k], hw) for k, hw in (('nc', 4.), ('kc', 2.6), ('ht', 2.6), ('qz', 2.6))]]; HB = STRtree([q[0] for q in HARD]); moved = shrunk = 0; stuck = []
 def clash(f, i):
     a = sum(HARD[j][0].intersection(f).area for j in HB.query(f, predicate='intersects')); return a + (rails.intersection(f).area if rails.intersects(f) else 0)
 for i, h in enumerate(houses):
@@ -222,6 +222,30 @@ print('補小路', len(added), '條，中位 %.0f、最長 %.0f 公尺；找不�
 
 if os.environ.get('LOST'): print([h[:3] + h[7:] for h in LOST])
 
+# 大路最後再磨圓一次：看得出來的折角都換成大半徑的弧（離原來的線不到 0.8 公尺，路口不會跑掉）
+for l in L:
+    if l[0] in ('p', 'c', 'x', 'st', 'main') and len(l[3]) > 2: l[3] = [list(map(float, p)) for p in fillet(l[3], 120, .8, step=3)]
+# 小路的兩頭都要有東西：路、房子或門前的水泥地。沒有的先找 45 公尺內的路接上，接不到就縮回最後一個有東西的地方
+geo = [LineString(l[3]) for l in L]; T = STRtree(geo); YD = STRtree([f.buffer(3.2) for f in FP] + [Point(a_[:2]).buffer(max(a_[3:5]) / 2 + 1) for a_ in aprons]); cutp = linkp = 0
+def held(p, i): return any(j != i and L[j][0] != 'trail' and geo[j].distance(p) < L[j][1] / 2 + .6 for j in T.query(p.buffer(8))) or len(YD.query(p, predicate='intersects')) > 0
+for i, l in enumerate(L):
+    if l[0] != 'path': continue
+    for rev in (0, 1):
+        P = l[3][::-1] if rev else l[3]
+        if len(P) < 2 or held(Point(P[-1]), i): continue
+        e = Point(P[-1]); c = sorted((geo[j].distance(e), j) for j in T.query(e.buffer(45)) if j != i and L[j][0] not in ('trail', 'stair')); ok = False
+        for d_, j in c[:4]:
+            if d_ > 45: break
+            q = geo[j].interpolate(geo[j].project(e)); g = LineString([e, q]); v = np.subtract(P[-1], P[-2]); u = np.array([q.x - e.x, q.y - e.y])
+            if v @ u < 0 or len(HT.query(g.buffer(2), predicate='intersects')) or RAILGU.distance(g) < 8 or any(water[k][1] > 2 and water[k][0].intersects(g) for k in WT.query(g)): continue
+            P = [list(map(float, p)) for p in fillet(list(P) + [(q.x, q.y)], 8, 2)]; ok = True; linkp += 1; break
+        if not ok:
+            g = LineString(P); t = g.length
+            while t > 0 and not held(g.interpolate(t), i): t -= 2
+            P = [list(p) for p in shapely.ops.substring(g, 0, max(t, 0)).coords] if t > 4 else []; cutp += 1
+        l[3] = P[::-1] if rev else P; geo[i] = LineString(l[3]) if len(l[3]) > 1 else LineString([(1e6, 1e6), (1e6 + 1, 1e6)])
+gone_ = [i for i, l in enumerate(L) if len(l[3]) < 2]; nplain -= sum(1 for i in gone_ if i < nplain); L = [l for l in L if len(l[3]) > 1]; print('小路斷頭：接上', linkp, '縮短', cutp, '拿掉', len(gone_))
+
 # ---- 路口
 geo = [LineString(l[3]) for l in L]; T = STRtree(geo); BIG = ('p', 'c', 'x', 'st', 'main'); SMALL = ('lane', 'farm'); inter = []
 for i, l in enumerate(L):
@@ -261,7 +285,7 @@ ALLFP = unary_union([FP[i].buffer(.25, join_style=2) for i in range(0)]) if 0 el
 def pad(p, ids):
     c = Point(p); ids = [i for i in ids if geo[i].distance(c) < 9]
     if len(ids) < 1: return
-    rk = [RANK[L[i][0]] for i in ids]; top = min(rk); wm = max(L[i][1] for i in ids); r = (7 if top < 3 else 5 if top == 3 else 3.5); R = wm / 2 + r * 2 + 2.5; disc = c.buffer(R, quad_segs=12); U = unary_union([FLATB[i].intersection(disc.buffer(14)) for i in ids] + [c.buffer(min(L[i][1] for i in ids) / 2)])
+    rk = [RANK[L[i][0]] for i in ids]; top = min(rk); wm = max(L[i][1] for i in ids); r = 6 if max(rk) < 4 and top < 3 else 4 if max(rk) < 4 else 3. if top < 4 else 2.6; R = wm / 2 + r * 2 + 2.5; disc = c.buffer(R, quad_segs=12); U = unary_union([FLATB[i].intersection(disc.buffer(14)) for i in ids] + [c.buffer(min(L[i][1] for i in ids) / 2)])
     C = U.buffer(r, quad_segs=5).buffer(-r, quad_segs=5).union(U).intersection(disc); near = [FP[j].buffer(.15, join_style=2) for j in HT.query(C, predicate='intersects')]
     if near: C = C.difference(unary_union(near)).union(U.intersection(disc))
     big = [i for i in ids if RANK[L[i][0]] < 4]; cross2 = len(big) > 1 and len({L[i][2] for i in big}) > 1 and min(rk) < 4
@@ -335,9 +359,11 @@ for k, (p, ids) in enumerate(cross):
     rank = {'p': 0, 'c': 1, 'x': 2, 'main': 2, 'st': 3, 'lane': 4, 'farm': 5}; top = min(rank[L[i][0]] for i in ids)
     major = [i for i in ids if rank[L[i][0]] == top]
     for i in ids:
-        if rank[L[i][0]] == top or L[i][1] < 3.4 or top > 2: continue
+        if rank[L[i][0]] == top or L[i][1] < 3.4 or top > 2 or L[i][0] in ('lane', 'path') or L[i][0] == 'farm' and not L[i][2]: continue
         for v, d, s in heading(i, p, 14):
-            o = max(wide[j] for j in major) + 2.5; x, z = p + v * o; h = math.atan2(-v[1], -v[0]); stops.append([round(x, 1), round(z, 1), round(h, 3), L[i][1]])
+            o = max(wide[j] for j in major) + 2.5; x, z = p + v * o; h = math.atan2(-v[1], -v[0])
+            if any(math.hypot(q[0] - x, q[1] - z) < 22 and math.cos(q[2] - h) > .3 for q in stops[-60:]): continue
+            stops.append([round(x, 1), round(z, 1), round(h, 3), L[i][1]])
             if L[i][0] in ('c', 'x', 'st'): post(i, s + d * (o + .5), -d, 'S', '', (0, 2, 4, 7))
     # 大路口前的地名方向牌
     if len(big) >= 2 and len({L[i][2] for i in big}) >= 2 and cls & {'p', 'c'} or sum(L[i][0] == 'x' for i in big) >= 2:
@@ -506,8 +532,8 @@ for k, (p, ids) in enumerate(cross):
     if len(arms) < 3: continue
     n = len(sig); main = arms[0][0]; sig.append([round(float(p[0]), 1), round(float(p[1]), 1)])
     for v, i in arms:
-        o = [L[j][1] / 2 for u, j in arms if abs(u @ v) < .8] or [5]; R = max(o) + 1.2; w = L[i][1]; h = math.atan2(-v[1], -v[0]); ph = 0 if abs(v @ main) > .75 else 1; r = np.array([v[1], -v[0]])   # r＝開進路口的人的右手邊
-        x, z = p + v * (R + 1.7); zebra.append([round(x, 1), round(z, 1), round(h, 3), round(w, 1)]); cuts.append([round(p[0], 1), round(p[1], 1), round(R + 4.6, 1)])
+        o = [L[j][1] / 2 for u, j in arms if abs(u @ v) < .8] or [5]; R = max(o) + 3.4; w = L[i][1]; h = math.atan2(-v[1], -v[0]); ph = 0 if abs(v @ main) > .75 else 1; r = np.array([v[1], -v[0]])   # r＝開進路口的人的右手邊
+        x, z = p + v * (R + 1.7); zebra.append([round(x, 1), round(z, 1), round(h, 3), round(w, 1)]); cuts.append([round(p[0], 1), round(p[1], 1), round(R + 6.6, 1)])
         for a, b in ((-R - .6, w / 2 + .9), (-R - .6, w / 2 + 2), (-R - 3.5, w / 2 + 1), (R + 4.2, w / 2 + 1), (R + 4.2, w / 2 + 2.2)):   # 燈在路口對面的右邊；放不下就放在這一邊
             q = p + v * a + r * b
             if clear(*q): lights.append([round(q[0], 1), round(q[1], 1), round(h, 3), ph, n, round(min(4.5, b + .2 - 1.2), 1)]); break
@@ -521,17 +547,15 @@ for k, (p, ids) in enumerate(cross):   # 沒有紅綠燈的街口也有斑馬線
             if not any(v @ a[0] > .8 for a in arms) and (geo[i].length - s if d > 0 else s) > 25: arms.append((v, i))
     if len(arms) < 3: continue
     for v, i in arms:
-        o = [L[j][1] / 2 for u, j in arms if abs(u @ v) < .8] or [5]; R = max(o) + 2.2; x, z = p + v * (R + 1.7); zebra.append([round(x, 1), round(z, 1), round(math.atan2(-v[1], -v[0]), 3), round(L[i][1], 1)]); cuts.append([round(p[0], 1), round(p[1], 1), round(R + 4.6, 1)])
+        o = [L[j][1] / 2 for u, j in arms if abs(u @ v) < .8] or [5]; R = max(o) + 3.2; x, z = p + v * (R + 1.7); zebra.append([round(x, 1), round(z, 1), round(math.atan2(-v[1], -v[0]), 3), round(L[i][1], 1)]); cuts.append([round(p[0], 1), round(p[1], 1), round(R + 6.6, 1)])
     stops = [q for q in stops if math.hypot(q[0] - p[0], q[1] - p[1]) > 16]
 # ---- 地上的標線（marks）：[種類, x, z, 行進方向, 寬, 長]。0 黃網格、1 慢、2 直行、3 左轉、4 右轉、5 直行加右轉、6 速限、7 機車停等區、8 汽車格、9 機車格一排、10 公車停靠區、11 左轉待轉區
 marks = []; ZK = cKDTree(np.array([q[:2] for q in zebra])) if zebra else None
-for n_, c in enumerate(sig):
-    k = int(np.argmin([math.hypot(q[0][0] - c[0], q[0][1] - c[1]) for q in cross])); p, ids = cross[k]; big = sorted([i for i in ids if RANK[L[i][0]] < 4], key=lambda i: -L[i][1]); a = heading(big[0], p, 12); w0 = L[big[0]][1]; w1 = max([L[i][1] for i in big if i != big[0] and L[i][2] != L[big[0]][2]] + [6])
-    if a and n_ % 2 == 0: marks.append([0, c[0], c[1], round(math.atan2(a[0][0][1], a[0][0][0]), 3), round(w0 - .6, 1), round(w1 - .6, 1)])
+# 黃網格：有號誌的路口照規定不畫，只畫在平交道前後
 for q in zebra[:ns_]:   # 有紅綠燈的路口：停止線後面機車停等區，再後面箭頭
-    x, z, h, w = q; c, s = math.cos(h), math.sin(h); at = lambda b, u: [round(x - c * b - s * u, 2), round(z - s * b + c * u, 2)]; lanes = 2 if w >= 9 else 1; lw = w / 2 / lanes
-    marks.append([7, *at(4.9, w / 4), h, round(w / 2 - .5, 2), 3.4])
-    for j in range(lanes): marks.append([(3 if j == 0 else 5) if lanes > 1 else 2, *at(11, lw * (j + .5)), h, 1.1, 3.2])
+    x, z, h, w = q; c, s = math.cos(h), math.sin(h); at = lambda b, u: [round(x - c * b - s * u, 2), round(z - s * b + c * u, 2)]; lw = w / 2 - (1.35 if w >= 9.5 else .45); lanes = 2 if lw >= 5.6 else 1; u0 = lw / 2; lw /= lanes
+    marks.append([7, *at(6.6, u0 + .05), h, round(u0 * 2 - .35, 2), 3.4])
+    for j in range(lanes): marks.append([(3 if j == 0 else 5) if lanes > 1 else 2, *at(13.5, lw * (j + .5)), h, 1.1, 3.2])
 for i, l in enumerate(L):
     n = geo[i].length; intown = lambda s: TOWNF.contains(geo[i].interpolate(s))
     if l[0] in 'pcx' and l[1] > 6:
@@ -546,6 +570,30 @@ for i, l in enumerate(L):
             for v, d, s in heading(i, p, 20):
                 x, z, h = side(i, s + d * 34, -d, -l[1] / 4)
                 if 30 < s + d * 34 < n - 5 and ND.query([x, z])[0] > 15: marks.append([1, round(x, 2), round(z, 2), round(h, 3), 1.4, 3.2])
+# 平交道前：停止線、黃網格；兩旁的翼牆和限高門在 furn 裡
+RX = []; gear = []; RXT = STRtree(geo)
+for i, l in enumerate(L):
+    if l[0] == 'trail' or RAILGU.distance(geo[i]) > 1: continue
+    for r_ in RAILG:
+        x = r_.intersection(geo[i])
+        for q in getattr(x, 'geoms', [x]):
+            if q.is_empty or q.geom_type != 'Point': continue
+            t = geo[i].project(q); RX.append((i, t, q.x, q.y))
+for i, t, x0_, z0_ in RX:
+    w = L[i][1]; others = [q[1] for q in RX if q[0] == i and abs(q[1] - t) < 30]
+    for d in (1, -1):
+        if (t != max(others)) if d > 0 else (t != min(others)): continue
+        if not 0 < t + d * 14 < geo[i].length: continue
+        x, z, h = side(i, t + d * 5.6, -d, -w / 2); marks.append([0, round(x, 2), round(z, 2), round(h, 3), round(w - .7, 1), 3.6])
+        x, z, h = side(i, t + d * 8.3, -d, -w / 4 if w >= 5 else -w / 2); marks.append([12, round(x, 2), round(z, 2), round(h, 3), round(w / 2 - .3 if w >= 5 else w - .6, 2), .35])
+        for e_ in (1, -1):   # 兩邊的護欄，把圍籬和路口之間封起來
+            a_ = side(i, t + d * 2.3, e_, .35); b_ = side(i, t + d * 6., e_, .35); gear.append(['g', round((a_[0] + b_[0]) / 2, 2), round((a_[1] + b_[1]) / 2, 2), round(math.atan2(b_[1] - a_[1], b_[0] - a_[0]), 3), round(math.hypot(b_[0] - a_[0], b_[1] - a_[1]), 1)])
+        if 4.4 <= w < 9 and d * e_:   # 限高門
+            for u_ in (17, 22, 13):
+                if not 0 < t + d * u_ < geo[i].length: continue
+                pp = [side(i, t + d * u_, e, .5) for e in (1, -1)]
+                if all(min([geo[j].distance(Point(q[:2])) - L[j][1] / 2 for j in RXT.query(Point(q[:2]).buffer(9))] + [9]) > .35 and not len(HT.query(Point(q[:2]), predicate='intersects')) for q in pp): gear.append(['h', round((pp[0][0] + pp[1][0]) / 2, 2), round((pp[0][1] + pp[1][1]) / 2, 2), round(pp[0][2], 3), round(w + 1, 1)]); break
+        cuts.append([round(x0_, 1), round(z0_, 1), 9.5])
 near_sig = lambda q, m: any(math.hypot(q[0] - s[0], q[1] - s[1]) < m for s in sig)
 S2 = [s for s in S2 if not (s[3] == 'S' and near_sig(s, 26))]; stops = [s for s in stops if not near_sig(s, 20)]
 lamps = [p for p in lamps if not any(math.hypot(p[0] - q[0], p[1] - q[1]) < 5 for q in lights)]; poles = [[p for p in r if not any(math.hypot(p[0] - q[0], p[1] - q[1]) < 1.5 for q in lights)] for r in poles]; poles = [r for r in poles if r]; print('電線', len(poles), '串，路口牽起來', tie())
@@ -576,6 +624,61 @@ for i, l in enumerate(L):
             if any(math.hypot(cuts[j][0] - x, cuts[j][1] - z) < cuts[j][2] + 12 for j in CK.query_ball_point([x, z], 40)) or any(math.hypot(c[0] - x, c[1] - z) < 14 for c, _ in cross): continue
             if WTB.contains(q) or railb.contains(q) or AP is not None and AP.query([x, z])[0] < 5 or ZK is not None and ZK.query([x, z])[0] < 9 or any(geo[j].distance(q) < L[j][1] / 2 + 1.5 for j in T.query(q.buffer(6)) if j != i and L[j][0] != 'trail'): continue
             mo = RN.random() < .28; marks.append([9 if mo else 8, round(x, 2), round(z, 2), round(h, 3), 2., 5.9]); (RN.random() < .62) and park.append([round(x, 1), round(z, 1), round(h, 2), 1 if mo else 0])
+def mbox(x, z, h, w, n):
+    c, s_ = math.cos(h), math.sin(h); return Polygon([(x + c * b * n - s_ * u * w, z + s_ * b * n + c * u * w) for u, b in ((-.5, -.5), (.5, -.5), (.5, .5), (-.5, .5))])
+ORDER = {12: 0, 0: 1, 7: 2, 3: 3, 4: 3, 5: 3, 2: 3, 1: 5, 6: 6, 9: 8, 8: 9}; KEEP = [mbox(q[0] - math.cos(q[2]) * 1.5, q[1] - math.sin(q[2]) * 1.5, q[2], q[3], 7) for q in zebra]; n0_ = len(marks); out = []; SB = [mbox(q[0] - math.cos(q[2]) * 2.4, q[1] - math.sin(q[2]) * 2.4, q[2], q[3], 6) for q in stops]; GR = {}
+def hits(b):
+    c = b.centroid; k0, k1 = int(c.x // 20), int(c.y // 20); return any(b.intersects(o) for a_ in (-1, 0, 1) for b_ in (-1, 0, 1) for o in GR.get((k0 + a_, k1 + b_), ()))
+def put_(b): c = b.centroid; GR.setdefault((int(c.x // 20), int(c.y // 20)), []).append(b)
+for b in KEEP + SB: put_(b)
+for m in sorted(marks, key=lambda m: ORDER.get(m[0], 7)):
+    b = mbox(*m[1:6]).buffer(.15 if m[0] in (8, 9) else .8 if m[0] in (1, 6) else 0)
+    if m[0] in (8, 9): b = mbox(m[1], m[2], m[3], m[4], m[5] - .3)
+    if m[0] in (1, 6, 8, 9) and any(math.hypot(c[0] - m[1], c[1] - m[2]) < (10 if m[0] > 7 else 16) + 3 for c, _ in cross): continue
+    if m[0] not in (0, 12, 7) and hits(b): continue
+    out.append(m); put_(b)
+print('標線', n0_, '拿掉', n0_ - len(out)); marks = out; MK = {(round(m[1], 1), round(m[2], 1)) for m in marks if m[0] in (8, 9)}; park = [q for q in park if (q[0], q[1]) in MK]
+stops = [q for k, q in enumerate(stops) if not any(mbox(q[0], q[1], q[2], q[3], 2).intersects(z) for z in KEEP)]
+# 圳：平地上的水泥溝。過路的地方是涵洞（路兩邊有矮欄杆），聚落裡加蓋
+canal = []; culv = []; RBF = [(g.buffer(l[1] / 2 + .3, cap_style='flat'), g, l) for g, l in zip(geo, L) if l[0] != 'trail']; RBT = STRtree([q[0] for q in RBF]); PBT = STRtree(PADG)
+for c, hw in plan.CANALS:
+    wide = c.buffer(hw + .5); ob = [RBF[j][0].buffer(hw + .45) if RBF[j][1].distance(c) > .01 else RBF[j][0].buffer(.25) for j in RBT.query(wide, predicate='intersects')] + [PADG[j].buffer(.5) for j in PBT.query(wide, predicate='intersects')] + [FP[j].buffer(hw + .6) for j in HT.query(wide, predicate='intersects')] + [q.buffer(6.5) for q in RAIL]
+    g = c.difference(unary_union(ob + [plan.Z.buffer(4), plan.big_w.buffer(-11), BOX.buffer(20)]))
+    for q in getattr(g, 'geoms', [g]):
+        if q.geom_type == 'LineString' and q.length > 6:
+            n_ = max(1, round(q.length / 90)); canal += [[hw] + [round(float(v), 2) for p in shapely.ops.substring(q, k / n_, (k + 1) / n_, normalized=True).simplify(.08).coords for v in p] for k in range(n_)]
+    for j in RBT.query(c, predicate='intersects'):
+        _, g, l = RBF[j]; x = g.intersection(c)
+        for q in getattr(x, 'geoms', [x]):
+            if q.is_empty or q.geom_type != 'Point' or plan.Z.contains(q): continue
+            t = g.project(q); v = tang(g, t); u = tang(c, c.project(q)); sn = max(.35, abs(u[0] * v[1] - u[1] * v[0])); n = np.array([-v[1], v[0]])
+            for d in (1, -1):
+                e = np.array([q.x, q.y]) + n * d * (l[1] / 2 + .12); k = (u @ v) / (u @ n) if abs(u @ n) > .3 else 0; e = e + v * k * d * (l[1] / 2); pe = Point(e)
+                if any(PADG[a].distance(pe) < .1 for a in PBT.query(pe)) or any(RBF[a][0].contains(pe) and RBF[a][1] is not g for a in RBT.query(pe)): continue
+                culv.append([round(float(e[0]), 2), round(float(e[1]), 2), round(math.atan2(v[1], v[0]), 3), round((2 * hw + 1.6) / sn, 1)])
+print('圳', len(canal), '段', '涵洞欄杆', len(culv))
+CB_ = unary_union([c.buffer(hw + .55) for c, hw in plan.CANALS]); shapely.prepare(CB_); d2_ = []   # 路邊的小溝碰到圳就停
+for d in dit:
+    g = LineString(np.array(d).reshape(-1, 2))
+    if not CB_.intersects(g): d2_.append(d); continue
+    x = g.difference(CB_); d2_ += [[round(float(v), 2) for p in q.coords for v in p] for q in getattr(x, 'geoms', [x]) if q.geom_type == 'LineString' and q.length > 3]
+dit = d2_
+# 鐵道兩旁：0 水泥護欄（聚落、路旁）、1 綠色網籬（車站前後）、2 矮水泥樁（田間）；平交道空出來
+fence = []; STN = [Point(G([q[1], q[2]])) for q in D['rail']['stations']]; RALL = unary_union([b for b, g, l in RBF if RAILGU.distance(g) < 30]); SETT = plan.Z.buffer(22); shapely.prepare(SETT); NRF = unary_union([g for b, g, l in RBF if RAILGU.distance(g) < 30]); shapely.prepare(NRF)
+for r_ in RAILG:
+    for o in (5.8, -5.8):
+        ln = r_.offset_curve(o).difference(RALL.buffer(.9)).difference(BOX)
+        for q in getattr(ln, 'geoms', [ln]):
+            if q.geom_type != 'LineString' or q.length < 4: continue
+            n = max(1, round(q.length / 24)); run = None
+            for k in range(n):
+                c = shapely.ops.substring(q, k / n, (k + 1) / n, normalized=True); m = c.interpolate(.5, normalized=True); st_ = min(m.distance(s_) for s_ in STN); ty = -1 if st_ < 64 else 1 if st_ < 190 else 0 if SETT.contains(m) or NRF.distance(m) < 17 else 2
+                if run and run[0] == ty: run[1] += list(c.coords)[1:]
+                else:
+                    if run and run[0] >= 0: fence.append(run)
+                    run = [ty, list(c.coords)]
+            if run and run[0] >= 0: fence.append(run)
+fence = [[t] + [round(float(v), 1) for p in LineString(P).simplify(.1).coords for v in p] for t, P in fence]; print('鐵道圍籬', collections.Counter(f[0] for f in fence), round(sum(LineString(np.array(f[1:]).reshape(-1, 2)).length for f in fence)))
 # ---- 變電箱：台電放在路邊的配電箱（k=0 大的變壓器箱、1 小的開關箱），背對房子、面向路；不擋門口、路口、停車位和牌子
 elec = []; EP = cKDTree(np.array([s[:2] for s in S2] + [q[:2] for r in poles for q in r] + [q[:2] for q in park] + [q[:2] for q in lights] + [q[:2] for q in lamps]))
 for i, l in enumerate(L):
@@ -670,7 +773,30 @@ for i, (k, w, n, P) in enumerate(L):
     for q in getattr(g, 'geoms', [g]):
         if q.length > 1: DRAW.append([k, w, n, list(q.coords)])
 rnd = lambda v, k=1: [round(float(q), k) for q in v]
-json.dump({'lines': [[k, w, n, [rnd(p) for p in P]] for k, w, n, P in DRAW], 'houses': houses, 'aprons': [rnd(a, 2) for a in aprons], 'cuts': cuts, 'stops': stops, 'signs': S2, 'poles': poles, 'n0': n0, 'pads': pads, 'dit': dit, 'lamps': lamps, 'marks': marks, 'faces': [[[round(float(v), 1) for c in f[0].exterior.coords[:-1] for v in c], f[1], round(float(f[2]), 4)] for f in plan.FACES]}, open('/tmp/douan-ways.json', 'w'), ensure_ascii=False, separators=(',', ':'))
+# 最後檢查：桿子、路燈、路牌不能立在路面上（路口的圓角常常蓋過去），往最近的路邊挪；挪不開就不要
+SURF = [q[0].buffer(-.3) for q in RBF] + PADG; SFT = STRtree(SURF); nmv = ndl = 0
+def nudge(x, z):
+    p = Point(x, z); hit = SFT.query(p, predicate='intersects')
+    if not len(hit): return x, z
+    u = unary_union([SURF[j] for j in SFT.query(p.buffer(14), predicate='intersects')]); best = None
+    for q in getattr(u, 'geoms', [u]):
+        if not q.contains(p): continue
+        for r in [q.exterior] + list(q.interiors):
+            a = r.interpolate(r.project(p)); d = a.distance(p)
+            if d < 6.5 and (best is None or d < best[0]): best = (d, a)
+    if not best: return None
+    k = (best[0] + .6) / max(best[0], .01); q = Point(x + (best[1].x - x) * k, z + (best[1].y - z) * k)
+    return None if len(SFT.query(q, predicate='intersects')) or len(HT.query(q, predicate='intersects')) else (round(q.x, 1), round(q.y, 1))
+def sweep(Q):
+    global nmv, ndl; out = []
+    for q in Q:
+        r = nudge(q[0], q[1])
+        if r is None: ndl += 1; continue
+        if r[0] != q[0] or r[1] != q[1]: nmv += 1; q = [*r, *q[2:]]
+        out.append(q)
+    return out
+poles = [r for r in map(sweep, poles) if len(r) > 1]; lamps = sweep(lamps); S2 = sweep(S2); print('桿子、路燈、路牌離開路面：挪', nmv, '拿掉', ndl)
+json.dump({'lines': [[k, w, n, [rnd(p) for p in P]] for k, w, n, P in DRAW], 'houses': houses, 'aprons': [rnd(a, 2) for a in aprons], 'cuts': cuts, 'stops': stops, 'signs': S2, 'poles': poles, 'n0': n0, 'pads': pads, 'dit': dit, 'lamps': lamps, 'marks': marks, 'canal': canal, 'gear': gear, 'culv': culv, 'fence': fence, 'cansrc': [rnd(c.coords[:] and [v for p in c.coords for v in p]) for c in plan.CANSRC], 'faces': [[[round(float(v), 1) for c in f[0].exterior.coords[:-1] for v in c], f[1], round(float(f[2]), 4)] for f in plan.FACES]}, open('/tmp/douan-ways.json', 'w'), ensure_ascii=False, separators=(',', ':'))
 if os.environ.get('VIEW'):   # VIEW=x0,z0,公尺,檔名：畫一塊來檢查
     x0, z0, R, fn = os.environ['VIEW'].split(','); x0, z0, R = float(x0), float(z0), float(R); q = 1100 / R; im = Image.new('RGB', (1100, 1100), '#a9b27a'); dr = ImageDraw.Draw(im); P = lambda p: ((p[1] - z0) * q, (x0 + R - p[0]) * q)
     for a in aprons: dr.polygon([P(p) for p in foot(a[0], a[1], a[2], a[3], a[4]).exterior.coords], fill='#c9c4b4')
